@@ -1,3 +1,9 @@
+<script module lang="ts">
+	// Every game screen mounts its own topbar, so the last score shown is kept
+	// here for the next screen to count up from.
+	let lastShown: { gameCode: string | undefined; score: number } | undefined;
+</script>
+
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -5,7 +11,8 @@
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import Modal from '$lib/feedback/Modal.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
+	import { localizeHref } from '$lib/paraglide/runtime';
+	import Counter from '$lib/ui/Counter.svelte';
 	import DarkModeSwitcher from '$lib/ui/DarkModeSwitcher.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
@@ -25,6 +32,13 @@
 	let gameCodeGetter = getContext<(() => string) | undefined>('gameCode');
 	let gameCode = $derived(gameCodeGetter?.());
 
+	// svelte-ignore state_referenced_locally
+	const scoreFrom = lastShown?.gameCode === gameCode ? lastShown?.score : undefined;
+
+	$effect(() => {
+		if (score !== undefined) lastShown = { gameCode, score };
+	});
+
 	let modal = $state<Modal>();
 	let exitDialog = $state<ConfirmationDialog>();
 
@@ -41,7 +55,7 @@
 	{#if score !== undefined}
 		<div class="score">
 			<div class="score-value">
-				{score.toLocaleString(getLocale())}
+				<Counter value={score} from={scoreFrom} duration={1000} delay={0} />
 			</div>
 			<SportsScore height="1.25em" title={m.points()} />
 		</div>
