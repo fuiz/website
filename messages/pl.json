@@ -36,6 +36,7 @@
 	"open_image": "Otwórz obraz",
 	"remove": "Usuń",
 	"image_alt": "Tekst alternatywny",
+	"image_format_unsupported": "Ta przeglądarka nie może otworzyć obrazów {format}. Przekonwertuj obraz na JPEG lub PNG albo dodaj go w Safari.",
 	"question_text": "Treść pytania",
 	"time_limit": "Czas na odpowiedź",
 	"add_slide": "Nowy slajd",

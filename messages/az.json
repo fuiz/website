@@ -36,6 +36,7 @@
 	"open_image": "Şəkil əlavə et",
 	"remove": "Sil",
 	"image_alt": "Şəklin təsviri",
+	"image_format_unsupported": "Bu brauzer {format} şəkillərini aça bilmir. Şəkli JPEG və ya PNG formatına çevirin, ya da Safari-dən əlavə edin.",
 	"question_text": "Sual",
 	"time_limit": "Vaxt limiti",
 	"add_slide": "Sual əlavə et",

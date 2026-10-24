@@ -4,6 +4,7 @@
 	import AddPhotoAlternateOutline from '~icons/material-symbols/add-photo-alternate-outline';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
 	import EditOutline from '~icons/material-symbols/edit-outline';
+	import { prepareImage } from './convertImage';
 
 	let {
 		media = $bindable()
@@ -12,9 +13,12 @@
 	} = $props();
 
 	let dragOver = $state(false);
+	let formatError = $state<string>();
 	let editingAlt = $state(false);
 	let altDraft = $state('');
 	let altInput = $state<HTMLInputElement>();
+	/** Counts calls to `loadFile`, so a slow conversion can't replace a later file. */
+	let loads = 0;
 
 	function load_from_input() {
 		const target = document.querySelector('input[type=file]');
@@ -25,15 +29,26 @@
 		}
 	}
 
-	function loadFile(file: File | undefined) {
+	async function loadFile(file: Blob | undefined) {
+		const load = ++loads;
 		dragOver = false;
+		formatError = undefined;
 		if (file === undefined) {
 			media = undefined;
 			return;
 		}
+
+		const prepared = await prepareImage(file);
+		if (load !== loads) return;
+		if ('unsupported' in prepared) {
+			formatError = m.image_format_unsupported({ format: prepared.unsupported });
+			return;
+		}
+
 		const reader = new FileReader();
-		reader.readAsDataURL(file);
+		reader.readAsDataURL(prepared.file);
 		reader.addEventListener('load', () => {
+			if (load !== loads) return;
 			media = {
 				Image: {
 					Base64: {
@@ -71,7 +86,7 @@
 		class="file-input"
 		type="file"
 		name="image_input"
-		accept="image/png, image/jpeg, image/gif, image/webp"
+		accept="image/png, image/jpeg, image/gif, image/webp, image/avif"
 		id="image_input"
 		onchange={load_from_input}
 	/>
@@ -100,6 +115,9 @@
 	>
 		<AddPhotoAlternateOutline height="1.6em" />
 		<span>{m.open_image()}</span>
+		{#if formatError}
+			<span class="format-error" role="alert">{formatError}</span>
+		{/if}
 	</label>
 {:else if 'Image' in media}
 	{#if 'Base64' in media.Image}
@@ -179,6 +197,18 @@
 			background 200ms,
 			border-color 200ms,
 			color 200ms;
+	}
+
+	.format-error {
+		margin: 0.3em 1em 0;
+		font-size: 0.85em;
+		text-align: center;
+		color: var(--danger);
+	}
+
+	/* the message is about the previous file, and would be red on red */
+	.dropzone.drag-over .format-error {
+		visibility: hidden;
 	}
 
 	.dropzone:hover {

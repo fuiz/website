@@ -36,6 +36,7 @@
 	"open_image": "Afbeelding Openen",
 	"remove": "Verwijderen",
 	"image_alt": "Afbeelding Alt",
+	"image_format_unsupported": "Deze browser kan geen {format}-afbeeldingen openen. Zet de afbeelding om naar JPEG of PNG, of voeg hem toe vanuit Safari.",
 	"question_text": "Vraagtekst",
 	"time_limit": "Tijdslimiet",
 	"add_slide": "Dia Toevoegen",

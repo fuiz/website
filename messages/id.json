@@ -36,6 +36,7 @@
 	"open_image": "Tambah Gambar",
 	"remove": "Hapus",
 	"image_alt": "Deskripsi Gambar",
+	"image_format_unsupported": "Browser ini tidak dapat membuka gambar {format}. Ubah gambar ke JPEG atau PNG, atau tambahkan dari Safari.",
 	"question_text": "Pertanyaan",
 	"time_limit": "Batas Waktu",
 	"add_slide": "Tambah Pertanyaan",

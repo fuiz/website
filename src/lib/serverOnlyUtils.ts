@@ -44,11 +44,14 @@ export async function getThumbnail(
 }
 
 export function encodeAsDataURL(array: ArrayBuffer): string {
+	const bytes = new Uint8Array(array);
 	let binary = '';
-	for (const byte of new Uint8Array(array)) {
+	for (const byte of bytes) {
 		binary += String.fromCharCode(byte);
 	}
-	return 'data:image/png;base64,' + btoa(binary);
+	// Corkboard returns small AVIF images as their own thumbnails, and PNG thumbnails otherwise
+	const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+	return `data:${isPng ? 'image/png' : 'image/avif'};base64,` + btoa(binary);
 }
 
 export function fixPublish(p: PublishedFuizDB): PublishedFuiz {

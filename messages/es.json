@@ -36,6 +36,7 @@
 	"open_image": "Abrir Imagen",
 	"remove": "Eliminar",
 	"image_alt": "Texto Alternativo de Imagen",
+	"image_format_unsupported": "Este navegador no puede abrir imágenes {format}. Convierte la imagen a JPEG o PNG, o añádela desde Safari.",
 	"question_text": "Texto de Pregunta",
 	"time_limit": "Límite de Tiempo",
 	"add_slide": "Añadir Diapositiva",

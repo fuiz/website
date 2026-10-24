@@ -36,6 +36,7 @@
 	"open_image": "打开图片",
 	"remove": "移除",
 	"image_alt": "替代图片",
+	"image_format_unsupported": "此浏览器无法打开 {format} 图片。请将图片转换为 JPEG 或 PNG，或在 Safari 中添加。",
 	"question_text": "问题文本",
 	"time_limit": "时间限制",
 	"add_slide": "添加幻灯片",

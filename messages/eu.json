@@ -36,6 +36,7 @@
 	"open_image": "Irudia Gehitu",
 	"remove": "Kendu",
 	"image_alt": "Irudiaren Deskribapena",
+	"image_format_unsupported": "Nabigatzaile honek ezin ditu {format} irudiak ireki. Bihurtu irudia JPEG edo PNG formatura, edo gehitu Safaritik.",
 	"question_text": "Galdera",
 	"time_limit": "Denbora Muga",
 	"add_slide": "Galdera Gehitu",

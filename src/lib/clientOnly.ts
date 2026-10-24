@@ -4,6 +4,7 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { env } from '$env/dynamic/public';
 import { stringifyToml, urlifyBase64 } from '$lib';
+import { prepareImage } from '$lib/media/convertImage';
 import * as m from '$lib/paraglide/messages.js';
 import { localizeHref } from '$lib/paraglide/runtime';
 import BlueberryIcon from '~icons/custom/blueberry';
@@ -157,11 +158,14 @@ export async function loadZip(file: Blob): Promise<IdlessFullFuizConfig | undefi
 	const betterImages: { name: string; base64: string }[] = [];
 
 	for (const { name, file } of images) {
+		const original = new Blob([await file.async('arraybuffer')], {
+			type: mimetypes.get(file.name.split('.').at(-1) ?? 'png')
+		});
+		// formats Corkboard rejects are kept when they can't be converted, so the game start explains why
+		const prepared = await prepareImage(original);
+		const image = 'file' in prepared ? prepared.file : original;
 		const base64 =
-			'data:' +
-			mimetypes.get(file.name.split('.').at(-1) ?? 'png') +
-			';base64,' +
-			(await file.async('base64'));
+			'data:' + image.type + ';base64,' + new Uint8Array(await image.arrayBuffer()).toBase64();
 		betterImages.push({ name, base64 });
 	}
 

@@ -36,6 +36,7 @@
 	"open_image": "فتح صورة",
 	"remove": "إزالة",
 	"image_alt": "وصف الصورة",
+	"image_format_unsupported": "لا يمكن لهذا المتصفح فتح صور {format}. حوّل الصورة إلى JPEG أو PNG، أو أضفها من Safari.",
 	"question_text": "نص السؤال",
 	"time_limit": "الوقت المحدد",
 	"add_slide": "إضافة شريحة",

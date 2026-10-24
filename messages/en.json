@@ -36,6 +36,7 @@
 	"open_image": "Add Image",
 	"remove": "Remove",
 	"image_alt": "Image Description",
+	"image_format_unsupported": "This browser can't open {format} images. Convert the image to JPEG or PNG, or add it from Safari.",
 	"question_text": "Question",
 	"time_limit": "Time Limit",
 	"add_slide": "Add Question",
