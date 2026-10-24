@@ -34,35 +34,50 @@
 
 <div class="page">
 	<Topbar {name} {score} />
-	{#if recap}
-		<RecapStrip {recap} pending={pendingVerdict} />
-	{/if}
-	{#if !viewing}
-		{@render belowTopbar?.()}
-	{/if}
-	<div class="body">
+	<div class="below">
 		<NiceBackground>
-			{#if viewing}
-				<RecapView
-					entry={viewing}
-					previous={recap?.entries[viewingAt - 1]}
-					next={recap?.entries[viewingAt + 1]}
-					onview={(index) => recap?.view(index)}
-					onback={() => recap?.view(undefined)}
-				/>
-			{:else if centered}
-				<div class="center">
-					{@render children()}
+			<div class="stack">
+				{#if recap}
+					<RecapStrip {recap} pending={pendingVerdict} />
+				{/if}
+				{#if !viewing}
+					{@render belowTopbar?.()}
+				{/if}
+				<div class="body">
+					{#if viewing}
+						<RecapView
+							entry={viewing}
+							previous={recap?.entries[viewingAt - 1]}
+							next={recap?.entries[viewingAt + 1]}
+							onview={(index) => recap?.view(index)}
+							onback={() => recap?.view(undefined)}
+						/>
+					{:else if centered}
+						<div class="center">
+							{@render children()}
+						</div>
+					{:else}
+						{@render children()}
+					{/if}
 				</div>
-			{:else}
-				{@render children()}
-			{/if}
+			</div>
 		</NiceBackground>
 	</div>
 </div>
 
 <style>
 	.page {
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.below {
+		flex: 1;
+		min-height: 0;
+	}
+
+	.stack {
 		height: 100%;
 		display: flex;
 		flex-direction: column;
