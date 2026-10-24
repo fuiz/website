@@ -127,6 +127,7 @@
 	"not_on_leaderboard": "Not ranked",
 	"waiting_host": "Waiting for host",
 	"waiting_players": "Waiting for responses",
+	"waiting_for_players": "Waiting for players",
 	"congrats": "Quiz complete",
 	"list_won": "{winners} won!",
 	"answered_count": "Responses",

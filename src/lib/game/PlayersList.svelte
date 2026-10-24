@@ -24,6 +24,7 @@
 
 {#each players as [player, selected], index (player)}
 	<button
+		data-name={player}
 		class="player"
 		class:kickable={onkick !== undefined && !selectable}
 		class:selected
@@ -51,7 +52,7 @@
 {#if players.length < exactCount}
 	<div class="player">
 		{m.more({
-			count: players.length - exactCount
+			count: exactCount - players.length
 		})}
 	</div>
 {/if}

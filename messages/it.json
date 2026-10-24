@@ -127,6 +127,7 @@
 	"not_on_leaderboard": "Non ci sei nella classifica",
 	"waiting_host": "In attesa di avvio dell'ospitante",
 	"waiting_players": "In attesa di altri giocatori",
+	"waiting_for_players": "In attesa dei giocatori",
 	"congrats": "Congratulazioni!",
 	"list_won": "{winners} ha vinto!",
 	"answered_count": "Conteggio risposte",

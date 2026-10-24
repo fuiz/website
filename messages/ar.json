@@ -127,6 +127,7 @@
 	"not_on_leaderboard": "لست في قائمة المتصدرين",
 	"waiting_host": "في انتظار المضيف ليبدأ اللعبة",
 	"waiting_players": "في انتظار لاعبين آخرين",
+	"waiting_for_players": "في انتظار اللاعبين",
 	"congrats": "تهانينا!",
 	"list_won": "فاز {winners}!",
 	"answered_count": "عدد الإجابات",

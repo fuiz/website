@@ -277,8 +277,17 @@
 	// Serialized screen of the last "Next" we sent. While the live screen still
 	// equals it, the click hasn't taken effect yet, so "Next" stays disabled.
 	let lastSentScreen = $state<string | null>(null);
+
+	// Nor can the game start before anyone has joined.
+	let lobbyEmpty = $derived(
+		currentState !== undefined &&
+			'Game' in currentState &&
+			'WaitingScreen' in currentState.Game &&
+			currentState.Game.WaitingScreen.length === 0
+	);
+
 	let nextDisabled = $derived(
-		lastSentScreen !== null && JSON.stringify(currentScreen) === lastSentScreen
+		lobbyEmpty || (lastSentScreen !== null && JSON.stringify(currentScreen) === lastSentScreen)
 	);
 
 	function onnext() {
