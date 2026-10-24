@@ -58,7 +58,6 @@
 		"jszip": "^3.10.1",
 		"object-hash": "^3.0.0",
 		"smol-toml": "^1.7.0",
-		"svelte-confetti": "^2.3.2",
 		"uuid": "^14.0.1"
 	}
 }

@@ -118,6 +118,16 @@
 		--correct: #0072b2;
 		--incorrect: #d55e00;
 
+		/* Rewards on top of a result: the gold of the double-points chip and of a
+		   streak. Never the incorrect colour's orange, which would read as a miss. */
+		--reward: #ffc800;
+		--reward-edge: #c79500;
+		--on-reward: #4a3500;
+
+		/* Motion: one curve for things arriving, one for a single pop. */
+		--ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+		--ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
+
 		/* answer-button palette (8 colors, paired bg + deep) */
 		--btn-bg-0: hsl(358, 84%, 45%);
 		--btn-deep-0: hsl(358, 84%, 35%);

@@ -2,6 +2,11 @@
 	// Every game screen mounts its own topbar, so the last score shown is kept
 	// here for the next screen to count up from.
 	let lastShown: { gameCode: string | undefined; score: number } | undefined;
+
+	/** The score the last screen of this game showed, before this one's topbar takes over. */
+	export function previousScore(gameCode: string | undefined): number | undefined {
+		return lastShown?.gameCode === gameCode ? lastShown?.score : undefined;
+	}
 </script>
 
 <script lang="ts">
@@ -11,6 +16,7 @@
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import Modal from '$lib/feedback/Modal.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import { celebration } from '$lib/feedback/celebration';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import Counter from '$lib/ui/Counter.svelte';
 	import DarkModeSwitcher from '$lib/ui/DarkModeSwitcher.svelte';
@@ -23,17 +29,20 @@
 
 	let {
 		name,
-		score = undefined
+		score = undefined,
+		celebrate = false
 	}: {
 		name: string;
 		score?: number;
+		/** Whether a right answer is being celebrated: the count waits for the points to land, then pops. */
+		celebrate?: boolean;
 	} = $props();
 
 	let gameCodeGetter = getContext<(() => string) | undefined>('gameCode');
 	let gameCode = $derived(gameCodeGetter?.());
 
 	// svelte-ignore state_referenced_locally
-	const scoreFrom = lastShown?.gameCode === gameCode ? lastShown?.score : undefined;
+	const scoreFrom = previousScore(gameCode);
 
 	$effect(() => {
 		if (score !== undefined) lastShown = { gameCode, score };
@@ -53,9 +62,14 @@
 		{name}
 	</div>
 	{#if score !== undefined}
-		<div class="score">
+		<div class="score" class:celebrate style:--land="{celebration.land}ms">
 			<div class="score-value">
-				<Counter value={score} from={scoreFrom} duration={1000} delay={0} />
+				<Counter
+					value={score}
+					from={scoreFrom}
+					duration={celebrate ? 500 : 1000}
+					delay={celebrate ? celebration.land : 0}
+				/>
 			</div>
 			<SportsScore height="1.25em" title={m.points()} />
 		</div>
@@ -125,8 +139,20 @@
 		align-items: center;
 	}
 
+	.score.celebrate {
+		animation: land 300ms var(--land) ease-out both;
+	}
+
+	@keyframes land {
+		40% {
+			scale: 1.15;
+		}
+	}
+
+	/* Even-width digits, so the score doesn't jitter as it counts. */
 	.score-value {
 		font-family: var(--alternative-font);
+		font-variant-numeric: tabular-nums;
 	}
 
 	.dialog-content {

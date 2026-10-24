@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { celebration, streakRun } from '$lib/feedback/celebration';
 	import * as m from '$lib/paraglide/messages.js';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import History from '~icons/material-symbols/history';
+	import LocalFireDepartment from '~icons/material-symbols/local-fire-department-rounded';
 	import Lock from '~icons/material-symbols/lock-outline';
 	import type { Recap, RecapVerdict } from './context';
 	import RecapDot from './RecapDot.svelte';
@@ -18,12 +21,24 @@
 	 */
 	let {
 		recap,
-		pending
+		pending,
+		celebrate = false
 	}: {
 		recap: Recap;
 		/** The verdict on the slide being shown right now, before it is over. */
 		pending?: RecapVerdict;
+		/**
+		 * Whether the slide being shown was answered right and is being
+		 * celebrated. Its dot fills in, and a run of right answers is joined up
+		 * by a gold band, as a streak calendar joins up days, with the count
+		 * beside the pill.
+		 */
+		celebrate?: boolean;
 	} = $props();
+
+	let run = $derived(celebrate ? streakRun(recap.entries) : undefined);
+	/** A run of one is no streak. */
+	let streak = $derived(run !== undefined && run.count > 1 ? run : undefined);
 
 	let scroller = $state<HTMLElement>();
 	/** The dots themselves, which can grow while the strip around them doesn't. */
@@ -148,7 +163,7 @@
 
 {#if recap.entries.length > 0 || pending !== undefined}
 	<div class="row">
-		<nav class="pill" class:locked={recap.locked} aria-label={m.recap()}>
+		<nav class="pill" class:locked={recap.locked} class:celebrate aria-label={m.recap()}>
 			<!-- Nothing to open until a question finishes, so no button to press. -->
 			{#if latest === undefined}
 				<span class="title">
@@ -183,7 +198,19 @@
 				{onkeydown}
 				{onfocusin}
 			>
-				<div class="track" bind:this={track}>
+				<div
+					class="track"
+					bind:this={track}
+					style:--join="{celebration.join}ms"
+					style:--join-for="{celebration.joinFor}ms"
+				>
+				{#if streak}
+					<span
+						class="band"
+						style:--first={streak.start}
+						style:--span={recap.entries.length + 1 - streak.start}
+					></span>
+				{/if}
 				{#each recap.entries as entry (entry.index)}
 					<span class="slot" data-index={entry.index}>
 						<RecapDot
@@ -203,6 +230,12 @@
 							label={`${m.this_question()}: ${verdictLabel(pending)}`}
 							current
 						/>
+						<!-- Celebrated, it fills in over the dashed ring as the points land. -->
+						{#if celebrate}
+							<span class="filled" style:--fill="{celebration.land}ms" aria-hidden="true">
+								<RecapDot verdict={pending} label={verdictLabel(pending)} />
+							</span>
+						{/if}
 					</span>
 				{/if}
 				</div>
@@ -217,6 +250,21 @@
 				</span>
 			{/if}
 		</nav>
+		<!-- The dots already say each verdict; the count adds nothing to read out. -->
+		{#if streak}
+			<span
+				class="streak"
+				aria-hidden="true"
+				style:--chip="{celebration.chip}ms"
+				style:--roll="{celebration.join + celebration.joinFor}ms"
+			>
+				<LocalFireDepartment />
+				<span class="count">
+					<span class="old">{(streak.count - 1).toLocaleString(getLocale())}</span>
+					<span class="new">{streak.count.toLocaleString(getLocale())}</span>
+				</span>
+			</span>
+		{/if}
 	</div>
 {/if}
 
@@ -243,6 +291,23 @@
 		padding-inline: 0.2em 0.5em;
 		border: 1px solid var(--outline);
 		border-radius: 999px;
+	}
+
+	/* Celebrated, the screen behind floods with colour, so the pill fills with
+	   the surface to keep its dots on their usual ground. Its outline fades
+	   into the fill, and its end leaves as much room round the dots as above
+	   and below them, so a streak's round band sits concentric in it. */
+	.pill.celebrate {
+		padding-inline-end: 0.15em;
+		background: var(--surface);
+		color: var(--on-surface);
+		animation: unline 240ms 60ms both;
+	}
+
+	@keyframes unline {
+		to {
+			border-color: var(--surface);
+		}
 	}
 
 	.pill > :global(*) {
@@ -324,14 +389,164 @@
 	}
 
 	.track {
+		--gap: 0.6em;
+		position: relative;
 		display: flex;
-		gap: 0.6em;
+		gap: var(--gap);
 		width: max-content;
 	}
 
 	.slot {
+		position: relative;
 		display: inline-flex;
 		border-radius: 50%;
+	}
+
+	.filled {
+		position: absolute;
+		inset: 0;
+		display: inline-flex;
+		animation: fill 350ms var(--fill) var(--ease-pop) both;
+	}
+
+	/* Behind the run of right answers, a little proud of the dots, joining
+	   them up from the first to this one. Clipped rather than scaled as it
+	   grows, so its round ends stay round. */
+	.band {
+		--proud: 0.18em;
+		--first-dot: calc(100% - var(--dot-size) - 2 * var(--proud));
+		position: absolute;
+		top: calc(-1 * var(--proud));
+		inset-inline-start: calc(var(--first) * (var(--dot-size) + var(--gap)) - var(--proud));
+		width: calc(var(--span) * var(--dot-size) + (var(--span) - 1) * var(--gap) + 2 * var(--proud));
+		height: calc(var(--dot-size) + 2 * var(--proud));
+		border-radius: 999px;
+		background: var(--reward);
+		animation: join var(--join-for) var(--join) var(--ease-out) both;
+	}
+
+	.band:dir(rtl) {
+		animation-name: join-rtl;
+	}
+
+	/* PointsBadge's reward chip, beside the pill. */
+	.streak {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.15em;
+		padding: 0.2em 0.6em 0.2em 0.4em;
+		border-radius: 999em;
+		background: var(--reward);
+		color: var(--on-reward);
+		font-family: var(--alternative-font);
+		font-size: 0.85em;
+		font-weight: 800;
+		box-shadow:
+			0 0.2em 0 var(--reward-edge),
+			0 0.4em 0.8em -0.2em rgb(0 0 0 / 0.4);
+		animation: pop 380ms var(--chip) var(--ease-pop) both;
+	}
+
+	.streak :global(svg) {
+		width: 1.1em;
+		height: 1.1em;
+	}
+
+	/* The old count slides up and out as the new one slides up in. */
+	.count {
+		display: inline-grid;
+		overflow: hidden;
+		height: 1.15em;
+		line-height: 1.15;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.old,
+	.new {
+		grid-area: 1 / 1;
+	}
+
+	.old {
+		animation: out 300ms var(--roll) var(--ease-out) both;
+	}
+
+	.new {
+		animation: in 300ms var(--roll) var(--ease-out) both;
+	}
+
+	@keyframes fill {
+		from {
+			opacity: 0;
+			transform: scale(0.5);
+		}
+	}
+
+	/* Rings the first dot, then reaches along to the whole run. */
+	@keyframes join {
+		0% {
+			opacity: 0;
+			clip-path: inset(0 var(--first-dot) 0 0 round 999px);
+		}
+		20% {
+			opacity: 1;
+			clip-path: inset(0 var(--first-dot) 0 0 round 999px);
+		}
+		100% {
+			opacity: 1;
+			clip-path: inset(0 0 0 0 round 999px);
+		}
+	}
+
+	@keyframes join-rtl {
+		0% {
+			opacity: 0;
+			clip-path: inset(0 0 0 var(--first-dot) round 999px);
+		}
+		20% {
+			opacity: 1;
+			clip-path: inset(0 0 0 var(--first-dot) round 999px);
+		}
+		100% {
+			opacity: 1;
+			clip-path: inset(0 0 0 0 round 999px);
+		}
+	}
+
+	@keyframes pop {
+		from {
+			transform: scale(0);
+		}
+	}
+
+	@keyframes out {
+		to {
+			transform: translateY(-100%);
+		}
+	}
+
+	@keyframes in {
+		from {
+			transform: translateY(100%);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.pill.celebrate {
+			animation: none;
+			border-color: var(--surface);
+		}
+
+		.filled,
+		.band,
+		.streak,
+		.new {
+			animation: none;
+		}
+
+		.old {
+			display: none;
+		}
 	}
 
 	.more {

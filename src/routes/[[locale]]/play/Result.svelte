@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { Confetti } from 'svelte-confetti';
 	import FeedbackSign from '$lib/feedback/FeedbackSign.svelte';
 	import type { RecapVerdict } from '$lib/feedback/recap/context';
 	import RecapCard from '$lib/feedback/recap/RecapCard.svelte';
@@ -33,13 +32,16 @@
 
 <!-- The verdict leads. A right answer needs only a quiet reminder of what it
      was; a wrong one gets the card setting it against the right one. -->
-<PlayerLayout {name} {score} pendingVerdict={verdict}>
+<PlayerLayout {name} {score} pendingVerdict={verdict} celebrate={correct}>
 	<!-- One group, centred: the sign, then what was answered. A right answer
 	     needs only a quiet reminder; anything else gets the card, with the
 	     question at its head. -->
-	<div class="screen">
+	<div class="screen" class:celebrate={correct}>
 		<div class="group">
-			<FeedbackSign variant={correct ? 'correct' : answered ? 'wrong' : 'time-up'}>
+			<FeedbackSign
+				variant={correct ? 'correct' : answered ? 'wrong' : 'time-up'}
+				onColour={correct}
+			>
 				{#if correct}
 					{m.thats_correct()}
 				{:else if answered}
@@ -63,21 +65,6 @@
 			{/if}
 		</div>
 	</div>
-	{#if correct}
-		<div class="confetti">
-			<Confetti
-				x={[-5, 5]}
-				y={[0, 0.1]}
-				delay={[500, 2000]}
-				infinite
-				duration={5000}
-				amount={200}
-				size={30}
-				fallDistance="100vh"
-				disableForReducedMotion={true}
-			/>
-		</div>
-	{/if}
 </PlayerLayout>
 
 <style>
@@ -110,21 +97,26 @@
 		color: var(--on-surface-variant);
 	}
 
+	/* On the flooded colour, alongside the words going white. */
+	.celebrate .tag {
+		animation: on-colour 240ms 60ms both;
+	}
+
+	@keyframes on-colour {
+		to {
+			color: color-mix(in srgb, #fff 80%, transparent);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.celebrate .tag {
+			animation: none;
+			color: color-mix(in srgb, #fff 80%, transparent);
+		}
+	}
+
 	.quiet :global(ol) {
 		margin: 0;
 		text-align: start;
-	}
-
-	.confetti {
-		position: fixed;
-		top: 0;
-		left: 0;
-		height: 100dvh;
-		width: 100vw;
-		display: flex;
-		justify-content: center;
-		overflow: hidden;
-		pointer-events: none;
-		z-index: -1;
 	}
 </style>

@@ -10,10 +10,17 @@
 	let {
 		variant,
 		captionMaxWidth = '10ch',
+		onColour = false,
 		children
 	}: {
 		variant: Variant;
 		captionMaxWidth?: string;
+		/**
+		 * Whether the screen behind has flooded with the sign's own colour. The
+		 * sign turns white, the icon takes the colour, and it gains a lip to
+		 * stand off the background.
+		 */
+		onColour?: boolean;
 		children: import('svelte').Snippet;
 	} = $props();
 
@@ -28,7 +35,12 @@
 </script>
 
 <div class="container">
-	<div class="placard" style:--sign-color={signs[variant].color} aria-hidden="true">
+	<div
+		class="placard"
+		class:on-colour={onColour}
+		style:--sign-color={signs[variant].color}
+		aria-hidden="true"
+	>
 		{#if variant === 'correct'}
 			<Check />
 		{:else if variant === 'wrong'}
@@ -66,6 +78,38 @@
 		background: var(--sign-color);
 		border-radius: 1.5rem;
 		color: #fff;
+	}
+
+	/* Turns white as the colour reaches it, with one pop. */
+	.placard.on-colour {
+		--deep: color-mix(in srgb, var(--sign-color) 62%, black);
+		background: #fff;
+		color: var(--sign-color);
+		box-shadow: 0 0.35em 0 var(--deep);
+		animation: on-colour 360ms 30ms var(--ease-out) both;
+	}
+
+	@keyframes on-colour {
+		0% {
+			transform: none;
+			background: var(--sign-color);
+			color: #fff;
+			box-shadow: 0 0 0 var(--deep);
+		}
+		40% {
+			transform: scale(1.06);
+			background: #fff;
+			color: var(--sign-color);
+		}
+		100% {
+			transform: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.placard.on-colour {
+			animation: none;
+		}
 	}
 
 	.placard :global(svg) {

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { Confetti } from 'svelte-confetti';
 	import type { RecapVerdict } from '$lib/feedback/recap/context';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
@@ -92,8 +91,8 @@
 	);
 </script>
 
-<PlayerLayout {name} {score} pendingVerdict={verdict}>
-	<div class="review">
+<PlayerLayout {name} {score} pendingVerdict={verdict} celebrate={review.isPerfect}>
+	<div class="review" class:celebrate={review.isPerfect}>
 		<div class="group">
 		<header>
 			<div class="placard" class:partial={verdict === 'Partial'} style:--c={placardColor}>
@@ -118,22 +117,6 @@
 		</ul>
 		</div>
 	</div>
-
-	{#if review.isPerfect}
-		<div class="confetti">
-			<Confetti
-				x={[-5, 5]}
-				y={[0, 0.1]}
-				delay={[500, 2000]}
-				infinite
-				duration={5000}
-				amount={200}
-				size={30}
-				fallDistance="100vh"
-				disableForReducedMotion={true}
-			/>
-		</div>
-	{/if}
 </PlayerLayout>
 
 <style>
@@ -178,6 +161,54 @@
 
 	.placard.partial {
 		color: var(--on-surface);
+	}
+
+	/* On the flooded colour, as FeedbackSign's sign does: it turns white, the
+	   tick takes the colour, and it gains a lip. */
+	.celebrate .placard {
+		--deep: color-mix(in srgb, var(--c) 62%, black);
+		background: #fff;
+		color: var(--c);
+		box-shadow: 0 0.35em 0 var(--deep);
+		animation: placard-on-colour 360ms 30ms var(--ease-out) both;
+	}
+
+	.celebrate .question {
+		animation: question-on-colour 240ms 60ms both;
+	}
+
+	@keyframes placard-on-colour {
+		0% {
+			transform: none;
+			background: var(--c);
+			color: #fff;
+			box-shadow: 0 0 0 var(--deep);
+		}
+		40% {
+			transform: scale(1.06);
+			background: #fff;
+			color: var(--c);
+		}
+		100% {
+			transform: none;
+		}
+	}
+
+	@keyframes question-on-colour {
+		to {
+			color: color-mix(in srgb, #fff 80%, transparent);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.celebrate .placard {
+			animation: none;
+		}
+
+		.celebrate .question {
+			animation: none;
+			color: color-mix(in srgb, #fff 80%, transparent);
+		}
 	}
 
 	.question {
@@ -249,18 +280,5 @@
 	.badge :global(svg) {
 		width: 1.1em;
 		height: 1.1em;
-	}
-
-	.confetti {
-		position: fixed;
-		top: 0;
-		left: 0;
-		height: 100dvh;
-		width: 100vw;
-		display: flex;
-		justify-content: center;
-		overflow: hidden;
-		pointer-events: none;
-		z-index: -1;
 	}
 </style>

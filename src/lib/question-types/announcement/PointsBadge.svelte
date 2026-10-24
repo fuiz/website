@@ -59,9 +59,9 @@
 	}
 
 	.double {
-		--pill-edge: #c79500;
-		background: #ffc800;
-		color: #4a3500;
+		--pill-edge: var(--reward-edge);
+		background: var(--reward);
+		color: var(--on-reward);
 	}
 
 	.half {
