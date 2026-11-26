@@ -117,7 +117,9 @@
 
 	$effect(() => {
 		if (!showingTeams || teamRosters?.list?.length) return;
-		const timer = setTimeout(() => (rostersLate = true), 1500);
+		const timer = setTimeout(() => {
+			rostersLate = true;
+		}, 1500);
 		return () => clearTimeout(timer);
 	});
 
@@ -229,7 +231,10 @@
 			if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.01) continue;
 			tag.animate(
 				[
-					{ transformOrigin: 'top left', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+					{
+						transformOrigin: 'top left',
+						transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`
+					},
 					{ transformOrigin: 'top left', transform: 'none' }
 				],
 				{ duration: 250, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }
