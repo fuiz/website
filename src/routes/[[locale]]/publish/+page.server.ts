@@ -4,6 +4,8 @@ import { getAuthenticatedProvider, getTokens } from '../../api/git/gitUtil';
 import type { PageServerLoad } from './$types';
 
 export const prerender = false;
+// Redirects to the login page for crawlers, so there's nothing to index.
+export const _excludeFromSitemap = true;
 
 export const load = (async ({ cookies }) => {
 	// Check if user is authenticated with any Git provider
