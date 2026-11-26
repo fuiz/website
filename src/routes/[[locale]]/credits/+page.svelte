@@ -139,7 +139,7 @@
 
 <style>
 	.page {
-		max-width: 51.8em;
+		max-width: 52em;
 		margin: 0 auto;
 		padding: 0 1em 2em;
 		display: flex;
@@ -165,7 +165,7 @@
 
 	.tagline {
 		margin: 0;
-		max-width: 32.4em;
+		max-width: 32em;
 		opacity: 0.7;
 		line-height: 1.4;
 	}
@@ -231,7 +231,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.4em;
-		max-width: 32.4em;
+		max-width: 32em;
 		width: 100%;
 		margin-inline: auto;
 	}
