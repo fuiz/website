@@ -297,6 +297,9 @@
 
 	:global(html) {
 		background: var(--surface);
+		/* No rubber-band past the page edges: it shows a plain strip above the home page's
+		   gradient, and pull-to-refresh can drop a player out of a running game. */
+		overscroll-behavior-y: none;
 	}
 
 	:global(.palette-0) {
