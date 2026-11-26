@@ -20,7 +20,7 @@
 		height: 100%;
 		display: flex;
 		align-items: center;
-		max-width: 40ch;
+		max-width: 25.9em;
 		margin: auto;
 	}
 

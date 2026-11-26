@@ -3,6 +3,7 @@
 	import { addIds } from '$lib/clientOnly';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
+	import PageHead from '$lib/layout/PageHead.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
 		type CreationId,
@@ -46,6 +47,8 @@
 		load(id);
 	});
 </script>
+
+<PageHead />
 
 {#if status === 'loading'}
 	<Loading />

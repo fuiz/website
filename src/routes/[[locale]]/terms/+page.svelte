@@ -162,7 +162,7 @@
 
 <style>
 	article {
-		max-width: 70ch;
+		max-width: 45.4em;
 		margin: 0 auto;
 		padding: 0 1em;
 		line-height: 1.6;

@@ -193,7 +193,7 @@
 
 	section {
 		& > div {
-			max-width: 70ch;
+			max-width: 45.4em;
 			margin: auto;
 		}
 
@@ -239,7 +239,7 @@
 
 	.subtitle {
 		opacity: 0.8;
-		max-width: 45ch;
+		max-width: 29.2em;
 		margin: 0.5em auto 1em;
 		font-size: 1.1em;
 	}

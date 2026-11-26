@@ -4,6 +4,9 @@
 	import '@fontsource-variable/atkinson-hyperlegible-next';
 	import '@fontsource-variable/noto-sans';
 	import '@fontsource-variable/noto-sans-arabic';
+	import poppinsLatin from '@fontsource/poppins/files/poppins-latin-800-normal.woff2?url';
+	// Fetched early so the text is already in its real font when it first appears.
+	import atkinsonLatin from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url';
 
 	import { onMount, type Snippet, untrack } from 'svelte';
 	import { navigating, page } from '$app/state';
@@ -11,7 +14,6 @@
 
 	let { children }: { children?: Snippet } = $props();
 
-	let mounting = $state(true);
 	let navigatingBoolean = $derived(navigating.type !== null);
 
 	/**
@@ -47,17 +49,18 @@
 	});
 
 	onMount(() => {
-		mounting = false;
 		// load interestfor polyfill on the client
 		import('interestfor');
 	});
 </script>
 
 <svelte:head>
-	<meta property="og:url" content={page.url.origin} />
+	<link rel="preload" href={atkinsonLatin} as="font" type="font/woff2" crossorigin="anonymous" />
+	<link rel="preload" href={poppinsLatin} as="font" type="font/woff2" crossorigin="anonymous" />
+	<meta property="og:url" content={page.url.origin + page.url.pathname} />
 </svelte:head>
 
-{#if mounting || longNavigating}
+{#if longNavigating}
 	<Loading />
 {:else}
 	{@render children?.()}
@@ -237,15 +240,57 @@
 
 	@font-face {
 		font-family: 'Atkinson Hyperlegible Next Variable Fallback';
-		src: local('Arial');
-		ascent-override: 95%;
-		descent-override: 29%;
+		/* Liberation Sans and Arimo share Arial's metrics, for Linux and ChromeOS */
+		src: local('Arial'), local('Liberation Sans'), local('Arimo');
+		/* Atkinson Hyperlegible Next runs 98.8% as wide as Arial */
+		size-adjust: 98.8%;
+		/* Atkinson's ascent is 0.98em and descent 0.32em; size-adjust scales these
+		   overrides too, so they are divided by 0.988 to land on the same line height */
+		ascent-override: 99.2%;
+		descent-override: 32.4%;
 		line-gap-override: 0%;
+	}
+
+	/* Without a bold face the browser fakes bold from Arial, which is wider than
+	   Atkinson's bold and makes headings rewrap when the real font arrives. */
+	@font-face {
+		font-family: 'Atkinson Hyperlegible Next Variable Fallback';
+		font-weight: 700;
+		src:
+			local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'),
+			local('LiberationSans-Bold'), local('Arimo Bold');
+		/* Atkinson Hyperlegible Next bold runs 99.1% as wide as Arial Bold */
+		size-adjust: 99.1%;
+		ascent-override: 98.9%;
+		descent-override: 32.3%;
+		line-gap-override: 0%;
+	}
+
+	/* Stands in for Poppins while it loads. Limited to the characters Poppins covers,
+	   so other scripts still fall through to Atkinson and Noto. */
+	@font-face {
+		font-family: 'Poppins Fallback';
+		font-weight: 800;
+		src:
+			local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'),
+			local('LiberationSans-Bold'), local('Arimo Bold');
+		unicode-range:
+			U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+			U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD,
+			U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+			U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+		/* Poppins ExtraBold runs 106.9% as wide as Arial Bold; its ascent, descent and
+		   line gap are 1.05em, 0.35em and 0.1em, divided by 1.069 because size-adjust
+		   scales the overrides too */
+		size-adjust: 106.9%;
+		ascent-override: 98.2%;
+		descent-override: 32.7%;
+		line-gap-override: 9.4%;
 	}
 
 	:global(body) {
 		font-family: 'Atkinson Hyperlegible Next Variable', 'Noto Sans Variable', 'Noto Sans Arabic Variable', 'Atkinson Hyperlegible Next Variable Fallback', sans-serif;
-		--alternative-font: 'Poppins', 'Atkinson Hyperlegible Next Variable', 'Noto Sans Variable', 'Noto Sans Arabic Variable', 'Atkinson Hyperlegible Next Variable Fallback', sans-serif;
+		--alternative-font: 'Poppins', 'Poppins Fallback', 'Atkinson Hyperlegible Next Variable', 'Noto Sans Variable', 'Noto Sans Arabic Variable', 'Atkinson Hyperlegible Next Variable Fallback', sans-serif;
 		font-size: 20px;
 		color: var(--on-surface);
 	}

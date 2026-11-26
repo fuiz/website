@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import TextBar from '$lib/game/TextBar.svelte';
+	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import { getImageInfo } from '$lib/media/imageInfo';
 	import * as m from '$lib/paraglide/messages.js';
@@ -48,6 +49,8 @@
 		await goto(resolve(localizeHref(`/quiz/${id}/host`)));
 	}
 </script>
+
+<PageHead />
 
 <TypicalPage>
 	<div id="page">
