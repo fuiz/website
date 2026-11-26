@@ -11,8 +11,12 @@ export const GET: RequestHandler = async ({ url }) => {
 				default: 'en',
 				alternates: ['ar', 'az', 'de', 'es', 'eu', 'fr', 'it', 'id', 'nl', 'pl', 'zh-cn']
 			},
-			// Every route param other than the locale
-			excludeRoutePatterns: [/\/\[(?!\[locale\]\])/]
+			excludeRoutePatterns: [
+				// Every route param other than the locale
+				/\/\[(?!\[locale\]\])/,
+				// Routes that only redirect: /host goes to /create, /publish to the login page
+				/\/(host|publish)$/
+			]
 		})
 	).text();
 
