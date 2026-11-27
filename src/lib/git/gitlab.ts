@@ -7,6 +7,21 @@
 import { BaseGitClient } from './base';
 import type { BranchInfo, GitUser, OAuthTokens, PROptions, PRResponse } from './types';
 
+/**
+ * GitLab rate limits bursts of requests (a full library sync reads every quiz and
+ * image), answering 429. Wait as long as it asks and try again.
+ */
+async function fetchWithRetry(url: string, init: RequestInit, attempts = 5): Promise<Response> {
+	for (let attempt = 1; ; attempt++) {
+		const response = await fetch(url, init);
+		if (response.status !== 429 || attempt >= attempts) return response;
+		const retryAfter = Number(response.headers.get('retry-after'));
+		const delaySeconds =
+			Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 60) : 2 ** attempt;
+		await new Promise((resolve) => setTimeout(resolve, delaySeconds * 1000));
+	}
+}
+
 export class GitLabClient extends BaseGitClient {
 	private apiBase = 'https://gitlab.com/api/v4';
 	private projectPath: string;
@@ -18,7 +33,8 @@ export class GitLabClient extends BaseGitClient {
 
 	private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
 		const url = `${this.apiBase}${endpoint}`;
-		const response = await fetch(url, {
+		// A 429 means GitLab didn't process the request, so retrying is safe for writes too
+		const response = await fetchWithRetry(url, {
 			...options,
 			headers: {
 				Authorization: `Bearer ${this.tokens.access_token}`,
@@ -124,7 +140,7 @@ export class GitLabClient extends BaseGitClient {
 		ref: string = 'main'
 	): Promise<Uint8Array<ArrayBuffer> | null> {
 		const encodedPath = encodeURIComponent(path);
-		const response = await fetch(
+		const response = await fetchWithRetry(
 			`${this.apiBase}/projects/${this.projectPath}/repository/files/${encodedPath}/raw?ref=${ref}`,
 			{
 				headers: {
@@ -175,17 +191,26 @@ export class GitLabClient extends BaseGitClient {
 	}
 
 	async listDirectories(path: string, ref: string = 'main'): Promise<string[]> {
-		const response = await this.request<
-			Array<{
-				name: string;
-				path: string;
-				type: string;
-			}>
-		>(`/projects/${this.projectPath}/repository/tree?path=${encodeURIComponent(path)}&ref=${ref}`);
+		// The tree API returns 20 entries per page by default; read every page
+		const perPage = 100;
+		const directories: string[] = [];
+		for (let page = 1; ; page++) {
+			const response = await this.request<
+				Array<{
+					name: string;
+					path: string;
+					type: string;
+				}>
+			>(
+				`/projects/${this.projectPath}/repository/tree?path=${encodeURIComponent(path)}&ref=${ref}&per_page=${perPage}&page=${page}`
+			);
+			directories.push(
+				...response.filter((item) => item.type === 'tree').map((directory) => directory.path)
+			);
+			if (response.length < perPage) break;
+		}
 
-		const directories = response.filter((item) => item.type === 'tree');
-
-		return directories.map((directory) => directory.path);
+		return directories;
 	}
 
 	/**

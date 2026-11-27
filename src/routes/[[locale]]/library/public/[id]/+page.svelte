@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { embedLinkedMedia } from '$lib/clientOnly';
 	import TextBar from '$lib/game/TextBar.svelte';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
@@ -31,7 +32,7 @@
 				lastEdited: Date.now(),
 				uniqueId: generateUuid(),
 				versionId: 0,
-				config
+				config: await embedLinkedMedia(config)
 			},
 			db
 		);
@@ -113,7 +114,7 @@
 							{#if media}
 								{@const info = getImageInfo(media)}
 								{#if info}
-									<img class="media-img" src={info.src} alt={info.alt} />
+									<img class="media-img" src={info.src} alt={info.alt} loading="lazy" />
 								{/if}
 							{/if}
 						</div>

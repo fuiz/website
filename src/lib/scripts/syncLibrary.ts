@@ -9,9 +9,10 @@ import type { BaseDatabase } from '$lib/db/base';
 import type { BaseGitClient } from '$lib/git/base';
 import { createGitClient, getDefaultProvider } from '$lib/git/factory';
 import type { OAuthTokens } from '$lib/git/types';
+import { libraryImagePrefix } from '$lib/libraryImages';
 import { getThumbnail } from '$lib/serverOnlyUtils';
-import type { FullOnlineFuiz, ReferencingOnlineFuiz } from '$lib/types';
-import { fillMediaFromGit } from './imageHandler';
+import type { ReferencingOnlineFuiz } from '$lib/types';
+import { storeMediaFromGit } from './imageHandler';
 
 /**
  * Delete a fuiz from database and R2 bucket
@@ -33,9 +34,23 @@ async function deleteFuiz(
 	// Delete from R2 bucket
 	try {
 		await bucket?.delete(fuizId);
+		await deleteImagesExcept(fuizId, new Set(), bucket);
 	} catch (err) {
 		console.error(`Failed to delete ${fuizId} from R2 bucket:`, err);
 	}
+}
+
+/**
+ * Delete a fuiz's stored images, except the ones it still uses
+ */
+async function deleteImagesExcept(
+	fuizId: string,
+	keep: Set<string>,
+	bucket?: BaseBlobStorage
+): Promise<void> {
+	if (!bucket) return;
+	const keys = await bucket.listBinary(libraryImagePrefix(fuizId));
+	await Promise.all(keys.filter((key) => !keep.has(key)).map((key) => bucket.deleteBinary(key)));
 }
 
 /**
@@ -56,19 +71,23 @@ async function processFuizConfig(
 	// Parse TOML
 	const fuizConfig = parse(configContent) as ReferencingOnlineFuiz;
 
-	// Download images from Git and convert to Base64
-	const processedConfig = await fillMediaFromGit(
+	// Store each image as its own blob and point the slides at it, rather than
+	// inlining images as base64: library pages stay small and images get cached
+	const stored = await storeMediaFromGit(
 		fuizConfig.config,
 		client,
+		bucket,
 		fuizId,
-		commitSha || 'main'
+		commitSha || 'main',
+		commitSha ?? null
 	);
+	const processedConfig = stored.config;
 
 	// Generate thumbnail
-	const thumbnailData = await getThumbnail(processedConfig);
+	const thumbnailData = await getThumbnail(stored.firstImage);
 
 	// Store processed config in R2 bucket
-	const fullConfig: FullOnlineFuiz = {
+	const fullConfig: ReferencingOnlineFuiz = {
 		config: processedConfig,
 		author: fuizConfig.author,
 		language: fuizConfig.language,
@@ -78,6 +97,9 @@ async function processFuizConfig(
 	};
 
 	await bucket.put(fuizId, JSON.stringify(fullConfig));
+
+	// Images this version no longer uses
+	await deleteImagesExcept(fuizId, stored.keys, bucket);
 
 	// Prepare subjects, grades, and keywords as JSON arrays
 	const subjectsJson =
@@ -91,7 +113,9 @@ async function processFuizConfig(
 			? JSON.stringify(fuizConfig.keywords)
 			: null;
 
-	// Insert into fuizzes table
+	// Replace the old entry only now that everything above succeeded, so a failed
+	// sync (e.g. GitLab rate limiting) leaves the previous version in the library
+	await database.deleteFuiz(fuizId);
 	await database.insertFuiz({
 		id: fuizId,
 		storage_id: fuizId,
@@ -168,9 +192,6 @@ export async function syncSingleFuiz(
 		playedCount = existing.played_count;
 		viewCount = existing.view_count;
 		publishedAt = new Date(existing.published_at);
-
-		// Delete old entry (we'll insert the new one)
-		await database.deleteFuiz(fuizId);
 	} else {
 		// New fuiz - use firstCommitDate from GitLab event, or current date as fallback
 		publishedAt = firstCommitDate || new Date();
@@ -202,7 +223,9 @@ export async function syncSingleFuiz(
 export async function syncAll(
 	bucket: BaseBlobStorage,
 	database: BaseDatabase,
-	botToken?: string
+	botToken?: string,
+	/** Re-process fuizzes even when their commit hasn't changed, e.g. after a storage format change */
+	force = false
 ): Promise<void> {
 	if (!botToken) {
 		throw new Error('GIT_BOT_TOKEN is required for full sync');
@@ -239,7 +262,7 @@ export async function syncAll(
 			// Check if already exists in fuizzes table with same commit
 			const existing = await database.getExistingStats(fuizId);
 
-			if (existing && existing.git_commit_sha === commitInfo.sha) {
+			if (!force && existing && existing.git_commit_sha === commitInfo.sha) {
 				console.log(`Fuiz ${fuizId} already up to date (${commitInfo.sha}), skipping`);
 				continue;
 			}
@@ -254,9 +277,6 @@ export async function syncAll(
 				playedCount = existing.played_count;
 				viewCount = existing.view_count;
 				publishedAt = new Date(existing.published_at);
-
-				// Delete old entry (we'll insert the new one)
-				await database.deleteFuiz(fuizId);
 			} else {
 				console.log(`Processing new fuiz: ${fuizId}`);
 				// New fuiz - use first commit date as published date

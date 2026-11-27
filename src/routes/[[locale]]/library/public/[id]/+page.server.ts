@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { fixPublish } from '$lib/serverOnlyUtils';
-import type { FullOnlineFuiz } from '$lib/types';
+import type { IdlessFuizConfig, OnlineFuizMetadata } from '$lib/types';
 import type { PageServerLoad } from './$types';
 
 export const load = (async ({ params, locals }) => {
@@ -13,7 +13,11 @@ export const load = (async ({ params, locals }) => {
 	const fuiz = fixPublish(published);
 
 	const raw = await locals.blobStorage?.get(params.id);
-	const onlineFuiz = raw ? (JSON.parse(raw) as FullOnlineFuiz) : undefined;
+	// Images are links to /api/library/image (or inline base64 for fuizzes synced
+	// before images were stored separately)
+	const onlineFuiz = raw
+		? (JSON.parse(raw) as { config: IdlessFuizConfig } & OnlineFuizMetadata)
+		: undefined;
 
 	if (!onlineFuiz) {
 		error(500, 'fuiz file not found');

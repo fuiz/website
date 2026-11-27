@@ -201,6 +201,33 @@ export async function loadSingleToml(file: Blob) {
 	return detomlified;
 }
 
+/**
+ * Library fuizzes link to their images instead of embedding them. Local quizzes
+ * keep images as base64, so fetch each linked image and embed it before saving.
+ * An image that fails to load is left out rather than failing the whole import.
+ */
+export async function embedLinkedMedia(config: IdlessFuizConfig): Promise<IdlessFullFuizConfig> {
+	return await mapIdlessSlidesMedia(config, async (media): Promise<Base64Media | undefined> => {
+		if (!media) return undefined;
+		if ('Base64' in media.Image) return { Image: { Base64: media.Image.Base64 } };
+		if ('Url' in media.Image) {
+			const { url, alt } = media.Image.Url;
+			try {
+				const response = await fetch(url);
+				if (!response.ok) throw new Error(`HTTP ${response.status}`);
+				const blob = await response.blob();
+				const data =
+					`data:${blob.type};base64,` + new Uint8Array(await blob.arrayBuffer()).toBase64();
+				return { Image: { Base64: { data, alt } } };
+			} catch (err) {
+				console.error('Failed to load image', url, err);
+				return undefined;
+			}
+		}
+		return undefined;
+	});
+}
+
 export async function shareAndCopyURL(config: IdlessFullFuizConfig) {
 	const id = await (
 		await fetch('/share', {

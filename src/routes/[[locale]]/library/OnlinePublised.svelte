@@ -11,7 +11,7 @@
 	<div class="tile">
 		<div class="media">
 			{#if data.thumbnail}
-				<img src={data.thumbnail} alt={data.thumbnail_alt} />
+				<img src={data.thumbnail} alt={data.thumbnail_alt} loading="lazy" />
 			{:else}
 				<MediaFallback />
 			{/if}

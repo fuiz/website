@@ -3,72 +3,97 @@
  */
 
 import { extensionToMimeType } from '$lib';
+import type { BaseBlobStorage } from '$lib/blob/base';
 import type { BaseGitClient } from '$lib/git/base';
+import { isSafeLibraryFile, libraryImageKey, libraryImageUrl } from '$lib/libraryImages';
 import {
-	type Base64Media,
-	type IdlessFullFuizConfig,
+	getMedia,
 	type IdlessLocalReferenceFuizConfig,
 	mapIdlessSlidesMedia,
 	type UrlMedia
 } from '$lib/types';
 
-/** Resolve media from Git repository
+export type StoredLibraryMedia = {
+	/** The config, with each image pointing at its stored copy */
+	config: IdlessLocalReferenceFuizConfig;
+	/** Blob keys of every stored image, to clean up ones that are no longer used */
+	keys: Set<string>;
+	/** The first slide image, for generating the thumbnail */
+	firstImage: { blob: Blob; alt: string } | undefined;
+};
+
+/**
+ * Copy every image a fuiz references from Git into blob storage, and point the
+ * slides at those copies. Images that can't be found or have an unknown type are
+ * dropped from their slide.
  */
-export async function resolveMediaFromGit(
-	media: UrlMedia | undefined,
-	client: BaseGitClient,
-	fuizId: string,
-	ref?: string
-): Promise<Base64Media | undefined> {
-	if (!media) return undefined;
-
-	const path = media.Image.Url.url;
-
-	// Only process URL media that points to relative image filenames
-	if (path.includes('/')) {
-		return undefined;
-	}
-
-	// Images are stored as just the filename (e.g., "abc123.png"), so the full
-	// path has to be rebuilt as fuizId/filename
-	const fullPath = `${fuizId}/${media.Image.Url.url}`;
-	const imageData = await client.getFileContent(fullPath, ref);
-	if (imageData === null) {
-		console.error('Failed to download image from Git:', fullPath);
-		return undefined;
-	}
-	const base64String = imageData.toBase64();
-	const extension = media.Image.Url.url.split('.').pop();
-	if (!extension) {
-		console.error('Could not determine file extension for image:', media.Image.Url.url);
-		return undefined;
-	}
-	const mimeType = extensionToMimeType(extension);
-	if (!mimeType) {
-		console.error('Unsupported file extension for image:', extension);
-		return undefined;
-	}
-	const dataUri = `data:${mimeType};base64,${base64String}`;
-
-	return {
-		Image: {
-			Base64: {
-				data: dataUri,
-				alt: media.Image.Url.alt
-			}
-		}
-	};
-}
-
-/** Fill media in fuiz config by downloading from Git
- */
-export async function fillMediaFromGit(
+export async function storeMediaFromGit(
 	config: IdlessLocalReferenceFuizConfig,
 	client: BaseGitClient,
+	bucket: BaseBlobStorage,
 	fuizId: string,
-	ref?: string
-): Promise<IdlessFullFuizConfig> {
-	return await mapIdlessSlidesMedia(config, async (media) =>
-		resolveMediaFromGit(media, client, fuizId, ref)
+	ref: string,
+	version: string | null
+): Promise<StoredLibraryMedia> {
+	// Slides can share an image; download and store each file once
+	const stored = new Map<string, Promise<{ bytes: Uint8Array; mimeType: string } | undefined>>();
+
+	const store = (file: string) => {
+		let pending = stored.get(file);
+		if (!pending) {
+			pending = (async () => {
+				const extension = file.split('.').pop() ?? '';
+				const mimeType = extensionToMimeType(extension);
+				if (!mimeType) {
+					console.error('Unsupported file extension for image:', file);
+					return undefined;
+				}
+				const bytes = await client.getFileContent(`${fuizId}/${file}`, ref);
+				if (bytes === null) {
+					console.error('Failed to download image from Git:', `${fuizId}/${file}`);
+					return undefined;
+				}
+				await bucket.putBinary(libraryImageKey(fuizId, file), bytes, mimeType);
+				return { bytes, mimeType };
+			})();
+			stored.set(file, pending);
+		}
+		return pending;
+	};
+
+	const newConfig = await mapIdlessSlidesMedia(
+		config,
+		async (media): Promise<UrlMedia | undefined> => {
+			if (!media) return undefined;
+			const file = media.Image.Url.url;
+			// Only relative image filenames from the quiz's own directory
+			if (!isSafeLibraryFile(file)) return undefined;
+			if (!(await store(file))) return undefined;
+			return {
+				Image: { Url: { url: libraryImageUrl(fuizId, file, version), alt: media.Image.Url.alt } }
+			};
+		}
 	);
+
+	const keys = new Set<string>();
+	for (const [file, pending] of stored) {
+		if (await pending) keys.add(libraryImageKey(fuizId, file));
+	}
+
+	let firstImage: StoredLibraryMedia['firstImage'];
+	for (const slide of config.slides) {
+		const media = getMedia(slide);
+		if (!media) continue;
+		const file = media.Image.Url.url;
+		const image = stored.has(file) ? await stored.get(file) : undefined;
+		if (image) {
+			firstImage = {
+				blob: new Blob([image.bytes as Uint8Array<ArrayBuffer>], { type: image.mimeType }),
+				alt: media.Image.Url.alt
+			};
+			break;
+		}
+	}
+
+	return { config: newConfig, keys, firstImage };
 }

@@ -34,11 +34,14 @@ function timingSafeEqualString(a: string, b: string): boolean {
  *
  * Authentication: Pass GIT_WEBHOOK_SECRET in Authorization header as Bearer token
  *
+ * Add `?force=true` to re-process fuizzes whose commit hasn't changed, e.g. after a
+ * change to how fuizzes are stored.
+ *
  * Example:
  * curl -X POST https://fuiz.org/api/library/manual-sync \
  *   -H "Authorization: Bearer YOUR_GIT_WEBHOOK_SECRET"
  */
-export const POST: RequestHandler = async ({ request, locals }) => {
+export const POST: RequestHandler = async ({ request, locals, url }) => {
 	// Verify secret
 	const authHeader = request.headers.get('Authorization');
 
@@ -62,7 +65,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			error(500, 'Server configuration error');
 		}
 
-		await syncAll(locals.blobStorage, locals.database, env.GIT_BOT_TOKEN);
+		const force = url.searchParams.get('force') === 'true';
+		await syncAll(locals.blobStorage, locals.database, env.GIT_BOT_TOKEN, force);
 
 		return json({
 			success: true,

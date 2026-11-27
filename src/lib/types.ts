@@ -597,7 +597,9 @@ export type ServerPossiblyHidden<T> =
 	| 'Hidden';
 
 export type PublishedFuizDB = {
+	id: string;
 	storage_id: number;
+	git_commit_sha: string | null;
 	title: string;
 	author: string;
 	published_at: string;

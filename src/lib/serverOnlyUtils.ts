@@ -1,10 +1,6 @@
 import { env } from '$env/dynamic/public';
-import {
-	getMedia,
-	type IdlessFullFuizConfig,
-	type PublishedFuiz,
-	type PublishedFuizDB
-} from './types';
+import { libraryThumbnailUrl } from './libraryImages';
+import type { PublishedFuiz, PublishedFuizDB } from './types';
 import { bring } from './util';
 
 export function dataURIToBlob(dataURI: string): Blob {
@@ -17,47 +13,37 @@ export function dataURIToBlob(dataURI: string): Blob {
 	});
 }
 
+/** Ask Corkboard for a small thumbnail of a quiz's first image */
 export async function getThumbnail(
-	fuiz: IdlessFullFuizConfig
+	image: { blob: Blob; alt: string } | undefined
 ): Promise<{ thumbnail: ArrayBuffer; thumbnailAlt: string } | undefined> {
-	return await fuiz.slides.reduce<
-		Promise<{ thumbnail: ArrayBuffer; thumbnailAlt: string } | undefined> | undefined
-	>(async (m, s) => {
-		const prev = await m;
-		if (prev) return prev;
-		const media = getMedia(s);
-		if (!media) return undefined;
-		const blob = dataURIToBlob(media.Image.Base64.data);
+	if (!image) return undefined;
 
-		const formData = new FormData();
-		formData.append('image', blob);
+	const formData = new FormData();
+	// Corkboard only accepts file parts; Bun doesn't name a blob part unless asked
+	formData.append('image', image.blob, 'image');
 
-		const thumbnail = await bring(env.PUBLIC_CORKBOARD_URL + '/thumbnail', {
-			method: 'POST',
-			body: formData
-		});
+	const thumbnail = await bring(env.PUBLIC_CORKBOARD_URL + '/thumbnail', {
+		method: 'POST',
+		body: formData
+	});
 
-		if (!thumbnail?.ok) return undefined;
+	if (!thumbnail?.ok) return undefined;
 
-		return { thumbnail: await thumbnail.arrayBuffer(), thumbnailAlt: media.Image.Base64.alt };
-	}, undefined);
+	return { thumbnail: await thumbnail.arrayBuffer(), thumbnailAlt: image.alt };
 }
 
-export function encodeAsDataURL(array: ArrayBuffer): string {
-	const bytes = new Uint8Array(array);
-	let binary = '';
-	for (const byte of bytes) {
-		binary += String.fromCharCode(byte);
-	}
-	// Corkboard returns small AVIF images as their own thumbnails, and PNG thumbnails otherwise
+/** Corkboard returns small AVIF images as their own thumbnails, and PNG thumbnails otherwise */
+export function thumbnailContentType(bytes: Uint8Array): string {
 	const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
-	return `data:${isPng ? 'image/png' : 'image/avif'};base64,` + btoa(binary);
+	return isPng ? 'image/png' : 'image/avif';
 }
 
 export function fixPublish(p: PublishedFuizDB): PublishedFuiz {
 	return {
 		...p,
-		thumbnail: p.thumbnail ? encodeAsDataURL(p.thumbnail) : null,
+		// A URL rather than inline data, so listing pages stay small and thumbnails get cached
+		thumbnail: p.thumbnail ? libraryThumbnailUrl(p.id, p.git_commit_sha) : null,
 		subjects: p.subjects ? JSON.parse(p.subjects) : [],
 		grades: p.grades ? JSON.parse(p.grades) : [],
 		published_at: new Date(p.published_at)
