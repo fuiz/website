@@ -9,7 +9,7 @@
 	import { isBrowsing, type LibraryQuery, libraryQueryString } from '$lib/libraryQuery';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
-	import { subjectStyle } from '$lib/subjectStyle';
+	import { subjectIcon } from '$lib/subjectStyle';
 	import type { PublishedFuiz } from '$lib/types';
 	import { subjects } from '$lib/types';
 	import Chip from '$lib/ui/Chip.svelte';
@@ -72,8 +72,11 @@
 		if (term !== sentTerm) untrack(sendTerm);
 	});
 
+	// Loading from the first keystroke, while the search waits for a pause in typing, until
+	// the results for what is typed arrive
 	let loading = $derived(
-		navigating.to !== null && navigating.to.url.pathname === navigating.from?.url.pathname
+		term.trim() !== query.term.trim() ||
+			(navigating.to !== null && navigating.to.url.pathname === navigating.from?.url.pathname)
 	);
 
 	/** Fuizzes from "load more", after the first page */
@@ -141,12 +144,12 @@
 </script>
 
 {#snippet rowHeading(row: LibraryRow)}
-	{@const style = subjectStyle(row.subject ?? undefined)}
+	{@const Icon = subjectIcon(row.subject ?? undefined)}
 	<div class="row-head">
 		<h2>
-			<span class="row-icon" class:community={!row.subject} style:--hue={style.hue}>
+			<span class="row-icon">
 				{#if row.subject}
-					<style.icon height="1em" width="1em" />
+					<Icon height="1em" width="1em" />
 				{:else}
 					<Community height="1em" width="1em" />
 				{/if}
@@ -487,19 +490,10 @@
 		font-size: 1.25em;
 	}
 
+	/* part of the heading, in its own color */
 	.row-icon {
-		display: inline-grid;
-		place-items: center;
-		width: 1.6em;
-		height: 1.6em;
-		border-radius: 0.5em;
-		background: color-mix(in oklch, oklch(0.7 0.13 var(--hue)) 30%, var(--surface-container-high));
-		color: color-mix(in oklch, oklch(0.65 0.16 var(--hue)) 75%, var(--on-surface));
-	}
-
-	.row-icon.community {
-		background: var(--primary);
-		color: var(--on-primary);
+		display: inline-flex;
+		opacity: 0.55;
 	}
 
 	.see-all {

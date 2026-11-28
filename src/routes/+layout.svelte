@@ -14,7 +14,11 @@
 
 	let { children }: { children?: Snippet } = $props();
 
-	let navigatingBoolean = $derived(navigating.type !== null);
+	// Only for going to another page: a page whose query changes (a search) shows its own
+	// loading state and keeps what is typed in it
+	let navigatingBoolean = $derived(
+		navigating.type !== null && navigating.to?.url.pathname !== navigating.from?.url.pathname
+	);
 
 	/**
 	 * Starts a timer that will call the provided function after the specified milliseconds.

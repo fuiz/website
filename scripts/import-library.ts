@@ -65,11 +65,12 @@ const directories = (await findFuizDirectories(subdirectories))
 	.sort()
 	.slice(0, limit ? Number(limit) : undefined);
 
+const PARALLEL = 8;
 let done = 0;
 let failed = 0;
-for (const directory of directories) {
+async function importFuiz(directory: string) {
 	const config = Bun.file(join(dir, directory, 'config.toml'));
-	if (!(await config.exists())) continue;
+	if (!(await config.exists())) return;
 	const id = fuizIdOf(directory);
 	try {
 		const existing = await database.getExistingStats(id);
@@ -92,4 +93,12 @@ for (const directory of directories) {
 		console.error(`${directory}: ${err}`);
 	}
 }
+
+// Several at a time: most of the time goes to reading Git history
+let next = 0;
+await Promise.all(
+	Array.from({ length: PARALLEL }, async () => {
+		while (next < directories.length) await importFuiz(directories[next++]);
+	})
+);
 console.log(`${done} imported, ${failed} failed`);

@@ -19,31 +19,27 @@ import TheaterComedy from '~icons/material-symbols/theater-comedy';
 import Translate from '~icons/material-symbols/translate';
 import type { subjects } from './types';
 
-/** A hue (OKLCH degrees) and an icon per subject, for fuizzes without a picture */
-export type SubjectStyle = { hue: number; icon: Component };
-
-const STYLES: Record<(typeof subjects)[number], SubjectStyle> = {
-	Art: { hue: 330, icon: Palette },
-	Business: { hue: 220, icon: BusinessCenter },
-	'Computer Science': { hue: 200, icon: Computer },
-	'Culture and Traditions': { hue: 20, icon: TheaterComedy },
-	'English Language Arts': { hue: 280, icon: MenuBook },
-	Finance: { hue: 150, icon: Payments },
-	'General Knowledge': { hue: 70, icon: Lightbulb },
-	Geography: { hue: 175, icon: Public },
-	History: { hue: 40, icon: HistoryEdu },
-	Languages: { hue: 300, icon: Translate },
-	Law: { hue: 250, icon: Gavel },
-	Math: { hue: 265, icon: Calculate },
-	Music: { hue: 350, icon: MusicNote },
-	Science: { hue: 140, icon: Science },
-	Seasonal: { hue: 10, icon: Celebration },
-	'Social Emotional Learning': { hue: 0, icon: Diversity3 },
-	'Social Studies': { hue: 95, icon: Groups },
-	Trivia: { hue: 230, icon: Quiz }
+/** An icon per subject, for the library's subject rows */
+const ICONS: Record<(typeof subjects)[number], Component> = {
+	Art: Palette,
+	Business: BusinessCenter,
+	'Computer Science': Computer,
+	'Culture and Traditions': TheaterComedy,
+	'English Language Arts': MenuBook,
+	Finance: Payments,
+	'General Knowledge': Lightbulb,
+	Geography: Public,
+	History: HistoryEdu,
+	Languages: Translate,
+	Law: Gavel,
+	Math: Calculate,
+	Music: MusicNote,
+	Science: Science,
+	Seasonal: Celebration,
+	'Social Emotional Learning': Diversity3,
+	'Social Studies': Groups,
+	Trivia: Quiz
 };
 
-const FALLBACK: SubjectStyle = { hue: 210, icon: Quiz };
-
-export const subjectStyle = (subject: string | undefined): SubjectStyle =>
-	(subject && STYLES[subject as keyof typeof STYLES]) || FALLBACK;
+export const subjectIcon = (subject: string | undefined): Component =>
+	(subject && ICONS[subject as keyof typeof ICONS]) || Quiz;
