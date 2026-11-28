@@ -225,7 +225,8 @@ export async function syncSingleFuiz(
 		commitDate,
 		treeSha,
 		force = false,
-		otherDirectories = []
+		otherDirectories = [],
+		syncId
 	}: {
 		commitSha?: string;
 		commitDate?: Date;
@@ -233,12 +234,15 @@ export async function syncSingleFuiz(
 		force?: boolean;
 		/** Other directories being synced that hold a fuiz with the same id */
 		otherDirectories?: string[];
+		/** The full sync this is part of, which then counts the fuiz as found */
+		syncId?: string;
 	}
 ): Promise<'synced' | 'unchanged' | 'deleted'> {
 	const fuizId = fuizIdOf(directory);
 	const existing = await database.getExistingStats(fuizId);
 	if (!force && treeSha && existing?.git_tree_sha === treeSha) {
 		if (existing.path !== directory) await database.updatePath(fuizId, directory);
+		if (syncId) await database.markSeen([fuizId], syncId);
 		return 'unchanged';
 	}
 
@@ -284,6 +288,7 @@ export async function syncSingleFuiz(
 		existing?.played_count ?? 0,
 		existing?.view_count ?? 0
 	);
+	if (syncId) await database.markSeen([fuizId], syncId);
 
 	return 'synced';
 }

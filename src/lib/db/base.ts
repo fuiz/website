@@ -118,6 +118,21 @@ export abstract class BaseDatabase {
 	/** Records that a fuiz moved to another directory, unchanged */
 	abstract updatePath(id: string, path: string): Promise<void>;
 
+	/** Records that a full sync found these fuizzes in Git */
+	abstract markSeen(ids: string[], syncId: string): Promise<void>;
+
+	/** Fuizzes in the library that a full sync didn't find */
+	abstract unseenFuizzes(syncId: string): Promise<{ id: string; path: string | null }[]>;
+
+	/** Registers listing pages of a full sync, ignoring ones already registered */
+	abstract addSyncPages(syncId: string, pages: string[]): Promise<void>;
+
+	/** Marks a listing page done; returns how many pages of that sync are left undone */
+	abstract finishSyncPage(syncId: string, page: string): Promise<number>;
+
+	/** Forgets the listing pages of a finished full sync, and of any started over a day ago */
+	abstract clearSyncPages(syncId: string): Promise<void>;
+
 	/** Whether the fuiz with this id is queued from a directory other than `path` */
 	abstract isQueuedElsewhere(id: string, path: string): Promise<boolean>;
 	abstract syncQueueStatus(): Promise<SyncQueueStatus>;

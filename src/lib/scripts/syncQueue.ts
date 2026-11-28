@@ -15,7 +15,7 @@ import type { BaseDatabase, QueuedSync } from '$lib/db/base';
 import { type BaseGitClient, RateLimitError } from '$lib/git/base';
 import { inBackground } from './syncAuth';
 import { botGitClient } from './syncLibrary';
-import { type FuizTask, type ListTask, runTask, type SyncDeps, type SyncTask } from './syncTasks';
+import { type FuizTask, runTask, type SyncDeps, type SyncTask } from './syncTasks';
 
 export interface SyncQueue {
 	readonly kind: 'cloudflare' | 'database';
@@ -43,8 +43,8 @@ export class CloudflareSyncQueue implements SyncQueue {
 const sleep = (seconds: number) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 
 /**
- * Fuiz tasks wait in the `sync_queue` table. Listing has no table of its own: it runs as
- * soon as it is sent, in the background, waiting out rate limits, which suits a
+ * Fuiz tasks wait in the `sync_queue` table. Listing and sweeping have no table of their own:
+ * they run as soon as they are sent, in the background, waiting out rate limits, which suits a
  * long-running server (in a Cloudflare request without a queue, it gets the time
  * `background` allows).
  */
@@ -59,20 +59,21 @@ export class DatabaseSyncQueue implements SyncQueue {
 	) {}
 
 	async send(tasks: SyncTask[]): Promise<void> {
-		const fuizzes = tasks.filter((t): t is FuizTask => t.kind === 'fuiz');
-		const lists = tasks.filter((t): t is ListTask => t.kind === 'list');
-		await this.database.enqueueSync(fuizzes);
-		if (lists.length) this.background(this.list(lists));
+		const isFuiz = (t: SyncTask): t is FuizTask => t.kind === 'fuiz';
+		await this.database.enqueueSync(tasks.filter(isFuiz));
+		const others = tasks.filter((t) => !isFuiz(t));
+		if (others.length) this.background(this.runInline(others));
 	}
 
-	private async list(pending: ListTask[]): Promise<void> {
+	/** Runs listing and sweep tasks one after another, queuing the fuizzes they find */
+	private async runInline(pending: SyncTask[]): Promise<void> {
 		const deps: SyncDeps = { client: this.client(), bucket: this.bucket, database: this.database };
 		while (pending.length) {
 			const task = pending[0];
 			try {
 				const { next } = await runTask(task, deps);
 				pending.shift();
-				pending.push(...next.filter((t): t is ListTask => t.kind === 'list'));
+				pending.push(...next.filter((t) => t.kind !== 'fuiz'));
 				await this.database.enqueueSync(next.filter((t): t is FuizTask => t.kind === 'fuiz'));
 			} catch (err) {
 				if (!(err instanceof RateLimitError)) throw err;
@@ -126,7 +127,7 @@ export async function drainSyncQueue(
 	const syncOne = async (item: QueuedSync) => {
 		try {
 			const { outcome } = await runTask(asTask(item), deps);
-			if (outcome !== 'listed') result[outcome]++;
+			if (outcome !== 'listed' && outcome !== 'swept') result[outcome]++;
 			await database.finishQueuedSync(item);
 		} catch (err) {
 			if (err instanceof RateLimitError) {

@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS "fuizzes" (
     -- Git reference (for updates/rollbacks)
     "git_commit_sha" text DEFAULT NULL,
     "git_tree_sha" text DEFAULT NULL,            -- tree id of its directory: unchanged means nothing to sync
+    "seen_in_sync" text DEFAULT NULL,            -- the last full sync that found it in Git
 
     -- Statistics
     "played_count" integer NOT NULL DEFAULT 0,
@@ -156,3 +157,20 @@ CREATE TABLE IF NOT EXISTS "sync_queue" (
 );
 
 CREATE INDEX IF NOT EXISTS "sync_queue_next" ON "sync_queue" ("attempts", "queued_at");
+
+-- ============================================================================
+-- FULL SYNC PAGES
+-- ============================================================================
+-- The listing pages of each full sync (src/lib/scripts/syncTasks.ts). A page
+-- registers the pages it leads to before it is marked done, so once none is
+-- left undone the whole repository was listed, and the fuizzes that full sync
+-- didn't find can be checked for deletion.
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS "full_sync_pages" (
+    "sync_id" text NOT NULL,
+    "page" text NOT NULL,                        -- directory and page number, e.g. generated/math#2
+    "done" integer NOT NULL DEFAULT 0,
+    "created_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (sync_id, page)
+);

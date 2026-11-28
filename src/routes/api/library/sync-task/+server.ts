@@ -42,7 +42,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				{ status: 429, headers: { 'Retry-After': String(err.retryAfterSeconds) } }
 			);
 		}
-		console.error(`Sync task failed (${task.kind} ${task.path}):`, err);
+		console.error(
+			`Sync task failed (${task.kind} ${'path' in task ? task.path : task.sync_id}):`,
+			err
+		);
 		return json({ error: String(err) }, { status: 500 });
 	}
 };

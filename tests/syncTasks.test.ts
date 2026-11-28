@@ -81,7 +81,8 @@ const list = (path = '', page = 1): ListTask => ({
 	page,
 	commit_sha: 'head',
 	commit_date: '2026-01-01T00:00:00.000Z',
-	force: false
+	force: false,
+	sync_id: 'sync-1'
 });
 
 const fuiz = (path: string, fields: Partial<FuizTask> = {}): FuizTask => ({
@@ -115,8 +116,12 @@ describe('list tasks', () => {
 		const root = await runTask(list(), deps);
 		expect(root.next).toEqual([list('community')]);
 
+		// the last page of the listing also starts the sweep
 		const community = await runTask(list('community'), deps);
-		expect(community.next).toEqual([fuiz(`community/${B}`, { tree_sha: 'tree-b' })]);
+		expect(community.next).toEqual([
+			fuiz(`community/${B}`, { tree_sha: 'tree-b', sync_id: 'sync-1' }),
+			{ kind: 'sweep', sync_id: 'sync-1' }
+		]);
 	});
 
 	it('records a moved fuiz without fetching it', async () => {
@@ -124,7 +129,9 @@ describe('list tasks', () => {
 		git.reads = [];
 		git.trees.generated = [{ path: `generated/${A}`, sha: 'tree-a' }];
 
-		expect((await runTask(list('generated'), deps)).next).toEqual([]);
+		expect((await runTask(list('generated'), deps)).next).toEqual([
+			{ kind: 'sweep', sync_id: 'sync-1' }
+		]);
 		expect((await db.getExistingStats(A))?.path).toBe(`generated/${A}`);
 		expect(git.reads).toEqual([]);
 	});
@@ -138,14 +145,56 @@ describe('list tasks', () => {
 		const first = await runTask(list('community'), deps);
 		expect(first.next[0]).toEqual(list('community', 2));
 		const second = await runTask(list('community', 2), deps);
-		expect(second.next).toEqual([fuiz(`community/${B}`, { tree_sha: 'tree-b' })]);
+		expect(second.next).toEqual([
+			fuiz(`community/${B}`, { tree_sha: 'tree-b', sync_id: 'sync-1' }),
+			{ kind: 'sweep', sync_id: 'sync-1' }
+		]);
 	});
 
 	it('queues everything when forced', async () => {
 		await synced(`community/${A}`, 'tree-a');
 		git.trees.community = [{ path: `community/${A}`, sha: 'tree-a' }];
 		const { next } = await runTask({ ...list('community'), force: true }, deps);
-		expect(next).toEqual([fuiz(`community/${A}`, { tree_sha: 'tree-a', force: true })]);
+		expect(next[0]).toEqual(
+			fuiz(`community/${A}`, { tree_sha: 'tree-a', force: true, sync_id: 'sync-1' })
+		);
+	});
+});
+
+describe('sweep', () => {
+	it('waits for every page of the listing, however often a page runs', async () => {
+		git.trees[''] = [
+			{ path: 'a', sha: 'g1' },
+			{ path: 'b', sha: 'g2' }
+		];
+		const sweeps = async (task: ListTask) =>
+			(await runTask(task, deps)).next.filter((t) => t.kind === 'sweep').length;
+		expect(await sweeps(list())).toBe(0);
+		expect(await sweeps(list('a'))).toBe(0);
+		// a repeated page doesn't finish the listing early
+		expect(await sweeps(list('a'))).toBe(0);
+		expect(await sweeps(list())).toBe(0);
+		expect(await sweeps(list('b'))).toBe(1);
+	});
+
+	it('checks the fuizzes the full sync did not find, deleting only the ones gone', async () => {
+		await synced(`community/${A}`, 'tree-a');
+		await synced(`community/${B}`, 'tree-b');
+		await synced(`community/${C}`, 'tree-c');
+		// B was deleted from Git; C is still there, but the listing (wrongly) missed it
+		delete git.files[`community/${B}/config.toml`];
+		git.trees.community = [{ path: `community/${A}`, sha: 'tree-a' }];
+
+		const { next } = await runTask(list('community'), deps);
+		const sweep = next.find((t) => t.kind === 'sweep');
+		if (!sweep) throw new Error('no sweep');
+		const checks = (await runTask(sweep, deps)).next as FuizTask[];
+		expect(checks.map((t) => t.path).sort()).toEqual([`community/${B}`, `community/${C}`].sort());
+
+		for (const check of checks) await runTask(check, deps);
+		expect(await db.getExistingStats(A)).not.toBeNull();
+		expect(await db.getExistingStats(B)).toBeNull();
+		expect(await db.getExistingStats(C)).not.toBeNull();
 	});
 });
 

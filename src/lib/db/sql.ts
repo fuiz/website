@@ -57,6 +57,9 @@ const ENQUEUE = `INSERT INTO sync_queue (path, commit_sha, commit_date, tree_sha
 /** Statements per batch when queuing many fuizzes at once */
 const BATCH_SIZE = 50;
 
+/** Ids per `IN (...)` list, under D1's limit of 100 bound parameters per statement */
+const PARAMS = 90;
+
 export abstract class SqlDatabase extends BaseDatabase {
 	protected abstract all<T>(statement: Statement): Promise<T[]>;
 	protected abstract first<T>(statement: Statement): Promise<T | null>;
@@ -170,15 +173,67 @@ export abstract class SqlDatabase extends BaseDatabase {
 	}
 
 	async getSyncStates(ids: string[]): Promise<FuizSyncState[]> {
-		if (ids.length === 0) return [];
-		return this.all<FuizSyncState>({
-			sql: `SELECT id, path, git_tree_sha FROM fuizzes WHERE id IN (${ids.map(() => '?').join(', ')})`,
-			params: ids
-		});
+		const states: FuizSyncState[] = [];
+		for (let i = 0; i < ids.length; i += PARAMS) {
+			const chunk = ids.slice(i, i + PARAMS);
+			states.push(
+				...(await this.all<FuizSyncState>({
+					sql: `SELECT id, path, git_tree_sha FROM fuizzes WHERE id IN (${chunk.map(() => '?').join(', ')})`,
+					params: chunk
+				}))
+			);
+		}
+		return states;
 	}
 
 	async updatePath(id: string, path: string): Promise<void> {
 		await this.run({ sql: 'UPDATE fuizzes SET path = ? WHERE id = ?', params: [path, id] });
+	}
+
+	async markSeen(ids: string[], syncId: string): Promise<void> {
+		for (let i = 0; i < ids.length; i += PARAMS) {
+			const chunk = ids.slice(i, i + PARAMS);
+			await this.run({
+				sql: `UPDATE fuizzes SET seen_in_sync = ? WHERE id IN (${chunk.map(() => '?').join(', ')})`,
+				params: [syncId, ...chunk]
+			});
+		}
+	}
+
+	async unseenFuizzes(syncId: string): Promise<{ id: string; path: string | null }[]> {
+		return this.all({
+			sql: 'SELECT id, path FROM fuizzes WHERE seen_in_sync IS NULL OR seen_in_sync <> ?',
+			params: [syncId]
+		});
+	}
+
+	async addSyncPages(syncId: string, pages: string[]): Promise<void> {
+		if (pages.length === 0) return;
+		await this.batch(
+			pages.map((page) => ({
+				sql: 'INSERT OR IGNORE INTO full_sync_pages (sync_id, page) VALUES (?, ?)',
+				params: [syncId, page]
+			}))
+		);
+	}
+
+	async finishSyncPage(syncId: string, page: string): Promise<number> {
+		await this.run({
+			sql: 'UPDATE full_sync_pages SET done = 1 WHERE sync_id = ? AND page = ?',
+			params: [syncId, page]
+		});
+		const left = await this.first<{ n: number }>({
+			sql: 'SELECT COUNT(*) AS n FROM full_sync_pages WHERE sync_id = ? AND done = 0',
+			params: [syncId]
+		});
+		return left?.n ?? 0;
+	}
+
+	async clearSyncPages(syncId: string): Promise<void> {
+		await this.run({
+			sql: "DELETE FROM full_sync_pages WHERE sync_id = ? OR created_at < datetime('now', '-1 day')",
+			params: [syncId]
+		});
 	}
 
 	async isQueuedElsewhere(id: string, path: string): Promise<boolean> {
