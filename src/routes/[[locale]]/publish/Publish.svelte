@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { addIds } from '$lib/clientOnly';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -191,7 +192,7 @@
 			<PublishSubmitted {prUrl} title={creation.config.title} />
 		{:else if gitAuthStatus && !gitAuthStatus.authenticated}
 			<PublishLoginRequired
-				gitLoginUrl={resolve(`/api/git/login?provider=gitlab&return=/publish?id=${id}`)}
+				gitLoginUrl={`${resolve('/api/git/login')}?provider=gitlab&return=${encodeURIComponent(page.url.pathname + page.url.search)}`}
 			/>
 		{:else}
 			<PublishForm

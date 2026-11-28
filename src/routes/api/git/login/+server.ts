@@ -17,8 +17,9 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 		error(400, 'Invalid provider. Must be "gitlab"');
 	}
 
-	// Get the return URL from query params
-	const returnUrl = url.searchParams.get('return') || '/';
+	// Where to go after signing in: only a path on this site, never another site
+	const requested = url.searchParams.get('return') ?? '/';
+	const returnUrl = requested.startsWith('/') && !/^\/[\\/]/.test(requested) ? requested : '/';
 
 	// Generate cryptographically secure random state for CSRF protection
 	const state = generateState();
