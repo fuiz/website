@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS "fuizzes" (
 
     -- Git reference (for updates/rollbacks)
     "git_commit_sha" text DEFAULT NULL,
+    "git_tree_sha" text DEFAULT NULL,            -- tree id of its directory: unchanged means nothing to sync
 
     -- Statistics
     "played_count" integer NOT NULL DEFAULT 0,
@@ -137,13 +138,15 @@ END;
 -- (POST /api/library/sync-queue), so no single request has to sync the whole
 -- library. One row per fuiz directory: queuing it again replaces the pending entry.
 --
---   commit_sha NULL: look up the latest commit when syncing (full sync)
+--   commit_sha NULL: look up the latest commit when syncing
+--   tree_sha: the directory's tree id when known; the fuiz is skipped if it already has it
 --   force = 1: re-process even if the commit is unchanged
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS "sync_queue" (
     "path" text NOT NULL,                        -- fuiz directory in Git, e.g. community/{id}
     "commit_sha" text DEFAULT NULL,
     "commit_date" TIMESTAMP DEFAULT NULL,
+    "tree_sha" text DEFAULT NULL,
     "force" integer NOT NULL DEFAULT 0,
     "attempts" integer NOT NULL DEFAULT 0,
     "last_error" text DEFAULT NULL,

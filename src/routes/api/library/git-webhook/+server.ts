@@ -6,9 +6,11 @@
 
 import { error, json } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
-import { fuizDirectories } from '$lib/libraryPaths';
+import { fuizDirectories, fuizIdOf } from '$lib/libraryPaths';
 import { inBackground, timingSafeEqualString } from '$lib/scripts/syncAuth';
-import { botGitClient, drainSyncQueue, enqueueFullSync } from '$lib/scripts/syncLibrary';
+import { botGitClient } from '$lib/scripts/syncLibrary';
+import { drainSyncQueue } from '$lib/scripts/syncQueue';
+import { fullSyncTask } from '$lib/scripts/syncTasks';
 import type { RequestHandler } from './$types';
 
 /** GitLab's compare API stops listing files around here; a bigger push gets a full sync */
@@ -65,8 +67,8 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 		error(401, 'Unauthorized');
 	}
 
-	const { database, blobStorage } = locals;
-	if (!database || !blobStorage) {
+	const { database, blobStorage, syncQueue } = locals;
+	if (!database || !blobStorage || !syncQueue) {
 		console.error('Missing blob storage or database configuration');
 		error(500, 'Server configuration error');
 	}
@@ -95,10 +97,11 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 		}
 
 		const paths = await changedPaths(payload);
-		let queued: number;
+		let queued: number | 'full sync';
 		if (paths === 'too many') {
-			queued = await enqueueFullSync(botGitClient(), database);
-			console.log(`Large push: queued a full sync of ${queued} fuizzes`);
+			await syncQueue.send([await fullSyncTask(botGitClient())]);
+			queued = 'full sync';
+			console.log('Large push: started a full sync');
 		} else {
 			const directories = fuizDirectories(paths);
 			if (directories.length === 0) {
@@ -111,23 +114,29 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 				)?.timestamp ??
 				payload.commits.at(-1)?.timestamp ??
 				new Date().toISOString();
-			await database.enqueueSync(
+			await syncQueue.send(
 				directories.map((path) => ({
+					kind: 'fuiz',
 					path,
 					commit_sha: payload.after,
 					commit_date: date(path),
-					force: true
+					tree_sha: null,
+					force: true,
+					same_id: directories.filter((d) => d !== path && fuizIdOf(d) === fuizIdOf(path))
 				}))
 			);
 			queued = directories.length;
 			console.log('Queued fuiz directories:', directories);
 		}
 
-		// GitLab gives up on a webhook after about 10 seconds, so sync after answering.
-		// Whatever doesn't fit in the time left is synced by POST /api/library/sync-queue.
-		inBackground(platform, drainSyncQueue(blobStorage, database, { seconds: 25 }));
+		// A Cloudflare Queue runs the tasks itself. Without one, start on the table queue after
+		// answering, since GitLab gives up on a webhook after about 10 seconds; the rest is
+		// synced by the server's sync worker or POST /api/library/sync-queue.
+		if (syncQueue.kind === 'database') {
+			inBackground(platform, drainSyncQueue(blobStorage, database, { seconds: 25 }));
+		}
 
-		return json({ success: true, message: `Queued ${queued} fuiz(zes)`, queued });
+		return json({ success: true, message: `Queued ${queued}`, queued });
 	} catch (err) {
 		console.error('Webhook processing error:', err);
 

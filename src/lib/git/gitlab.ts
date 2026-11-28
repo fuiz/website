@@ -4,23 +4,31 @@
  * API docs: https://docs.gitlab.com/ee/api/
  */
 
-import { BaseGitClient } from './base';
+import { BaseGitClient, RateLimitError, type TreeEntry } from './base';
 import type { BranchInfo, GitUser, OAuthTokens, PROptions, PRResponse } from './types';
 
 /**
  * GitLab rate limits bursts of requests (a full library sync reads every quiz and
- * image), answering 429. Wait as long as it asks and try again.
+ * image), answering 429. Waits as long as it asks and tries again, unless that is longer
+ * than `maxWait` seconds: then throws a RateLimitError, for the caller to retry later.
  */
-async function fetchWithRetry(url: string, init: RequestInit, attempts = 5): Promise<Response> {
+async function fetchWithRetry(
+	url: string,
+	init: RequestInit,
+	maxWait: number,
+	attempts = 5
+): Promise<Response> {
 	for (let attempt = 1; ; attempt++) {
 		const response = await fetch(url, init);
-		if (response.status !== 429 || attempt >= attempts) return response;
+		if (response.status !== 429) return response;
 		const retryAfter = Number(response.headers.get('retry-after'));
 		const delaySeconds =
 			Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 60) : 2 ** attempt;
-		console.warn(
-			`GitLab 429 (${response.headers.get('ratelimit-name') ?? 'unnamed limit'}), retrying in ${delaySeconds}s: ${new URL(url).pathname}`
-		);
+		const limit = response.headers.get('ratelimit-name') ?? 'unnamed limit';
+		if (delaySeconds > maxWait || attempt >= attempts) {
+			throw new RateLimitError(delaySeconds, limit);
+		}
+		console.warn(`GitLab 429 (${limit}), retrying in ${delaySeconds}s: ${new URL(url).pathname}`);
 		await new Promise((resolve) => setTimeout(resolve, delaySeconds * 1000));
 	}
 }
@@ -37,14 +45,18 @@ export class GitLabClient extends BaseGitClient {
 	private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
 		const url = `${this.apiBase}${endpoint}`;
 		// A 429 means GitLab didn't process the request, so retrying is safe for writes too
-		const response = await fetchWithRetry(url, {
-			...options,
-			headers: {
-				Authorization: `Bearer ${this.tokens.access_token}`,
-				'Content-Type': 'application/json',
-				...options.headers
-			}
-		});
+		const response = await fetchWithRetry(
+			url,
+			{
+				...options,
+				headers: {
+					Authorization: `Bearer ${this.tokens.access_token}`,
+					'Content-Type': 'application/json',
+					...options.headers
+				}
+			},
+			this.maxRateLimitWait
+		);
 
 		if (!response.ok) {
 			const error = await response.text();
@@ -160,7 +172,8 @@ export class GitLabClient extends BaseGitClient {
 				headers: {
 					Authorization: `Bearer ${this.tokens.access_token}`
 				}
-			}
+			},
+			this.maxRateLimitWait
 		);
 
 		if (!response.ok) {
@@ -214,27 +227,29 @@ export class GitLabClient extends BaseGitClient {
 		return [...new Set(response.diffs.flatMap((d) => [d.old_path, d.new_path]))];
 	}
 
-	async listDirectories(path: string, ref: string = 'main'): Promise<string[]> {
-		// The tree API returns 20 entries per page by default; read every page
+	async listDirectoryPage(
+		path: string,
+		page: number,
+		ref: string = 'main'
+	): Promise<{ directories: TreeEntry[]; more: boolean }> {
+		// The tree API returns 20 entries per page by default; 100 is its maximum
 		const perPage = 100;
-		const directories: string[] = [];
-		for (let page = 1; ; page++) {
-			const response = await this.request<
-				Array<{
-					name: string;
-					path: string;
-					type: string;
-				}>
-			>(
-				`/projects/${this.projectPath}/repository/tree?path=${encodeURIComponent(path)}&ref=${ref}&per_page=${perPage}&page=${page}`
-			);
-			directories.push(
-				...response.filter((item) => item.type === 'tree').map((directory) => directory.path)
-			);
-			if (response.length < perPage) break;
-		}
+		const response = await this.request<Array<{ id: string; path: string; type: string }>>(
+			`/projects/${this.projectPath}/repository/tree?path=${encodeURIComponent(path)}&ref=${encodeURIComponent(ref)}&per_page=${perPage}&page=${page}`
+		);
+		return {
+			directories: response
+				.filter((item) => item.type === 'tree')
+				.map((item) => ({ path: item.path, sha: item.id })),
+			more: response.length === perPage
+		};
+	}
 
-		return directories;
+	async getBranchHead(branch: string = 'main'): Promise<{ sha: string; date: Date }> {
+		const commit = await this.request<{ id: string; committed_date: string }>(
+			`/projects/${this.projectPath}/repository/commits/${encodeURIComponent(branch)}`
+		);
+		return { sha: commit.id, date: new Date(commit.committed_date) };
 	}
 
 	/**

@@ -1,4 +1,5 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle, ServerInit } from '@sveltejs/kit';
+import { env } from '$env/dynamic/private';
 import { createAI } from '$lib/ai/factory';
 import { createBlobStorage } from '$lib/blob/factory';
 import { createDatabase } from '$lib/db';
@@ -6,8 +7,19 @@ import { createKVStore } from '$lib/kv/factory';
 import { defineServerLocaleStrategies, hasLocalePrefix } from '$lib/localeStrategies';
 import { deLocalizeUrl } from '$lib/paraglide/runtime';
 import { paraglideMiddleware } from '$lib/paraglide/server';
+import { createSyncQueue, startSyncWorker } from '$lib/scripts/syncQueue';
 
 defineServerLocaleStrategies();
+
+/** On a long-running server, sync queued library fuizzes in the background */
+export const init: ServerInit = async () => {
+	// Cloudflare runs queued syncs itself (worker/index.ts), and Workers don't keep timers
+	if (globalThis.navigator?.userAgent === 'Cloudflare-Workers') return;
+	if (!env.GIT_BOT_TOKEN) return;
+	const database = await createDatabase();
+	const bucket = await createBlobStorage();
+	if (database && bucket) startSyncWorker(database, bucket);
+};
 
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.database = await createDatabase(event.platform?.env?.DATABASE);
@@ -17,6 +29,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.publishJobsStore = await createKVStore(
 		event.platform?.env?.PUBLISH_JOBS,
 		'kv_publish_jobs'
+	);
+	event.locals.syncQueue = createSyncQueue(
+		event.platform,
+		event.locals.database,
+		event.locals.blobStorage
 	);
 	if (!event.route.id?.startsWith('/[[locale]]')) {
 		// If the route is not localized

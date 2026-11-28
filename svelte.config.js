@@ -9,7 +9,11 @@ const config = {
 	preprocess: [vitePreprocess()],
 
 	kit: {
-		adapter: adapterName === 'node' ? nodeAdapter() : cloudflareAdapter(),
+		adapter:
+			adapterName === 'node'
+				? nodeAdapter()
+				: // the Worker's entry wraps the app (worker/index.ts), so the app is written elsewhere
+					cloudflareAdapter({ config: 'wrangler.adapter.toml' }),
 
 		paths: {
 			relative: false

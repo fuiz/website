@@ -2,6 +2,7 @@ import type {
 	Ai,
 	D1Database,
 	KVNamespace,
+	Queue,
 	R2Bucket,
 	Rpc,
 	Service
@@ -10,6 +11,8 @@ import type { BaseAI } from '$lib/ai/base';
 import type { BaseBlobStorage } from '$lib/blob/base';
 import type { BaseDatabase } from '$lib/db/base';
 import type { BaseKVStore } from '$lib/kv/base';
+import type { SyncQueue } from '$lib/scripts/syncQueue';
+import type { SyncTask } from '$lib/scripts/syncTasks';
 
 type CountersObject = {
 	[key: string]: number;
@@ -42,6 +45,7 @@ declare global {
 			database?: BaseDatabase;
 			shareStore?: BaseKVStore;
 			publishJobsStore?: BaseKVStore;
+			syncQueue?: SyncQueue;
 		}
 		interface Platform {
 			ctx?: { waitUntil(promise: Promise<unknown>): void };
@@ -52,6 +56,7 @@ declare global {
 				MAP?: KVNamespace;
 				AI?: Ai;
 				COUNTER?: CounterWorker;
+				SYNC_QUEUE?: Queue<SyncTask>;
 			};
 		}
 	}

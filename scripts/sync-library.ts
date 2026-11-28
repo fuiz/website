@@ -1,7 +1,8 @@
 /**
- * Syncs the library on a running site through its sync endpoints, in batches,
- * until nothing is left to sync. Use it after a large merge, or with --full
- * for a full sync (with --force, also re-process unchanged fuizzes).
+ * Starts a full sync of the library on a running site with --full (with --force, also
+ * re-processing unchanged fuizzes). On Cloudflare the site's queue runs it and this exits.
+ * Elsewhere this works through the site's sync table in batches until nothing is left
+ * (the server's sync worker does the same every minute).
  *
  *   GIT_WEBHOOK_SECRET=... bun scripts/sync-library.ts https://fuiz.org [--full] [--force]
  */
@@ -30,8 +31,12 @@ async function call<T>(method: string, path: string): Promise<T> {
 
 if (flags.includes('--full')) {
 	const force = flags.includes('--force') ? '?force=true' : '';
-	const { queued } = await call<{ queued: number }>('POST', `/api/library/manual-sync${force}`);
-	console.log(`Queued ${queued} fuizzes`);
+	const { queue } = await call<{ queue: string }>('POST', `/api/library/manual-sync${force}`);
+	if (queue === 'cloudflare') {
+		console.log('Full sync started; the Cloudflare Queue runs it (see the Worker logs)');
+		process.exit(0);
+	}
+	console.log('Full sync started');
 }
 
 type Drain = {
@@ -40,6 +45,7 @@ type Drain = {
 	deleted: number;
 	failed: { path: string; error: string }[];
 	pending: number;
+	rateLimited?: number;
 };
 
 const totals = { synced: 0, unchanged: 0, deleted: 0, failed: 0 };
@@ -54,8 +60,9 @@ for (;;) {
 		`${totals.synced} synced, ${totals.unchanged} unchanged, ${totals.deleted} deleted, ${totals.failed} failures, ${drain.pending} left`
 	);
 	if (drain.pending === 0) break;
+	if (drain.rateLimited) await Bun.sleep(drain.rateLimited * 1000);
 	// only retries left, and all of them just failed: wait before trying again
-	if (drain.synced + drain.unchanged + drain.deleted === 0) await Bun.sleep(30_000);
+	else if (drain.synced + drain.unchanged + drain.deleted === 0) await Bun.sleep(30_000);
 }
 
 const status = await call<{ failed: { path: string; last_error: string | null }[] }>(

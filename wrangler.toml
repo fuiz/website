@@ -1,7 +1,7 @@
 #:schema node_modules/wrangler/config-schema.json
 name = "fuiz"
 compatibility_date = "2026-06-07"
-main = ".svelte-kit/cloudflare/_worker.js"
+main = "worker/index.ts"
 assets = { directory = ".svelte-kit/cloudflare", binding = "ASSETS" }
 compatibility_flags = ["nodejs_compat", "nodejs_als"]
 services = [{ binding = "COUNTER", service = "counter" }]
@@ -41,3 +41,17 @@ id = "c8aca143fe384d89aa82e431cf579069"
 [[kv_namespaces]]
 binding = "PUBLISH_JOBS"
 id = "6f60c7ca01bb45ba84f5ccb5c16eb4b6"
+
+# Library sync tasks (src/lib/scripts/syncQueue.ts), consumed by worker/index.ts. One batch
+# at a time, so the sync stays within GitLab's rate limits.
+[[queues.producers]]
+binding = "SYNC_QUEUE"
+queue = "fuiz-library-sync"
+
+[[queues.consumers]]
+queue = "fuiz-library-sync"
+max_batch_size = 10
+max_batch_timeout = 5
+max_concurrency = 1
+max_retries = 8
+dead_letter_queue = "fuiz-library-sync-failed"

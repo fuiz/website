@@ -7,7 +7,8 @@
  *   DATABASE_URL=./data/fuiz.db STORAGE_PATH=./data/storage \
  *     bun --preload ./scripts/preload.ts scripts/import-library.ts <library dir> [limit]
  *
- * Fuizzes are dated by their Git history when the directory is a checkout.
+ * When the directory is a checkout, fuizzes are dated by their Git history and record their
+ * directory's tree id, so a later full sync from Git skips them.
  */
 
 import { readdir } from 'node:fs/promises';
@@ -50,6 +51,12 @@ async function history(directory: string) {
 	return { sha, publishedAt: new Date(first), updatedAt: new Date(last) };
 }
 
+/** Tree id of a directory at HEAD, when the library is a checkout */
+async function treeSha(directory: string) {
+	const sha = await $`git -C ${dir} rev-parse HEAD:${directory}`.quiet().nothrow().text();
+	return /^[0-9a-f]{40}$/.test(sha.trim()) ? sha.trim() : null;
+}
+
 const subdirectories = async (path: string) =>
 	(await readdir(join(dir, path), { withFileTypes: true }))
 		.filter((e) => e.isDirectory())
@@ -66,7 +73,7 @@ for (const directory of directories) {
 	const id = fuizIdOf(directory);
 	try {
 		const existing = await database.getExistingStats(id);
-		const commit = await history(directory);
+		const commit = { ...(await history(directory)), treeSha: await treeSha(directory) };
 		if (existing) commit.publishedAt = new Date(existing.published_at);
 		await processFuizConfig(
 			id,

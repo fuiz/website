@@ -2,21 +2,18 @@
  * Library sync
  * Syncs fuizzes from the Git repository to the database and blob storage.
  *
- * Nothing syncs the whole library in one request. Webhooks and full syncs add
- * fuizzes to a queue in the database (`enqueueChanged`, `enqueueFullSync`), and
- * `drainSyncQueue` works through it within a time budget, so each request
- * stays within Worker limits however large the library is. A big merge is
- * synced over several drains (`scripts/sync-library.ts` runs them in a loop).
+ * Nothing syncs the whole library in one request: webhooks and full syncs send small tasks
+ * (syncTasks.ts) to a queue (syncQueue.ts), which works through them a few at a time.
  */
 
 import { parse } from 'smol-toml';
 import { mimeTypeToExtension } from '$lib';
 import type { BaseBlobStorage } from '$lib/blob/base';
-import type { BaseDatabase, QueuedSync } from '$lib/db/base';
+import type { BaseDatabase } from '$lib/db/base';
 import type { BaseGitClient } from '$lib/git/base';
 import { createGitClient, getDefaultProvider } from '$lib/git/factory';
 import { libraryImageKey, libraryImagePrefix, libraryThumbnailFile } from '$lib/libraryImages';
-import { findFuizDirectories, fuizIdOf } from '$lib/libraryPaths';
+import { fuizIdOf } from '$lib/libraryPaths';
 import { getThumbnail } from '$lib/serverOnlyUtils';
 import type { LibraryCover, ReferencingOnlineFuiz, Source } from '$lib/types';
 import { type FileSource, storeMediaFromGit } from './imageHandler';
@@ -26,7 +23,13 @@ export function botGitClient(botToken = process.env.GIT_BOT_TOKEN): BaseGitClien
 	if (!botToken) {
 		throw new Error('GIT_BOT_TOKEN is required for sync operations');
 	}
-	return createGitClient(getDefaultProvider(), { access_token: botToken, token_type: 'Bearer' });
+	const client = createGitClient(getDefaultProvider(), {
+		access_token: botToken,
+		token_type: 'Bearer'
+	});
+	// A sync task that hits a long rate limit is retried later rather than holding a request
+	client.maxRateLimitWait = 5;
+	return client;
 }
 
 /**
@@ -102,6 +105,8 @@ export function cleanCover(value: unknown): LibraryCover | undefined {
 
 export type CommitInfo = {
 	sha: string | null;
+	/** Tree id of the fuiz directory at that commit, when known */
+	treeSha?: string | null;
 	publishedAt: Date;
 	updatedAt: Date;
 };
@@ -196,6 +201,7 @@ export async function processFuizConfig(
 		license: license ?? null,
 		generated,
 		git_commit_sha: commitSha || null,
+		git_tree_sha: commit.treeSha ?? null,
 		played_count: playedCount,
 		view_count: viewCount,
 		published_at: commit.publishedAt.toISOString(),
@@ -205,8 +211,9 @@ export async function processFuizConfig(
 
 /**
  * Sync the fuiz in one directory, keeping the statistics and publish date of an existing entry.
- * Without a commit, uses the latest commit of its config, and skips the fuiz
- * when that is the one already synced (unless `force`).
+ * Unless `force`, skips a fuiz whose directory has the tree id it was synced at (only recording
+ * a move), or without a tree id, whose latest commit is the one it was synced at.
+ * Without a commit, uses the latest commit of its config.
  */
 export async function syncSingleFuiz(
 	directory: string,
@@ -216,18 +223,33 @@ export async function syncSingleFuiz(
 	{
 		commitSha,
 		commitDate,
-		force = false
-	}: { commitSha?: string; commitDate?: Date; force?: boolean }
+		treeSha,
+		force = false,
+		otherDirectories = []
+	}: {
+		commitSha?: string;
+		commitDate?: Date;
+		treeSha?: string;
+		force?: boolean;
+		/** Other directories being synced that hold a fuiz with the same id */
+		otherDirectories?: string[];
+	}
 ): Promise<'synced' | 'unchanged' | 'deleted'> {
 	const fuizId = fuizIdOf(directory);
+	const existing = await database.getExistingStats(fuizId);
+	if (!force && treeSha && existing?.git_tree_sha === treeSha) {
+		if (existing.path !== directory) await database.updatePath(fuizId, directory);
+		return 'unchanged';
+	}
+
 	const configPath = `${directory}/config.toml`;
 	const configContentBytes = await client.getFileContent(configPath, commitSha);
-	const existing = await database.getExistingStats(fuizId);
 
 	if (!configContentBytes) {
 		// A fuiz moved to another directory is synced from there, keeping its statistics
 		const movedAway =
 			(existing?.path ?? existing?.id) !== directory ||
+			otherDirectories.length > 0 ||
 			(await database.isQueuedElsewhere(fuizId, directory));
 		if (movedAway) return 'unchanged';
 		await deleteFuiz(fuizId, bucket, database);
@@ -254,6 +276,7 @@ export async function syncSingleFuiz(
 		database,
 		{
 			sha,
+			treeSha,
 			// An update keeps the original publish date
 			publishedAt: existing ? new Date(existing.published_at) : (firstDate ?? new Date()),
 			updatedAt: lastDate ?? new Date()
@@ -263,85 +286,4 @@ export async function syncSingleFuiz(
 	);
 
 	return 'synced';
-}
-
-/** Queues every fuiz directory in the repository; draining skips the unchanged ones */
-export async function enqueueFullSync(
-	client: BaseGitClient,
-	database: BaseDatabase,
-	force = false
-): Promise<number> {
-	const directories = await findFuizDirectories((path) => client.listDirectories(path));
-	await database.enqueueSync(
-		directories.map((path) => ({ path, commit_sha: null, commit_date: null, force }))
-	);
-	return directories.length;
-}
-
-export type DrainResult = {
-	synced: number;
-	unchanged: number;
-	deleted: number;
-	failed: { path: string; error: string }[];
-	/** Entries still waiting after this drain */
-	pending: number;
-};
-
-/**
- * Syncs queued fuizzes until the queue is empty or `seconds` have passed.
- * A failed fuiz stays queued and is retried on later drains, up to
- * MAX_SYNC_ATTEMPTS times.
- */
-export async function drainSyncQueue(
-	bucket: BaseBlobStorage,
-	database: BaseDatabase,
-	{
-		seconds = 20,
-		concurrency = 4,
-		client = botGitClient()
-	}: { seconds?: number; concurrency?: number; client?: BaseGitClient } = {}
-): Promise<DrainResult> {
-	const deadline = Date.now() + seconds * 1000;
-	const result: DrainResult = { synced: 0, unchanged: 0, deleted: 0, failed: [], pending: 0 };
-	// Entries handled in this drain, so a failing one isn't retried in a tight loop
-	const seen = new Set<string>();
-
-	const syncOne = async (item: QueuedSync) => {
-		try {
-			const outcome = await syncSingleFuiz(item.path, client, bucket, database, {
-				commitSha: item.commit_sha ?? undefined,
-				commitDate: item.commit_date ? new Date(item.commit_date) : undefined,
-				force: item.force
-			});
-			result[outcome]++;
-			await database.finishQueuedSync(item);
-		} catch (err) {
-			console.error(`Failed to sync fuiz ${item.path}:`, err);
-			result.failed.push({ path: item.path, error: String(err) });
-			await database.failQueuedSync(item.path, String(err));
-		}
-	};
-
-	while (Date.now() < deadline) {
-		const batch = (await database.nextQueuedSyncs(concurrency * 2 + seen.size)).filter(
-			(item) => !seen.has(item.path)
-		);
-		if (batch.length === 0) break;
-		// A small pool: a few GitLab requests at a time, well under its rate limit
-		let next = 0;
-		const worker = async () => {
-			while (next < batch.length && Date.now() < deadline) {
-				const item = batch[next++];
-				seen.add(item.path);
-				await syncOne(item);
-			}
-		};
-		await Promise.all(Array.from({ length: concurrency }, worker));
-	}
-
-	result.pending = (await database.syncQueueStatus()).pending;
-	console.log(
-		`Sync drain: ${result.synced} synced, ${result.unchanged} unchanged, ${result.deleted} deleted, ${result.failed.length} failed, ${result.pending} pending`
-	);
-	return result;
 }

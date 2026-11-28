@@ -26,6 +26,7 @@ function fuiz(id: string, fields: Partial<FuizInsertData> = {}): FuizInsertData 
 		license: null,
 		generated: false,
 		git_commit_sha: null,
+		git_tree_sha: null,
 		played_count: 0,
 		view_count: 0,
 		published_at: '2026-01-01T00:00:00.000Z',
@@ -149,12 +150,14 @@ describe('library search', () => {
 describe('sync queue', () => {
 	it('keeps one entry per fuiz and retries failures after fresh entries', async () => {
 		await db.enqueueSync([
-			{ path: 'a', commit_sha: null, commit_date: null, force: false },
-			{ path: 'b', commit_sha: 'sha1', commit_date: '2026-01-01', force: true }
+			{ path: 'a', commit_sha: null, commit_date: null, tree_sha: null, force: false },
+			{ path: 'b', commit_sha: 'sha1', commit_date: '2026-01-01', tree_sha: null, force: true }
 		]);
 		// entries are ordered by the millisecond they were queued
 		await Bun.sleep(2);
-		await db.enqueueSync([{ path: 'a', commit_sha: null, commit_date: null, force: true }]);
+		await db.enqueueSync([
+			{ path: 'a', commit_sha: null, commit_date: null, tree_sha: null, force: true }
+		]);
 		expect((await db.syncQueueStatus()).pending).toBe(2);
 		// queued again later, so "a" now comes after "b"
 		expect((await db.nextQueuedSyncs(2)).map((q) => q.path)).toEqual(['b', 'a']);
@@ -169,10 +172,14 @@ describe('sync queue', () => {
 	});
 
 	it('keeps an entry queued again while it was syncing', async () => {
-		await db.enqueueSync([{ path: 'a', commit_sha: 'old', commit_date: null, force: false }]);
+		await db.enqueueSync([
+			{ path: 'a', commit_sha: 'old', commit_date: null, tree_sha: null, force: false }
+		]);
 		const [item] = await db.nextQueuedSyncs(1);
 		await Bun.sleep(2);
-		await db.enqueueSync([{ path: 'a', commit_sha: 'new', commit_date: null, force: false }]);
+		await db.enqueueSync([
+			{ path: 'a', commit_sha: 'new', commit_date: null, tree_sha: null, force: false }
+		]);
 		await db.finishQueuedSync(item);
 		expect((await db.nextQueuedSyncs(1))[0].commit_sha).toBe('new');
 	});
@@ -180,8 +187,8 @@ describe('sync queue', () => {
 	it('tells whether a fuiz is queued from another directory', async () => {
 		const id = '0b6f3c2e-1d4a-4f6b-9c1e-2a3b4c5d6e7f';
 		await db.enqueueSync([
-			{ path: id, commit_sha: null, commit_date: null, force: false },
-			{ path: `community/${id}`, commit_sha: null, commit_date: null, force: false }
+			{ path: id, commit_sha: null, commit_date: null, tree_sha: null, force: false },
+			{ path: `community/${id}`, commit_sha: null, commit_date: null, tree_sha: null, force: false }
 		]);
 		expect(await db.isQueuedElsewhere(id, id)).toBe(true);
 		expect(await db.isQueuedElsewhere(id, `community/${id}`)).toBe(true);
@@ -190,7 +197,9 @@ describe('sync queue', () => {
 	});
 
 	it('gives up after repeated failures and reports them', async () => {
-		await db.enqueueSync([{ path: 'a', commit_sha: null, commit_date: null, force: false }]);
+		await db.enqueueSync([
+			{ path: 'a', commit_sha: null, commit_date: null, tree_sha: null, force: false }
+		]);
 		for (let i = 0; i < 5; i++) await db.failQueuedSync('a', `failure ${i}`);
 		const status = await db.syncQueueStatus();
 		expect(status.pending).toBe(0);

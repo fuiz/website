@@ -1,0 +1,6 @@
+# Read by adapter-cloudflare only (svelte.config.js): where it writes the SvelteKit Worker,
+# which worker/index.ts (the `main` of wrangler.toml) wraps. Deploy with wrangler.toml.
+name = "fuiz"
+compatibility_date = "2026-06-07"
+main = ".svelte-kit/cloudflare/_worker.js"
+assets = { directory = ".svelte-kit/cloudflare", binding = "ASSETS" }

@@ -5,10 +5,32 @@
 
 import type { BranchInfo, GitUser, OAuthTokens, PROptions, PRResponse } from './types';
 
+/**
+ * The Git provider asked for a longer pause than the client waits for itself.
+ * Work that can be retried later (a sync task in a queue) should be, after `retryAfterSeconds`.
+ */
+export class RateLimitError extends Error {
+	constructor(
+		readonly retryAfterSeconds: number,
+		limit: string
+	) {
+		super(`Rate limited (${limit}), retry after ${retryAfterSeconds}s`);
+		this.name = 'RateLimitError';
+	}
+}
+
+/** A directory in the repository, with the hash of its contents (its Git tree id) */
+export type TreeEntry = { path: string; sha: string };
+
 export abstract class BaseGitClient {
 	protected tokens: OAuthTokens;
 	protected repoOwner: string;
 	protected repoName: string;
+	/**
+	 * Longest pause asked for by a rate limit that a request waits out before retrying.
+	 * A longer one throws a RateLimitError.
+	 */
+	maxRateLimitWait = 60;
 
 	constructor(tokens: OAuthTokens, repoOwner: string, repoName: string) {
 		this.tokens = tokens;
@@ -61,12 +83,29 @@ export abstract class BaseGitClient {
 	abstract changedPaths(from: string, to: string): Promise<string[]>;
 
 	/**
-	 * List files in a directory
-	 * @param path Directory path relative to repo root
+	 * One page of the subdirectories of a directory, with their tree ids
+	 * @param path Directory path relative to repo root ('' for the root)
+	 * @param page Page number, from 1
 	 * @param ref Branch, tag, or commit SHA (defaults to default branch)
-	 * @returns Array of file paths
 	 */
-	abstract listDirectories(path: string, ref?: string): Promise<string[]>;
+	abstract listDirectoryPage(
+		path: string,
+		page: number,
+		ref?: string
+	): Promise<{ directories: TreeEntry[]; more: boolean }>;
+
+	/** Every subdirectory of a directory, with their tree ids */
+	async listDirectories(path: string, ref?: string): Promise<TreeEntry[]> {
+		const all: TreeEntry[] = [];
+		for (let page = 1; ; page++) {
+			const { directories, more } = await this.listDirectoryPage(path, page, ref);
+			all.push(...directories);
+			if (!more) return all;
+		}
+	}
+
+	/** The latest commit of a branch */
+	abstract getBranchHead(branch?: string): Promise<{ sha: string; date: Date }>;
 
 	/**
 	 * Create multiple files in a single commit

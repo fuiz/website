@@ -25,6 +25,7 @@ export type FuizInsertData = {
 	license: string | null;
 	generated: boolean;
 	git_commit_sha: string | null;
+	git_tree_sha: string | null;
 	played_count: number;
 	view_count: number;
 	published_at: string;
@@ -39,7 +40,11 @@ export type FuizExistingStats = {
 	view_count: number;
 	published_at: string;
 	git_commit_sha: string | null;
+	git_tree_sha: string | null;
 };
+
+/** What a full sync compares against the repository */
+export type FuizSyncState = { id: string; path: string | null; git_tree_sha: string | null };
 
 export type SearchFilters = {
 	languages?: string[];
@@ -62,6 +67,8 @@ export type QueuedSync = {
 	/** Commit to sync from, or null to look up the latest one */
 	commit_sha: string | null;
 	commit_date: string | null;
+	/** Tree id of the directory when known; a fuiz that already has it is skipped */
+	tree_sha: string | null;
 	/** Re-process even when the commit is unchanged */
 	force: boolean;
 	attempts: number;
@@ -104,6 +111,12 @@ export abstract class BaseDatabase {
 	/** Removes an entry once synced, unless it was queued again in the meantime */
 	abstract finishQueuedSync(item: QueuedSync): Promise<void>;
 	abstract failQueuedSync(path: string, error: string): Promise<void>;
+
+	/** Directory and tree id of the given fuizzes that are in the library */
+	abstract getSyncStates(ids: string[]): Promise<FuizSyncState[]>;
+
+	/** Records that a fuiz moved to another directory, unchanged */
+	abstract updatePath(id: string, path: string): Promise<void>;
 
 	/** Whether the fuiz with this id is queued from a directory other than `path` */
 	abstract isQueuedElsewhere(id: string, path: string): Promise<boolean>;

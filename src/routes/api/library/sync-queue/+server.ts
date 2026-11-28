@@ -5,7 +5,7 @@
 
 import { error, json } from '@sveltejs/kit';
 import { requireSyncSecret } from '$lib/scripts/syncAuth';
-import { drainSyncQueue } from '$lib/scripts/syncLibrary';
+import { drainSyncQueue } from '$lib/scripts/syncQueue';
 import type { RequestHandler } from './$types';
 
 /**

@@ -1,0 +1,204 @@
+import { Database } from 'bun:sqlite';
+import { beforeEach, describe, expect, it } from 'bun:test';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { FilesystemBlobStorage } from '../src/lib/blob/filesystem';
+import { SQLiteDatabase } from '../src/lib/db/sqlite';
+import { type BaseGitClient, RateLimitError, type TreeEntry } from '../src/lib/git/base';
+import { drainSyncQueue } from '../src/lib/scripts/syncQueue';
+import { type FuizTask, type ListTask, runTask, type SyncDeps } from '../src/lib/scripts/syncTasks';
+
+const schema = await Bun.file(`${import.meta.dir}/../src/schema.sql`).text();
+
+const A = '0b6f3c2e-1d4a-4f6b-9c1e-2a3b4c5d6e7f';
+const B = 'f9ca26f6-32e9-59c9-b835-77478e8aee86';
+const C = '4926f2a3-5dce-51ad-aa85-5bc555cddf92';
+
+const config = (title: string) => `author = "Someone"
+language = "en"
+subjects = ["Math"]
+
+[config]
+title = "${title}"
+slides = []
+`;
+
+/** A repository in memory: directory listings with tree ids, and file contents */
+class FakeGit {
+	trees: Record<string, TreeEntry[]> = {};
+	files: Record<string, string> = {};
+	/** Paths read, to check what a sync fetched */
+	reads: string[] = [];
+	/** Throws a rate limit on the next request when set */
+	rateLimit = false;
+	pageSize = 100;
+
+	private limited() {
+		if (this.rateLimit) throw new RateLimitError(42, 'test');
+	}
+	async listDirectoryPage(path: string, page: number) {
+		this.limited();
+		const all = this.trees[path] ?? [];
+		const start = (page - 1) * this.pageSize;
+		return {
+			directories: all.slice(start, start + this.pageSize),
+			more: start + this.pageSize < all.length
+		};
+	}
+	async getFileContent(path: string) {
+		this.limited();
+		this.reads.push(path);
+		return path in this.files ? new TextEncoder().encode(this.files[path]) : null;
+	}
+	async getBranchHead() {
+		return { sha: 'head', date: new Date('2026-01-01') };
+	}
+	async getFileCommitInfo() {
+		return { sha: 'head', firstCommitDate: new Date(), lastCommitDate: new Date() };
+	}
+}
+
+let git: FakeGit;
+let deps: SyncDeps;
+let db: SQLiteDatabase;
+
+beforeEach(() => {
+	const dir = mkdtempSync(join(tmpdir(), 'fuiz-sync-'));
+	new Database(join(dir, 'test.db')).exec(schema);
+	db = new SQLiteDatabase(join(dir, 'test.db'));
+	git = new FakeGit();
+	deps = {
+		client: git as unknown as BaseGitClient,
+		bucket: new FilesystemBlobStorage(join(dir, 'storage')),
+		database: db
+	};
+});
+
+const list = (path = '', page = 1): ListTask => ({
+	kind: 'list',
+	path,
+	page,
+	commit_sha: 'head',
+	commit_date: '2026-01-01T00:00:00.000Z',
+	force: false
+});
+
+const fuiz = (path: string, fields: Partial<FuizTask> = {}): FuizTask => ({
+	kind: 'fuiz',
+	path,
+	commit_sha: 'head',
+	commit_date: '2026-01-01T00:00:00.000Z',
+	tree_sha: null,
+	force: false,
+	...fields
+});
+
+/** Syncs a fuiz into the library as it is in `git` */
+async function synced(path: string, tree: string) {
+	git.files[`${path}/config.toml`] = config(path);
+	await runTask(fuiz(path, { tree_sha: tree }), deps);
+}
+
+describe('list tasks', () => {
+	it('queues grouping directories and changed fuizzes, and skips unchanged ones', async () => {
+		await synced(`community/${A}`, 'tree-a');
+		git.trees[''] = [
+			{ path: 'community', sha: 'g1' },
+			{ path: '.gitlab', sha: 'g2' }
+		];
+		git.trees.community = [
+			{ path: `community/${A}`, sha: 'tree-a' },
+			{ path: `community/${B}`, sha: 'tree-b' }
+		];
+
+		const root = await runTask(list(), deps);
+		expect(root.next).toEqual([list('community')]);
+
+		const community = await runTask(list('community'), deps);
+		expect(community.next).toEqual([fuiz(`community/${B}`, { tree_sha: 'tree-b' })]);
+	});
+
+	it('records a moved fuiz without fetching it', async () => {
+		await synced(A, 'tree-a');
+		git.reads = [];
+		git.trees.generated = [{ path: `generated/${A}`, sha: 'tree-a' }];
+
+		expect((await runTask(list('generated'), deps)).next).toEqual([]);
+		expect((await db.getExistingStats(A))?.path).toBe(`generated/${A}`);
+		expect(git.reads).toEqual([]);
+	});
+
+	it('lists a long directory a page at a time', async () => {
+		git.pageSize = 1;
+		git.trees.community = [
+			{ path: `community/${A}`, sha: 'tree-a' },
+			{ path: `community/${B}`, sha: 'tree-b' }
+		];
+		const first = await runTask(list('community'), deps);
+		expect(first.next[0]).toEqual(list('community', 2));
+		const second = await runTask(list('community', 2), deps);
+		expect(second.next).toEqual([fuiz(`community/${B}`, { tree_sha: 'tree-b' })]);
+	});
+
+	it('queues everything when forced', async () => {
+		await synced(`community/${A}`, 'tree-a');
+		git.trees.community = [{ path: `community/${A}`, sha: 'tree-a' }];
+		const { next } = await runTask({ ...list('community'), force: true }, deps);
+		expect(next).toEqual([fuiz(`community/${A}`, { tree_sha: 'tree-a', force: true })]);
+	});
+});
+
+describe('fuiz tasks', () => {
+	it('syncs a fuiz and records its tree id', async () => {
+		await synced(`community/${A}`, 'tree-a');
+		const stored = await db.getExistingStats(A);
+		expect(stored?.path).toBe(`community/${A}`);
+		expect(stored?.git_tree_sha).toBe('tree-a');
+	});
+
+	it('skips a fuiz whose tree id is unchanged', async () => {
+		await synced(`community/${A}`, 'tree-a');
+		git.reads = [];
+		const { outcome } = await runTask(fuiz(`community/${A}`, { tree_sha: 'tree-a' }), deps);
+		expect(outcome).toBe('unchanged');
+		expect(git.reads).toEqual([]);
+	});
+
+	it('keeps a fuiz that moved within the same push, and deletes one that is gone', async () => {
+		await synced(`community/${A}`, 'tree-a');
+		await synced(`community/${C}`, 'tree-c');
+		delete git.files[`community/${A}/config.toml`];
+		delete git.files[`community/${C}/config.toml`];
+
+		const moved = await runTask(
+			fuiz(`community/${A}`, { force: true, same_id: [`generated/math/${A}`] }),
+			deps
+		);
+		expect(moved.outcome).toBe('unchanged');
+		expect(await db.getExistingStats(A)).not.toBeNull();
+
+		const gone = await runTask(fuiz(`community/${C}`, { force: true }), deps);
+		expect(gone.outcome).toBe('deleted');
+		expect(await db.getExistingStats(C)).toBeNull();
+	});
+});
+
+describe('draining the sync table', () => {
+	it('stops at a rate limit without counting it as a failure', async () => {
+		git.files[`community/${A}/config.toml`] = config('A');
+		await db.enqueueSync([
+			{ path: `community/${A}`, commit_sha: 'head', commit_date: null, tree_sha: 't', force: false }
+		]);
+		git.rateLimit = true;
+		const result = await drainSyncQueue(deps.bucket, db, { client: deps.client, seconds: 5 });
+		expect(result.rateLimited).toBe(42);
+		expect(result.failed).toEqual([]);
+		expect((await db.nextQueuedSyncs(1))[0].attempts).toBe(0);
+
+		git.rateLimit = false;
+		const after = await drainSyncQueue(deps.bucket, db, { client: deps.client, seconds: 5 });
+		expect(after.synced).toBe(1);
+		expect(after.pending).toBe(0);
+	});
+});
