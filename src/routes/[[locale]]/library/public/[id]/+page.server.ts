@@ -25,6 +25,8 @@ export const load = (async ({ params, locals }) => {
 
 	return {
 		fuiz,
-		config: onlineFuiz.config
+		config: onlineFuiz.config,
+		sources: onlineFuiz.sources ?? [],
+		license: onlineFuiz.license ?? fuiz.license ?? undefined
 	};
 }) satisfies PageServerLoad;

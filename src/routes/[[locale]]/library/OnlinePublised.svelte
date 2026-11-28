@@ -1,63 +1,29 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import MediaFallback from '$lib/media/MediaFallback.svelte';
 	import { localizeHref } from '$lib/paraglide/runtime.js';
+	import type { PublishedFuiz } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
+	import LibraryTile from '$lib/ui/LibraryTile.svelte';
 
-	let { data } = $props();
+	let {
+		data,
+		showLanguage = false,
+		subject = data.subjects[0]
+	}: {
+		data: PublishedFuiz;
+		showLanguage?: boolean;
+		/** The subject shown, when the fuiz has several: the first unless it is listed under another */
+		subject?: string;
+	} = $props();
 </script>
 
 <Card href={resolve(localizeHref(`/library/public/${data.storage_id}`))} padding="0">
-	<div class="tile">
-		<div class="media">
-			{#if data.thumbnail}
-				<img src={data.thumbnail} alt={data.thumbnail_alt} loading="lazy" />
-			{:else}
-				<MediaFallback />
-			{/if}
-		</div>
-		<div class="info" title={data.title}>
-			<div class="title">{data.title}</div>
-			<div class="author">{data.author}</div>
-		</div>
-	</div>
+	<LibraryTile
+		title={data.title}
+		image={data.thumbnail ? { src: data.thumbnail, alt: data.thumbnail_alt ?? '' } : undefined}
+		slidesCount={data.slides_count}
+		community={!data.generated}
+		{subject}
+		language={showLanguage ? data.language : undefined}
+	/>
 </Card>
-
-<style>
-	.tile {
-		display: flex;
-		flex-direction: column;
-		aspect-ratio: 6 / 5;
-	}
-
-	.media {
-		flex: 1;
-		display: flex;
-		overflow: hidden;
-		background: var(--surface-container-high);
-	}
-
-	img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	.info {
-		padding: 0.4em 0.5em;
-		font-size: 0.85em;
-	}
-
-	.title {
-		font-weight: 600;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.author {
-		font-size: 0.85em;
-		opacity: 0.7;
-		margin-top: 0.1em;
-	}
-</style>

@@ -29,9 +29,12 @@ export function libraryImageUrl(fuizId: string, file: string, version: string | 
 	return `/api/library/image/${fuizId}/${file}${query}`;
 }
 
-export function libraryThumbnailUrl(fuizId: string, version: string | null): string {
-	const query = version ? `?v=${encodeURIComponent(version)}` : '';
-	return `/api/library/thumbnail/${fuizId}${query}`;
+/**
+ * Name of a thumbnail made for a fuiz, stored next to its images. No image
+ * a quiz references can have it: those are named after their content hash.
+ */
+export function libraryThumbnailFile(extension: string): string {
+	return `_thumbnail.${extension}`;
 }
 
 /** Long-lived when the URL carries a version, short otherwise */

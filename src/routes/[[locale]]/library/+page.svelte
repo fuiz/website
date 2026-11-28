@@ -16,7 +16,10 @@
 
 <TypicalPage>
 	<Listing
-		recentlyPublished={data.recentlyPublished}
+		query={data.query}
 		availableLanguages={data.availableLanguages}
+		rows={data.rows}
+		results={data.results}
+		total={data.total}
 	/>
 </TypicalPage>

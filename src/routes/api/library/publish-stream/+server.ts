@@ -7,7 +7,7 @@ import { json } from '@sveltejs/kit';
 import { v5 as uuidv5 } from 'uuid';
 
 import { env } from '$env/dynamic/private';
-import { stringifyToml, urlifyBase64 } from '$lib';
+import { stringifyToml, urlifyBase64, urlifyImage } from '$lib';
 import type { BaseAI } from '$lib/ai/base';
 import { createGitClient } from '$lib/git/factory';
 import {
@@ -106,19 +106,19 @@ export const GET: RequestHandler = async ({ url, locals, cookies }) => {
 				// Extract images and convert them to local references
 				const [urlifiedConfig, images] = urlifyBase64(fuizConfig.config);
 
-				const processedConfig: ReferencingOnlineFuiz = {
-					...fuizConfig,
-					keywords,
-					config: urlifiedConfig
-				};
+				// A chosen cover is stored next to the slide images
+				const cover = fuizConfig.cover?.Image.Base64;
+				const coverImage = cover ? urlifyImage(cover) : undefined;
+				if (coverImage) images.push(coverImage);
 
 				const tomlReadyConfig: ReferencingOnlineFuiz = {
-					author: processedConfig.author,
-					language: processedConfig.language,
-					subjects: processedConfig.subjects,
-					grades: processedConfig.grades,
+					author: fuizConfig.author,
+					language: fuizConfig.language,
+					subjects: fuizConfig.subjects,
+					grades: fuizConfig.grades,
 					keywords,
-					config: processedConfig.config
+					...(cover && coverImage ? { cover: { url: coverImage.name, alt: cover.alt } } : {}),
+					config: urlifiedConfig
 				};
 
 				// Convert to TOML
@@ -184,6 +184,7 @@ export const GET: RequestHandler = async ({ url, locals, cookies }) => {
 - **Slides:** ${fuizConfig.config.slides.length}
 - **Fuiz ID:** ${fuizId}
 - **Images:** ${uniqueImageFiles.size} file(s)
+- **Cover:** ${coverImage ? coverImage.name : 'first slide image'}
 
 ---
 *This PR was automatically created by the Fuiz publishing system.*

@@ -1,18 +1,32 @@
 /**
- * Library sync script
- * Syncs fuizzes from Git repository to the database
+ * Library sync
+ * Syncs fuizzes from the Git repository to the database and blob storage.
+ *
+ * Nothing syncs the whole library in one request. Webhooks and full syncs add
+ * fuizzes to a queue in the database (`enqueueChanged`, `enqueueFullSync`), and
+ * `drainSyncQueue` works through it within a time budget, so each request
+ * stays within Worker limits however large the library is. A big merge is
+ * synced over several drains (`scripts/sync-library.ts` runs them in a loop).
  */
 
 import { parse } from 'smol-toml';
+import { mimeTypeToExtension } from '$lib';
 import type { BaseBlobStorage } from '$lib/blob/base';
-import type { BaseDatabase } from '$lib/db/base';
+import type { BaseDatabase, QueuedSync } from '$lib/db/base';
 import type { BaseGitClient } from '$lib/git/base';
 import { createGitClient, getDefaultProvider } from '$lib/git/factory';
-import type { OAuthTokens } from '$lib/git/types';
-import { libraryImagePrefix } from '$lib/libraryImages';
+import { libraryImageKey, libraryImagePrefix, libraryThumbnailFile } from '$lib/libraryImages';
 import { getThumbnail } from '$lib/serverOnlyUtils';
-import type { ReferencingOnlineFuiz } from '$lib/types';
-import { storeMediaFromGit } from './imageHandler';
+import type { LibraryCover, ReferencingOnlineFuiz, Source } from '$lib/types';
+import { type FileSource, storeMediaFromGit } from './imageHandler';
+
+/** Git client with the bot token, for reading the library repository */
+export function botGitClient(botToken = process.env.GIT_BOT_TOKEN): BaseGitClient {
+	if (!botToken) {
+		throw new Error('GIT_BOT_TOKEN is required for sync operations');
+	}
+	return createGitClient(getDefaultProvider(), { access_token: botToken, token_type: 'Bearer' });
+}
 
 /**
  * Delete a fuiz from database and R2 bucket
@@ -53,23 +67,60 @@ async function deleteImagesExcept(
 	await Promise.all(keys.filter((key) => !keep.has(key)).map((key) => bucket.deleteBinary(key)));
 }
 
+const text = (value: unknown, max: number): string | undefined =>
+	typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : undefined;
+
+/** Attribution as written in the TOML, keeping only well-formed fields and http(s) links */
+export function cleanSources(value: unknown): Source[] | undefined {
+	if (!Array.isArray(value)) return undefined;
+	const sources = value
+		.filter((s): s is Record<string, unknown> => typeof s === 'object' && s !== null)
+		.map((s): Source | undefined => {
+			const title = text(s.title, 300);
+			if (!title) return undefined;
+			const url = text(s.url, 500);
+			return {
+				title,
+				url: url && /^https?:\/\//.test(url) ? url : undefined,
+				license: text(s.license, 60),
+				author: text(s.author, 200)
+			};
+		})
+		.filter((s): s is Source => s !== undefined)
+		.slice(0, 50);
+	return sources.length ? sources : undefined;
+}
+
+/** A cover as written in the TOML: `cover = { url = "abc.webp", alt = "..." }` */
+export function cleanCover(value: unknown): LibraryCover | undefined {
+	if (typeof value !== 'object' || value === null) return undefined;
+	const { url, alt } = value as Record<string, unknown>;
+	const file = text(url, 200);
+	return file ? { url: file, alt: text(alt, 300) ?? '' } : undefined;
+}
+
+export type CommitInfo = {
+	sha: string | null;
+	publishedAt: Date;
+	updatedAt: Date;
+};
+
 /**
  * Process and store a fuiz config
  */
-async function processFuizConfig(
+export async function processFuizConfig(
 	fuizId: string,
 	configContent: string,
-	client: BaseGitClient,
+	client: FileSource,
 	bucket: BaseBlobStorage,
 	database: BaseDatabase,
-	commitSha?: string,
+	commit: CommitInfo,
 	playedCount: number = 0,
-	viewCount: number = 0,
-	publishedAt?: Date,
-	updatedAt?: Date
+	viewCount: number = 0
 ): Promise<void> {
+	const commitSha = commit.sha ?? undefined;
 	// Parse TOML
-	const fuizConfig = parse(configContent) as ReferencingOnlineFuiz;
+	const fuizConfig = parse(configContent) as ReferencingOnlineFuiz & Record<string, unknown>;
 
 	// Store each image as its own blob and point the slides at it, rather than
 	// inlining images as base64: library pages stay small and images get cached
@@ -79,12 +130,26 @@ async function processFuizConfig(
 		bucket,
 		fuizId,
 		commitSha || 'main',
-		commitSha ?? null
+		commitSha ?? null,
+		cleanCover(fuizConfig.cover)
 	);
 	const processedConfig = stored.config;
 
-	// Generate thumbnail
-	const thumbnailData = await getThumbnail(stored.firstImage);
+	// The thumbnail is the first image itself when small, else a stored copy from Corkboard
+	const thumbnail = await getThumbnail(stored.firstImage);
+	let thumbnailFile = thumbnail?.file ?? null;
+	if (thumbnail?.bytes) {
+		thumbnailFile = libraryThumbnailFile(mimeTypeToExtension(thumbnail.contentType) ?? 'png');
+		await bucket.putBinary(
+			libraryImageKey(fuizId, thumbnailFile),
+			thumbnail.bytes,
+			thumbnail.contentType
+		);
+	}
+
+	const sources = cleanSources(fuizConfig.sources);
+	const license = text(fuizConfig.license, 60);
+	const generated = fuizConfig.generated === true;
 
 	// Store processed config in R2 bucket
 	const fullConfig: ReferencingOnlineFuiz = {
@@ -93,216 +158,192 @@ async function processFuizConfig(
 		language: fuizConfig.language,
 		subjects: fuizConfig.subjects,
 		grades: fuizConfig.grades,
-		keywords: fuizConfig.keywords
+		keywords: fuizConfig.keywords,
+		sources,
+		license,
+		generated
 	};
 
 	await bucket.put(fuizId, JSON.stringify(fullConfig));
 
 	// Images this version no longer uses
-	await deleteImagesExcept(fuizId, stored.keys, bucket);
+	const keep = new Set(stored.keys);
+	if (thumbnailFile) keep.add(libraryImageKey(fuizId, thumbnailFile));
+	await deleteImagesExcept(fuizId, keep, bucket);
 
 	// Prepare subjects, grades, and keywords as JSON arrays
-	const subjectsJson =
-		fuizConfig.subjects && fuizConfig.subjects.length > 0
-			? JSON.stringify(fuizConfig.subjects)
-			: null;
-	const gradesJson =
-		fuizConfig.grades && fuizConfig.grades.length > 0 ? JSON.stringify(fuizConfig.grades) : null;
-	const keywordsJson =
-		fuizConfig.keywords && fuizConfig.keywords.length > 0
-			? JSON.stringify(fuizConfig.keywords)
-			: null;
+	const jsonList = (list: string[] | undefined) =>
+		list && list.length > 0 ? JSON.stringify(list) : null;
 
-	// Replace the old entry only now that everything above succeeded, so a failed
-	// sync (e.g. GitLab rate limiting) leaves the previous version in the library
-	await database.deleteFuiz(fuizId);
-	await database.insertFuiz({
+	// One upsert, after everything above succeeded: a failed sync (e.g. GitLab
+	// rate limiting) leaves the previous version in the library
+	await database.upsertFuiz({
 		id: fuizId,
 		storage_id: fuizId,
 		title: processedConfig.title,
 		author: fuizConfig.author,
 		language: fuizConfig.language,
-		subjects: subjectsJson,
-		grades: gradesJson,
-		keywords: keywordsJson,
+		subjects: jsonList(fuizConfig.subjects),
+		grades: jsonList(fuizConfig.grades),
+		keywords: jsonList(fuizConfig.keywords),
 		slides_count: processedConfig.slides.length,
-		thumbnail: thumbnailData?.thumbnail || null,
-		thumbnail_alt: thumbnailData?.thumbnailAlt || null,
+		thumbnail_file: thumbnailFile,
+		thumbnail_alt: thumbnail?.alt || null,
+		license: license ?? null,
+		generated,
 		git_commit_sha: commitSha || null,
 		played_count: playedCount,
 		view_count: viewCount,
-		published_at: publishedAt?.toISOString() || new Date().toISOString(),
-		updated_at: updatedAt?.toISOString() || new Date().toISOString()
+		published_at: commit.publishedAt.toISOString(),
+		updated_at: commit.updatedAt.toISOString()
 	});
 }
 
 /**
- * Sync a single fuiz from Git repository to database
+ * Sync one fuiz, keeping the statistics and publish date of an existing entry.
+ * Without a commit, uses the latest commit of its config, and skips the fuiz
+ * when that is the one already synced (unless `force`).
  */
 export async function syncSingleFuiz(
-	storageId: string,
-	bucket?: BaseBlobStorage,
-	database?: BaseDatabase,
-	lastCommitSha?: string,
-	firstCommitDate?: Date,
-	lastCommitDate?: Date
-): Promise<void> {
-	if (!bucket || !database) {
-		throw new Error('Bucket and database are required');
-	}
-
-	// Get Git client to read from repository
-	const botToken = process.env.GIT_BOT_TOKEN;
-	if (!botToken) {
-		throw new Error('GIT_BOT_TOKEN is required for sync operations');
-	}
-
-	const provider = getDefaultProvider();
-	const tokens: OAuthTokens = {
-		access_token: botToken,
-		token_type: 'Bearer'
-	};
-
-	const client = createGitClient(provider, tokens);
-
-	// The storageId is the UUID from the branch name
-	const fuizId = storageId;
-
-	console.log(`Syncing fuiz ${fuizId} from Git`);
-
-	// Get config.toml from Git repository
+	fuizId: string,
+	client: BaseGitClient,
+	bucket: BaseBlobStorage,
+	database: BaseDatabase,
+	{
+		commitSha,
+		commitDate,
+		force = false
+	}: { commitSha?: string; commitDate?: Date; force?: boolean }
+): Promise<'synced' | 'unchanged' | 'deleted'> {
 	const configPath = `${fuizId}/config.toml`;
-	const configContentBytes = await client.getFileContent(configPath, lastCommitSha);
+	const configContentBytes = await client.getFileContent(configPath, commitSha);
 
 	// If config not found, delete the fuiz
 	if (!configContentBytes) {
 		await deleteFuiz(fuizId, bucket, database);
-		return;
+		return 'deleted';
 	}
 
-	// Check if this is an update to an existing fuiz
 	const existing = await database.getExistingStats(fuizId);
 
-	let playedCount = 0;
-	let viewCount = 0;
-	let publishedAt: Date;
-
-	if (existing) {
-		// This is an update - preserve statistics and original published date
-		playedCount = existing.played_count;
-		viewCount = existing.view_count;
-		publishedAt = new Date(existing.published_at);
-	} else {
-		// New fuiz - use firstCommitDate from GitLab event, or current date as fallback
-		publishedAt = firstCommitDate || new Date();
+	let sha = commitSha;
+	let firstDate = commitDate;
+	let lastDate = commitDate;
+	if (!sha) {
+		const info = await client.getFileCommitInfo(configPath);
+		if (!force && existing?.git_commit_sha === info.sha) return 'unchanged';
+		sha = info.sha;
+		firstDate = info.firstCommitDate;
+		lastDate = info.lastCommitDate;
 	}
 
-	// updated_at is the lastCommitDate from GitLab event, or current date as fallback
-	const updatedAt = lastCommitDate || new Date();
-
-	// Process and store the fuiz
 	await processFuizConfig(
 		fuizId,
 		new TextDecoder().decode(configContentBytes),
 		client,
 		bucket,
 		database,
-		lastCommitSha,
-		playedCount,
-		viewCount,
-		publishedAt,
-		updatedAt
+		{
+			sha,
+			// An update keeps the original publish date
+			publishedAt: existing ? new Date(existing.published_at) : (firstDate ?? new Date()),
+			updatedAt: lastDate ?? new Date()
+		},
+		existing?.played_count ?? 0,
+		existing?.view_count ?? 0
 	);
 
-	console.log(`Successfully synced fuiz ${fuizId}`);
+	return 'synced';
 }
 
+/** Fuiz directories touched by a list of changed paths ("abc-123/config.toml" -> "abc-123") */
+export function fuizDirectories(paths: string[]): string[] {
+	return [
+		...new Set(
+			paths
+				// Skip root-level files like README.md
+				.filter((path) => path.includes('/'))
+				.map((path) => path.split('/')[0])
+				.filter((directory) => directory.length > 0)
+		)
+	];
+}
+
+/** Queues every fuiz directory in the repository; draining skips the unchanged ones */
+export async function enqueueFullSync(
+	client: BaseGitClient,
+	database: BaseDatabase,
+	force = false
+): Promise<number> {
+	const ids = await client.listDirectories('');
+	await database.enqueueSync(ids.map((id) => ({ id, commit_sha: null, commit_date: null, force })));
+	return ids.length;
+}
+
+export type DrainResult = {
+	synced: number;
+	unchanged: number;
+	deleted: number;
+	failed: { id: string; error: string }[];
+	/** Entries still waiting after this drain */
+	pending: number;
+};
+
 /**
- * Sync all fuizzes from Git repository (manual full sync)
+ * Syncs queued fuizzes until the queue is empty or `seconds` have passed.
+ * A failed fuiz stays queued and is retried on later drains, up to
+ * MAX_SYNC_ATTEMPTS times.
  */
-export async function syncAll(
+export async function drainSyncQueue(
 	bucket: BaseBlobStorage,
 	database: BaseDatabase,
-	botToken?: string,
-	/** Re-process fuizzes even when their commit hasn't changed, e.g. after a storage format change */
-	force = false
-): Promise<void> {
-	if (!botToken) {
-		throw new Error('GIT_BOT_TOKEN is required for full sync');
-	}
+	{
+		seconds = 20,
+		concurrency = 4,
+		client = botGitClient()
+	}: { seconds?: number; concurrency?: number; client?: BaseGitClient } = {}
+): Promise<DrainResult> {
+	const deadline = Date.now() + seconds * 1000;
+	const result: DrainResult = { synced: 0, unchanged: 0, deleted: 0, failed: [], pending: 0 };
+	// Entries handled in this drain, so a failing one isn't retried in a tight loop
+	const seen = new Set<string>();
 
-	const provider = getDefaultProvider();
-	const tokens: OAuthTokens = {
-		access_token: botToken,
-		token_type: 'Bearer'
+	const syncOne = async (item: QueuedSync) => {
+		try {
+			const outcome = await syncSingleFuiz(item.id, client, bucket, database, {
+				commitSha: item.commit_sha ?? undefined,
+				commitDate: item.commit_date ? new Date(item.commit_date) : undefined,
+				force: item.force
+			});
+			result[outcome]++;
+			await database.finishQueuedSync(item);
+		} catch (err) {
+			console.error(`Failed to sync fuiz ${item.id}:`, err);
+			result.failed.push({ id: item.id, error: String(err) });
+			await database.failQueuedSync(item.id, String(err));
+		}
 	};
 
-	const client = createGitClient(provider, tokens);
-
-	console.log('Fetching all fuizzes from Git repository...');
-
-	// Get all top-level items
-	const rootItems = await client.listDirectories('');
-
-	for (const itemPath of rootItems) {
-		const fuizId = itemPath;
-		const configPath = `${fuizId}/config.toml`;
-
-		try {
-			// Check if config.toml exists
-			const configContentBytes = await client.getFileContent(configPath);
-			if (!configContentBytes) {
-				// Not a fuiz directory, skip
-				continue;
+	while (Date.now() < deadline) {
+		const batch = (await database.nextQueuedSyncs(concurrency * 2 + seen.size)).filter(
+			(item) => !seen.has(item.id)
+		);
+		if (batch.length === 0) break;
+		// A small pool: a few GitLab requests at a time, well under its rate limit
+		let next = 0;
+		const worker = async () => {
+			while (next < batch.length && Date.now() < deadline) {
+				const item = batch[next++];
+				seen.add(item.id);
+				await syncOne(item);
 			}
-
-			// Get commit info (SHA, first commit date, last commit date)
-			const commitInfo = await client.getFileCommitInfo(configPath);
-
-			// Check if already exists in fuizzes table with same commit
-			const existing = await database.getExistingStats(fuizId);
-
-			if (!force && existing && existing.git_commit_sha === commitInfo.sha) {
-				console.log(`Fuiz ${fuizId} already up to date (${commitInfo.sha}), skipping`);
-				continue;
-			}
-
-			let playedCount = 0;
-			let viewCount = 0;
-			let publishedAt: Date;
-
-			if (existing) {
-				console.log(`Updating fuiz ${fuizId} (${existing.git_commit_sha} -> ${commitInfo.sha})`);
-				// Preserve statistics and original published date
-				playedCount = existing.played_count;
-				viewCount = existing.view_count;
-				publishedAt = new Date(existing.published_at);
-			} else {
-				console.log(`Processing new fuiz: ${fuizId}`);
-				// New fuiz - use first commit date as published date
-				publishedAt = commitInfo.firstCommitDate;
-			}
-
-			// Process and store the fuiz
-			await processFuizConfig(
-				fuizId,
-				new TextDecoder().decode(configContentBytes),
-				client,
-				bucket,
-				database,
-				commitInfo.sha,
-				playedCount,
-				viewCount,
-				publishedAt,
-				commitInfo.lastCommitDate
-			);
-
-			console.log(`Successfully synced fuiz: ${fuizId}`);
-		} catch (err) {
-			console.error(`Failed to sync fuiz ${fuizId}:`, err);
-			// Continue with next fuiz
-		}
+		};
+		await Promise.all(Array.from({ length: concurrency }, worker));
 	}
 
-	console.log('Full sync complete');
+	result.pending = (await database.syncQueueStatus()).pending;
+	console.log(
+		`Sync drain: ${result.synced} synced, ${result.unchanged} unchanged, ${result.deleted} deleted, ${result.failed.length} failed, ${result.pending} pending`
+	);
+	return result;
 }

@@ -1,0 +1,174 @@
+/**
+ * The library queries, shared by the SQLite-compatible databases (D1 and
+ * bun:sqlite). Each adapter only supplies how to run a statement.
+ */
+
+import type { PublishedFuizDB } from '$lib/types';
+import {
+	BaseDatabase,
+	type FuizExistingStats,
+	type FuizInsertData,
+	MAX_SYNC_ATTEMPTS,
+	type QueuedSync,
+	type SearchFilters,
+	type SearchPage,
+	type SyncQueueStatus
+} from './base';
+import { buildSearchQuery, buildSubjectCountQuery, FUIZ_COLUMNS, type Statement } from './search';
+
+const INSERT_COLUMNS = [
+	'id',
+	'storage_id',
+	'title',
+	'author',
+	'language',
+	'subjects',
+	'grades',
+	'keywords',
+	'slides_count',
+	'thumbnail_file',
+	'thumbnail_alt',
+	'license',
+	'generated',
+	'git_commit_sha',
+	'played_count',
+	'view_count',
+	'published_at',
+	'updated_at'
+] as const satisfies readonly (keyof FuizInsertData)[];
+
+// An upsert rather than DELETE then INSERT: one statement, so a failure leaves
+// the previous version in place, and the row keeps its rowid for the FTS index
+const UPSERT = `INSERT INTO fuizzes (${INSERT_COLUMNS.join(', ')})
+	VALUES (${INSERT_COLUMNS.map(() => '?').join(', ')})
+	ON CONFLICT (id) DO UPDATE SET ${INSERT_COLUMNS.filter((c) => c !== 'id')
+		.map((c) => `${c} = excluded.${c}`)
+		.join(', ')}`;
+
+const ENQUEUE = `INSERT INTO sync_queue (id, commit_sha, commit_date, force, attempts, last_error, queued_at)
+	VALUES (?, ?, ?, ?, 0, NULL, ?)
+	ON CONFLICT (id) DO UPDATE SET commit_sha = excluded.commit_sha, commit_date = excluded.commit_date,
+		force = MAX(sync_queue.force, excluded.force), attempts = 0, last_error = NULL, queued_at = excluded.queued_at`;
+
+/** Statements per batch when queuing many fuizzes at once */
+const BATCH_SIZE = 50;
+
+export abstract class SqlDatabase extends BaseDatabase {
+	protected abstract all<T>(statement: Statement): Promise<T[]>;
+	protected abstract first<T>(statement: Statement): Promise<T | null>;
+	protected abstract run(statement: Statement): Promise<void>;
+	/** Runs the statements in one transaction */
+	protected abstract batch(statements: Statement[]): Promise<void>;
+
+	async tableExists(): Promise<boolean> {
+		try {
+			return (await this.all({ sql: 'PRAGMA table_info(fuizzes)', params: [] })).length > 0;
+		} catch {
+			return false;
+		}
+	}
+
+	async getById(id: string): Promise<PublishedFuizDB | null> {
+		return this.first<PublishedFuizDB>({
+			sql: `SELECT ${FUIZ_COLUMNS.join(', ')} FROM fuizzes WHERE id = ?`,
+			params: [id]
+		});
+	}
+
+	async search(
+		term: string,
+		filters: SearchFilters,
+		limit: number,
+		offset = 0
+	): Promise<SearchPage> {
+		const { page, count } = buildSearchQuery(term, filters, limit, offset);
+		const [results, total] = await Promise.all([
+			this.all<PublishedFuizDB>(page),
+			this.first<{ n: number }>(count)
+		]);
+		return { results, total: total?.n ?? 0 };
+	}
+
+	async subjectCounts(filters: SearchFilters): Promise<{ subject: string; count: number }[]> {
+		return this.all<{ subject: string; count: number }>(buildSubjectCountQuery(filters));
+	}
+
+	async getDistinctLanguages(): Promise<string[]> {
+		const rows = await this.all<{ language: string }>({
+			sql: "SELECT DISTINCT language FROM fuizzes WHERE language IS NOT NULL AND language <> '' ORDER BY language",
+			params: []
+		});
+		return rows.map((r) => r.language);
+	}
+
+	async getExistingStats(id: string): Promise<FuizExistingStats | null> {
+		return this.first<FuizExistingStats>({
+			sql: 'SELECT id, played_count, view_count, published_at, git_commit_sha FROM fuizzes WHERE id = ?',
+			params: [id]
+		});
+	}
+
+	async upsertFuiz(data: FuizInsertData): Promise<void> {
+		await this.run({
+			sql: UPSERT,
+			params: INSERT_COLUMNS.map((c) => {
+				const value = data[c];
+				if (typeof value === 'boolean') return value ? 1 : 0;
+				return value;
+			})
+		});
+	}
+
+	async deleteFuiz(id: string): Promise<void> {
+		await this.run({ sql: 'DELETE FROM fuizzes WHERE id = ?', params: [id] });
+	}
+
+	async enqueueSync(items: Omit<QueuedSync, 'attempts' | 'queued_at'>[]): Promise<void> {
+		const queuedAt = new Date().toISOString();
+		for (let i = 0; i < items.length; i += BATCH_SIZE) {
+			await this.batch(
+				items.slice(i, i + BATCH_SIZE).map((item) => ({
+					sql: ENQUEUE,
+					params: [item.id, item.commit_sha, item.commit_date, item.force ? 1 : 0, queuedAt]
+				}))
+			);
+		}
+	}
+
+	async nextQueuedSyncs(limit: number): Promise<QueuedSync[]> {
+		const rows = await this.all<Omit<QueuedSync, 'force'> & { force: number }>({
+			sql: `SELECT id, commit_sha, commit_date, force, attempts, queued_at FROM sync_queue
+				WHERE attempts < ? ORDER BY attempts, queued_at LIMIT ?`,
+			params: [MAX_SYNC_ATTEMPTS, limit]
+		});
+		return rows.map((r) => ({ ...r, force: r.force === 1 }));
+	}
+
+	async finishQueuedSync(item: QueuedSync): Promise<void> {
+		await this.run({
+			sql: 'DELETE FROM sync_queue WHERE id = ? AND queued_at = ?',
+			params: [item.id, item.queued_at]
+		});
+	}
+
+	async failQueuedSync(id: string, error: string): Promise<void> {
+		await this.run({
+			sql: 'UPDATE sync_queue SET attempts = attempts + 1, last_error = ? WHERE id = ?',
+			params: [error.slice(0, 1000), id]
+		});
+	}
+
+	async syncQueueStatus(): Promise<SyncQueueStatus> {
+		const [pending, failed] = await Promise.all([
+			this.first<{ n: number }>({
+				sql: 'SELECT COUNT(*) AS n FROM sync_queue WHERE attempts < ?',
+				params: [MAX_SYNC_ATTEMPTS]
+			}),
+			this.all<SyncQueueStatus['failed'][number]>({
+				sql: 'SELECT id, attempts, last_error FROM sync_queue WHERE attempts >= ? ORDER BY queued_at LIMIT 100',
+				params: [MAX_SYNC_ATTEMPTS]
+			})
+		]);
+		return { pending: pending?.n ?? 0, failed };
+	}
+}

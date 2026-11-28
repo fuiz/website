@@ -46,7 +46,7 @@ function getMimetype(base64string: string): string {
 	return base64string.split(';')[0].split(':')[1];
 }
 
-function urlifyImage({ data, hash }: { data: string; hash?: string }): {
+export function urlifyImage({ data, hash }: { data: string; hash?: string }): {
 	name: string;
 	base64: string;
 } {

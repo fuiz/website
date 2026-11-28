@@ -1,97 +1,25 @@
 /**
  * GitLab webhook handler
- * Processes push events to the default branch to sync modified fuizzes
+ * Queues the fuizzes a push to the default branch touched, answers at once,
+ * and starts syncing them in the background
  */
 
-import { timingSafeEqual } from 'node:crypto';
 import { error, json } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
-import { syncSingleFuiz } from '$lib/scripts/syncLibrary';
+import { inBackground, timingSafeEqualString } from '$lib/scripts/syncAuth';
+import {
+	botGitClient,
+	drainSyncQueue,
+	enqueueFullSync,
+	fuizDirectories
+} from '$lib/scripts/syncLibrary';
 import type { RequestHandler } from './$types';
 
-/**
- * Timing-safe string comparison to prevent timing attacks
- */
-function timingSafeEqualString(a: string, b: string): boolean {
-	if (a.length !== b.length) {
-		return false;
-	}
+/** GitLab's compare API stops listing files around here; a bigger push gets a full sync */
+const COMPARE_FILE_LIMIT = 1000;
 
-	const encoder = new TextEncoder();
-	const aEncoded = encoder.encode(a);
-	const bEncoded = encoder.encode(b);
-
-	if (aEncoded.byteLength !== bEncoded.byteLength) return false;
-
-	return timingSafeEqual(aEncoded, bEncoded);
-}
-
-/**
- * Extract fuiz directories from a list of file paths
- * Files like "abc-123/config.toml" or "abc-123/image.png" -> "abc-123"
- */
-function extractFuizDirectories(filePaths: string[]): Set<string> {
-	const directories = new Set<string>();
-
-	for (const path of filePaths) {
-		// Skip root-level files like README.md
-		if (!path.includes('/')) continue;
-
-		// Extract directory (first part before /)
-		const directory = path.split('/')[0];
-
-		// Only include if it looks like a UUID or valid fuiz directory
-		if (directory && directory.length > 0) {
-			directories.add(directory);
-		}
-	}
-
-	return directories;
-}
-
-/**
- * Get commit info (SHA and timestamps) for a specific directory
- * from a list of commits (ordered chronologically)
- */
-function getCommitInfoForDirectory(
-	directory: string,
-	commits: Array<{
-		id: string;
-		timestamp: string;
-		added: string[];
-		modified: string[];
-		removed: string[];
-	}>
-): { lastCommitSha: string; firstCommitDate: Date; lastCommitDate: Date } | null {
-	const prefix = `${directory}/`;
-	let firstCommitDate: Date | null = null;
-	let lastCommitDate: Date | null = null;
-	let lastCommitSha: string | null = null;
-
-	// Iterate through commits to find first and last that touched this directory
-	for (let i = 0; i < commits.length; i++) {
-		const commit = commits[i];
-		const allFiles = [...commit.added, ...commit.modified, ...commit.removed];
-
-		if (allFiles.some((file) => file.startsWith(prefix))) {
-			const commitDate = new Date(commit.timestamp);
-
-			// First time we see this directory, record as first commit
-			if (firstCommitDate === null) {
-				firstCommitDate = commitDate;
-			}
-
-			// Always update last commit (since we're iterating chronologically)
-			lastCommitDate = commitDate;
-			lastCommitSha = commit.id;
-		}
-	}
-
-	if (lastCommitSha && firstCommitDate && lastCommitDate) {
-		return { lastCommitSha, firstCommitDate, lastCommitDate };
-	}
-	return null;
-}
+/** The "before" of a push that created the branch */
+const NO_COMMIT = /^0+$/;
 
 /**
  * GitLab webhook payload types
@@ -99,7 +27,10 @@ function getCommitInfoForDirectory(
 interface GitLabPushEvent {
 	object_kind: 'push';
 	ref: string; // e.g., 'refs/heads/main'
+	before: string; // commit SHA before the push
 	after: string; // commit SHA
+	/** All commits in the push; `commits` lists at most 20 of them */
+	total_commits_count: number;
 	commits: Array<{
 		id: string;
 		timestamp: string; // ISO 8601 timestamp
@@ -114,7 +45,17 @@ interface GitLabPushEvent {
 	};
 }
 
-export const POST: RequestHandler = async ({ request, locals }) => {
+/** Every path the push changed: from the payload when it lists every commit, else by comparing */
+async function changedPaths(payload: GitLabPushEvent): Promise<string[] | 'too many'> {
+	const listed = payload.commits.flatMap((c) => [...c.added, ...c.modified, ...c.removed]);
+	if (payload.total_commits_count <= payload.commits.length || NO_COMMIT.test(payload.before)) {
+		return listed;
+	}
+	const paths = await botGitClient().changedPaths(payload.before, payload.after);
+	return paths.length >= COMPARE_FILE_LIMIT ? 'too many' : paths;
+}
+
+export const POST: RequestHandler = async ({ request, locals, platform }) => {
 	// Verify webhook secret
 	const token = request.headers.get('X-Gitlab-Token');
 
@@ -126,6 +67,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!timingSafeEqualString(token, env.GIT_WEBHOOK_SECRET)) {
 		console.error('Invalid webhook secret');
 		error(401, 'Unauthorized');
+	}
+
+	const { database, blobStorage } = locals;
+	if (!database || !blobStorage) {
+		console.error('Missing blob storage or database configuration');
+		error(500, 'Server configuration error');
 	}
 
 	try {
@@ -151,61 +98,40 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			});
 		}
 
-		// Collect all modified files from all commits
-		const modifiedFiles: string[] = [];
-		for (const commit of payload.commits) {
-			modifiedFiles.push(...commit.added, ...commit.modified, ...commit.removed);
-		}
-
-		// Extract unique fuiz directories that were touched
-		const fuizDirectories = extractFuizDirectories(modifiedFiles);
-
-		if (fuizDirectories.size === 0) {
-			return json({
-				message: 'No fuiz directories were modified',
-				modified_files: modifiedFiles
-			});
-		}
-
-		console.log('Processing fuiz directories:', Array.from(fuizDirectories));
-
-		// Sync each touched fuiz directory
-		const results = [];
-		for (const fuizId of fuizDirectories) {
-			try {
-				// Get commit info (SHA and timestamps) for this fuiz directory
-				const commitInfo = getCommitInfoForDirectory(fuizId, payload.commits);
-
-				if (!commitInfo) {
-					throw new Error(`No commit info found for directory: ${fuizId}`);
-				}
-
-				await syncSingleFuiz(
-					fuizId,
-					locals.blobStorage,
-					locals.database,
-					commitInfo.lastCommitSha,
-					commitInfo.firstCommitDate,
-					commitInfo.lastCommitDate
-				);
-
-				console.log('Successfully synced fuiz:', fuizId);
-				results.push({ fuizId, success: true });
-			} catch (syncError) {
-				console.error(`Failed to sync fuiz ${fuizId}:`, syncError);
-				results.push({
-					fuizId,
-					success: false,
-					error: String(syncError)
-				});
+		const paths = await changedPaths(payload);
+		let queued: number;
+		if (paths === 'too many') {
+			queued = await enqueueFullSync(botGitClient(), database);
+			console.log(`Large push: queued a full sync of ${queued} fuizzes`);
+		} else {
+			const directories = fuizDirectories(paths);
+			if (directories.length === 0) {
+				return json({ message: 'No fuiz directories were modified' });
 			}
+			// Synced as of the pushed commit, dated by the newest commit that touched each one
+			const date = (id: string) =>
+				payload.commits.findLast((c) =>
+					[...c.added, ...c.modified, ...c.removed].some((p) => p.startsWith(`${id}/`))
+				)?.timestamp ??
+				payload.commits.at(-1)?.timestamp ??
+				new Date().toISOString();
+			await database.enqueueSync(
+				directories.map((id) => ({
+					id,
+					commit_sha: payload.after,
+					commit_date: date(id),
+					force: true
+				}))
+			);
+			queued = directories.length;
+			console.log('Queued fuiz directories:', directories);
 		}
 
-		return json({
-			success: true,
-			message: `Processed ${fuizDirectories.size} fuiz(zes)`,
-			results
-		});
+		// GitLab gives up on a webhook after about 10 seconds, so sync after answering.
+		// Whatever doesn't fit in the time left is synced by POST /api/library/sync-queue.
+		inBackground(platform, drainSyncQueue(blobStorage, database, { seconds: 25 }));
+
+		return json({ success: true, message: `Queued ${queued} fuiz(zes)`, queued });
 	} catch (err) {
 		console.error('Webhook processing error:', err);
 

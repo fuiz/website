@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { addIds } from '$lib/clientOnly';
-	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale } from '$lib/paraglide/runtime.js';
+	import { getLocale, localizeHref } from '$lib/paraglide/runtime.js';
 	import { lintConfig } from '$lib/question-types/lint';
 	import { lintIssueTopbarMessage } from '$lib/question-types/lintMessages';
 	import { type ExportedFuiz } from '$lib/storage';
-	import { type FullOnlineFuiz, type GenericIdlessSlide, getMedia, type Media } from '$lib/types';
+	import { type Base64Media, type FullOnlineFuiz, getMedia } from '$lib/types';
+	import ArrowBack from '~icons/material-symbols/arrow-back';
 	import type { PublishingState } from '../../api/library/publish-stream/types';
 	import PublishForm from './PublishForm.svelte';
 	import PublishLoginRequired from './PublishLoginRequired.svelte';
@@ -65,11 +65,9 @@
 	let progress = $derived.by(() => {
 		if (!publishing) return undefined;
 		const index = steps.findIndex((step) => step.state === publishingState);
-		if (index === -1) return { label: m.request_publish(), value: undefined };
+		if (index === -1) return { label: m.submit_for_review(), value: undefined };
 		return { label: steps[index].label(), value: index / steps.length };
 	});
-
-	let warningDialog: ConfirmationDialog | undefined = $state();
 
 	$effect(() => {
 		fetch('/api/git/status')
@@ -85,12 +83,21 @@
 			});
 	});
 
-	let media = $derived<Media | undefined>(
-		creation.config.slides.reduce(
-			(m: Media | undefined, s: GenericIdlessSlide<Media | undefined>) => m || getMedia(s),
-			undefined
-		)
-	);
+	/** Each slide image once, first slide first */
+	let images = $derived.by(() => {
+		const list: Base64Media[] = [];
+		for (const slide of creation.config.slides) {
+			const media = getMedia(slide);
+			if (!media || !('Base64' in media.Image)) continue;
+			const data = media.Image.Base64.data;
+			if (!list.some((m) => m.Image.Base64.data === data)) list.push(media as Base64Media);
+		}
+		return list;
+	});
+
+	/** The picked cover; until one is picked, the first slide image */
+	let chosenCover = $state.raw<Base64Media>();
+	let cover = $derived(chosenCover ?? images[0]);
 
 	async function publish() {
 		publishError = undefined;
@@ -101,7 +108,9 @@
 			subjects,
 			grades,
 			language: lang,
-			config: creation.config
+			config: creation.config,
+			// the first slide image is the cover without saying so
+			...(cover && cover.Image.Base64.data !== images[0]?.Image.Base64.data ? { cover } : {})
 		};
 
 		try {
@@ -166,8 +175,20 @@
 
 <TypicalPage>
 	<section class="page">
+		<header class="head">
+			<nav class="crumbs">
+				<a href={resolve(localizeHref(`/quiz/${id}/edit`))}>
+					<ArrowBack height="1.1em" width="1.1em" />
+					{m.back_to_editor()}
+				</a>
+			</nav>
+			{#if !prUrl && !(gitAuthStatus && !gitAuthStatus.authenticated)}
+				<h1>{m.publish_to_library()}</h1>
+				<p class="lede">{m.publish_lede()}</p>
+			{/if}
+		</header>
 		{#if prUrl}
-			<PublishSubmitted {prUrl} />
+			<PublishSubmitted {prUrl} title={creation.config.title} />
 		{:else if gitAuthStatus && !gitAuthStatus.authenticated}
 			<PublishLoginRequired
 				gitLoginUrl={resolve(`/api/git/login?provider=gitlab&return=/publish?id=${id}`)}
@@ -175,43 +196,71 @@
 		{:else}
 			<PublishForm
 				title={creation.config.title}
-				{media}
-				disabled={!gitAuthStatus?.authenticated || lintMessage !== undefined}
-				publishError={lintMessage ?? publishError}
+				slidesCount={creation.config.slides.length}
+				{images}
+				bind:cover={() => cover, (picked) => (chosenCover = picked)}
+				blocked={lintMessage}
+				{publishError}
 				{progress}
 				bind:author
 				bind:lang
 				bind:subjects
 				bind:grades
-				onSubmit={() => {
-					if (lintMessage) return;
-					warningDialog?.open();
-				}}
+				onSubmit={publish}
 			/>
 		{/if}
 	</section>
 </TypicalPage>
 
-<ConfirmationDialog
-	bind:this={warningDialog}
-	title={m.publish_checklist_title()}
-	message={m.publish_checklist_desc()}
-	cancelText={m.cancel()}
-	confirmText={m.request_publish()}
-	onConfirm={publish}
-	checklist={[
-		m.publish_check_accurate(),
-		m.publish_check_appropriate(),
-		m.publish_check_language(),
-		m.publish_check_media(),
-		m.publish_check_relevant()
-	]}
-/>
-
 <style>
+	/* Same width, gutter and back link as the library's quiz page */
 	.page {
-		max-width: 40ch;
-		height: 100%;
-		margin: auto;
+		width: 100%;
+		max-width: 110ch;
+		margin: 0 auto;
+		padding: 1em 0.6em 2em;
+		box-sizing: border-box;
+	}
+
+	.head {
+		display: flex;
+		flex-direction: column;
+		gap: 1em;
+		margin-bottom: 1.5em;
+	}
+
+	.crumbs a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35em;
+		padding: 0.3em 0.6em 0.3em 0.4em;
+		margin-inline-start: -0.4em;
+		border-radius: 0.5em;
+		color: inherit;
+		text-decoration: none;
+		opacity: 0.8;
+		transition:
+			background 120ms ease-out,
+			opacity 120ms ease-out;
+	}
+
+	.crumbs a:where(:hover, :focus-visible) {
+		background: var(--hover);
+		opacity: 1;
+		outline: none;
+	}
+
+	h1 {
+		margin: 0;
+		font-family: var(--alternative-font);
+		font-size: clamp(1.6em, 3.2vw, 2em);
+		line-height: 1.15;
+	}
+
+	.lede {
+		margin: -0.6em 0 0;
+		max-width: 60ch;
+		opacity: 0.75;
+		line-height: 1.4;
 	}
 </style>

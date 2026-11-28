@@ -55,6 +55,12 @@ export abstract class BaseGitClient {
 	): Promise<{ sha: string; firstCommitDate: Date; lastCommitDate: Date }>;
 
 	/**
+	 * Paths changed between two commits, as in `git diff --name-only from to`
+	 * (both the old and new path of a renamed file)
+	 */
+	abstract changedPaths(from: string, to: string): Promise<string[]>;
+
+	/**
 	 * List files in a directory
 	 * @param path Directory path relative to repo root
 	 * @param ref Branch, tag, or commit SHA (defaults to default branch)

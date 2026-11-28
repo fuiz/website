@@ -164,15 +164,16 @@ export class GitLabClient extends BaseGitClient {
 		path: string,
 		ref: string = 'main'
 	): Promise<{ sha: string; firstCommitDate: Date; lastCommitDate: Date }> {
-		// Get all commits for this file
-		const commits = await this.request<
-			Array<{
-				id: string;
-				committed_date: string;
-			}>
-		>(
-			`/projects/${this.projectPath}/repository/commits?path=${encodeURIComponent(path)}&ref_name=${ref}`
-		);
+		// Newest first; read every page so the oldest commit really is the first one
+		const perPage = 100;
+		const commits: Array<{ id: string; committed_date: string }> = [];
+		for (let page = 1; ; page++) {
+			const response = await this.request<Array<{ id: string; committed_date: string }>>(
+				`/projects/${this.projectPath}/repository/commits?path=${encodeURIComponent(path)}&ref_name=${ref}&per_page=${perPage}&page=${page}`
+			);
+			commits.push(...response);
+			if (response.length < perPage) break;
+		}
 
 		if (commits.length === 0) {
 			throw new Error(`No commits found for file: ${path}`);
@@ -188,6 +189,15 @@ export class GitLabClient extends BaseGitClient {
 			firstCommitDate: new Date(firstCommit.committed_date),
 			lastCommitDate: new Date(lastCommit.committed_date)
 		};
+	}
+
+	async changedPaths(from: string, to: string): Promise<string[]> {
+		const response = await this.request<{
+			diffs: Array<{ old_path: string; new_path: string }>;
+		}>(
+			`/projects/${this.projectPath}/repository/compare?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&straight=true`
+		);
+		return [...new Set(response.diffs.flatMap((d) => [d.old_path, d.new_path]))];
 	}
 
 	async listDirectories(path: string, ref: string = 'main'): Promise<string[]> {

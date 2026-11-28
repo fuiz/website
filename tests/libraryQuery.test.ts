@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'bun:test';
+import { libraryQueryString, readLibraryQuery } from '../src/lib/libraryQuery';
+
+const available = ['de', 'en', 'fr'];
+const read = (search: string, site = 'en') =>
+	readLibraryQuery(new URLSearchParams(search), site, available);
+
+describe('library query', () => {
+	it('defaults to the site language when the library has it', () => {
+		expect(read('').languages).toEqual(['en']);
+		expect(read('', 'pl').languages).toEqual([]);
+		expect(read('lang=all').languages).toEqual([]);
+		expect(read('lang=fr,xx').languages).toEqual(['fr']);
+	});
+
+	it('keeps only known subjects and grades', () => {
+		const query = read('subject=Science&subject=Nope&grade=University&community=1&q=rivers');
+		expect(query).toMatchObject({
+			term: 'rivers',
+			subjects: ['Science'],
+			grades: ['University'],
+			community: true
+		});
+	});
+
+	it('writes the language only when it is not the default', () => {
+		const string = (search: string, site = 'en') =>
+			libraryQueryString(read(search, site), site, available);
+		expect(string('q=rivers')).toBe('?q=rivers');
+		expect(string('lang=all')).toBe('?lang=all');
+		expect(string('lang=de&subject=Math')).toBe('?subject=Math&lang=de');
+		expect(string('', 'pl')).toBe('');
+	});
+});

@@ -1,0 +1,93 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import ExpandMore from '~icons/material-symbols/expand-more';
+
+	/** A filter button above the library results that opens its options below it */
+	let {
+		id,
+		label,
+		active = false,
+		children
+	}: {
+		id: string;
+		label: string;
+		/** The filter narrows the results */
+		active?: boolean;
+		children: Snippet;
+	} = $props();
+</script>
+
+<button
+	type="button"
+	class="pill"
+	class:active
+	popovertarget={id}
+	style:anchor-name="--{id}"
+>
+	<span class="label">{label}</span>
+	<ExpandMore height="1.1em" width="1.1em" />
+</button>
+
+<div {id} popover="auto" class="menu" style:position-anchor="--{id}">
+	{@render children()}
+</div>
+
+<style>
+	.pill {
+		appearance: none;
+		font: inherit;
+		color: inherit;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2em;
+		max-width: 16em;
+		padding: 0.3em 0.45em 0.3em 0.75em;
+		border: 1px solid var(--outline);
+		border-radius: 0.6em;
+		background: none;
+		cursor: pointer;
+		transition: background 100ms ease-out;
+	}
+
+	.pill:where(:hover, :focus-visible) {
+		background: var(--hover);
+	}
+
+	.pill.active {
+		border-color: transparent;
+		background: var(--secondary-container);
+		color: var(--on-secondary-container);
+	}
+
+	.label {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.menu {
+		position: fixed;
+		position-area: bottom span-right;
+		position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+		inset: unset;
+		margin: 0.3em 0;
+		padding: 0.6em;
+		width: max-content;
+		max-width: min(26em, calc(100vw - 2em));
+		max-height: min(24em, 60vh);
+		overflow-y: auto;
+		box-sizing: border-box;
+		background: var(--surface-container-high);
+		/* Only visible in forced-colors mode, where the fill is dropped. */
+		border: 1px solid transparent;
+		border-radius: 0.7em;
+		color: inherit;
+		box-shadow:
+			0 1px 3px color-mix(in srgb, var(--shadow-color) 12%, transparent),
+			0 8px 24px color-mix(in srgb, var(--shadow-color) 24%, transparent);
+	}
+
+	.menu:dir(rtl) {
+		position-area: bottom span-left;
+	}
+</style>

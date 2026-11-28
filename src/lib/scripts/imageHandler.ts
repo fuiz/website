@@ -9,6 +9,7 @@ import { isSafeLibraryFile, libraryImageKey, libraryImageUrl } from '$lib/librar
 import {
 	getMedia,
 	type IdlessLocalReferenceFuizConfig,
+	type LibraryCover,
 	mapIdlessSlidesMedia,
 	type UrlMedia
 } from '$lib/types';
@@ -18,9 +19,12 @@ export type StoredLibraryMedia = {
 	config: IdlessLocalReferenceFuizConfig;
 	/** Blob keys of every stored image, to clean up ones that are no longer used */
 	keys: Set<string>;
-	/** The first slide image, for generating the thumbnail */
-	firstImage: { blob: Blob; alt: string } | undefined;
+	/** The cover image, or else the first slide image, for generating the thumbnail */
+	firstImage: { blob: Blob; alt: string; file: string } | undefined;
 };
+
+/** Where a fuiz's files are read from: the Git provider, or a local checkout */
+export type FileSource = Pick<BaseGitClient, 'getFileContent'>;
 
 /**
  * Copy every image a fuiz references from Git into blob storage, and point the
@@ -29,11 +33,12 @@ export type StoredLibraryMedia = {
  */
 export async function storeMediaFromGit(
 	config: IdlessLocalReferenceFuizConfig,
-	client: BaseGitClient,
+	client: FileSource,
 	bucket: BaseBlobStorage,
 	fuizId: string,
 	ref: string,
-	version: string | null
+	version: string | null,
+	cover?: LibraryCover
 ): Promise<StoredLibraryMedia> {
 	// Slides can share an image; download and store each file once
 	const stored = new Map<string, Promise<{ bytes: Uint8Array; mimeType: string } | undefined>>();
@@ -80,18 +85,26 @@ export async function storeMediaFromGit(
 		if (await pending) keys.add(libraryImageKey(fuizId, file));
 	}
 
+	const asImage = (image: { bytes: Uint8Array; mimeType: string }, alt: string, file: string) => ({
+		blob: new Blob([image.bytes as Uint8Array<ArrayBuffer>], { type: image.mimeType }),
+		alt,
+		file
+	});
+
 	let firstImage: StoredLibraryMedia['firstImage'];
-	for (const slide of config.slides) {
-		const media = getMedia(slide);
-		if (!media) continue;
-		const file = media.Image.Url.url;
-		const image = stored.has(file) ? await stored.get(file) : undefined;
-		if (image) {
-			firstImage = {
-				blob: new Blob([image.bytes as Uint8Array<ArrayBuffer>], { type: image.mimeType }),
-				alt: media.Image.Url.alt
-			};
-			break;
+	const coverImage = cover && isSafeLibraryFile(cover.url) ? await store(cover.url) : undefined;
+	if (cover && coverImage) {
+		firstImage = asImage(coverImage, cover.alt, cover.url);
+	} else {
+		for (const slide of config.slides) {
+			const media = getMedia(slide);
+			if (!media) continue;
+			const file = media.Image.Url.url;
+			const image = stored.has(file) ? await stored.get(file) : undefined;
+			if (image) {
+				firstImage = asImage(image, media.Image.Url.alt, file);
+				break;
+			}
 		}
 	}
 

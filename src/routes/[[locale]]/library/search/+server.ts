@@ -1,47 +1,32 @@
 import { json } from '@sveltejs/kit';
-import { CONTENT_LANGUAGES } from '$lib/contentLanguages';
+import { LIBRARY_PAGE_SIZE as PAGE_SIZE } from '$lib/db/search';
+import { readLibraryQuery } from '$lib/libraryQuery';
+import { getLocale } from '$lib/paraglide/runtime';
 import { fixPublish } from '$lib/serverOnlyUtils';
-import { grades as allGrades, subjects as allSubjects } from '$lib/types';
-import { isNotNull } from '$lib/util';
 import type { RequestHandler } from './$types';
 
-function restrict<T extends string>(
-	value: string | null | undefined,
-	allowedValues: readonly T[]
-): T | null {
-	if ((value ?? null) === null) return null;
-	for (const allowedValue of allowedValues) {
-		if (value === allowedValue) {
-			return allowedValue;
-		}
-	}
-	return null;
-}
+/** Deep pages cost a scan of everything before them; past this, narrow the search */
+const MAX_OFFSET = 2400;
 
-export const POST: RequestHandler = async ({ request, locals }) => {
-	const {
-		term,
-		subjects,
-		grades,
-		languages
-	}: {
-		term: string;
-		subjects: string[];
-		grades: string[];
-		languages: string[];
-	} = await request.json();
-
-	const matches = (
-		(await locals.database?.search(
-			term,
-			{
-				languages: languages.map((lang) => restrict(lang, CONTENT_LANGUAGES)).filter(isNotNull),
-				subjects: subjects.map((s) => restrict(s, allSubjects)).filter(isNotNull),
-				grades: grades.map((g) => restrict(g, allGrades)).filter(isNotNull)
-			},
-			24
-		)) || []
-	).map(fixPublish);
-
-	return json(matches);
+/** A further page of library results, for the same query string as the library page */
+export const GET: RequestHandler = async ({ url, locals }) => {
+	const db = locals.database;
+	if (!db) return json({ results: [], total: 0 });
+	const query = readLibraryQuery(url.searchParams, getLocale(), await db.getDistinctLanguages());
+	const offset = Math.min(
+		Math.max(Math.floor(Number(url.searchParams.get('offset')) || 0), 0),
+		MAX_OFFSET
+	);
+	const page = await db.search(
+		query.term,
+		{
+			languages: query.languages,
+			subjects: query.subjects,
+			grades: query.grades,
+			community: query.community
+		},
+		PAGE_SIZE,
+		offset
+	);
+	return json({ results: page.results.map(fixPublish), total: page.total });
 };

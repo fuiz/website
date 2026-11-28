@@ -92,9 +92,26 @@ To create `GIT_BOT_TOKEN`:
 
 ### 5. Database Setup
 
-The schema uses one table. Run the SQL from `src/schema.sql` to create:
+Run the SQL from `src/schema.sql` to create:
 
 - `fuizzes` - Published fuizzes with metadata
+- `fuizzes_fts` - The full-text search index over them, kept in step by triggers
+- `sync_queue` - Fuizzes waiting to be synced from Git
+
+A database created from an older `src/schema.sql` is upgraded with the files in `migrations/`
+(`bunx wrangler d1 migrations apply fuiz --remote`), followed by a forced full sync to move
+thumbnails into blob storage: `GIT_WEBHOOK_SECRET=... bun scripts/sync-library.ts https://fuiz.org --full --force`.
+
+### 6. Syncing
+
+The webhook only queues the fuizzes a push touched and answers at once; it then syncs for about
+25 seconds in the background. Anything left (a large merge) is synced by calling
+`POST /api/library/sync-queue` until nothing is pending, which `scripts/sync-library.ts` does.
+`GET /api/library/sync-queue` lists fuizzes that failed five times. Both need
+`Authorization: Bearer $GIT_WEBHOOK_SECRET`.
+
+Self-hosted instances can import a local checkout of the library without any GitLab requests:
+`bun --preload ./scripts/preload.ts scripts/import-library.ts <library dir>`.
 
 ## How It Works
 

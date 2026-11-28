@@ -44,6 +44,7 @@ declare global {
 			publishJobsStore?: BaseKVStore;
 		}
 		interface Platform {
+			ctx?: { waitUntil(promise: Promise<unknown>): void };
 			env?: {
 				BUCKET?: R2Bucket;
 				PUBLISH_JOBS?: KVNamespace;

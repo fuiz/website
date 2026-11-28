@@ -389,4 +389,16 @@ describe('stringifyToml', () => {
 		// fuiz config only compare as plain data.
 		expect<unknown>(parse(stringifyToml(input))).toEqual(input);
 	});
+
+	it('keeps a library cover as a top-level table next to the metadata', () => {
+		const fuiz: ReferencingOnlineFuiz = {
+			author: 'Ada',
+			language: 'en',
+			cover: { url: 'abc.webp', alt: 'A volcano' },
+			config: makeConfig()
+		};
+		const toml = stringifyToml(fuiz);
+		expect(toml.indexOf('cover')).toBeLessThan(toml.indexOf('[config]'));
+		expect<unknown>(parse(toml)).toEqual(fuiz);
+	});
 });

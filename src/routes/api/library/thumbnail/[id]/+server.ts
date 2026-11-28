@@ -1,29 +1,22 @@
-import { error } from '@sveltejs/kit';
-import { isSafeLibraryId, libraryImageCacheControl } from '$lib/libraryImages';
-import { thumbnailContentType } from '$lib/serverOnlyUtils';
+import { error, redirect } from '@sveltejs/kit';
+import { isSafeLibraryId, libraryImageUrl } from '$lib/libraryImages';
 import type { RequestHandler } from './$types';
 
 /**
  * GET /api/library/thumbnail/<fuiz id>
  *
- * Serves the thumbnail the library sync generated for a fuiz.
+ * Thumbnails are stored images now (see `thumbnail_file`); this sends links
+ * from before that to the image.
  */
-export const GET: RequestHandler = async ({ params, url, locals }) => {
+export const GET: RequestHandler = async ({ params, locals }) => {
 	if (!isSafeLibraryId(params.id)) {
 		error(404, 'Not Found');
 	}
 
 	const fuiz = await locals.database?.getById(params.id);
-	if (!fuiz?.thumbnail) {
+	if (!fuiz?.thumbnail_file) {
 		error(404, 'Not Found');
 	}
 
-	const bytes = new Uint8Array(fuiz.thumbnail);
-	return new Response(bytes, {
-		headers: {
-			'content-type': thumbnailContentType(bytes),
-			'cache-control': libraryImageCacheControl(url.searchParams.has('v')),
-			'x-content-type-options': 'nosniff'
-		}
-	});
+	redirect(301, libraryImageUrl(fuiz.id, fuiz.thumbnail_file, fuiz.git_commit_sha));
 };

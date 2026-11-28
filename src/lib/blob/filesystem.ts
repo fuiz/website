@@ -63,8 +63,10 @@ export class FilesystemBlobStorage extends BaseBlobStorage {
 
 	async listBinary(prefix: string): Promise<string[]> {
 		const root = join(this.dir, 'binary');
+		// Only read the directory the prefix points into, not every stored file
+		const start = join(root, prefix.slice(0, prefix.lastIndexOf('/') + 1));
 		try {
-			const entries = await readdir(root, { recursive: true, withFileTypes: true });
+			const entries = await readdir(start, { recursive: true, withFileTypes: true });
 			return entries
 				.filter((entry) => entry.isFile())
 				.map((entry) => relative(root, join(entry.parentPath, entry.name)).split('\\').join('/'))

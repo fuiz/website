@@ -1,0 +1,157 @@
+<script lang="ts">
+	import { prepareImage } from '$lib/media/convertImage';
+	import * as m from '$lib/paraglide/messages.js';
+	import type { Base64Media } from '$lib/types';
+	import AddPhotoAlternateOutline from '~icons/material-symbols/add-photo-alternate-outline';
+
+	/**
+	 * Picks the picture shown for the fuiz in the library: one of its slide images, or one
+	 * uploaded only for this. Players never see the cover during a game.
+	 */
+	let {
+		images,
+		alt,
+		cover = $bindable()
+	}: {
+		/** The slide images, without repeats, first slide first */
+		images: Base64Media[];
+		/** Alt text for an uploaded cover */
+		alt: string;
+		cover: Base64Media | undefined;
+	} = $props();
+
+	let uploaded = $state.raw<Base64Media>();
+	let formatError = $state<string>();
+	let choices = $derived(uploaded ? [uploaded, ...images] : images);
+
+	const same = (a: Base64Media | undefined, b: Base64Media) =>
+		a?.Image.Base64.data === b.Image.Base64.data;
+
+	async function upload(file: File | undefined) {
+		formatError = undefined;
+		if (!file) return;
+		const prepared = await prepareImage(file);
+		if ('unsupported' in prepared) {
+			formatError = m.image_format_unsupported({ format: prepared.unsupported });
+			return;
+		}
+		const reader = new FileReader();
+		reader.readAsDataURL(prepared.file);
+		reader.addEventListener('load', () => {
+			uploaded = { Image: { Base64: { data: reader.result?.toString() ?? '', alt } } };
+			cover = uploaded;
+		});
+	}
+</script>
+
+<div class="group">
+	<span class="label">{m.cover_image()}</span>
+	<div class="choices" role="radiogroup" aria-label={m.cover_image()}>
+		{#each choices as image, i (i + image.Image.Base64.data.slice(-32))}
+			<button
+				type="button"
+				class="choice"
+				role="radio"
+				aria-checked={same(cover, image)}
+				class:selected={same(cover, image)}
+				onclick={() => (cover = image)}
+			>
+				<img src={image.Image.Base64.data} alt={image.Image.Base64.alt} />
+			</button>
+		{/each}
+		<label class="choice upload" title={m.upload_image()}>
+			<input
+				type="file"
+				accept="image/png, image/jpeg, image/gif, image/webp, image/avif"
+				aria-label={m.upload_image()}
+				onchange={(e) => upload(e.currentTarget.files?.[0])}
+			/>
+			<AddPhotoAlternateOutline height="1.4em" width="1.4em" />
+		</label>
+	</div>
+	{#if formatError}
+		<span class="error" role="alert">{formatError}</span>
+	{/if}
+</div>
+
+<style>
+	.group {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4em;
+	}
+
+	.label {
+		font-size: 0.75em;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		opacity: 0.6;
+	}
+
+	.choices {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.5em;
+	}
+
+	.choice {
+		appearance: none;
+		aspect-ratio: 3 / 2;
+		padding: 0;
+		border: none;
+		border-radius: 0.5em;
+		overflow: hidden;
+		background: var(--surface-container-high);
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+		outline: none;
+		transition: box-shadow 100ms ease-out;
+	}
+
+	.choice img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	/* An inset ring keeps the tiles flush with the column edges */
+	.choice.selected {
+		box-shadow: inset 0 0 0 2px var(--on-surface);
+	}
+
+	.choice:focus-visible,
+	.upload:focus-within {
+		box-shadow: inset 0 0 0 2px var(--primary);
+	}
+
+	.upload {
+		position: relative;
+		display: grid;
+		place-items: center;
+		box-sizing: border-box;
+		border: 1px dashed var(--outline);
+		background: none;
+		opacity: 0.75;
+	}
+
+	.upload:hover {
+		opacity: 1;
+		border-color: var(--on-surface);
+	}
+
+	.upload input {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		opacity: 0;
+	}
+
+	.error {
+		font-size: 0.85em;
+		color: var(--danger);
+		padding-inline: 0.3em;
+	}
+</style>

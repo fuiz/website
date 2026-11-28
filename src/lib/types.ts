@@ -607,9 +607,13 @@ export type PublishedFuizDB = {
 	grades: string | null;
 	slides_count: number;
 	played_count: number;
+	/** Name of the stored image used as the thumbnail, served like any other library image */
+	thumbnail_file: string | null;
 	thumbnail_alt: string | null;
 	language: string;
-	thumbnail: ArrayBuffer | null;
+	license: string | null;
+	/** 1 when the fuiz was generated from open sources rather than written by its author */
+	generated: number;
 };
 
 export const grades = ['University', 'Secondary-School', 'Primary-School', 'Other'] as const;
@@ -650,8 +654,17 @@ export type PublishedFuiz = Modify<
 		grades: string[];
 		published_at: Date;
 		language: string;
+		generated: boolean;
 	}
 >;
+
+/** Where a fuiz's content comes from, for attribution */
+export type Source = {
+	title: string;
+	url?: string;
+	license?: string;
+	author?: string;
+};
 
 export type OnlineFuizMetadata = {
 	author: string;
@@ -659,12 +672,22 @@ export type OnlineFuizMetadata = {
 	grades?: string[];
 	keywords?: string[];
 	language: string;
+	sources?: Source[];
+	/** License of the fuiz itself, e.g. "CC BY-SA 4.0"; sources keep their own */
+	license?: string;
+	generated?: boolean;
 };
+
+/** An image for the library tile and quiz page only, never shown in the game */
+export type LibraryCover = { url: string; alt: string };
 
 export type FullOnlineFuiz = {
 	config: IdlessFullFuizConfig;
+	/** Chosen when publishing; without it the first slide image is the cover */
+	cover?: Base64Media;
 } & OnlineFuizMetadata;
 
 export type ReferencingOnlineFuiz = {
 	config: IdlessLocalReferenceFuizConfig;
+	cover?: LibraryCover;
 } & OnlineFuizMetadata;

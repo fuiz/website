@@ -18,8 +18,10 @@ export type FuizInsertData = {
 	grades: string | null;
 	keywords: string | null;
 	slides_count: number;
-	thumbnail: ArrayBuffer | Uint8Array | null;
+	thumbnail_file: string | null;
 	thumbnail_alt: string | null;
+	license: string | null;
+	generated: boolean;
 	git_commit_sha: string | null;
 	played_count: number;
 	view_count: number;
@@ -39,15 +41,63 @@ export type SearchFilters = {
 	languages?: string[];
 	subjects?: Subject[];
 	grades?: Grade[];
+	/** Only fuizzes people made, not generated ones */
+	community?: boolean;
 };
+
+export type SearchPage = {
+	results: PublishedFuizDB[];
+	/** Number of matches over all pages */
+	total: number;
+};
+
+/** A fuiz waiting to be synced from Git */
+export type QueuedSync = {
+	id: string;
+	/** Commit to sync from, or null to look up the latest one */
+	commit_sha: string | null;
+	commit_date: string | null;
+	/** Re-process even when the commit is unchanged */
+	force: boolean;
+	attempts: number;
+	/** When it was queued, to tell whether it was queued again while syncing */
+	queued_at: string;
+};
+
+export type SyncQueueStatus = {
+	pending: number;
+	/** Entries that failed too often to be retried, with their last error */
+	failed: { id: string; attempts: number; last_error: string | null }[];
+};
+
+/** Entries are given up after this many failed attempts, until queued again */
+export const MAX_SYNC_ATTEMPTS = 5;
 
 export abstract class BaseDatabase {
 	abstract tableExists(): Promise<boolean>;
-	abstract getRecentlyPublished(limit: number): Promise<PublishedFuizDB[]>;
 	abstract getById(id: string): Promise<PublishedFuizDB | null>;
-	abstract search(term: string, filters: SearchFilters, limit: number): Promise<PublishedFuizDB[]>;
+	/** How many fuizzes each subject has under the filters, most first */
+	abstract subjectCounts(filters: SearchFilters): Promise<{ subject: string; count: number }[]>;
+
+	/** Matches for a search term and filters, best first; newest first when there is no term */
+	abstract search(
+		term: string,
+		filters: SearchFilters,
+		limit: number,
+		offset?: number
+	): Promise<SearchPage>;
 	abstract getDistinctLanguages(): Promise<string[]>;
 	abstract getExistingStats(id: string): Promise<FuizExistingStats | null>;
-	abstract insertFuiz(data: FuizInsertData): Promise<void>;
+	/** Inserts the fuiz, or replaces every field of the existing row in one statement */
+	abstract upsertFuiz(data: FuizInsertData): Promise<void>;
 	abstract deleteFuiz(id: string): Promise<void>;
+
+	/** Adds fuizzes to the sync queue, replacing any pending entry for the same fuiz */
+	abstract enqueueSync(items: Omit<QueuedSync, 'attempts' | 'queued_at'>[]): Promise<void>;
+	/** The next entries to sync, fewest attempts and oldest first */
+	abstract nextQueuedSyncs(limit: number): Promise<QueuedSync[]>;
+	/** Removes an entry once synced, unless it was queued again in the meantime */
+	abstract finishQueuedSync(item: QueuedSync): Promise<void>;
+	abstract failQueuedSync(id: string, error: string): Promise<void>;
+	abstract syncQueueStatus(): Promise<SyncQueueStatus>;
 }

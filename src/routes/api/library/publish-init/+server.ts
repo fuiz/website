@@ -4,9 +4,22 @@
  */
 
 import { json } from '@sveltejs/kit';
+import { limits } from '$lib/limits';
 import type { FullOnlineFuiz } from '$lib/types';
 import { getAuthenticatedProvider, getTokens } from '../../git/gitUtil';
 import type { RequestHandler } from './$types';
+
+/** A cover sent by the publish form: an image as a data URL, with alt text */
+function isCover(value: unknown): boolean {
+	const image = (value as { Image?: { Base64?: { data?: unknown; alt?: unknown } } } | null)?.Image
+		?.Base64;
+	return (
+		typeof image?.data === 'string' &&
+		image.data.startsWith('data:image/') &&
+		typeof image.alt === 'string' &&
+		image.alt.length <= limits.fuiz.maxImageAltLength
+	);
+}
 
 export const POST: RequestHandler = async ({ request, locals, cookies }) => {
 	if (!locals.publishJobsStore) {
@@ -29,6 +42,10 @@ export const POST: RequestHandler = async ({ request, locals, cookies }) => {
 
 		if (!fuiz || !fuiz.config || !fuiz.author || !fuiz.language) {
 			return json({ error: 'missing_or_invalid_fuiz' }, { status: 400 });
+		}
+
+		if (fuiz.cover !== undefined && !isCover(fuiz.cover)) {
+			return json({ error: 'invalid_cover' }, { status: 400 });
 		}
 
 		// Generate job ID

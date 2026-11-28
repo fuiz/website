@@ -56,6 +56,9 @@
 --   - published_at DESC: Recent additions
 --   - played_count DESC: Popular fuizzes
 --   - updated_at DESC: Recently updated
+--
+-- Rows hold only small text and numbers: images, thumbnails included, live in
+-- blob storage, so scans and full-text search stay cheap.
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS "fuizzes" (
     "id" text NOT NULL,                          -- Fuiz ID (same as directory name in Git)
@@ -69,8 +72,10 @@ CREATE TABLE IF NOT EXISTS "fuizzes" (
     "grades" text DEFAULT NULL,                  -- JSON array: ["K-2", "3-5"]
     "keywords" text DEFAULT NULL,                -- JSON array: ["educational", "interactive"]
     "slides_count" integer NOT NULL,
-    "thumbnail" BLOB DEFAULT NULL,
+    "thumbnail_file" text DEFAULT NULL,          -- image in blob storage at library/{id}/{thumbnail_file}
     "thumbnail_alt" text DEFAULT NULL,
+    "license" text DEFAULT NULL,                 -- license of the fuiz itself, e.g. "CC BY-SA 4.0"
+    "generated" integer NOT NULL DEFAULT 0,      -- 1: generated from open sources
 
     -- Git reference (for updates/rollbacks)
     "git_commit_sha" text DEFAULT NULL,
@@ -91,3 +96,59 @@ CREATE INDEX IF NOT EXISTS "fuizzes_language" ON "fuizzes" ("language");
 CREATE INDEX IF NOT EXISTS "fuizzes_published" ON "fuizzes" ("published_at" DESC);
 CREATE INDEX IF NOT EXISTS "fuizzes_played" ON "fuizzes" ("played_count" DESC);
 CREATE INDEX IF NOT EXISTS "fuizzes_updated" ON "fuizzes" ("updated_at" DESC);
+
+-- ============================================================================
+-- FULL-TEXT SEARCH
+-- ============================================================================
+-- An FTS5 index over the searchable text of fuizzes, kept in step by triggers.
+-- It stores no copy of the text (content=fuizzes), only the index. Accents are
+-- ignored, so "ecole" finds "école". Rebuild it with:
+--   INSERT INTO fuizzes_fts(fuizzes_fts) VALUES ('rebuild');
+-- ============================================================================
+CREATE VIRTUAL TABLE IF NOT EXISTS "fuizzes_fts" USING fts5(
+    title, author, keywords, subjects, thumbnail_alt,
+    content = 'fuizzes',
+    tokenize = 'unicode61 remove_diacritics 2'
+);
+
+CREATE TRIGGER IF NOT EXISTS "fuizzes_fts_insert" AFTER INSERT ON "fuizzes" BEGIN
+    INSERT INTO fuizzes_fts (rowid, title, author, keywords, subjects, thumbnail_alt)
+    VALUES (new.rowid, new.title, new.author, new.keywords, new.subjects, new.thumbnail_alt);
+END;
+
+CREATE TRIGGER IF NOT EXISTS "fuizzes_fts_delete" AFTER DELETE ON "fuizzes" BEGIN
+    INSERT INTO fuizzes_fts (fuizzes_fts, rowid, title, author, keywords, subjects, thumbnail_alt)
+    VALUES ('delete', old.rowid, old.title, old.author, old.keywords, old.subjects, old.thumbnail_alt);
+END;
+
+CREATE TRIGGER IF NOT EXISTS "fuizzes_fts_update" AFTER UPDATE ON "fuizzes" BEGIN
+    INSERT INTO fuizzes_fts (fuizzes_fts, rowid, title, author, keywords, subjects, thumbnail_alt)
+    VALUES ('delete', old.rowid, old.title, old.author, old.keywords, old.subjects, old.thumbnail_alt);
+    INSERT INTO fuizzes_fts (rowid, title, author, keywords, subjects, thumbnail_alt)
+    VALUES (new.rowid, new.title, new.author, new.keywords, new.subjects, new.thumbnail_alt);
+END;
+
+-- ============================================================================
+-- SYNC QUEUE
+-- ============================================================================
+-- Fuizzes waiting to be synced from Git. Webhooks and full syncs only add rows
+-- here and return; the queue is worked through in time-boxed batches
+-- (POST /api/library/sync-queue), so no single request has to sync the whole
+-- library. One row per fuiz: queuing it again replaces the pending entry.
+--
+--   commit_sha NULL: look up the latest commit when syncing (full sync)
+--   force = 1: re-process even if the commit is unchanged
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS "sync_queue" (
+    "id" text NOT NULL,
+    "commit_sha" text DEFAULT NULL,
+    "commit_date" TIMESTAMP DEFAULT NULL,
+    "force" integer NOT NULL DEFAULT 0,
+    "attempts" integer NOT NULL DEFAULT 0,
+    "last_error" text DEFAULT NULL,
+    "queued_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX IF NOT EXISTS "sync_queue_next" ON "sync_queue" ("attempts", "queued_at");
