@@ -19,6 +19,7 @@ import { buildSearchQuery, buildSubjectCountQuery, FUIZ_COLUMNS, type Statement 
 const INSERT_COLUMNS = [
 	'id',
 	'storage_id',
+	'path',
 	'title',
 	'author',
 	'language',
@@ -45,9 +46,9 @@ const UPSERT = `INSERT INTO fuizzes (${INSERT_COLUMNS.join(', ')})
 		.map((c) => `${c} = excluded.${c}`)
 		.join(', ')}`;
 
-const ENQUEUE = `INSERT INTO sync_queue (id, commit_sha, commit_date, force, attempts, last_error, queued_at)
+const ENQUEUE = `INSERT INTO sync_queue (path, commit_sha, commit_date, force, attempts, last_error, queued_at)
 	VALUES (?, ?, ?, ?, 0, NULL, ?)
-	ON CONFLICT (id) DO UPDATE SET commit_sha = excluded.commit_sha, commit_date = excluded.commit_date,
+	ON CONFLICT (path) DO UPDATE SET commit_sha = excluded.commit_sha, commit_date = excluded.commit_date,
 		force = MAX(sync_queue.force, excluded.force), attempts = 0, last_error = NULL, queued_at = excluded.queued_at`;
 
 /** Statements per batch when queuing many fuizzes at once */
@@ -103,7 +104,7 @@ export abstract class SqlDatabase extends BaseDatabase {
 
 	async getExistingStats(id: string): Promise<FuizExistingStats | null> {
 		return this.first<FuizExistingStats>({
-			sql: 'SELECT id, played_count, view_count, published_at, git_commit_sha FROM fuizzes WHERE id = ?',
+			sql: 'SELECT id, path, played_count, view_count, published_at, git_commit_sha FROM fuizzes WHERE id = ?',
 			params: [id]
 		});
 	}
@@ -129,7 +130,7 @@ export abstract class SqlDatabase extends BaseDatabase {
 			await this.batch(
 				items.slice(i, i + BATCH_SIZE).map((item) => ({
 					sql: ENQUEUE,
-					params: [item.id, item.commit_sha, item.commit_date, item.force ? 1 : 0, queuedAt]
+					params: [item.path, item.commit_sha, item.commit_date, item.force ? 1 : 0, queuedAt]
 				}))
 			);
 		}
@@ -137,7 +138,7 @@ export abstract class SqlDatabase extends BaseDatabase {
 
 	async nextQueuedSyncs(limit: number): Promise<QueuedSync[]> {
 		const rows = await this.all<Omit<QueuedSync, 'force'> & { force: number }>({
-			sql: `SELECT id, commit_sha, commit_date, force, attempts, queued_at FROM sync_queue
+			sql: `SELECT path, commit_sha, commit_date, force, attempts, queued_at FROM sync_queue
 				WHERE attempts < ? ORDER BY attempts, queued_at LIMIT ?`,
 			params: [MAX_SYNC_ATTEMPTS, limit]
 		});
@@ -146,16 +147,24 @@ export abstract class SqlDatabase extends BaseDatabase {
 
 	async finishQueuedSync(item: QueuedSync): Promise<void> {
 		await this.run({
-			sql: 'DELETE FROM sync_queue WHERE id = ? AND queued_at = ?',
-			params: [item.id, item.queued_at]
+			sql: 'DELETE FROM sync_queue WHERE path = ? AND queued_at = ?',
+			params: [item.path, item.queued_at]
 		});
 	}
 
-	async failQueuedSync(id: string, error: string): Promise<void> {
+	async failQueuedSync(path: string, error: string): Promise<void> {
 		await this.run({
-			sql: 'UPDATE sync_queue SET attempts = attempts + 1, last_error = ? WHERE id = ?',
-			params: [error.slice(0, 1000), id]
+			sql: 'UPDATE sync_queue SET attempts = attempts + 1, last_error = ? WHERE path = ?',
+			params: [error.slice(0, 1000), path]
 		});
+	}
+
+	async isQueuedElsewhere(id: string, path: string): Promise<boolean> {
+		const row = await this.first<{ n: number }>({
+			sql: `SELECT 1 AS n FROM sync_queue WHERE path <> ? AND (path = ? OR path LIKE ? ESCAPE '\\') LIMIT 1`,
+			params: [path, id, `%/${id.replace(/[\\%_]/g, '\\$&')}`]
+		});
+		return row !== null;
 	}
 
 	async syncQueueStatus(): Promise<SyncQueueStatus> {
@@ -165,7 +174,7 @@ export abstract class SqlDatabase extends BaseDatabase {
 				params: [MAX_SYNC_ATTEMPTS]
 			}),
 			this.all<SyncQueueStatus['failed'][number]>({
-				sql: 'SELECT id, attempts, last_error FROM sync_queue WHERE attempts >= ? ORDER BY queued_at LIMIT 100',
+				sql: 'SELECT path, attempts, last_error FROM sync_queue WHERE attempts >= ? ORDER BY queued_at LIMIT 100',
 				params: [MAX_SYNC_ATTEMPTS]
 			})
 		]);

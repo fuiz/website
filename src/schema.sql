@@ -35,12 +35,12 @@
 --
 -- REPOSITORY STRUCTURE
 -- --------------------
--- Each fuiz is stored in its own directory:
---   {uuid1}/
+-- Each fuiz is stored in a directory named by its id, inside grouping directories
+-- (see src/lib/libraryPaths.ts):
+--   community/{uuid1}/
 --     config.toml
 --     abc123def456.png
---     789fedcba321.jpg
---   {uuid2}/
+--   generated/{source}/{uuid2}/
 --     config.toml
 --     image1hash.webp
 --
@@ -63,6 +63,7 @@
 CREATE TABLE IF NOT EXISTS "fuizzes" (
     "id" text NOT NULL,                          -- Fuiz ID (same as directory name in Git)
     "storage_id" text NOT NULL,                  -- R2 bucket key for raw TOML content
+    "path" text DEFAULT NULL,                    -- directory in Git, e.g. community/{id}
 
     -- Metadata
     "title" text NOT NULL,
@@ -134,13 +135,13 @@ END;
 -- Fuizzes waiting to be synced from Git. Webhooks and full syncs only add rows
 -- here and return; the queue is worked through in time-boxed batches
 -- (POST /api/library/sync-queue), so no single request has to sync the whole
--- library. One row per fuiz: queuing it again replaces the pending entry.
+-- library. One row per fuiz directory: queuing it again replaces the pending entry.
 --
 --   commit_sha NULL: look up the latest commit when syncing (full sync)
 --   force = 1: re-process even if the commit is unchanged
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS "sync_queue" (
-    "id" text NOT NULL,
+    "path" text NOT NULL,                        -- fuiz directory in Git, e.g. community/{id}
     "commit_sha" text DEFAULT NULL,
     "commit_date" TIMESTAMP DEFAULT NULL,
     "force" integer NOT NULL DEFAULT 0,
@@ -148,7 +149,7 @@ CREATE TABLE IF NOT EXISTS "sync_queue" (
     "last_error" text DEFAULT NULL,
     "queued_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    PRIMARY KEY (id)
+    PRIMARY KEY (path)
 );
 
 CREATE INDEX IF NOT EXISTS "sync_queue_next" ON "sync_queue" ("attempts", "queued_at");

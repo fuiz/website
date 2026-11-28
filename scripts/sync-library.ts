@@ -38,7 +38,7 @@ type Drain = {
 	synced: number;
 	unchanged: number;
 	deleted: number;
-	failed: { id: string; error: string }[];
+	failed: { path: string; error: string }[];
 	pending: number;
 };
 
@@ -49,7 +49,7 @@ for (;;) {
 	totals.unchanged += drain.unchanged;
 	totals.deleted += drain.deleted;
 	totals.failed += drain.failed.length;
-	for (const f of drain.failed) console.error(`  ${f.id}: ${f.error.slice(0, 200)}`);
+	for (const f of drain.failed) console.error(`  ${f.path}: ${f.error.slice(0, 200)}`);
 	console.log(
 		`${totals.synced} synced, ${totals.unchanged} unchanged, ${totals.deleted} deleted, ${totals.failed} failures, ${drain.pending} left`
 	);
@@ -58,11 +58,11 @@ for (;;) {
 	if (drain.synced + drain.unchanged + drain.deleted === 0) await Bun.sleep(30_000);
 }
 
-const status = await call<{ failed: { id: string; last_error: string | null }[] }>(
+const status = await call<{ failed: { path: string; last_error: string | null }[] }>(
 	'GET',
 	'/api/library/sync-queue'
 );
 if (status.failed.length) {
 	console.log(`\n${status.failed.length} fuizzes gave up after repeated failures:`);
-	for (const f of status.failed) console.log(`  ${f.id}: ${f.last_error?.slice(0, 200)}`);
+	for (const f of status.failed) console.log(`  ${f.path}: ${f.last_error?.slice(0, 200)}`);
 }

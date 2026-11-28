@@ -10,6 +10,7 @@ import { env } from '$env/dynamic/private';
 import { stringifyToml, urlifyBase64, urlifyImage } from '$lib';
 import type { BaseAI } from '$lib/ai/base';
 import { createGitClient } from '$lib/git/factory';
+import { COMMUNITY_DIRECTORY } from '$lib/libraryPaths';
 import {
 	type FullOnlineFuiz,
 	getTitle,
@@ -136,7 +137,7 @@ export const GET: RequestHandler = async ({ url, locals, cookies }) => {
 				// Upload files
 				send('progress', { state: 'uploading', message: 'Uploading files...' });
 
-				const fileNameToPath = (fileName: string) => `${fuizId}/${fileName}`;
+				const fileNameToPath = (fileName: string) => `${COMMUNITY_DIRECTORY}/${fuizId}/${fileName}`;
 
 				const uniqueImageFiles = new Map<string, string>();
 				for (const image of images) {

@@ -6,13 +6,9 @@
 
 import { error, json } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
+import { fuizDirectories } from '$lib/libraryPaths';
 import { inBackground, timingSafeEqualString } from '$lib/scripts/syncAuth';
-import {
-	botGitClient,
-	drainSyncQueue,
-	enqueueFullSync,
-	fuizDirectories
-} from '$lib/scripts/syncLibrary';
+import { botGitClient, drainSyncQueue, enqueueFullSync } from '$lib/scripts/syncLibrary';
 import type { RequestHandler } from './$types';
 
 /** GitLab's compare API stops listing files around here; a bigger push gets a full sync */
@@ -109,17 +105,17 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 				return json({ message: 'No fuiz directories were modified' });
 			}
 			// Synced as of the pushed commit, dated by the newest commit that touched each one
-			const date = (id: string) =>
+			const date = (directory: string) =>
 				payload.commits.findLast((c) =>
-					[...c.added, ...c.modified, ...c.removed].some((p) => p.startsWith(`${id}/`))
+					[...c.added, ...c.modified, ...c.removed].some((p) => p.startsWith(`${directory}/`))
 				)?.timestamp ??
 				payload.commits.at(-1)?.timestamp ??
 				new Date().toISOString();
 			await database.enqueueSync(
-				directories.map((id) => ({
-					id,
+				directories.map((path) => ({
+					path,
 					commit_sha: payload.after,
-					commit_date: date(id),
+					commit_date: date(path),
 					force: true
 				}))
 			);

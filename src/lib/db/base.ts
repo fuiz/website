@@ -11,6 +11,8 @@ type Subject = typeof import('$lib/types').subjects[number];
 export type FuizInsertData = {
 	id: string;
 	storage_id: string;
+	/** Directory in Git */
+	path: string;
 	title: string;
 	author: string;
 	language: string;
@@ -31,6 +33,8 @@ export type FuizInsertData = {
 
 export type FuizExistingStats = {
 	id: string;
+	/** Directory in Git; null for fuizzes synced before directories were recorded */
+	path: string | null;
 	played_count: number;
 	view_count: number;
 	published_at: string;
@@ -53,7 +57,8 @@ export type SearchPage = {
 
 /** A fuiz waiting to be synced from Git */
 export type QueuedSync = {
-	id: string;
+	/** The fuiz directory in Git */
+	path: string;
 	/** Commit to sync from, or null to look up the latest one */
 	commit_sha: string | null;
 	commit_date: string | null;
@@ -67,7 +72,7 @@ export type QueuedSync = {
 export type SyncQueueStatus = {
 	pending: number;
 	/** Entries that failed too often to be retried, with their last error */
-	failed: { id: string; attempts: number; last_error: string | null }[];
+	failed: { path: string; attempts: number; last_error: string | null }[];
 };
 
 /** Entries are given up after this many failed attempts, until queued again */
@@ -98,6 +103,9 @@ export abstract class BaseDatabase {
 	abstract nextQueuedSyncs(limit: number): Promise<QueuedSync[]>;
 	/** Removes an entry once synced, unless it was queued again in the meantime */
 	abstract finishQueuedSync(item: QueuedSync): Promise<void>;
-	abstract failQueuedSync(id: string, error: string): Promise<void>;
+	abstract failQueuedSync(path: string, error: string): Promise<void>;
+
+	/** Whether the fuiz with this id is queued from a directory other than `path` */
+	abstract isQueuedElsewhere(id: string, path: string): Promise<boolean>;
 	abstract syncQueueStatus(): Promise<SyncQueueStatus>;
 }

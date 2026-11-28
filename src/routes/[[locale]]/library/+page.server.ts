@@ -46,10 +46,15 @@ export const load = (async ({ locals, url }) => {
 				db.search('', { ...filters, subjects: subject ? [subject] : [] }, ROW_SIZE * 2)
 			)
 		);
-		// a fuiz in several subjects is shown in the first of their rows only
+		// fuizzes not shown in an earlier row come first; ones already shown fill the rest,
+		// so a row is never empty while its subject has fuizzes
 		const shown = new Set(community.results.map((f) => f.id));
 		const subjectRows = top.map(({ subject, count }, i) => {
-			const fuizzes = candidates[i].results.filter((f) => !shown.has(f.id)).slice(0, ROW_SIZE);
+			const found = candidates[i].results;
+			const fuizzes = [
+				...found.filter((f) => !shown.has(f.id)),
+				...found.filter((f) => shown.has(f.id))
+			].slice(0, ROW_SIZE);
 			for (const f of fuizzes) shown.add(f.id);
 			return { subject: subject ?? null, total: count, fuizzes: fuizzes.map(fixPublish) };
 		});

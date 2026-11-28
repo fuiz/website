@@ -36,6 +36,8 @@ export async function storeMediaFromGit(
 	client: FileSource,
 	bucket: BaseBlobStorage,
 	fuizId: string,
+	/** The fuiz directory in Git */
+	directory: string,
 	ref: string,
 	version: string | null,
 	cover?: LibraryCover
@@ -53,9 +55,9 @@ export async function storeMediaFromGit(
 					console.error('Unsupported file extension for image:', file);
 					return undefined;
 				}
-				const bytes = await client.getFileContent(`${fuizId}/${file}`, ref);
+				const bytes = await client.getFileContent(`${directory}/${file}`, ref);
 				if (bytes === null) {
-					console.error('Failed to download image from Git:', `${fuizId}/${file}`);
+					console.error('Failed to download image from Git:', `${directory}/${file}`);
 					return undefined;
 				}
 				await bucket.putBinary(libraryImageKey(fuizId, file), bytes, mimeType);

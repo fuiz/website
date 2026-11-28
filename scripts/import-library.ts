@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { $ } from 'bun';
 import { createBlobStorage } from '$lib/blob/factory';
 import { createDatabase } from '$lib/db';
+import { findFuizDirectories, fuizIdOf } from '$lib/libraryPaths';
 import { processFuizConfig } from '$lib/scripts/syncLibrary';
 
 const [dir, limit] = process.argv.slice(2);
@@ -36,9 +37,12 @@ const source = {
 	}
 };
 
-/** Newest commit and the first and last commit dates of a fuiz, from `git log` */
-async function history(id: string) {
-	const log = await $`git -C ${dir} log --format=%H%x09%cI -- ${id}`.quiet().nothrow().text();
+/** Newest commit and the first and last commit dates of a fuiz, from `git log` (across moves) */
+async function history(directory: string) {
+	const log = await $`git -C ${dir} log --follow --format=%H%x09%cI -- ${directory}/config.toml`
+		.quiet()
+		.nothrow()
+		.text();
 	const lines = log.trim().split('\n').filter(Boolean);
 	if (!lines.length) return { sha: null, publishedAt: new Date(), updatedAt: new Date() };
 	const [sha, last] = lines[0].split('\t');
@@ -46,24 +50,27 @@ async function history(id: string) {
 	return { sha, publishedAt: new Date(first), updatedAt: new Date(last) };
 }
 
-const entries = await readdir(dir, { withFileTypes: true });
-const ids = entries
-	.filter((e) => e.isDirectory() && !e.name.startsWith('.'))
-	.map((e) => e.name)
+const subdirectories = async (path: string) =>
+	(await readdir(join(dir, path), { withFileTypes: true }))
+		.filter((e) => e.isDirectory())
+		.map((e) => (path ? `${path}/${e.name}` : e.name));
+const directories = (await findFuizDirectories(subdirectories))
 	.sort()
 	.slice(0, limit ? Number(limit) : undefined);
 
 let done = 0;
 let failed = 0;
-for (const id of ids) {
-	const config = Bun.file(join(dir, id, 'config.toml'));
+for (const directory of directories) {
+	const config = Bun.file(join(dir, directory, 'config.toml'));
 	if (!(await config.exists())) continue;
+	const id = fuizIdOf(directory);
 	try {
 		const existing = await database.getExistingStats(id);
-		const commit = await history(id);
+		const commit = await history(directory);
 		if (existing) commit.publishedAt = new Date(existing.published_at);
 		await processFuizConfig(
 			id,
+			directory,
 			await config.text(),
 			source,
 			bucket,
@@ -75,7 +82,7 @@ for (const id of ids) {
 		if (++done % 100 === 0) console.log(`${done} imported`);
 	} catch (err) {
 		failed++;
-		console.error(`${id}: ${err}`);
+		console.error(`${directory}: ${err}`);
 	}
 }
 console.log(`${done} imported, ${failed} failed`);

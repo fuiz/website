@@ -18,6 +18,9 @@ async function fetchWithRetry(url: string, init: RequestInit, attempts = 5): Pro
 		const retryAfter = Number(response.headers.get('retry-after'));
 		const delaySeconds =
 			Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 60) : 2 ** attempt;
+		console.warn(
+			`GitLab 429 (${response.headers.get('ratelimit-name') ?? 'unnamed limit'}), retrying in ${delaySeconds}s: ${new URL(url).pathname}`
+		);
 		await new Promise((resolve) => setTimeout(resolve, delaySeconds * 1000));
 	}
 }
@@ -139,6 +142,17 @@ export class GitLabClient extends BaseGitClient {
 		path: string,
 		ref: string = 'main'
 	): Promise<Uint8Array<ArrayBuffer> | null> {
+		// A public repository serves files without the API, outside the bot's API rate limits.
+		// One try only: anything but the file itself falls back to the API.
+		const publicFile = await fetch(
+			`https://gitlab.com/${this.repoOwner}/${this.repoName}/-/raw/${encodeURIComponent(ref)}/${path.split('/').map(encodeURIComponent).join('/')}`,
+			{ redirect: 'manual', signal: AbortSignal.timeout(10_000) }
+		).catch(() => undefined);
+		if (publicFile && !publicFile.ok) {
+			console.warn(`GitLab raw ${publicFile.status}: ${path}`);
+		}
+		if (publicFile?.ok) return await publicFile.bytes();
+
 		const encodedPath = encodeURIComponent(path);
 		const response = await fetchWithRetry(
 			`${this.apiBase}/projects/${this.projectPath}/repository/files/${encodedPath}/raw?ref=${ref}`,
