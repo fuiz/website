@@ -26,19 +26,6 @@ export type LintIssue =
 	| 'empty_slide'
 	| 'no_entries';
 
-const ISSUE_PRIORITY: Record<LintIssue, number> = {
-	no_answers: 0,
-	empty_slide: 1,
-	no_entries: 2,
-	no_correct: 3,
-	no_media: 4,
-	no_target: 5,
-	empty_range: 6,
-	correct_out_of_range: 7,
-	empty_answer: 8,
-	duplicate_answers: 9
-};
-
 function hasDuplicates(values: string[]): boolean {
 	return new Set(values).size !== values.length;
 }
@@ -125,14 +112,13 @@ export function lintSlide<T>(slide: GenericSlide<T>): LintIssue | undefined {
 	return undefined;
 }
 
-export function lintConfig<T>(config: GenericFuizConfig<T>): LintIssue | undefined {
-	let worst: LintIssue | undefined;
-	for (const slide of config.slides) {
+/** An issue in a fuiz and the slide it is on (from 0) */
+export type LintProblem = { issue: LintIssue; slide: number };
+
+/** The issue on each slide that has one (its most serious), in slide order */
+export function lintProblems<T>(config: GenericFuizConfig<T>): LintProblem[] {
+	return config.slides.flatMap((slide, index) => {
 		const issue = lintSlide(slide);
-		if (issue === undefined) continue;
-		if (worst === undefined || ISSUE_PRIORITY[issue] < ISSUE_PRIORITY[worst]) {
-			worst = issue;
-		}
-	}
-	return worst;
+		return issue === undefined ? [] : [{ issue, slide: index }];
+	});
 }

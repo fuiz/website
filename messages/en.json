@@ -30,7 +30,16 @@
 	"answer_text": "Answer",
 	"delete_answer": "Remove",
 	"add_answer": "Add Answer",
-	"slides_count": "{count} questions",
+	"slides_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} question",
+				"countPlural=other": "{count} questions"
+			}
+		}
+	],
 	"host": "Start",
 	"download": "Save",
 	"open_image": "Add Image",
@@ -175,8 +184,6 @@
 	"assign_random": "Assign teams randomly",
 	"no_correct": "Select correct answer",
 	"no_answers": "Add answers",
-	"missing_answers": "Add answer options",
-	"missing_correct": "Mark correct answer",
 	"double": "Double",
 	"regular": "Regular",
 	"half": "Half",
@@ -410,6 +417,18 @@
 	"loading_responses": "Loading responses…",
 	"empty_slide": "Add a heading, body or image",
 	"no_entries": "Allow at least one entry",
+	"lint_on_slide": "Slide {number} ({type}): {problem}",
+	"go_to_slide": "Go to slide",
+	"lint_no_answers": "Missing answers",
+	"lint_no_correct": "Missing a correct answer",
+	"lint_empty_answer": "Missing answer text",
+	"lint_duplicate_answers": "Duplicate answers",
+	"lint_no_media": "Missing image",
+	"lint_no_target": "Missing target area",
+	"lint_out_of_range": "Correct value outside the range",
+	"lint_empty_range": "Maximum isn't above the minimum",
+	"lint_empty_slide": "Missing heading, text or image",
+	"lint_no_entries": "Entry limit is zero",
 	"team_rosters": "Teams",
 	"view_teams": "View teams",
 	"loading_teams": "Loading teams…",
@@ -448,7 +467,6 @@
 	"guideline_all_ages": "Suitable for all ages",
 	"guideline_useful": "Useful to other people",
 	"guideline_images": "Images are yours or free to use",
-	"agree_guidelines": "My quiz follows these guidelines",
 	"need_agreement": "Confirm that your quiz follows the guidelines",
 	"submit_for_review": "Submit for review",
 	"upload_image": "Upload image",

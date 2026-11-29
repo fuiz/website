@@ -119,6 +119,7 @@ export const GET: RequestHandler = async ({ url, locals, cookies }) => {
 					grades: fuizConfig.grades,
 					keywords,
 					...(cover && coverImage ? { cover: { url: coverImage.name, alt: cover.alt } } : {}),
+					...(fuizConfig.cover === null ? { cover: false } : {}),
 					config: urlifiedConfig
 				};
 
@@ -185,7 +186,7 @@ export const GET: RequestHandler = async ({ url, locals, cookies }) => {
 - **Slides:** ${fuizConfig.config.slides.length}
 - **Fuiz ID:** ${fuizId}
 - **Images:** ${uniqueImageFiles.size} file(s)
-- **Cover:** ${coverImage ? coverImage.name : 'first slide image'}
+- **Cover:** ${coverImage ? coverImage.name : fuizConfig.cover === null ? 'none' : 'first slide image'}
 
 ---
 *This PR was automatically created by the Fuiz publishing system.*

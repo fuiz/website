@@ -1,12 +1,13 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { addIds, playIdlessConfig, type StartProgress } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { lintConfig } from '$lib/question-types/lint';
-	import { lintIssueTopbarMessage } from '$lib/question-types/lintMessages';
+	import { localizeHref } from '$lib/paraglide/runtime.js';
+	import { lintProblemMessages, onlyProblemSlide } from '$lib/question-types/lintMessages';
 	import { type CreationId, getCreation, loadDatabase } from '$lib/storage';
 	import {
 		type GenericIdlessFuizConfig,
@@ -154,7 +155,8 @@
 		<ErrorPage errorMessage={m.missing_fuiz()} />
 	{:else}
 		{@const { config, uniqueId, versionId } = fuiz}
-		{@const lintMessage = lintIssueTopbarMessage(lintConfig(addIds(config)))}
+		{@const lintMessage = lintProblemMessages(addIds(config))}
+		{@const fixSlide = onlyProblemSlide(addIds(config))}
 		<TypicalPage>
 			<form
 				onsubmit={(e) => {
@@ -301,7 +303,15 @@
 					</Card>
 				</div>
 
-				<ErrorMessage errorMessage={lintMessage ?? errorMessage} />
+				<ErrorMessage
+					errorMessage={lintMessage ?? errorMessage}
+					fix={lintMessage && fixSlide !== undefined
+						? {
+								label: m.go_to_slide(),
+								href: `${resolve(localizeHref(`/quiz/${id}/edit`))}?slide=${fixSlide + 1}`
+							}
+						: undefined}
+				/>
 				<div class="start-row">
 					<FancyButton disabled={loading || lintMessage !== undefined}>
 						<div id="button">

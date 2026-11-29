@@ -12,6 +12,7 @@
 	}: {
 		title: string;
 		media?: Media;
+		/** What is wrong with the slide, shown as a badge in the corner */
 		warning?: string;
 		children?: Snippet;
 	} = $props();
@@ -20,7 +21,13 @@
 </script>
 
 <div class="thumb">
-	<div class="title">{title || '...'}</div>
+	{#if warning}
+		<span class="badge" title={warning}>
+			<span aria-hidden="true">!</span>
+			<span class="sr-only">{warning}</span>
+		</span>
+	{/if}
+	<div class="title" class:with-badge={warning !== undefined}>{title || '...'}</div>
 	<VerticalSplit>
 		{#snippet top()}
 			{#if imageInfo}
@@ -30,17 +37,14 @@
 			{/if}
 		{/snippet}
 		{#snippet bottom()}
-			{#if warning}
-				<div class="warn">{warning}</div>
-			{:else}
-				{@render children?.()}
-			{/if}
+			{@render children?.()}
 		{/snippet}
 	</VerticalSplit>
 </div>
 
 <style>
 	.thumb {
+		position: relative;
 		display: flex;
 		gap: 0.2em;
 		height: 100%;
@@ -54,6 +58,40 @@
 		box-sizing: border-box;
 		text-align: center;
 		font-size: 0.8em;
+		white-space: nowrap;
+	}
+
+	/* keeps the title clear of the badge, centered all the same */
+	.title.with-badge {
+		padding-inline: 1.6em;
+	}
+
+	/* A Material 3 large badge: 16px, fully rounded, error fill with an on-error label */
+	.badge {
+		position: absolute;
+		top: 4px;
+		inset-inline-end: 4px;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		box-sizing: border-box;
+		min-width: 16px;
+		height: 16px;
+		padding-inline: 4px;
+		border-radius: 999px;
+		background: var(--danger);
+		color: var(--surface);
+		font-size: 11px;
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 		white-space: nowrap;
 	}
 
@@ -75,13 +113,5 @@
 		width: auto;
 		height: auto;
 		border-radius: 0.25em;
-	}
-
-	.warn {
-		font-size: 18px;
-		padding: 0.2em 0.1em;
-		font-weight: bold;
-		background: #f5c211;
-		flex: 1;
 	}
 </style>

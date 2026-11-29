@@ -9,6 +9,7 @@
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import LibraryTile from '$lib/ui/LibraryTile.svelte';
 	import RegularCheckbox from '$lib/ui/regular-checkbox.svelte';
+	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import WavyCircular from '$lib/ui/WavyCircular.svelte';
 	import CoverPicker from './CoverPicker.svelte';
 
@@ -18,6 +19,7 @@
 		images,
 		cover = $bindable(),
 		blocked,
+		fix,
 		publishError,
 		progress = undefined,
 		author = $bindable(''),
@@ -30,9 +32,12 @@
 		slidesCount: number;
 		/** The slide images, to pick the cover from */
 		images: Base64Media[];
-		cover?: Base64Media;
-		/** Why the quiz can't be published as it is (a problem to fix in the editor) */
-		blocked?: string;
+		/** null for no picture */
+		cover?: Base64Media | null;
+		/** Why the quiz can't be published as it is: problems to fix in the editor, one per line */
+		blocked?: string[];
+		/** Where to fix the problem, when there is one place to go */
+		fix?: { label: string; href: string };
 		publishError?: string;
 		/** Set while publishing: what to say, and how far along it is when that can be counted. */
 		progress?: { label: string; value: number | undefined };
@@ -44,14 +49,22 @@
 		onSubmit: () => void;
 	} = $props();
 
-	let agreed = $state(false);
+	/** Each guideline is confirmed on its own, so each gets read */
+	let guidelines = $derived([
+		{ id: 'accurate', label: m.guideline_accurate() },
+		{ id: 'all-ages', label: m.guideline_all_ages() },
+		{ id: 'useful', label: m.guideline_useful() },
+		...(images.length > 0 ? [{ id: 'images', label: m.guideline_images() }] : [])
+	]);
+	let confirmed = $state<string[]>([]);
 	/** Problems are pointed out once someone tries to submit, not while they fill the form in */
 	let tried = $state(false);
 
+	let firstUnconfirmed = $derived(guidelines.find((g) => !confirmed.includes(g.id)));
 	let missing = $derived({
 		subject: subjects.length === 0,
 		author: author.trim().length === 0,
-		agreement: !agreed
+		agreement: firstUnconfirmed !== undefined
 	});
 
 	const toggle = (list: string[], value: string) =>
@@ -61,7 +74,8 @@
 		tried = true;
 		const first = (['subject', 'author', 'agreement'] as const).find((field) => missing[field]);
 		if (first) {
-			document.getElementById(`publish-${first}`)?.focus();
+			const id = first === 'agreement' ? `guideline-${firstUnconfirmed?.id}` : first;
+			document.getElementById(`publish-${id}`)?.focus();
 			return;
 		}
 		if (!blocked) onSubmit();
@@ -77,7 +91,7 @@
 	}}
 >
 	<aside class="preview">
-		<span class="eyebrow">{m.how_it_appears()}</span>
+		<SectionLabel as="span">{m.how_it_appears()}</SectionLabel>
 		<div class="tile-frame">
 			<LibraryTile
 				{title}
@@ -92,7 +106,7 @@
 
 	<div class="fields">
 		<section>
-			<h2 class="eyebrow">{m.subject()}</h2>
+			<SectionLabel as="h2">{m.subject()}</SectionLabel>
 			<div class="chips" id="publish-subject" tabindex="-1">
 				{#each allSubjects as subject (subject)}
 					<Chip
@@ -110,7 +124,7 @@
 		</section>
 
 		<section>
-			<h2 class="eyebrow">{m.grade()} <span class="optional">{m.optional()}</span></h2>
+			<SectionLabel as="h2">{m.grade()} <span class="optional">{m.optional()}</span></SectionLabel>
 			<div class="chips">
 				{#each GRADE_ORDER as grade (grade)}
 					<Chip
@@ -126,7 +140,7 @@
 
 		<section class="pair">
 			<div class="field">
-				<label class="eyebrow" for="publish-author">{m.author()}</label>
+				<SectionLabel as="label" for="publish-author">{m.author()}</SectionLabel>
 				<input
 					id="publish-author"
 					class="text"
@@ -141,33 +155,28 @@
 				</p>
 			</div>
 			<div class="field">
-				<span class="eyebrow">{m.language()}</span>
+				<SectionLabel as="span">{m.language()}</SectionLabel>
 				<ContentLanguageSelect bind:value={lang} id="publish-language" />
 			</div>
 		</section>
 
 		<section>
-			<h2 class="eyebrow">{m.library_guidelines()}</h2>
+			<SectionLabel as="h2">{m.library_guidelines()}</SectionLabel>
 			<div class="guidelines">
-				<ul>
-					<li>{m.guideline_accurate()}</li>
-					<li>{m.guideline_all_ages()}</li>
-					<li>{m.guideline_useful()}</li>
-					{#if images.length > 0}
-						<li>{m.guideline_images()}</li>
-					{/if}
-				</ul>
-				<button
-					type="button"
-					id="publish-agreement"
-					class="agree"
-					role="checkbox"
-					aria-checked={agreed}
-					onclick={() => (agreed = !agreed)}
-				>
-					<RegularCheckbox checked={agreed} />
-					<span>{m.agree_guidelines()}</span>
-				</button>
+				{#each guidelines as guideline (guideline.id)}
+					{@const checked = confirmed.includes(guideline.id)}
+					<button
+						type="button"
+						id="publish-guideline-{guideline.id}"
+						class="agree"
+						role="checkbox"
+						aria-checked={checked}
+						onclick={() => (confirmed = toggle(confirmed, guideline.id))}
+					>
+						<RegularCheckbox {checked} />
+						<span>{guideline.label}</span>
+					</button>
+				{/each}
 			</div>
 			{#if tried && missing.agreement}
 				<p class="problem" role="alert">{m.need_agreement()}</p>
@@ -176,7 +185,7 @@
 
 		<div class="submit">
 			{#if blocked ?? publishError}
-				<ErrorMessage errorMessage={blocked ?? publishError ?? ''} />
+				<ErrorMessage errorMessage={blocked ?? publishError ?? ''} fix={blocked ? fix : undefined} />
 			{/if}
 			<div class="button">
 				<FancyButton disabled={blocked !== undefined || progress !== undefined}>
@@ -221,22 +230,14 @@
 		background: var(--surface-container);
 	}
 
-	/* Field labels, as on the library's quiz page */
-	.eyebrow {
-		margin: 0;
-		font-size: 0.75em;
-		font-weight: 600;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		opacity: 0.6;
-	}
-
 	.tile-frame + :global(*) {
 		margin-top: 1em;
 	}
 
+	/* A plain aside in the label: the body font, as the label's own font comes only in bold */
 	.optional {
 		margin-inline-start: 0.3em;
+		font-family: var(--main-font);
 		font-weight: 400;
 		letter-spacing: normal;
 		text-transform: none;
@@ -317,35 +318,21 @@
 	}
 
 	.guidelines {
-		padding: 0.9em 1.1em;
-		border-radius: 0.7em;
-		background: var(--surface-container);
-		font-size: 0.9em;
-		line-height: 1.5;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.1em;
 	}
 
-	.guidelines ul {
-		margin: 0;
-		padding-inline-start: 1.1em;
-	}
-
-	.guidelines li {
-		opacity: 0.85;
-	}
-
-	/* The agreement closes the guidelines it confirms, under a rule */
 	.agree {
 		appearance: none;
-		display: flex;
+		display: inline-flex;
 		align-items: center;
-		gap: 0.7em;
-		width: calc(100% + 1.2em);
-		margin: 0.6em -0.6em 0;
-		padding: 0.6em;
-		border-top: 1px solid color-mix(in srgb, var(--on-surface) 15%, transparent);
-		border-inline: none;
-		border-bottom: none;
-		border-radius: 0 0 0.5em 0.5em;
+		gap: 0.6em;
+		margin-inline-start: -0.5em;
+		padding: 0.35em 0.6em 0.35em 0.5em;
+		border: none;
+		border-radius: 0.5em;
 		background: none;
 		color: inherit;
 		font: inherit;
@@ -354,8 +341,13 @@
 		transition: background 100ms ease-out;
 	}
 
-	.agree:where(:hover, :focus-visible) {
+	.agree:hover {
 		background: var(--hover);
+	}
+
+	.agree:focus-visible {
+		outline: 2px solid var(--on-surface);
+		outline-offset: 1px;
 	}
 
 	.submit {

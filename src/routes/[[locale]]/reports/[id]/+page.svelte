@@ -172,8 +172,8 @@
 		display: flex;
 		align-items: center;
 		gap: 0.4em;
-		background: var(--primary-container);
-		color: var(--on-primary-container);
+		/* information, not a problem: the neutral fill of the host summary's notice */
+		background: var(--surface-container);
 		border-radius: 0.7em;
 		padding: 0.5em 0.7em;
 		font-size: 0.8em;

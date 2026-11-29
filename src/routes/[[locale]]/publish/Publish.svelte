@@ -5,8 +5,7 @@
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime.js';
-	import { lintConfig } from '$lib/question-types/lint';
-	import { lintIssueTopbarMessage } from '$lib/question-types/lintMessages';
+	import { lintProblemMessages, onlyProblemSlide } from '$lib/question-types/lintMessages';
 	import { type ExportedFuiz } from '$lib/storage';
 	import { type Base64Media, type FullOnlineFuiz, getMedia } from '$lib/types';
 	import ArrowBack from '~icons/material-symbols/arrow-back';
@@ -29,7 +28,17 @@
 	 * flattens type-answer and order answers to bare strings, which the rules would misread
 	 * as empty.
 	 */
-	let lintMessage = $derived(lintIssueTopbarMessage(lintConfig(addIds(creation.config))));
+	let lintMessage = $derived(lintProblemMessages(addIds(creation.config)));
+	/** A way straight to the problem, when only one slide has one */
+	let fixSlide = $derived(onlyProblemSlide(addIds(creation.config)));
+	let fix = $derived(
+		fixSlide === undefined
+			? undefined
+			: {
+					label: m.go_to_slide(),
+					href: `${resolve(localizeHref(`/quiz/${id}/edit`))}?slide=${fixSlide + 1}`
+				}
+	);
 
 	let author = $state('');
 	let subjects = $state<string[]>([]);
@@ -96,9 +105,9 @@
 		return list;
 	});
 
-	/** The picked cover; until one is picked, the first slide image */
-	let chosenCover = $state.raw<Base64Media>();
-	let cover = $derived(chosenCover ?? images[0]);
+	/** The picked cover (null for none); until one is picked, the first slide image */
+	let chosenCover = $state.raw<Base64Media | null>();
+	let cover = $derived(chosenCover === undefined ? images[0] : chosenCover);
 
 	async function publish() {
 		publishError = undefined;
@@ -110,7 +119,8 @@
 			grades,
 			language: lang,
 			config: creation.config,
-			// the first slide image is the cover without saying so
+			// the first slide image is the cover without saying so; none has to be said
+			...(cover === null && images.length > 0 ? { cover: null } : {}),
 			...(cover && cover.Image.Base64.data !== images[0]?.Image.Base64.data ? { cover } : {})
 		};
 
@@ -201,6 +211,7 @@
 				{images}
 				bind:cover={() => cover, (picked) => (chosenCover = picked)}
 				blocked={lintMessage}
+				{fix}
 				{publishError}
 				{progress}
 				bind:author

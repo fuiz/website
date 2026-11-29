@@ -2,8 +2,7 @@
 	import { untrack } from 'svelte';
 
 	import { removeIds, shareAndCopyURL } from '$lib/clientOnly';
-	import { lintConfig } from '$lib/question-types/lint';
-	import { lintIssueTopbarMessage } from '$lib/question-types/lintMessages';
+	import { lintProblemMessages } from '$lib/question-types/lintMessages';
 	import { type Database, type ExportedFuiz, updateCreation } from '$lib/storage';
 	import type { Base64Media, GenericFuizConfig } from '$lib/types';
 	import { debounce } from '$lib/util';
@@ -16,7 +15,8 @@
 		config = $bindable(),
 		db,
 		showPublish,
-		showShare
+		showShare,
+		initialSlide = 0
 	}: {
 		id: number;
 		exportedFuiz: ExportedFuiz;
@@ -24,7 +24,13 @@
 		db: Database;
 		showPublish?: boolean;
 		showShare?: boolean;
+		/** The slide to open on, from 0 */
+		initialSlide?: number;
 	} = $props();
+
+	let selectedSlideIndex = $state(
+		untrack(() => Math.min(Math.max(initialSlide, 0), Math.max(config.slides.length - 1, 0)))
+	);
 
 	const updateStorage = debounce(() => {
 		exportedFuiz = {
@@ -47,7 +53,7 @@
 		untrack(() => updateStorage());
 	});
 
-	let errorMessage = $derived(lintIssueTopbarMessage(lintConfig(config)));
+	let errorMessage = $derived(lintProblemMessages(config));
 
 	async function onShare(showCopied: () => void) {
 		await shareAndCopyURL(removeIds(config));
@@ -65,7 +71,7 @@
 		onshare={onShare}
 		{errorMessage}
 	/>
-	<Main bind:config />
+	<Main bind:config bind:selectedSlideIndex />
 </div>
 
 <style>

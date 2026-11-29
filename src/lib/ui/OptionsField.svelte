@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
+	import SectionLabel from './SectionLabel.svelte';
 
 	let {
 		id,
@@ -21,7 +22,7 @@
 </script>
 
 <button class="trigger" type="button" popovertarget={id} style:anchor-name="--{id}">
-	<div class="label">{label}</div>
+	<SectionLabel>{label}</SectionLabel>
 	<div class="value">
 		{@render leading?.()}
 		<span>{selected === undefined ? '' : map(selected)}</span>
@@ -71,13 +72,6 @@
 
 	.trigger:hover {
 		background-image: linear-gradient(var(--hover), var(--hover));
-	}
-
-	.label {
-		font-size: 0.65em;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		opacity: 0.6;
 	}
 
 	.value {

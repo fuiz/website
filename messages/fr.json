@@ -30,7 +30,16 @@
 	"answer_text": "Texte de réponse",
 	"delete_answer": "Supprimer une réponse",
 	"add_answer": "Ajouter une réponse",
-	"slides_count": "{count} diapos",
+	"slides_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} diapo",
+				"countPlural=other": "{count} diapos"
+			}
+		}
+	],
 	"host": "Hôte",
 	"download": "Télécharger",
 	"open_image": "Ouvrir une image",
@@ -175,8 +184,6 @@
 	"assign_random": "Composer les équipes aléatoirement",
 	"no_correct": "Aucune bonne réponse",
 	"no_answers": "Aucune réponse",
-	"missing_answers": "Réponses manquantes",
-	"missing_correct": "Bonne réponse manquante",
 	"double": "Double",
 	"regular": "Standard",
 	"half": "Demi",
@@ -410,6 +417,18 @@
 	"loading_responses": "Chargement des réponses…",
 	"empty_slide": "Ajoute un titre, un texte ou une image",
 	"no_entries": "Autorise au moins une réponse",
+	"lint_on_slide": "Diapo {number} ({type}) : {problem}",
+	"go_to_slide": "Aller à la diapo",
+	"lint_no_answers": "Réponses manquantes",
+	"lint_no_correct": "Bonne réponse manquante",
+	"lint_empty_answer": "Texte de réponse manquant",
+	"lint_duplicate_answers": "Réponses en double",
+	"lint_no_media": "Image manquante",
+	"lint_no_target": "Zone cible manquante",
+	"lint_out_of_range": "Valeur correcte hors de la plage",
+	"lint_empty_range": "Maximum pas supérieur au minimum",
+	"lint_empty_slide": "Titre, texte ou image manquant",
+	"lint_no_entries": "Limite de réponses à zéro",
 	"team_rosters": "Équipes",
 	"view_teams": "Voir les équipes",
 	"loading_teams": "Chargement des équipes…",
@@ -448,7 +467,6 @@
 	"guideline_all_ages": "Adapté à tous les âges",
 	"guideline_useful": "Utile aux autres",
 	"guideline_images": "Les images t'appartiennent ou sont libres",
-	"agree_guidelines": "Mon quiz respecte ces règles",
 	"need_agreement": "Confirme que ton quiz respecte les règles",
 	"submit_for_review": "Envoyer pour vérification",
 	"upload_image": "Importer une image",

@@ -30,7 +30,16 @@
 	"answer_text": "Texto de Respuesta",
 	"delete_answer": "Borrar Respuesta",
 	"add_answer": "Añadir Respuesta",
-	"slides_count": "{count} Diapositivas",
+	"slides_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Diapositiva",
+				"countPlural=other": "{count} Diapositivas"
+			}
+		}
+	],
 	"host": "Organizar",
 	"download": "Descargar",
 	"open_image": "Abrir Imagen",
@@ -175,8 +184,6 @@
 	"assign_random": "Asignar equipos aleatoriamente",
 	"no_correct": "Seleccionar respuesta correcta",
 	"no_answers": "Añadir respuestas",
-	"missing_answers": "Añadir opciones de respuesta",
-	"missing_correct": "Marcar respuesta correcta",
 	"double": "Doble",
 	"regular": "Regular",
 	"half": "Mitad",
@@ -410,6 +417,18 @@
 	"loading_responses": "Cargando respuestas…",
 	"empty_slide": "Añade un título, texto o imagen",
 	"no_entries": "Permite al menos una entrada",
+	"lint_on_slide": "Diapositiva {number} ({type}): {problem}",
+	"go_to_slide": "Ir a la diapositiva",
+	"lint_no_answers": "Faltan respuestas",
+	"lint_no_correct": "Falta la respuesta correcta",
+	"lint_empty_answer": "Falta el texto de una respuesta",
+	"lint_duplicate_answers": "Respuestas duplicadas",
+	"lint_no_media": "Falta una imagen",
+	"lint_no_target": "Falta el área objetivo",
+	"lint_out_of_range": "Valor correcto fuera del rango",
+	"lint_empty_range": "El máximo no supera el mínimo",
+	"lint_empty_slide": "Falta un título, texto o imagen",
+	"lint_no_entries": "Límite de entradas en cero",
 	"team_rosters": "Equipos",
 	"view_teams": "Ver equipos",
 	"loading_teams": "Cargando equipos…",
@@ -448,7 +467,6 @@
 	"guideline_all_ages": "Apto para todas las edades",
 	"guideline_useful": "Útil para otras personas",
 	"guideline_images": "Las imágenes son tuyas o de uso libre",
-	"agree_guidelines": "Mi quiz cumple estas normas",
 	"need_agreement": "Confirma que tu quiz cumple las normas",
 	"submit_for_review": "Enviar a revisión",
 	"upload_image": "Subir imagen",

@@ -2,11 +2,13 @@
 	import { prepareImage } from '$lib/media/convertImage';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Base64Media } from '$lib/types';
+	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import AddPhotoAlternateOutline from '~icons/material-symbols/add-photo-alternate-outline';
 
 	/**
 	 * Picks the picture shown for the fuiz in the library: one of its slide images, or one
-	 * uploaded only for this. Players never see the cover during a game.
+	 * uploaded only for this, or none (picking the selected picture again). Players never see
+	 * the cover during a game.
 	 */
 	let {
 		images,
@@ -17,14 +19,15 @@
 		images: Base64Media[];
 		/** Alt text for an uploaded cover */
 		alt: string;
-		cover: Base64Media | undefined;
+		/** null or undefined for no picture */
+		cover: Base64Media | null | undefined;
 	} = $props();
 
 	let uploaded = $state.raw<Base64Media>();
 	let formatError = $state<string>();
 	let choices = $derived(uploaded ? [uploaded, ...images] : images);
 
-	const same = (a: Base64Media | undefined, b: Base64Media) =>
+	const same = (a: Base64Media | null | undefined, b: Base64Media) =>
 		a?.Image.Base64.data === b.Image.Base64.data;
 
 	async function upload(file: File | undefined) {
@@ -45,7 +48,7 @@
 </script>
 
 <div class="group">
-	<span class="label">{m.cover_image()}</span>
+	<SectionLabel as="span">{m.cover_image()}</SectionLabel>
 	<div class="choices" role="radiogroup" aria-label={m.cover_image()}>
 		{#each choices as image, i (i + image.Image.Base64.data.slice(-32))}
 			<button
@@ -54,7 +57,7 @@
 				role="radio"
 				aria-checked={same(cover, image)}
 				class:selected={same(cover, image)}
-				onclick={() => (cover = image)}
+				onclick={() => (cover = same(cover, image) ? null : image)}
 			>
 				<img src={image.Image.Base64.data} alt={image.Image.Base64.alt} />
 			</button>
@@ -79,14 +82,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.4em;
-	}
-
-	.label {
-		font-size: 0.75em;
-		font-weight: 600;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		opacity: 0.6;
 	}
 
 	.choices {

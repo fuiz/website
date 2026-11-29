@@ -30,7 +30,16 @@
 	"answer_text": "Testo della risposta",
 	"delete_answer": "Elimina risposta",
 	"add_answer": "Aggiungi risposta",
-	"slides_count": "{count} diapositive",
+	"slides_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} diapositiva",
+				"countPlural=other": "{count} diapositive"
+			}
+		}
+	],
 	"host": "Ospitante",
 	"download": "Scarica",
 	"open_image": "Apri immagine",
@@ -175,8 +184,6 @@
 	"assign_random": "Crea squadre in modo casuale",
 	"no_correct": "Nessuna risposta corretta",
 	"no_answers": "Nessuna risposta",
-	"missing_answers": "Risposte mancanti",
-	"missing_correct": "Risposte corrette mancanti",
 	"double": "Doppio",
 	"regular": "Regolare",
 	"half": "Metà",
@@ -410,6 +417,18 @@
 	"loading_responses": "Caricamento delle risposte…",
 	"empty_slide": "Aggiungi un titolo, un testo o un’immagine",
 	"no_entries": "Consenti almeno una voce",
+	"lint_on_slide": "Diapositiva {number} ({type}): {problem}",
+	"go_to_slide": "Vai alla diapositiva",
+	"lint_no_answers": "Risposte mancanti",
+	"lint_no_correct": "Risposta corretta mancante",
+	"lint_empty_answer": "Testo della risposta mancante",
+	"lint_duplicate_answers": "Risposte duplicate",
+	"lint_no_media": "Immagine mancante",
+	"lint_no_target": "Area bersaglio mancante",
+	"lint_out_of_range": "Valore corretto fuori intervallo",
+	"lint_empty_range": "Il massimo non supera il minimo",
+	"lint_empty_slide": "Titolo, testo o immagine mancante",
+	"lint_no_entries": "Limite di voci a zero",
 	"team_rosters": "Squadre",
 	"view_teams": "Mostra le squadre",
 	"loading_teams": "Caricamento delle squadre…",
@@ -448,7 +467,6 @@
 	"guideline_all_ages": "Adatto a tutte le età",
 	"guideline_useful": "Utile ad altre persone",
 	"guideline_images": "Le immagini sono tue o di libero uso",
-	"agree_guidelines": "Il mio quiz segue queste linee guida",
 	"need_agreement": "Conferma che il quiz segue le linee guida",
 	"submit_for_review": "Invia per la revisione",
 	"upload_image": "Carica immagine",

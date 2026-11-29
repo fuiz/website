@@ -1,7 +1,10 @@
 <script lang="ts">
+	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import BrainstormOptionsBar from '$lib/question-types/brainstorm/editor/OptionsBar.svelte';
 	import FreeTextOptionsBar from '$lib/question-types/free-text/editor/OptionsBar.svelte';
 	import InfoSlideOptionsBar from '$lib/question-types/info-slide/editor/OptionsBar.svelte';
+	import { type LintIssue, lintSlide } from '$lib/question-types/lint';
+	import { lintIssueMessage } from '$lib/question-types/lintMessages';
 	import McqOptionsBar from '$lib/question-types/mcq/editor/OptionsBar.svelte';
 	import OrderOptionsBar from '$lib/question-types/order/editor/OptionsBar.svelte';
 	import PinOptionsBar from '$lib/question-types/pin/editor/OptionsBar.svelte';
@@ -14,19 +17,40 @@
 	import SlideEditor from './SlideEditor.svelte';
 
 	let {
-		config = $bindable()
+		config = $bindable(),
+		selectedSlideIndex = $bindable(0)
 	}: {
 		config: FuizConfig;
+		selectedSlideIndex?: number;
 	} = $props();
 
-	let selectedSlideIndex = $state(0);
-
 	let activeSlide = $derived(config.slides.at(selectedSlideIndex));
+
+	/** Problems the slider and pin editors point out themselves, next to the setting at fault */
+	const SHOWN_IN_PLACE: LintIssue[] = [
+		'empty_range',
+		'correct_out_of_range',
+		'no_media',
+		'no_target'
+	];
+
+	/** What is wrong with the slide being edited, shown above it */
+	let problem = $derived.by(() => {
+		if (!activeSlide) return undefined;
+		const issue = lintSlide(activeSlide);
+		const inPlace = ('Slider' in activeSlide || 'Pin' in activeSlide) && issue !== undefined;
+		return inPlace && SHOWN_IN_PLACE.includes(issue) ? undefined : lintIssueMessage(issue);
+	});
 </script>
 
 <div id="editor">
 	<Sidebar bind:slides={config.slides} bind:selectedSlideIndex />
 	<div class="editor-main">
+		{#if problem}
+			<div class="problem">
+				<ErrorMessage errorMessage={problem} />
+			</div>
+		{/if}
 		<SlideEditor bind:slide={config.slides[selectedSlideIndex]} />
 	</div>
 	{#if activeSlide}
@@ -69,6 +93,10 @@
 		flex-direction: column;
 		background: var(--surface);
 		border-radius: 0.7em 0.7em 0 0;
+	}
+
+	.problem {
+		padding: 0.5em 0.5em 0;
 	}
 
 	@media only screen and (max-width: 900px) {

@@ -90,6 +90,9 @@
 		/* Text for destructive actions, like Delete. --primary is tuned for fills and is
 		   hard to read as text on the container surfaces. */
 		--danger: #b3101a;
+		/* Material 3's error container: a soft fill for problems, no outline */
+		--danger-container: #f9dedc;
+		--on-danger-container: #410e0b;
 		/* Washes laid over an item's own background: hover, press, and the chosen item in
 		   a list, like the current language. */
 		--hover: color-mix(in srgb, var(--on-surface) 8%, transparent);
@@ -164,6 +167,8 @@
 			--surface-container-high: #3c3a43;
 			--shadow-color: #000;
 			--danger: #ff8a80;
+			--danger-container: #8c1d18;
+			--on-danger-container: #f9dedc;
 
 			--primary: #d4131b;
 			--on-primary: #ffffff;
@@ -193,6 +198,9 @@
 		--surface-container-high: #e7e0d7;
 		--shadow-color: rgb(36 31 49);
 		--danger: #b3101a;
+		/* Material 3's error container: a soft fill for problems, no outline */
+		--danger-container: #f9dedc;
+		--on-danger-container: #410e0b;
 
 		--primary: #d4131b;
 		--on-primary: #ffffff;
@@ -223,6 +231,8 @@
 		--surface-container-high: #3c3a43;
 		--shadow-color: #000;
 		--danger: #ff8a80;
+		--danger-container: #8c1d18;
+		--on-danger-container: #f9dedc;
 
 		--primary: #d4131b;
 		--on-primary: #ffffff;
@@ -293,7 +303,8 @@
 	}
 
 	:global(body) {
-		font-family: 'Atkinson Hyperlegible Next Variable', 'Noto Sans Variable', 'Noto Sans Arabic Variable', 'Atkinson Hyperlegible Next Variable Fallback', sans-serif;
+		--main-font: 'Atkinson Hyperlegible Next Variable', 'Noto Sans Variable', 'Noto Sans Arabic Variable', 'Atkinson Hyperlegible Next Variable Fallback', sans-serif;
+		font-family: var(--main-font);
 		--alternative-font: 'Poppins', 'Poppins Fallback', 'Atkinson Hyperlegible Next Variable', 'Noto Sans Variable', 'Noto Sans Arabic Variable', 'Atkinson Hyperlegible Next Variable Fallback', sans-serif;
 		font-size: 20px;
 		color: var(--on-surface);

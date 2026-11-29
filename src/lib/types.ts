@@ -683,11 +683,15 @@ export type LibraryCover = { url: string; alt: string };
 
 export type FullOnlineFuiz = {
 	config: IdlessFullFuizConfig;
-	/** Chosen when publishing; without it the first slide image is the cover */
-	cover?: Base64Media;
+	/**
+	 * Chosen when publishing; null for no picture. Without it the first slide image is the
+	 * cover.
+	 */
+	cover?: Base64Media | null;
 } & OnlineFuizMetadata;
 
 export type ReferencingOnlineFuiz = {
 	config: IdlessLocalReferenceFuizConfig;
-	cover?: LibraryCover;
+	/** false for no picture; without it the first slide image is the cover */
+	cover?: LibraryCover | false;
 } & OnlineFuizMetadata;

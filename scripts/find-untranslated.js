@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'svelte/compiler';
 import { walk } from 'zimmerframe';
-import { getTranslations } from './message-utils.js';
+import { getTranslations, messageTexts } from './message-utils.js';
 
 const root = join(import.meta.dirname, '..');
 
@@ -20,12 +20,14 @@ const IGNORED_PATHS = [
 // Build reverse lookup: lowercase English value -> key(s)
 const en = getTranslations();
 const valuesToKeys = new Map();
-for (const [key, value] of Object.entries(en)) {
-	const lower = value.toLowerCase();
-	if (valuesToKeys.has(lower)) {
-		valuesToKeys.get(lower).push(key);
-	} else {
-		valuesToKeys.set(lower, [key]);
+for (const [key, message] of Object.entries(en)) {
+	for (const value of messageTexts(message)) {
+		const lower = value.toLowerCase();
+		if (valuesToKeys.has(lower)) {
+			valuesToKeys.get(lower).push(key);
+		} else {
+			valuesToKeys.set(lower, [key]);
+		}
 	}
 }
 

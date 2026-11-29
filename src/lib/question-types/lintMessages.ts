@@ -1,5 +1,7 @@
 import * as m from '$lib/paraglide/messages.js';
-import type { LintIssue } from './lint';
+import type { GenericFuizConfig } from '$lib/types';
+import { type LintIssue, lintProblems } from './lint';
+import { slideTypeLabel } from './slideLabel';
 
 export function lintIssueMessage(issue: LintIssue | undefined): string | undefined {
 	if (issue === undefined) return undefined;
@@ -27,28 +29,50 @@ export function lintIssueMessage(issue: LintIssue | undefined): string | undefin
 	}
 }
 
-export function lintIssueTopbarMessage(issue: LintIssue | undefined): string | undefined {
-	if (issue === undefined) return undefined;
+/**
+ * What is wrong with a fuiz and where, one line per slide naming its number and type, for
+ * places that see the whole fuiz at once; undefined when nothing is
+ */
+export function lintProblemMessages<T>(config: GenericFuizConfig<T>): string[] | undefined {
+	const problems = lintProblems(config);
+	if (problems.length === 0) return undefined;
+	return problems.map(({ issue, slide }) =>
+		m.lint_on_slide({
+			number: slide + 1,
+			type: slideTypeLabel(config.slides[slide]),
+			problem: problemDescription(issue)
+		})
+	);
+}
+
+/** The slide to fix (from 0) when exactly one slide has a problem */
+export function onlyProblemSlide<T>(config: GenericFuizConfig<T>): number | undefined {
+	const problems = lintProblems(config);
+	return problems.length === 1 ? problems[0].slide : undefined;
+}
+
+/** The issue as a statement of what is wrong, rather than an instruction */
+function problemDescription(issue: LintIssue): string {
 	switch (issue) {
 		case 'no_answers':
-			return m.missing_answers();
+			return m.lint_no_answers();
 		case 'no_correct':
-			return m.missing_correct();
+			return m.lint_no_correct();
 		case 'empty_answer':
-			return m.empty_answer();
+			return m.lint_empty_answer();
 		case 'duplicate_answers':
-			return m.duplicate_answers();
+			return m.lint_duplicate_answers();
 		case 'no_media':
-			return m.no_media();
+			return m.lint_no_media();
 		case 'no_target':
-			return m.no_target();
+			return m.lint_no_target();
 		case 'correct_out_of_range':
-			return m.correct_out_of_range();
+			return m.lint_out_of_range();
 		case 'empty_range':
-			return m.empty_range();
+			return m.lint_empty_range();
 		case 'empty_slide':
-			return m.empty_slide();
+			return m.lint_empty_slide();
 		case 'no_entries':
-			return m.no_entries();
+			return m.lint_no_entries();
 	}
 }

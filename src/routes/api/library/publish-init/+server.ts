@@ -9,8 +9,9 @@ import type { FullOnlineFuiz } from '$lib/types';
 import { getAuthenticatedProvider, getTokens } from '../../git/gitUtil';
 import type { RequestHandler } from './$types';
 
-/** A cover sent by the publish form: an image as a data URL, with alt text */
+/** A cover sent by the publish form: an image as a data URL, with alt text, or null for none */
 function isCover(value: unknown): boolean {
+	if (value === null) return true;
 	const image = (value as { Image?: { Base64?: { data?: unknown; alt?: unknown } } } | null)?.Image
 		?.Base64;
 	return (

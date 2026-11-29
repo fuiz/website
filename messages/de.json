@@ -30,7 +30,16 @@
 	"answer_text": "Antworttext",
 	"delete_answer": "Antwort löschen",
 	"add_answer": "Antwort hinzufügen",
-	"slides_count": "{count} Folien",
+	"slides_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Folie",
+				"countPlural=other": "{count} Folien"
+			}
+		}
+	],
 	"host": "Host",
 	"download": "Download",
 	"open_image": "Bild öffnen",
@@ -175,8 +184,6 @@
 	"assign_random": "Teams zufällig zuweisen",
 	"no_correct": "Richtige Antwort auswählen",
 	"no_answers": "Antworten hinzufügen",
-	"missing_answers": "Antwortoptionen hinzufügen",
-	"missing_correct": "Richtige Antwort markieren",
 	"double": "Doppelt",
 	"regular": "Normal",
 	"half": "Halb",
@@ -410,6 +417,18 @@
 	"loading_responses": "Antworten werden geladen…",
 	"empty_slide": "Überschrift, Text oder Bild hinzufügen",
 	"no_entries": "Mindestens einen Beitrag zulassen",
+	"lint_on_slide": "Folie {number} ({type}): {problem}",
+	"go_to_slide": "Zur Folie",
+	"lint_no_answers": "Antworten fehlen",
+	"lint_no_correct": "Richtige Antwort fehlt",
+	"lint_empty_answer": "Antworttext fehlt",
+	"lint_duplicate_answers": "Doppelte Antworten",
+	"lint_no_media": "Bild fehlt",
+	"lint_no_target": "Zielbereich fehlt",
+	"lint_out_of_range": "Richtiger Wert außerhalb des Bereichs",
+	"lint_empty_range": "Maximum liegt nicht über dem Minimum",
+	"lint_empty_slide": "Überschrift, Text oder Bild fehlt",
+	"lint_no_entries": "Beitragslimit ist null",
 	"team_rosters": "Teams",
 	"view_teams": "Teams anzeigen",
 	"loading_teams": "Teams werden geladen…",
@@ -448,7 +467,6 @@
 	"guideline_all_ages": "Für alle Altersgruppen geeignet",
 	"guideline_useful": "Für andere nützlich",
 	"guideline_images": "Bilder gehören dir oder sind frei nutzbar",
-	"agree_guidelines": "Mein Quiz folgt diesen Richtlinien",
 	"need_agreement": "Bestätige, dass dein Quiz den Richtlinien folgt",
 	"submit_for_review": "Zur Prüfung einreichen",
 	"upload_image": "Bild hochladen",

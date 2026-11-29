@@ -19,7 +19,7 @@ export type StoredLibraryMedia = {
 	config: IdlessLocalReferenceFuizConfig;
 	/** Blob keys of every stored image, to clean up ones that are no longer used */
 	keys: Set<string>;
-	/** The cover image, or else the first slide image, for generating the thumbnail */
+	/** The cover image, or else the first slide image (unless the cover is none), for the thumbnail */
 	firstImage: { blob: Blob; alt: string; file: string } | undefined;
 };
 
@@ -40,7 +40,8 @@ export async function storeMediaFromGit(
 	directory: string,
 	ref: string,
 	version: string | null,
-	cover?: LibraryCover
+	/** The chosen cover; false for no picture, so no slide image stands in */
+	cover?: LibraryCover | false
 ): Promise<StoredLibraryMedia> {
 	// Slides can share an image; download and store each file once
 	const stored = new Map<string, Promise<{ bytes: Uint8Array; mimeType: string } | undefined>>();
@@ -97,7 +98,7 @@ export async function storeMediaFromGit(
 	const coverImage = cover && isSafeLibraryFile(cover.url) ? await store(cover.url) : undefined;
 	if (cover && coverImage) {
 		firstImage = asImage(coverImage, cover.alt, cover.url);
-	} else {
+	} else if (cover !== false) {
 		for (const slide of config.slides) {
 			const media = getMedia(slide);
 			if (!media) continue;

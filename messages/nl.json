@@ -30,7 +30,16 @@
 	"answer_text": "Antwoordtekst",
 	"delete_answer": "Antwoord Verwijderen",
 	"add_answer": "Antwoord Toevoegen",
-	"slides_count": "{count} dia's",
+	"slides_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} dia",
+				"countPlural=other": "{count} dia's"
+			}
+		}
+	],
 	"host": "Presentator",
 	"download": "Downloaden",
 	"open_image": "Afbeelding Openen",
@@ -175,8 +184,6 @@
 	"assign_random": "Teams willekeurig toewijzen",
 	"no_correct": "Geen Juiste Antwoorden",
 	"no_answers": "Geen Antwoorden",
-	"missing_answers": "Ontbrekende antwoorden",
-	"missing_correct": "Ontbrekende Juiste Antwoorden",
 	"double": "Dubbel",
 	"regular": "Normaal",
 	"half": "Half",
@@ -410,6 +417,18 @@
 	"loading_responses": "Antwoorden laden…",
 	"empty_slide": "Voeg een kop, tekst of afbeelding toe",
 	"no_entries": "Sta minstens één inzending toe",
+	"lint_on_slide": "Dia {number} ({type}): {problem}",
+	"go_to_slide": "Naar de dia",
+	"lint_no_answers": "Antwoorden ontbreken",
+	"lint_no_correct": "Juist antwoord ontbreekt",
+	"lint_empty_answer": "Antwoordtekst ontbreekt",
+	"lint_duplicate_answers": "Dubbele antwoorden",
+	"lint_no_media": "Afbeelding ontbreekt",
+	"lint_no_target": "Doelgebied ontbreekt",
+	"lint_out_of_range": "Juiste waarde buiten het bereik",
+	"lint_empty_range": "Maximum ligt niet boven minimum",
+	"lint_empty_slide": "Kop, tekst of afbeelding ontbreekt",
+	"lint_no_entries": "Limiet voor inzendingen is nul",
 	"team_rosters": "Teams",
 	"view_teams": "Teams bekijken",
 	"loading_teams": "Teams laden…",
@@ -448,7 +467,6 @@
 	"guideline_all_ages": "Geschikt voor alle leeftijden",
 	"guideline_useful": "Nuttig voor anderen",
 	"guideline_images": "Afbeeldingen zijn van jou of vrij te gebruiken",
-	"agree_guidelines": "Mijn quiz volgt deze richtlijnen",
 	"need_agreement": "Bevestig dat je quiz de richtlijnen volgt",
 	"submit_for_review": "Ter controle indienen",
 	"upload_image": "Afbeelding uploaden",

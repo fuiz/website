@@ -27,7 +27,8 @@
 		title: string;
 		id: number;
 		db: Database;
-		errorMessage: string | undefined;
+		/** What keeps the fuiz from being hosted, one line per problem */
+		errorMessage: string[] | undefined;
 		onshare: (showCopied: () => void) => void;
 		showPublish?: boolean;
 		showShare?: boolean;
@@ -118,7 +119,11 @@
 				</div>
 			</FancyButton>
 			{#if errorMessage}
-				<div id="error-popover" popover="hint" class="fuiz-popover">{errorMessage}</div>
+				<div id="error-popover" popover="hint" class="fuiz-popover lines">
+					{#each errorMessage as line, i (i)}
+						<div>{line}</div>
+					{/each}
+				</div>
 			{/if}
 		</div>
 	</div>
@@ -182,5 +187,23 @@
 			flex-basis: 100%;
 			max-width: none;
 		}
+	}
+
+	/* One problem per line, as wide as the longest; laid out only while open, so the
+	   popover stays hidden otherwise */
+	.lines {
+		width: max-content;
+		max-width: min(26em, 90vw);
+		/* the button sits at the top of the page: below it, right edges lined up, clear of
+		   the window's edges */
+		position-area: bottom span-left;
+		position-try-fallbacks: flip-block;
+		margin: 0.5em;
+	}
+
+	.lines:popover-open {
+		display: flex;
+		flex-direction: column;
+		gap: 0.2em;
 	}
 </style>

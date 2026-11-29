@@ -12,18 +12,26 @@
 	 */
 	let {
 		as = 'div',
+		for: htmlFor,
 		trailing,
 		children
 	}: {
-		/** Tag to render, for when the label is also the section's heading. */
-		as?: 'div' | 'span' | 'h2' | 'h3';
+		/** Tag to render, for when the label is also the section's heading or a field's label. */
+		as?: 'div' | 'span' | 'h2' | 'h3' | 'label';
+		/** The field a `label` names */
+		for?: string;
 		/** Right-aligned companion on the same line, such as a count or a hint. */
 		trailing?: Snippet;
 		children: Snippet;
 	} = $props();
 </script>
 
-<svelte:element this={as} class="section-label" class:split={trailing !== undefined}>
+<svelte:element
+	this={as}
+	for={as === 'label' ? htmlFor : undefined}
+	class="section-label"
+	class:split={trailing !== undefined}
+>
 	<span>{@render children()}</span>
 	{#if trailing}
 		{@render trailing()}

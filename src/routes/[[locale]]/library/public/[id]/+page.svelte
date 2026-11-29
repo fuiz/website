@@ -15,6 +15,7 @@
 	import { getMedia, getTitle, type Source } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
+	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import FuizIcon from '~icons/custom/icon';
 	import ArrowBack from '~icons/material-symbols/arrow-back';
 	import AutoAwesome from '~icons/material-symbols/auto-awesome-outline';
@@ -188,7 +189,7 @@
 					{/if}
 					{#if basedOn.length}
 						<div class="based-on">
-							<div class="label">{m.based_on()}</div>
+							<SectionLabel>{m.based_on()}</SectionLabel>
 							<ul>
 								{#each basedOn as source, index (index)}
 									<li>
@@ -302,7 +303,7 @@
 						</p>
 					{/if}
 					{#if basedOn.length}
-						<h3 class="group">{m.adapted_from()}</h3>
+						<SectionLabel as="h3">{m.adapted_from()}</SectionLabel>
 						<ul class="credits">
 							{#each basedOn as source, index (index)}
 								{@render credit(source.title, source)}
@@ -310,7 +311,7 @@
 						</ul>
 					{/if}
 					{#if imageCredits.length}
-						<h3 class="group">{m.image_credits()}</h3>
+						<SectionLabel as="h3">{m.image_credits()}</SectionLabel>
 						<ul class="credits images">
 							{#each imageCredits as source, index (index)}
 								{@render credit(fileName(source.title), source)}
@@ -455,14 +456,6 @@
 		font-size: 0.8em;
 	}
 
-	.label {
-		font-size: 0.75em;
-		font-weight: 600;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		opacity: 0.6;
-	}
-
 	.based-on {
 		display: flex;
 		flex-direction: column;
@@ -470,10 +463,6 @@
 		padding-top: 0.8em;
 		border-top: 1px solid color-mix(in srgb, var(--on-surface) 15%, transparent);
 		font-size: 0.9em;
-	}
-
-	.based-on .label {
-		font-size: 0.68em;
 	}
 
 	.based-on ul {
@@ -577,15 +566,6 @@
 	.note :global(svg) {
 		flex-shrink: 0;
 		margin-top: 0.1em;
-	}
-
-	.group {
-		margin: 0.4em 0 0;
-		font-size: 0.7em;
-		font-weight: 600;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		opacity: 0.6;
 	}
 
 	.credits {

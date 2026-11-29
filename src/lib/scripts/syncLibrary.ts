@@ -95,8 +95,12 @@ export function cleanSources(value: unknown): Source[] | undefined {
 	return sources.length ? sources : undefined;
 }
 
-/** A cover as written in the TOML: `cover = { url = "abc.webp", alt = "..." }` */
-export function cleanCover(value: unknown): LibraryCover | undefined {
+/**
+ * A cover as written in the TOML: `cover = { url = "abc.webp", alt = "..." }`, or
+ * `cover = false` for no picture
+ */
+export function cleanCover(value: unknown): LibraryCover | false | undefined {
+	if (value === false) return false;
 	if (typeof value !== 'object' || value === null) return undefined;
 	const { url, alt } = value as Record<string, unknown>;
 	const file = text(url, 200);
