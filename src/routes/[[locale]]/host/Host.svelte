@@ -376,6 +376,12 @@
 	});
 </script>
 
+<!--
+	A game shows the quiz exactly as written: browsers that translate pages on their own (Edge,
+	Chrome) would otherwise translate questions and answers, which ruins a language quiz. The
+	game's own interface is already in the player's language.
+-->
+<div class="notranslate" translate="no">
 {#if currentState === undefined}
 	<Loading />
 {:else if 'Error' in currentState}
@@ -893,3 +899,11 @@
 		/>
 	{/if}
 {/if}
+</div>
+
+<style>
+	/* only marks the game as not to be translated; adds no box of its own */
+	.notranslate {
+		display: contents;
+	}
+</style>
