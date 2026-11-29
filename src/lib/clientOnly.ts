@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import { parse } from 'smol-toml';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
@@ -34,6 +33,9 @@ import {
 } from './types';
 import { bring } from './util';
 
+/** The zip library, loaded only when a fuiz is exported or imported: most pages never need it */
+const loadJSZip = async () => (await import('jszip')).default;
+
 export { limits } from './limits';
 
 export function downloadBlob(blobs: BlobPart[], name: string, options?: FilePropertyBag) {
@@ -56,7 +58,7 @@ export function downloadTomlString(str: string, title: string) {
 }
 
 export async function createZip(fuizString: string, images: { name: string; base64: string }[]) {
-	const archive = JSZip();
+	const archive = (await loadJSZip())();
 	archive.file('config.toml', fuizString);
 
 	images.forEach(({ name, base64 }) => {
@@ -109,7 +111,7 @@ export async function downloadFuizzes(configs: IdlessFullFuizConfig[], name = 'f
 	if (configs.length === 0) return;
 	if (configs.length === 1) return await downloadFuiz(configs[0]);
 
-	const archive = JSZip();
+	const archive = (await loadJSZip())();
 	const used = new Set<string>();
 
 	for (const config of configs) {
@@ -141,7 +143,7 @@ export async function loadZip(file: Blob): Promise<IdlessFullFuizConfig | undefi
 		['webp', 'image/webp']
 	]);
 
-	const archive = new JSZip();
+	const archive = new (await loadJSZip())();
 	await archive.loadAsync(file);
 	const images = Object.keys(archive.files)
 		.filter((name) => !name.endsWith('.toml'))
