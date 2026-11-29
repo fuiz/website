@@ -32,38 +32,56 @@
 		return seats;
 	});
 
+	// The seat taken by each player in order of arrival: the inverse of `order`.
+	let seatAt = $derived.by(() => {
+		const seats: number[] = [];
+		for (const [seat, rank] of order.entries()) seats[rank] = seat;
+		return seats;
+	});
+
 	let canvas = $state<HTMLCanvasElement>();
 	let filled = 0;
 	let started = false;
 	let frame: number | undefined;
+	/** Read on each full redraw (so a theme switch is picked up), not on every frame */
+	let colors = { empty: '', taken: '' };
 
+	function dot(context: CanvasRenderingContext2D, seat: number, pitch: number) {
+		context.beginPath();
+		context.arc(
+			((seat % COLUMNS) + 0.5) * pitch,
+			(Math.floor(seat / COLUMNS) + 0.5) * pitch,
+			pitch * 0.3,
+			0,
+			Math.PI * 2
+		);
+		context.fill();
+	}
+
+	/** Every seat, empty or taken: on first show and whenever the canvas is resized */
 	function draw() {
 		const context = canvas?.getContext('2d');
 		if (!canvas || !context) return;
-		const width = canvas.width;
-		const pitch = width / COLUMNS;
-		const radius = pitch * 0.3;
-		// Colours are read at draw time so a theme switch is picked up.
 		const style = getComputedStyle(canvas);
-		const empty = style.getPropertyValue('--on-surface').trim();
-		const taken = style.color;
+		colors = { empty: style.getPropertyValue('--on-surface').trim(), taken: style.color };
+		const pitch = canvas.width / COLUMNS;
 
-		context.clearRect(0, 0, width, canvas.height);
-		for (let i = 0; i < count; i++) {
-			const lit = order[i] < filled;
-			context.globalAlpha = lit ? 1 : 0.13;
-			context.fillStyle = lit ? taken : empty;
-			context.beginPath();
-			context.arc(
-				((i % COLUMNS) + 0.5) * pitch,
-				(Math.floor(i / COLUMNS) + 0.5) * pitch,
-				radius,
-				0,
-				Math.PI * 2
-			);
-			context.fill();
-		}
+		context.clearRect(0, 0, canvas.width, canvas.height);
+		context.globalAlpha = 0.13;
+		context.fillStyle = colors.empty;
+		for (let seat = 0; seat < count; seat++) if (order[seat] >= filled) dot(context, seat, pitch);
 		context.globalAlpha = 1;
+		context.fillStyle = colors.taken;
+		for (let rank = 0; rank < filled; rank++) dot(context, seatAt[rank], pitch);
+	}
+
+	/** Only the seats taken since the last frame, over their empty dots */
+	function fill(from: number, to: number) {
+		const context = canvas?.getContext('2d');
+		if (!canvas || !context) return;
+		const pitch = canvas.width / COLUMNS;
+		context.fillStyle = colors.taken;
+		for (let rank = from; rank < to; rank++) dot(context, seatAt[rank], pitch);
 	}
 
 	function onVisible(visible: boolean) {
@@ -73,8 +91,9 @@
 		const begin = performance.now();
 		frame = requestAnimationFrame(function step(now) {
 			const t = Math.min(1, (now - begin) / FILL_MS);
-			filled = Math.round((1 - (1 - t) ** 2) * count);
-			draw();
+			const next = Math.round((1 - (1 - t) ** 2) * count);
+			fill(filled, next);
+			filled = next;
 			frame = t < 1 ? requestAnimationFrame(step) : undefined;
 		});
 	}
