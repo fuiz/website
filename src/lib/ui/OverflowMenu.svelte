@@ -52,7 +52,7 @@
 			}}
 		>
 			{#if item.icon}
-				<item.icon height="1em" width="1em" />
+				<item.icon class="icon" height="1.5em" width="1.5em" />
 			{/if}
 			<span>{item.label}</span>
 		</button>
@@ -82,19 +82,26 @@
 		background: var(--hover);
 	}
 
+	/*
+	 * Material 3 menu sizing (16px labels, 48px items, 12px insets, 24px icons), in em of
+	 * the menu's own 16px so it scales with the page; the corners stay rounded like Fuiz's
+	 * cards, with inset rounded items.
+	 */
 	.dropdown {
 		position: fixed;
 		position-area: bottom span-left;
 		position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
 		inset: unset;
 		margin: 0.3em 0;
-		padding: 0.3em;
+		padding: 0.5em;
+		/* a step above the cards it opens over, which are surface-container themselves */
 		background: var(--surface-container-high);
 		/* Only visible in forced-colors mode, where the fill is dropped. */
 		border: 1px solid transparent;
-		border-radius: 0.5em;
+		border-radius: 0.75em;
 		color: inherit;
-		min-width: 9em;
+		font-size: 0.8em;
+		min-width: 11em;
 		box-shadow:
 			0 1px 3px color-mix(in srgb, var(--shadow-color) 12%, transparent),
 			0 8px 24px color-mix(in srgb, var(--shadow-color) 24%, transparent);
@@ -103,7 +110,7 @@
 	.dropdown:popover-open {
 		display: flex;
 		flex-direction: column;
-		gap: 0.1em;
+		gap: 0.125em;
 	}
 
 	.dropdown:dir(rtl) {
@@ -116,11 +123,13 @@
 		color: inherit;
 		background: none;
 		border: none;
-		border-radius: 0.35em;
-		padding: 0.4em 0.5em;
+		border-radius: 0.5em;
+		box-sizing: border-box;
+		min-height: 3em;
+		padding: 0 0.75em;
 		display: flex;
 		align-items: center;
-		gap: 0.5em;
+		gap: 0.75em;
 		text-align: start;
 		cursor: pointer;
 		white-space: nowrap;
@@ -130,13 +139,22 @@
 		background: var(--hover);
 	}
 
+	.item :global(.icon) {
+		flex-shrink: 0;
+		opacity: 0.8;
+	}
+
 	.item.danger {
 		color: var(--danger);
+	}
+
+	.item.danger :global(.icon) {
+		opacity: 1;
 	}
 
 	hr {
 		border: none;
 		border-top: 1px solid var(--outline);
-		margin: 0.2em 0.1em;
+		margin: 0.375em 0.25em;
 	}
 </style>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Media } from '$lib/types';
+	import { fitTransparent } from './fitTransparent';
 	import { getImageInfo } from './imageInfo';
 	import MediaFallback from './MediaFallback.svelte';
 
@@ -9,7 +10,11 @@
 </script>
 
 {#if info}
-	<img class="img" style:--fit={fit} alt={info.alt} src={info.src} />
+	{#if fit === 'cover'}
+		<img class="img" style:--fit={fit} alt={info.alt} src={info.src} use:fitTransparent />
+	{:else}
+		<img class="img" style:--fit={fit} alt={info.alt} src={info.src} />
+	{/if}
 {:else}
 	<MediaFallback />
 {/if}

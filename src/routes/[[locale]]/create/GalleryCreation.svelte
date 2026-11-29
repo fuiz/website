@@ -153,13 +153,13 @@
 		touch-action: manipulation;
 		aspect-ratio: 6 / 5;
 		position: relative;
-		transition: background 120ms ease-out;
 	}
 
-	/* The card is a plain box, since its links and menu live inside it, so the entry
-	   gives the hover feedback a link card would. */
-	.entry:where(:global(:focus-within, :hover)) {
-		background: var(--hover);
+	/* The card is a plain box, since its links and menu live inside it, so it takes the
+	   hover feedback a link card would when the entry inside is hovered. On the card
+	   itself, so the tint reaches its edge rather than leaving a ring at its border. */
+	:global(.card):has(> .entry:where(:focus-within, :hover)) {
+		background-image: linear-gradient(var(--hover), var(--hover));
 	}
 
 	.entry:has(.main:focus-visible) {

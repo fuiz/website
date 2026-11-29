@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { localizedLanguageName } from '$lib/contentLanguages';
+	import { fitTransparent } from '$lib/media/fitTransparent';
 	import MediaFallback from '$lib/media/MediaFallback.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
@@ -28,7 +29,7 @@
 <div class="tile">
 	<div class="media">
 		{#if image}
-			<img src={image.src} alt={image.alt} loading="lazy" />
+			<img src={image.src} alt={image.alt} loading="lazy" use:fitTransparent />
 		{:else}
 			<MediaFallback />
 		{/if}

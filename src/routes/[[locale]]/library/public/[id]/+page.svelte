@@ -6,6 +6,7 @@
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import { licenseUrl } from '$lib/licenses';
+	import { fitTransparent } from '$lib/media/fitTransparent';
 	import { getImageInfo } from '$lib/media/imageInfo';
 	import MediaFallback from '$lib/media/MediaFallback.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -155,7 +156,7 @@
 			<div class="hero">
 				<div class="image-container">
 					{#if fuiz.thumbnail}
-						<img src={fuiz.thumbnail} alt={fuiz.thumbnail_alt} />
+						<img src={fuiz.thumbnail} alt={fuiz.thumbnail_alt} use:fitTransparent />
 					{:else}
 						<MediaFallback />
 					{/if}

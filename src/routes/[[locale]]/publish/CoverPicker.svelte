@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { prepareImage } from '$lib/media/convertImage';
+	import { fitTransparent } from '$lib/media/fitTransparent';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Base64Media } from '$lib/types';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
@@ -59,7 +60,7 @@
 				class:selected={same(cover, image)}
 				onclick={() => (cover = same(cover, image) ? null : image)}
 			>
-				<img src={image.Image.Base64.data} alt={image.Image.Base64.alt} />
+				<img src={image.Image.Base64.data} alt={image.Image.Base64.alt} use:fitTransparent />
 			</button>
 		{/each}
 		<label class="choice upload" title={m.upload_image()}>
