@@ -72,6 +72,7 @@ export const CONTENT_LANGUAGES = [
 	'pl',
 	'ps',
 	'pt',
+	'pt-br',
 	'qu',
 	'ro',
 	'ru',

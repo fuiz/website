@@ -20,7 +20,7 @@ export const GET: RequestHandler = async ({ url }) => {
 			origin: url.origin,
 			locales: {
 				default: 'en',
-				alternates: ['ar', 'az', 'de', 'es', 'eu', 'fr', 'it', 'id', 'nl', 'pl', 'zh-cn']
+				alternates: ['ar', 'az', 'de', 'es', 'eu', 'fr', 'it', 'id', 'nl', 'pl', 'pt-br', 'zh-cn']
 			},
 			excludeRoutePatterns: [
 				// Every route param other than the locale

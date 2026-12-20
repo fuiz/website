@@ -70,6 +70,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 						it: 'ltr',
 						nl: 'ltr',
 						pl: 'ltr',
+						'pt-br': 'ltr',
 						'zh-cn': 'ltr'
 					}[locale] ?? 'ltr'
 				);
