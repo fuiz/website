@@ -5,6 +5,9 @@ main = "worker/index.ts"
 assets = { directory = ".svelte-kit/cloudflare", binding = "ASSETS" }
 compatibility_flags = ["nodejs_compat", "nodejs_als"]
 services = [{ binding = "COUNTER", service = "counter" }]
+# Served on fuiz.org only. Keep preview URLs for branch builds.
+workers_dev = false
+preview_urls = true
 
 [alias]
 "bun:sqlite" = "./src/lib/stubs/bun-sqlite.ts"
