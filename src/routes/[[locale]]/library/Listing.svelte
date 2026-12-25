@@ -12,6 +12,7 @@
 	import { subjectIcon } from '$lib/subjectStyle';
 	import type { PublishedFuiz } from '$lib/types';
 	import { subjects } from '$lib/types';
+	import Card from '$lib/ui/Card.svelte';
 	import Chip from '$lib/ui/Chip.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import { debounce } from '$lib/util';
@@ -145,27 +146,27 @@
 
 {#snippet rowHeading(row: LibraryRow)}
 	{@const Icon = subjectIcon(row.subject ?? undefined)}
-	<div class="row-head">
-		<h2>
-			<span class="row-icon">
-				{#if row.subject}
-					<Icon height="1em" width="1em" />
-				{:else}
-					<Community height="1em" width="1em" />
-				{/if}
-			</span>
-			{row.subject ?? m.community()}
-		</h2>
-		<!-- eslint-disable svelte/no-navigation-without-resolve -- hrefWith resolves the path -->
-		<a
-			class="see-all"
-			href={hrefWith(row.subject ? { subjects: [row.subject] } : { community: true })}
-		>
-			{m.see_all({ count: formatCount(row.total) })}
-			<ChevronRight height="1.1em" width="1.1em" />
-		</a>
-		<!-- eslint-enable svelte/no-navigation-without-resolve -->
-	</div>
+	<h2>
+		<span class="row-icon">
+			{#if row.subject}
+				<Icon height="1em" width="1em" />
+			{:else}
+				<Community height="1em" width="1em" />
+			{/if}
+		</span>
+		{row.subject ?? m.community()}
+	</h2>
+{/snippet}
+
+{#snippet seeAll(row: LibraryRow)}
+	<Card
+		class="see-all"
+		href={hrefWith(row.subject ? { subjects: [row.subject] } : { community: true })}
+	>
+		<span class="see-all-arrow"><ChevronRight height="1.6em" width="1.6em" /></span>
+		<span class="see-all-label">{m.see_all({ count: formatCount(row.total) })}</span>
+		<span class="see-all-name">{row.subject ?? m.community()}</span>
+	</Card>
 {/snippet}
 
 <div class="page">
@@ -293,6 +294,7 @@
 						{#each row.fuizzes as fuiz (fuiz.storage_id)}
 							<OnlinePublised data={fuiz} {showLanguage} subject={row.subject ?? undefined} />
 						{/each}
+						{@render seeAll(row)}
 					</div>
 				</section>
 			{:else}
@@ -461,6 +463,7 @@
 	}
 
 	.results {
+		container-type: inline-size;
 		min-width: 0;
 		transition: opacity 150ms ease-out;
 	}
@@ -473,19 +476,11 @@
 		margin-top: 1.6em;
 	}
 
-	.row-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1em;
-		margin-bottom: 0.6em;
-	}
-
-	.row-head h2 {
+	.row-section h2 {
 		display: flex;
 		align-items: center;
 		gap: 0.45em;
-		margin: 0;
+		margin: 0 0 0.6em;
 		font-family: var(--alternative-font);
 		font-size: 1.25em;
 	}
@@ -496,41 +491,89 @@
 		opacity: 0.55;
 	}
 
-	.see-all {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25em;
-		flex-shrink: 0;
-		padding: 0.25em 0.5em 0.25em 0.7em;
-		border-radius: 0.6em;
-		color: inherit;
-		font-size: 0.9em;
-		text-decoration: none;
-		opacity: 0.8;
-		transition:
-			background 100ms ease-out,
-			opacity 100ms ease-out;
-	}
-
-	.see-all:where(:hover, :focus-visible) {
-		background: var(--hover);
-		opacity: 1;
-	}
-
+	/* Two lines of tiles, the last one leading to the rest. How many fit depends on the
+	   width, so each range hides the tiles past its second line, and the "see all" card
+	   when nothing is hidden. */
 	.row {
 		display: grid;
-		grid-auto-flow: column;
-		grid-auto-columns: min(13em, 70%);
+		grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
 		gap: 0.7em;
-		overflow-x: auto;
-		padding-bottom: 0.5em;
-		scroll-snap-type: x mandatory;
-		scrollbar-width: thin;
-		scrollbar-color: var(--outline) transparent;
 	}
 
-	.row > :global(*) {
-		scroll-snap-align: start;
+	@container (width < 36em) {
+		.row {
+			--columns: 2;
+		}
+
+		.row > :global(:nth-child(n + 4):nth-last-child(n + 3)),
+		.row > :global(:nth-child(n + 5):not(:last-child)),
+		.row > :global(.see-all:not(:nth-child(n + 6))) {
+			display: none;
+		}
+	}
+
+	@container (36em <= width < 49em) {
+		.row {
+			--columns: 3;
+		}
+
+		.row > :global(:nth-child(n + 6):nth-last-child(n + 3)),
+		.row > :global(:nth-child(n + 7):not(:last-child)),
+		.row > :global(.see-all:not(:nth-child(n + 8))) {
+			display: none;
+		}
+	}
+
+	@container (49em <= width < 62em) {
+		.row {
+			--columns: 4;
+		}
+
+		.row > :global(:nth-child(n + 8):nth-last-child(n + 3)),
+		.row > :global(:nth-child(n + 9):not(:last-child)),
+		.row > :global(.see-all:not(:nth-child(n + 10))) {
+			display: none;
+		}
+	}
+
+	@container (width >= 62em) {
+		.row {
+			--columns: 5;
+		}
+
+		.row > :global(:nth-child(n + 10):nth-last-child(n + 3)),
+		.row > :global(:nth-child(n + 11):not(:last-child)),
+		.row > :global(.see-all:not(:nth-child(n + 12))) {
+			display: none;
+		}
+	}
+
+	.row > :global(.see-all) {
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+	}
+
+	.see-all-arrow {
+		display: inline-flex;
+		padding: 0.5em;
+		margin-bottom: 0.6em;
+		border-radius: 50%;
+		background: var(--secondary-container);
+		color: var(--on-secondary-container);
+	}
+
+	.see-all-arrow:dir(rtl) {
+		transform: scaleX(-1);
+	}
+
+	.see-all-label {
+		font-weight: 600;
+	}
+
+	.see-all-name {
+		font-size: 0.75em;
+		opacity: 0.7;
 	}
 
 	.results-heading {

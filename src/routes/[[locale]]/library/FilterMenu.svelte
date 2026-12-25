@@ -77,9 +77,10 @@
 		max-height: min(24em, 60vh);
 		overflow-y: auto;
 		box-sizing: border-box;
-		background: var(--surface-container-high);
-		/* Only visible in forced-colors mode, where the fill is dropped. */
-		border: 1px solid transparent;
+		/* The page's own cream, so the lavender selected chips and the chip
+		   outlines sit on the same ground as the rest of the page. */
+		background: var(--surface);
+		border: 1px solid color-mix(in srgb, var(--on-surface) 12%, transparent);
 		border-radius: 0.7em;
 		color: inherit;
 		box-shadow:
