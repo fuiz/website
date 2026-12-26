@@ -32,19 +32,14 @@
 
 	let fuiz = $derived(data.fuiz);
 
-	let config = $derived(data.config);
-
-	let sources = $derived(data.sources);
-
-	let license = $derived(data.license);
-
 	/** Image files on Wikimedia Commons are credits for one picture, not what the fuiz is based on */
 	const isImageCredit = (url: string | undefined) =>
 		!!url && /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(url);
 
-	let basedOn = $derived(sources.filter((source) => !isImageCredit(source.url)));
+	const basedOnOf = (sources: Source[]) => sources.filter((source) => !isImageCredit(source.url));
 
-	let imageCredits = $derived(sources.filter((source) => isImageCredit(source.url)));
+	/** Placeholder cards while the questions load, enough to fill the first screen */
+	let placeholders = $derived(Math.min(fuiz.slides_count, 8));
 
 	/** "File:Jupiter_OPAL_2024.png" reads as "Jupiter OPAL 2024" */
 	const fileName = (title: string) =>
@@ -86,7 +81,7 @@
 				lastEdited: Date.now(),
 				uniqueId: generateUuid(),
 				versionId: 0,
-				config: await embedLinkedMedia(config)
+				config: await embedLinkedMedia((await data.details).config)
 			},
 			db
 		);
@@ -138,6 +133,39 @@
 	</li>
 {/snippet}
 
+{#snippet pills(license: string | undefined)}
+{#if license || !fuiz.generated}
+	<div class="pills">
+		{#if license}
+			{@const url = licenseUrl(license)}
+			{#if url}
+				<a
+					class="pill"
+					href={url}
+					target="_blank"
+					rel="license external noopener"
+					title={m.license()}
+				>
+					<LicenseIcon height="1.1em" width="1.1em" />
+					{license}
+				</a>
+			{:else}
+				<span class="pill" title={m.license()}>
+					<LicenseIcon height="1.1em" width="1.1em" />
+					{license}
+				</span>
+			{/if}
+		{/if}
+		{#if !fuiz.generated}
+			<span class="pill community" title={m.community_fuiz_desc()}>
+				<Community height="1.1em" width="1.1em" />
+				{m.community()}
+			</span>
+		{/if}
+	</div>
+{/if}
+{/snippet}
+
 <PageHead
 	title={`${fuiz.title} | Fuiz`}
 	description={m.library_fuiz_desc({ slides: fuiz.slides_count, author: fuiz.author })}
@@ -178,7 +206,7 @@
 						</li>
 						<li>
 							<QuizIcon height="1.15em" width="1.15em" />
-							{m.slides_count({ count: config.slides.length })}
+							{m.slides_count({ count: fuiz.slides_count })}
 						</li>
 					</ul>
 					{#if fuiz.subjects.length || fuiz.grades.length}
@@ -188,62 +216,42 @@
 							{/each}
 						</ul>
 					{/if}
-					{#if basedOn.length}
-						<div class="based-on">
-							<SectionLabel>{m.based_on()}</SectionLabel>
-							<ul>
-								{#each basedOn as source, index (index)}
-									<li>
-										{#if source.url}
-											<a href={source.url} target="_blank" rel="external nofollow noopener"
-												>{source.title}</a
-											>
-										{:else}
-											{source.title}
-										{/if}
-										{#if source.author && source.author !== source.title}
-											<span class="muted">{source.author}</span>
-										{/if}
-									</li>
-								{/each}
-							</ul>
-							{#if sources.length > basedOn.length}
-								<a class="all-credits" href="#sources-heading">
-									{m.all_credits({ count: sources.length })}
-								</a>
-							{/if}
-						</div>
-					{/if}
-					{#if license || !fuiz.generated}
-						<div class="pills">
-							{#if license}
-								{@const url = licenseUrl(license)}
-								{#if url}
-									<a
-										class="pill"
-										href={url}
-										target="_blank"
-										rel="license external noopener"
-										title={m.license()}
-									>
-										<LicenseIcon height="1.1em" width="1.1em" />
-										{license}
+					{#await data.details then { sources }}
+						{@const basedOn = basedOnOf(sources)}
+						{#if basedOn.length}
+							<div class="based-on">
+								<SectionLabel>{m.based_on()}</SectionLabel>
+								<ul>
+									{#each basedOn as source, index (index)}
+										<li>
+											{#if source.url}
+												<a href={source.url} target="_blank" rel="external nofollow noopener"
+													>{source.title}</a
+												>
+											{:else}
+												{source.title}
+											{/if}
+											{#if source.author && source.author !== source.title}
+												<span class="muted">{source.author}</span>
+											{/if}
+										</li>
+									{/each}
+								</ul>
+								{#if sources.length > basedOn.length}
+									<a class="all-credits" href="#sources-heading">
+										{m.all_credits({ count: sources.length })}
 									</a>
-								{:else}
-									<span class="pill" title={m.license()}>
-										<LicenseIcon height="1.1em" width="1.1em" />
-										{license}
-									</span>
 								{/if}
-							{/if}
-							{#if !fuiz.generated}
-								<span class="pill community" title={m.community_fuiz_desc()}>
-									<Community height="1.1em" width="1.1em" />
-									{m.community()}
-								</span>
-							{/if}
-						</div>
-					{/if}
+							</div>
+						{/if}
+					{/await}
+					{#await data.details}
+						{@render pills(fuiz.license ?? undefined)}
+					{:then { license }}
+						{@render pills(license)}
+					{:catch}
+						{@render pills(fuiz.license ?? undefined)}
+					{/await}
 				</div>
 				<div class="actions">
 					<FancyButton onclick={onImport}>
@@ -258,7 +266,7 @@
 		<div class="slides-pane">
 			<div class="slides-toolbar">
 				<h2 class="questions-heading">
-					{m.questions_title()} <span class="count">({config.slides.length})</span>
+					{m.questions_title()} <span class="count">({fuiz.slides_count})</span>
 				</h2>
 				<button
 					type="button"
@@ -273,54 +281,66 @@
 					{showAnswers ? m.hide_answers() : m.show_answers()}
 				</button>
 			</div>
-			<div class="slides-grid">
-				{#each config.slides as slide, index (index)}
-					{@const title = getTitle(slide)}
-					{@const media = getMedia(slide)}
-					<Card padding="0" class="slide-card">
-						<div class="slide-title">
-							<TextBar text={title} />
-						</div>
-						<div class="slide-media">
-							{#if media}
-								{@const info = getImageInfo(media)}
-								{#if info}
-									<img class="media-img" src={info.src} alt={info.alt} loading="lazy" />
+			{#await data.details}
+				<div class="slides-grid" aria-busy="true">
+					{#each { length: placeholders }, index (index)}
+						<div class="slide-placeholder"></div>
+					{/each}
+				</div>
+			{:then { config, sources }}
+				{@const basedOn = basedOnOf(sources)}
+				{@const imageCredits = sources.filter((source) => isImageCredit(source.url))}
+				<div class="slides-grid">
+					{#each config.slides as slide, index (index)}
+						{@const title = getTitle(slide)}
+						{@const media = getMedia(slide)}
+						<Card padding="0" class="slide-card">
+							<div class="slide-title">
+								<TextBar text={title} />
+							</div>
+							<div class="slide-media">
+								{#if media}
+									{@const info = getImageInfo(media)}
+									{#if info}
+										<img class="media-img" src={info.src} alt={info.alt} loading="lazy" />
+									{/if}
 								{/if}
-							{/if}
-						</div>
+							</div>
 
-						<AnswersPreview {slide} {showAnswers} />
-					</Card>
-				{/each}
-			</div>
-			{#if sources.length}
-				<section class="sources" aria-labelledby="sources-heading">
-					<h2 id="sources-heading">{m.sources()}</h2>
-					{#if fuiz.generated}
-						<p class="note">
-							<AutoAwesome height="1.1em" width="1.1em" />
-							<span>{m.generated_fuiz_desc()}</span>
-						</p>
-					{/if}
-					{#if basedOn.length}
-						<SectionLabel as="h3">{m.adapted_from()}</SectionLabel>
-						<ul class="credits">
-							{#each basedOn as source, index (index)}
-								{@render credit(source.title, source)}
-							{/each}
-						</ul>
-					{/if}
-					{#if imageCredits.length}
-						<SectionLabel as="h3">{m.image_credits()}</SectionLabel>
-						<ul class="credits images">
-							{#each imageCredits as source, index (index)}
-								{@render credit(fileName(source.title), source)}
-							{/each}
-						</ul>
-					{/if}
-				</section>
-			{/if}
+							<AnswersPreview {slide} {showAnswers} />
+						</Card>
+					{/each}
+				</div>
+				{#if sources.length}
+					<section class="sources" aria-labelledby="sources-heading">
+						<h2 id="sources-heading">{m.sources()}</h2>
+						{#if fuiz.generated}
+							<p class="note">
+								<AutoAwesome height="1.1em" width="1.1em" />
+								<span>{m.generated_fuiz_desc()}</span>
+							</p>
+						{/if}
+						{#if basedOn.length}
+							<SectionLabel as="h3">{m.adapted_from()}</SectionLabel>
+							<ul class="credits">
+								{#each basedOn as source, index (index)}
+									{@render credit(source.title, source)}
+								{/each}
+							</ul>
+						{/if}
+						{#if imageCredits.length}
+							<SectionLabel as="h3">{m.image_credits()}</SectionLabel>
+							<ul class="credits images">
+								{#each imageCredits as source, index (index)}
+									{@render credit(fileName(source.title), source)}
+								{/each}
+							</ul>
+						{/if}
+					</section>
+				{/if}
+			{:catch}
+				<p class="load-failed">{m.cannot_connect()}</p>
+			{/await}
 		</div>
 	</div>
 </TypicalPage>
@@ -338,7 +358,9 @@
 		align-items: start;
 	}
 
+	/* The library tile that was opened glides into these; see the library's layout */
 	.image-container {
+		view-transition-name: fuiz-cover;
 		grid-area: image;
 		aspect-ratio: 1;
 		display: flex;
@@ -418,6 +440,7 @@
 	}
 
 	.title {
+		view-transition-name: fuiz-title;
 		margin: 0;
 		font-family: var(--alternative-font);
 		font-size: 1.3em;
@@ -706,6 +729,32 @@
 
 	.slides-grid :global(.slide-card) {
 		min-height: 16em;
+	}
+
+	/* Where a question card will be, while the questions load */
+	.slide-placeholder {
+		min-height: 16em;
+		border-radius: var(--card-radius, 0.7em);
+		background: var(--surface-container);
+		animation: placeholder-pulse 1.4s ease-in-out infinite alternate;
+	}
+
+	@keyframes placeholder-pulse {
+		to {
+			opacity: 0.5;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.slide-placeholder {
+			animation: none;
+		}
+	}
+
+	.load-failed {
+		margin: 2em 0;
+		text-align: center;
+		opacity: 0.7;
 	}
 
 	.slide-title {

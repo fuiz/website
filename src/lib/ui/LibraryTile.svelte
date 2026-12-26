@@ -27,7 +27,7 @@
 </script>
 
 <div class="tile">
-	<div class="media">
+	<div class="media" data-transition="cover">
 		{#if image}
 			<img src={image.src} alt={image.alt} loading="lazy" use:fitTransparent />
 		{:else}
@@ -42,7 +42,7 @@
 		<span class="count">{m.slides_count({ count: slidesCount })}</span>
 	</div>
 	<div class="info" {title}>
-		<div class="title">{title}</div>
+		<div class="title" data-transition="title">{title}</div>
 		<div class="meta">
 			{#if subject}<span>{subject}</span>{/if}
 			{#if language}<span>{localizedLanguageName(language, getLocale())}</span>{/if}

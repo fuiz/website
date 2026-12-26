@@ -17,7 +17,11 @@
 	} = $props();
 </script>
 
-<Card href={resolve(localizeHref(`/library/public/${data.storage_id}`))} padding="0">
+<Card
+	href={resolve(localizeHref(`/library/public/${data.storage_id}`))}
+	padding="0"
+	data-fuiz={data.storage_id}
+>
 	<LibraryTile
 		title={data.title}
 		image={data.thumbnail ? { src: data.thumbnail, alt: data.thumbnail_alt ?? '' } : undefined}
