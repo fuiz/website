@@ -525,10 +525,9 @@
 	}
 
 	.recent-header h2 {
-		font-family: var(--alternative-font);
+		font-family: var(--main-font);
 		font-size: 1em;
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
+		font-weight: 700;
 		margin: 0;
 		opacity: 0.65;
 	}

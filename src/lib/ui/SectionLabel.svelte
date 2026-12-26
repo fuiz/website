@@ -2,8 +2,8 @@
 	import type { Snippet } from 'svelte';
 
 	/**
-	 * The small uppercase caption that names the block beside or below it:
-	 * QUESTION 3, TEAMS, EXPORT.
+	 * The small caption that names the block beside or below it:
+	 * Question 3, Teams, Export.
 	 *
 	 * Carries typography and nothing else. Spacing belongs to whatever is being
 	 * labelled, so a caller sets `--section-label-margin` or
@@ -40,12 +40,10 @@
 
 <style>
 	.section-label {
-		font-family: var(--alternative-font);
-		font-size: 0.75em;
-		font-weight: 800;
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
-		opacity: 0.7;
+		font-family: var(--main-font);
+		font-size: 0.85em;
+		font-weight: 700;
+		opacity: 0.65;
 		margin: var(--section-label-margin, 0);
 		padding: var(--section-label-padding, 0);
 	}
