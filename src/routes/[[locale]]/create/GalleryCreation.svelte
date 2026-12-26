@@ -151,6 +151,9 @@
 		user-select: none;
 		-webkit-touch-callout: none;
 		touch-action: manipulation;
+		/* Without a set width, Firefox narrows the box to keep 6:5 once max-height
+		   caps it, leaving a gap down the card's right side in a single column. */
+		width: 100%;
 		aspect-ratio: 6 / 5;
 		position: relative;
 	}
