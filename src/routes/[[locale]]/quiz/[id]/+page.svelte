@@ -5,23 +5,14 @@
 	import { downloadFuiz, shareAndCopyURL } from '$lib/clientOnly';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
-	import Loading from '$lib/feedback/Loading.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import { overallAccuracy } from '$lib/reports';
-	import {
-		type CreationId,
-		deleteCreation,
-		getCreation,
-		getLocalReports,
-		type InternalReport,
-		loadDatabase,
-		type ReportId
-	} from '$lib/storage';
+	import { deleteCreation, type InternalReport, loadDatabase } from '$lib/storage';
+	import { glideTiles } from '$lib/tileTransition';
 	import type { IdlessFullFuizConfig } from '$lib/types';
-	import { getMedia, type Media } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import OutcomeBar from '$lib/ui/OutcomeBar.svelte';
@@ -35,8 +26,11 @@
 	import Publish from '~icons/material-symbols/publish';
 	import Share from '~icons/material-symbols/share';
 	import Slideshow from '~icons/material-symbols/slideshow-outline-sharp';
+	import { galleryCache } from '../../create/galleryCache';
 
 	let { data } = $props();
+
+	glideTiles('/[[locale]]/create', '/[[locale]]/quiz/[id]');
 
 	let id = $derived(parseInt(page.params.id ?? '', 10));
 
@@ -47,24 +41,7 @@
 	});
 
 	let deleteDialog = $state<ConfirmationDialog>();
-	let pageTitle = $state<string>(m.create_title());
-
-	async function load(id: CreationId) {
-		const database = await loadDatabase();
-		const fuiz = await getCreation(id, database);
-		if (!fuiz) return undefined;
-
-		const reports = (await getLocalReports(database)).filter(
-			([, report]) => report.fuizUniqueId === fuiz.uniqueId
-		);
-
-		pageTitle = fuiz.config.title;
-		return {
-			fuiz,
-			media: fuiz.config.slides.reduce<Media | undefined>((p, c) => p || getMedia(c), undefined),
-			reports
-		};
-	}
+	let pageTitle = $derived(data.quiz?.fuiz.config.title ?? m.create_title());
 
 	/** Aggregate correct/wrong across every question, so one bar summarises a whole game. */
 	function totals(report: InternalReport) {
@@ -76,6 +53,10 @@
 
 	async function remove() {
 		await deleteCreation(id, await loadDatabase());
+		// so the create page, shown again from what it last read, doesn't flash it back
+		if (galleryCache.status) {
+			galleryCache.status.creations = galleryCache.status.creations.filter((c) => c.id !== id);
+		}
 		await goto(resolve(localizeHref('/create')));
 	}
 
@@ -129,107 +110,99 @@
 	<meta property="og:title" content={pageTitle} />
 </svelte:head>
 
-{#if Number.isNaN(id)}
+{#if !data.quiz}
 	<ErrorPage errorMessage={m.missing_fuiz()} />
 {:else}
-	{#await load(id)}
-		<Loading />
-	{:then loaded}
-		{#if !loaded}
-			<ErrorPage errorMessage={m.missing_fuiz()} />
-		{:else}
-			{@const { fuiz, media, reports } = loaded}
-			<TypicalPage>
-				<div class="wrapper">
-					<div class="split">
-						<aside class="panel">
-							<div class="panel-thumb">
-								<MediaContainer {media} fit="cover" />
+	{@const { fuiz, media, reports } = data.quiz}
+	<TypicalPage>
+		<div class="wrapper">
+			<div class="split">
+				<aside class="panel">
+					<div class="panel-thumb">
+						<MediaContainer {media} fit="cover" />
+					</div>
+					<div class="panel-head">
+						<h1 class="panel-title">{fuiz.config.title}</h1>
+						<div class="menu-wrap" bind:this={menuWrap}>
+							<OverflowMenu
+								id="quiz-options"
+								label={m.options()}
+								items={menuItems(fuiz.config)}
+							/>
+							<div bind:this={copiedPopover} popover="manual" class="fuiz-popover">
+								{m.copied()}
 							</div>
-							<div class="panel-head">
-								<h1 class="panel-title">{fuiz.config.title}</h1>
-								<div class="menu-wrap" bind:this={menuWrap}>
-									<OverflowMenu
-										id="quiz-options"
-										label={m.options()}
-										items={menuItems(fuiz.config)}
-									/>
-									<div bind:this={copiedPopover} popover="manual" class="fuiz-popover">
-										{m.copied()}
-									</div>
-								</div>
-							</div>
-							<div class="panel-meta">
-								{m.slides_count({ count: fuiz.config.slides.length })}
-								· {m.edited_on({ date: dateFormat.format(fuiz.lastEdited) })}
-							</div>
-
-							<div class="panel-actions">
-								<FancyButton onclick={() => goto(resolve(localizeHref(`/quiz/${id}/edit`)))}>
-									<div class="action"><Edit height="1.1em" width="1.1em" /> {m.edit()}</div>
-								</FancyButton>
-								<FancyButton
-									palette="secondary"
-									onclick={() => goto(resolve(localizeHref(`/quiz/${id}/host`)))}
-								>
-									<div class="action"><Slideshow height="1.1em" width="1.1em" /> {m.host()}</div>
-								</FancyButton>
-							</div>
-						</aside>
-
-						<div class="history">
-							<SectionLabel --section-label-margin="0 0 0.5em">
-								{reports.length
-									? m.reports_count({ count: reports.length })
-									: m.reports()}
-							</SectionLabel>
-							{#if reports.length}
-								<ol class="runs">
-									{#each reports as [reportId, report] (reportId)}
-										{@const t = totals(report)}
-										<li>
-											<Card
-												href={resolve(localizeHref(`/reports/${reportId}`))}
-												padding="0.5em 0.6em"
-												class="run"
-											>
-												<span class="run-when">{timeFormat.format(report.playedAt)}</span>
-												<span class="run-players">
-													<Groups height="0.9em" width="0.9em" />
-													{report.playerCount}
-												</span>
-												<span class="run-bar">
-													<OutcomeBar
-														correct={t.correct}
-														wrong={t.wrong}
-														unanswered={t.unanswered}
-													/>
-												</span>
-												<span class="run-acc">{Math.round(overallAccuracy(report) * 100)}%</span>
-											</Card>
-										</li>
-									{/each}
-								</ol>
-							{:else}
-								<div class="empty">
-									<div class="empty-title">{m.not_hosted_yet()}</div>
-									<div class="empty-detail">{m.not_hosted_yet_detail()}</div>
-								</div>
-							{/if}
 						</div>
 					</div>
-				</div>
-			</TypicalPage>
+					<div class="panel-meta">
+						{m.slides_count({ count: fuiz.config.slides.length })}
+						· {m.edited_on({ date: dateFormat.format(fuiz.lastEdited) })}
+					</div>
 
-			<ConfirmationDialog
-				bind:this={deleteDialog}
-				title={m.delete_forever()}
-				message=""
-				confirmText={m.delete_confirm()}
-				onConfirm={remove}
-			/>
-		{/if}
-	{/await}
+					<div class="panel-actions">
+						<FancyButton onclick={() => goto(resolve(localizeHref(`/quiz/${id}/edit`)))}>
+							<div class="action"><Edit height="1.1em" width="1.1em" /> {m.edit()}</div>
+						</FancyButton>
+						<FancyButton
+							palette="secondary"
+							onclick={() => goto(resolve(localizeHref(`/quiz/${id}/host`)))}
+						>
+							<div class="action"><Slideshow height="1.1em" width="1.1em" /> {m.host()}</div>
+						</FancyButton>
+					</div>
+				</aside>
+
+				<div class="history">
+					<SectionLabel --section-label-margin="0 0 0.5em">
+						{reports.length
+							? m.reports_count({ count: reports.length })
+							: m.reports()}
+					</SectionLabel>
+					{#if reports.length}
+						<ol class="runs">
+							{#each reports as [reportId, report] (reportId)}
+								{@const t = totals(report)}
+								<li>
+									<Card
+										href={resolve(localizeHref(`/reports/${reportId}`))}
+										padding="0.5em 0.6em"
+										class="run"
+									>
+										<span class="run-when">{timeFormat.format(report.playedAt)}</span>
+										<span class="run-players">
+											<Groups height="0.9em" width="0.9em" />
+											{report.playerCount}
+										</span>
+										<span class="run-bar">
+											<OutcomeBar
+												correct={t.correct}
+												wrong={t.wrong}
+												unanswered={t.unanswered}
+											/>
+										</span>
+										<span class="run-acc">{Math.round(overallAccuracy(report) * 100)}%</span>
+									</Card>
+								</li>
+							{/each}
+						</ol>
+					{:else}
+						<div class="empty">
+							<div class="empty-title">{m.not_hosted_yet()}</div>
+							<div class="empty-detail">{m.not_hosted_yet_detail()}</div>
+						</div>
+					{/if}
+				</div>
+			</div>
+		</div>
+	</TypicalPage>
+
+	<ConfirmationDialog
+		bind:this={deleteDialog}
+		title={m.delete_forever()}
+		message=""
+		confirmText={m.delete_confirm()}
+		onConfirm={remove}
+	/>
 {/if}
 
 <style>
@@ -252,7 +225,9 @@
 		}
 	}
 
+	/* The quiz's tile on the create page glides into these; see $lib/tileTransition */
 	.panel-thumb {
+		view-transition-name: fuiz-cover;
 		/* MediaContainer is `position: absolute; inset: 0`, so it needs a positioned
 		   ancestor or it escapes and fills the viewport. */
 		position: relative;
@@ -274,6 +249,7 @@
 	}
 
 	.panel-title {
+		view-transition-name: fuiz-title;
 		flex: 1;
 		min-width: 0;
 		font-family: var(--alternative-font);

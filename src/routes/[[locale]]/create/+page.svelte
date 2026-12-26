@@ -7,26 +7,20 @@
 		type Database,
 		getLocalCreations,
 		getLocalReports,
-		type InternalReport,
 		loadDatabase,
-		type ReportId,
 		syncRemote,
 		syncRemoteReports
 	} from '$lib/storage';
+	import { glideTiles } from '$lib/tileTransition';
 	import type { Creation } from '$lib/types';
 	import Gallery from './Gallery.svelte';
+	import { type GalleryStatus, galleryCache } from './galleryCache';
 
 	let { data } = $props();
 
-	type GalleryStatus = {
-		creations: Creation[];
-		pendingCreations?: Creation[];
-		reports: [ReportId, InternalReport][];
-		syncing: boolean;
-		db: Database;
-	};
+	glideTiles('/[[locale]]/create', '/[[locale]]/quiz/[id]');
 
-	let status = $state<'loading' | GalleryStatus>('loading');
+	let status = $state<'loading' | GalleryStatus>(galleryCache.status ?? 'loading');
 
 	let pendingSync: { cancelled: boolean } | undefined;
 
@@ -75,12 +69,19 @@
 		pendingSync = undefined;
 
 		const db = await loadDatabase();
-		status = {
-			creations: await getLocalCreations(db),
-			reports: await getLocalReports(db),
-			syncing: !!db.remote,
-			db
-		};
+		const creations = await getLocalCreations(db);
+		const reports = await getLocalReports(db);
+		if (isGallery(status)) {
+			// shown from the cache: brought up to date in place, before anything is touched
+			if (!creationsEqual(status.creations, creations)) status.creations = creations;
+			status.pendingCreations = undefined;
+			status.reports = reports;
+			status.syncing = !!db.remote;
+			status.db = db;
+		} else {
+			status = { creations, reports, syncing: !!db.remote, db };
+		}
+		galleryCache.status = status;
 
 		if (db.remote) {
 			const flag = { cancelled: false };

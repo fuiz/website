@@ -411,4 +411,23 @@
 			0 1px 3px color-mix(in srgb, var(--shadow-color) 12%, transparent),
 			0 8px 24px color-mix(in srgb, var(--shadow-color) 24%, transparent);
 	}
+
+	/* A tile gliding into a fuiz page's cover, from the library or the create page (see
+	   $lib/tileTransition). The pictures keep their shape as the frame changes. */
+	:global(::view-transition-old(fuiz-cover)),
+	:global(::view-transition-new(fuiz-cover)) {
+		height: 100%;
+		object-fit: cover;
+	}
+
+	:global(::view-transition-group(fuiz-cover)) {
+		overflow: clip;
+		border-radius: 0.7em;
+	}
+
+	:global(::view-transition-group(fuiz-cover)),
+	:global(::view-transition-group(fuiz-title)) {
+		animation-duration: 300ms;
+		animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+	}
 </style>

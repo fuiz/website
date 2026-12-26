@@ -94,7 +94,7 @@
 	]);
 </script>
 
-<Card padding="0" {selected}>
+<Card padding="0" {selected} data-fuiz={id}>
 	<div class="entry">
 		{#if reportCount > 0}
 			<span class="report-chip" title={m.reports_count({ count: reportCount })}>
@@ -114,7 +114,12 @@
 			<RegularCheckbox checked={selected} />
 		</button>
 
-		<a class="main" href={quizHref} use:longPress={{ onlongpress: ontoggle }}>
+		<a
+			class="main"
+			href={quizHref}
+			use:longPress={{ onlongpress: ontoggle }}
+			data-transition="cover"
+		>
 			<MediaContainer {media} fit="cover" />
 		</a>
 
@@ -125,7 +130,7 @@
 		-->
 		<div class="foot">
 			<a class="foot-text" href={quizHref} tabindex="-1" use:longPress={{ onlongpress: ontoggle }}>
-				{title}
+				<span class="name" data-transition="title">{title}</span>
 				<span class="desc">
 					{dateToString(new Date(lastEdited))} • {m.slides_count({ count: slidesCount })}
 				</span>
@@ -200,6 +205,11 @@
 		text-decoration: inherit;
 		outline: none;
 		overflow-wrap: anywhere;
+	}
+
+	/* A block, as a view transition can't move a line of text that wraps */
+	.name {
+		display: block;
 	}
 
 	.desc {
