@@ -67,7 +67,7 @@
 	<!-- A past slide open from the recap sits on the plain background, so the
 	     flood steps aside while it is. -->
 	<div class="below" class:flooded={celebrate && !viewing} {@attach measureSign}>
-		<NiceBackground flood={celebrate && !viewing ? floodFrom : undefined}>
+		<NiceBackground pinned={false} flood={celebrate && !viewing ? floodFrom : undefined}>
 			<div class="stack">
 				{#if recap}
 					<RecapStrip {recap} pending={pendingVerdict} {celebrate} />

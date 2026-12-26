@@ -4,10 +4,10 @@
 	import kiwi from '$lib/assets/icons/kiwi.svg';
 	import orange from '$lib/assets/icons/orange.svg';
 	import strawberry from '$lib/assets/icons/strawberry.svg';
-	import * as m from '$lib/paraglide/messages.js';
 
 	let {
 		flood = undefined,
+		pinned = true,
 		children
 	}: {
 		/**
@@ -16,29 +16,36 @@
 		 * stays, the fruit showing through it light.
 		 */
 		flood?: string;
+		/**
+		 * Fixed to the screen, so the fruit stay the same size and in the same place
+		 * however long the page is and as it scrolls. Off where the background only
+		 * covers part of the screen, and the flood is placed within that part.
+		 */
+		pinned?: boolean;
 		children?: Snippet;
 	} = $props();
 </script>
 
 {#snippet pattern()}
-	<div class="pattern">
+	<!-- Decoration only, so screen readers skip it -->
+	<div class="pattern" aria-hidden="true">
 		<div class="card-container strawberry">
-			<img src={strawberry} alt={m.strawberry()} />
+			<img src={strawberry} alt="" />
 		</div>
 		<div class="card-container blueberry">
-			<img src={blueberry} alt={m.blueberries()} />
+			<img src={blueberry} alt="" />
 		</div>
 		<div class="card-container kiwi">
-			<img src={kiwi} alt={m.kiwi()} />
+			<img src={kiwi} alt="" />
 		</div>
 		<div class="card-container orange">
-			<img src={orange} alt={m.orange()} />
+			<img src={orange} alt="" />
 		</div>
 	</div>
 {/snippet}
 
 <div class="root">
-	<div class="backdrop">
+	<div class="backdrop" class:pinned>
 		{@render pattern()}
 		{#if flood}
 			<div class="flood" style:--origin={flood} aria-hidden="true">
@@ -63,6 +70,14 @@
 		position: absolute;
 		overflow: hidden;
 		z-index: -1;
+	}
+
+	/* The large viewport, not inset: 0, so the fruit don't resize as a phone's address
+	   bar slides away on scrolling */
+	.backdrop.pinned {
+		position: fixed;
+		inset: 0 0 auto;
+		height: 100lvh;
 	}
 
 	.pattern {
