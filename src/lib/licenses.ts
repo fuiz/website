@@ -18,6 +18,9 @@ export function licenseUrl(license: string | undefined | null): string | undefin
 	if (/^CC0( 1\.0)?$/i.test(name)) return 'https://creativecommons.org/publicdomain/zero/1.0/';
 	const gfdl = name.match(/^GFDL (1\.[123])$/i);
 	if (gfdl) return `https://www.gnu.org/licenses/old-licenses/fdl-${gfdl[1]}.html`;
+	if (/^OGL 3\.0$/i.test(name)) {
+		return 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/';
+	}
 	if (/^FAL$/i.test(name)) return 'https://artlibre.org/licence/lal/en/';
 	return undefined;
 }
