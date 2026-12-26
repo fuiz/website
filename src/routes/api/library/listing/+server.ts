@@ -1,26 +1,38 @@
+import { json } from '@sveltejs/kit';
 import type { SearchFilters } from '$lib/db/base';
 import { LIBRARY_PAGE_SIZE as PAGE_SIZE } from '$lib/db/search';
-import { asSubject, isBrowsing, readLibraryQuery, type Subject } from '$lib/libraryQuery';
-import { getLocale } from '$lib/paraglide/runtime';
+import {
+	asSubject,
+	isBrowsing,
+	type LibraryListing,
+	type LibraryRow,
+	readLibraryQuery
+} from '$lib/libraryQuery';
+import { baseLocale, isLocale } from '$lib/paraglide/runtime';
 import { fixPublish } from '$lib/serverOnlyUtils';
-import type { PublishedFuiz } from '$lib/types';
-import type { PageServerLoad } from './$types';
+import type { RequestHandler } from './$types';
 
 /** Subject rows shown when browsing, the subjects with the most fuizzes */
 const SUBJECT_ROWS = 6;
 const ROW_SIZE = 12;
 
-export type LibraryRow = {
-	/** A subject, or null for the community row */
-	subject: Subject | null;
-	total: number;
-	fuizzes: PublishedFuiz[];
-};
+/**
+ * What the library page shows for its query string. An endpoint rather than the page's
+ * server load, so the page can keep what it has fetched and show it again at once on the
+ * way back from a fuiz. `locale` is the site language the page is in, which picks the
+ * default content language.
+ */
+export const GET: RequestHandler = async ({ locals, url }) => json(await listing(locals, url));
 
-export const load = (async ({ locals, url }) => {
+async function listing(locals: App.Locals, url: URL): Promise<LibraryListing> {
 	const db = locals.database;
 	const availableLanguages = (await db?.getDistinctLanguages()) ?? [];
-	const query = readLibraryQuery(url.searchParams, getLocale(), availableLanguages);
+	const locale = url.searchParams.get('locale');
+	const query = readLibraryQuery(
+		url.searchParams,
+		locale && isLocale(locale) ? locale : baseLocale,
+		availableLanguages
+	);
 	const filters: SearchFilters = {
 		languages: query.languages,
 		subjects: query.subjects,
@@ -75,4 +87,4 @@ export const load = (async ({ locals, url }) => {
 		results: page.results.map(fixPublish),
 		total: page.total
 	};
-}) satisfies PageServerLoad;
+}

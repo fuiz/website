@@ -6,7 +6,12 @@
 	import { localizedLanguageName, nativeLanguageName } from '$lib/contentLanguages';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import { GRADE_ORDER, gradeLabel } from '$lib/gradeLabels';
-	import { isBrowsing, type LibraryQuery, libraryQueryString } from '$lib/libraryQuery';
+	import {
+		isBrowsing,
+		type LibraryQuery,
+		type LibraryRow,
+		libraryQueryString
+	} from '$lib/libraryQuery';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import { subjectIcon } from '$lib/subjectStyle';
@@ -22,7 +27,6 @@
 	import Community from '~icons/material-symbols/diversity-1';
 	import Search from '~icons/material-symbols/search';
 	import Translate from '~icons/material-symbols/translate';
-	import type { LibraryRow } from './+page.server';
 	import FilterMenu from './FilterMenu.svelte';
 	import OnlinePublised from './OnlinePublised.svelte';
 

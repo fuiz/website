@@ -2,13 +2,13 @@
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import type { PageServerData, Snapshot } from './$types';
+	import type { PageData, Snapshot } from './$types';
 	import Listing from './Listing.svelte';
 
 	let {
 		data
 	}: {
-		data: PageServerData;
+		data: PageData;
 	} = $props();
 
 	let listing = $state<ReturnType<typeof Listing>>();

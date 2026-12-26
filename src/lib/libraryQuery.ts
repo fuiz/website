@@ -6,7 +6,7 @@
  * fuizzes in it; `lang=all` shows every language.
  */
 
-import { grades, subjects } from '$lib/types';
+import { grades, type PublishedFuiz, subjects } from '$lib/types';
 
 type Grade = (typeof grades)[number];
 export type Subject = (typeof subjects)[number];
@@ -77,3 +77,19 @@ export const isBrowsing = (query: LibraryQuery) =>
 
 /** The subject with this exact name, if it is one */
 export const asSubject = (name: string): Subject | undefined => subjects.find((s) => s === name);
+
+export type LibraryRow = {
+	/** A subject, or null for the community row */
+	subject: Subject | null;
+	total: number;
+	fuizzes: PublishedFuiz[];
+};
+
+export type LibraryListing = {
+	query: LibraryQuery;
+	availableLanguages: string[];
+	/** Rows by subject when browsing, otherwise null and the results are a grid */
+	rows: LibraryRow[] | null;
+	results: PublishedFuiz[];
+	total: number;
+};
