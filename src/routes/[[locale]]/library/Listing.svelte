@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { navigating } from '$app/state';
@@ -85,12 +85,31 @@
 	let loadingMore = $state(false);
 	/** Changes with every new set of results, so a late "load more" answer for an old one is dropped */
 	let generation = 0;
+	/** The results `more` follows on from. Compared rather than reset on every run, so
+	    the first run, on mount, leaves alone what `restore` has put back. */
+	let moreFollows = untrack(() => results);
 	$effect(() => {
-		void results;
+		if (results === moreFollows) return;
+		moreFollows = results;
 		generation++;
 		more = [];
 		loadingMore = false;
 	});
+
+	/**
+	 * For the page's snapshot, so going back from a fuiz keeps what "load more" fetched.
+	 * SvelteKit restores the scroll before the snapshot, when the page is still only the
+	 * first page of results long, so the scroll is put back again once they are in.
+	 */
+	export function capture(): { more: PublishedFuiz[]; scrollY: number } {
+		return { more: $state.snapshot(more), scrollY: window.scrollY };
+	}
+	export async function restore(saved: { more: PublishedFuiz[]; scrollY: number }) {
+		if (!saved.more.length) return;
+		more = saved.more;
+		await tick();
+		window.scrollTo(window.scrollX, saved.scrollY);
+	}
 
 	async function loadMore(offset: number) {
 		const current = generation;
