@@ -168,17 +168,17 @@
 	}
 
 	#summary :global(.placement-gold) {
-		--card-bg: color-mix(in srgb, #d4af37 20%, var(--surface-container));
+		--card-bg: color-mix(in srgb, #d4af37 20%, var(--surface-raised));
 		color: color-mix(in srgb, #d4af37 70%, var(--on-surface));
 	}
 
 	#summary :global(.placement-silver) {
-		--card-bg: color-mix(in srgb, #a8a8a8 20%, var(--surface-container));
+		--card-bg: color-mix(in srgb, #a8a8a8 20%, var(--surface-raised));
 		color: color-mix(in srgb, #a8a8a8 70%, var(--on-surface));
 	}
 
 	#summary :global(.placement-bronze) {
-		--card-bg: color-mix(in srgb, #cd7f32 18%, var(--surface-container));
+		--card-bg: color-mix(in srgb, #cd7f32 18%, var(--surface-raised));
 		color: color-mix(in srgb, #cd7f32 70%, var(--on-surface));
 	}
 

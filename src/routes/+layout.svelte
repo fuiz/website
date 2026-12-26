@@ -80,12 +80,22 @@
 		--outline: color-mix(in srgb, var(--on-surface) 25%, transparent);
 
 		/* Tonal steps between surface and surface-variant, for regions that separate by
-		   fill instead of an outline: low for side panels, the plain container for dialogs
-		   and cards, high for items that sit on a container. */
+		   fill instead of an outline: low for side panels, the plain container for dialogs,
+		   high for items that sit on a container. */
 		--surface-container-low: #f6f0e8;
 		--surface-container: #efe9e1;
 		--surface-container-high: #e7e0d7;
+		/* Cards lie on the page: lighter than it in both themes, with a faint shadow.
+		   --on-raised-fill takes the place of the high container inside them, and
+		   --raised-hover is a lighter --hover, which turns white to a disabled-looking gray. */
+		--surface-raised: #ffffff;
+		--on-raised-fill: #e7e0d7;
+		--raised-hover: color-mix(in srgb, var(--on-surface) 5%, transparent);
 		--shadow-color: rgb(36 31 49);
+		--raised-shadow:
+			0 0 0 1px color-mix(in srgb, var(--shadow-color) 3%, transparent),
+			0 1px 3px 1px color-mix(in srgb, var(--shadow-color) 7%, transparent),
+			0 2px 6px 2px color-mix(in srgb, var(--shadow-color) 3%, transparent);
 
 		/* Text for destructive actions, like Delete. --primary is tuned for fills and is
 		   hard to read as text on the container surfaces. */
@@ -165,8 +175,11 @@
 			--surface-container-low: #2a2831;
 			--surface-container: #323039;
 			--surface-container-high: #3c3a43;
+			--surface-raised: #3c3a43;
+			--on-raised-fill: #4a4852;
+			--raised-hover: color-mix(in srgb, var(--on-surface) 8%, transparent);
 			--shadow-color: #000;
-			--danger: #ff8a80;
+			--danger: #ffb4ab;
 			--danger-container: #8c1d18;
 			--on-danger-container: #f9dedc;
 
@@ -196,6 +209,9 @@
 		--surface-container-low: #f6f0e8;
 		--surface-container: #efe9e1;
 		--surface-container-high: #e7e0d7;
+		--surface-raised: #ffffff;
+		--on-raised-fill: #e7e0d7;
+		--raised-hover: color-mix(in srgb, var(--on-surface) 5%, transparent);
 		--shadow-color: rgb(36 31 49);
 		--danger: #b3101a;
 		/* Material 3's error container: a soft fill for problems, no outline */
@@ -229,8 +245,11 @@
 		--surface-container-low: #2a2831;
 		--surface-container: #323039;
 		--surface-container-high: #3c3a43;
+		--surface-raised: #3c3a43;
+		--on-raised-fill: #4a4852;
+		--raised-hover: color-mix(in srgb, var(--on-surface) 8%, transparent);
 		--shadow-color: #000;
-		--danger: #ff8a80;
+		--danger: #ffb4ab;
 		--danger-container: #8c1d18;
 		--on-danger-container: #f9dedc;
 
