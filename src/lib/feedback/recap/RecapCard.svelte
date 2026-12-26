@@ -179,7 +179,7 @@
 	   toward the text colour until they read at 4.5:1 on the card in either
 	   theme. */
 	.correct .verdict {
-		color: color-mix(in srgb, var(--correct) 65%, var(--on-surface));
+		color: color-mix(in srgb, var(--correct) 55%, var(--on-surface));
 	}
 
 	.incorrect .verdict {

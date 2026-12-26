@@ -65,12 +65,14 @@
 		justify-content: space-between;
 		font-size: 0.75em;
 		font-family: var(--alternative-font);
+	}
+
+	.ends > :not(.correct) {
 		opacity: 0.7;
 	}
 
 	.correct {
-		opacity: 1;
-		color: var(--primary);
+		color: color-mix(in srgb, var(--primary) 45%, var(--on-surface));
 		font-weight: 700;
 	}
 </style>

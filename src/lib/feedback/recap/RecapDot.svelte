@@ -118,6 +118,20 @@
 		inset: calc(-1 * var(--dot-reach, 0.35em));
 	}
 
+	/* The tiles are big enough to look pressable, so they get the solid bottom edge of
+	   the game's buttons. It is inset, to keep the ring of the selected tile even. */
+	button.tile {
+		--dot-edge: inset 0 -0.2em 0
+			var(--dot-deep, color-mix(in srgb, var(--dot-bg) 75%, black));
+		padding-block-end: 0.2em;
+		box-shadow: var(--dot-edge), var(--dot-outline, 0 0 transparent);
+	}
+
+	button.tile:active {
+		--dot-edge: inset 0 0 0 transparent;
+		padding-block-end: 0;
+	}
+
 	button.dot[aria-disabled='true'] {
 		cursor: not-allowed;
 	}
@@ -147,7 +161,9 @@
 	.recorded {
 		--dot-bg: var(--surface-container-high);
 		color: var(--on-surface-variant);
-		box-shadow: inset 0 0 0 1.5px var(--on-surface-variant);
+		--dot-deep: var(--on-surface-variant);
+		--dot-outline: inset 0 0 0 1.5px var(--on-surface-variant);
+		box-shadow: var(--dot-outline);
 	}
 
 	.selected {
@@ -159,6 +175,12 @@
 	.current {
 		background: transparent;
 		border: 2px dashed var(--on-surface-variant);
+	}
+
+	@media (forced-colors: active) {
+		.tile {
+			border: 1px solid;
+		}
 	}
 
 	.number {

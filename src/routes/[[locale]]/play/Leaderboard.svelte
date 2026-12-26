@@ -76,7 +76,7 @@
 	}
 
 	.card-wrap :global(.medal) {
-		--card-bg: color-mix(in srgb, var(--medal-color) 20%, var(--surface-container));
+		--card-bg: color-mix(in srgb, var(--medal-color) 20%, var(--surface-raised));
 		align-items: center;
 		justify-content: center;
 	}

@@ -227,7 +227,8 @@
 	.tile-frame {
 		border-radius: 0.7em;
 		overflow: hidden;
-		background: var(--surface-container);
+		background: var(--surface-raised);
+		box-shadow: var(--raised-shadow);
 	}
 
 	.tile-frame + :global(*) {

@@ -3,9 +3,10 @@
 	import type { ClassValue, HTMLAttributes } from 'svelte/elements';
 
 	/**
-	 * A card with a background color instead of a border.
+	 * A card, raised off the page by a lighter background and a faint shadow.
 	 *
-	 * Use `level="default"` on a page and `level="high"` inside a dialog or another card.
+	 * Use `level="default"` on a page and `level="high"` inside a dialog or another card,
+	 * where it is a flat fill.
 	 *
 	 * Renders an `<a>` if `href` is set, a `<button>` if `onclick` is set, otherwise a
 	 * `<div>`.
@@ -37,10 +38,10 @@
 	} & Omit<HTMLAttributes<HTMLElement>, 'class' | 'children' | 'onclick'> = $props();
 
 	let base = $derived(
-		level === 'default' ? 'var(--surface-container)' : `var(--surface-container-${level})`
+		level === 'default' ? 'var(--surface-raised)' : `var(--surface-container-${level})`
 	);
 
-	let classes = $derived(['card', className, { selected }]);
+	let classes = $derived(['card', className, { raised: level === 'default', selected }]);
 </script>
 
 {#if href !== undefined}
@@ -84,9 +85,7 @@
 		box-sizing: border-box;
 		min-width: 0;
 		margin: 0;
-		/* Only visible in forced-colors mode, which drops the fill and would otherwise
-		   leave the card without an edge. */
-		border: 1px solid transparent;
+		border: none;
 		border-radius: var(--card-radius, 0.7em);
 		background: var(--card-bg, var(--card-base));
 		overflow: hidden;
@@ -97,13 +96,28 @@
 		text-decoration: none;
 	}
 
+	.raised {
+		--card-hover: var(--raised-hover);
+		--surface-container-high: var(--on-raised-fill);
+		box-shadow: var(--raised-shadow);
+	}
+
+	/* Forced colors drop the fill and shadow, which would leave the card without an edge.
+	   Not a transparent border at all times: the fill would show through it around a
+	   picture that reaches the edge. */
+	@media (forced-colors: active) {
+		.card {
+			border: 1px solid;
+		}
+	}
+
 	.interactive {
 		cursor: pointer;
 		transition: background 120ms ease-out;
 	}
 
 	.interactive:hover {
-		background-image: linear-gradient(var(--hover), var(--hover));
+		background-image: linear-gradient(var(--card-hover, var(--hover)), var(--card-hover, var(--hover)));
 	}
 
 	.interactive:focus-visible {

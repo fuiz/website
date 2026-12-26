@@ -156,10 +156,9 @@
 	}
 
 	/* The card is a plain box, since its links and menu live inside it, so it takes the
-	   hover feedback a link card would when the entry inside is hovered. On the card
-	   itself, so the tint reaches its edge rather than leaving a ring at its border. */
+	   hover feedback a link card would when the entry inside is hovered. */
 	:global(.card):has(> .entry:where(:focus-within, :hover)) {
-		background-image: linear-gradient(var(--hover), var(--hover));
+		background-image: linear-gradient(var(--card-hover), var(--card-hover));
 	}
 
 	.entry:has(.main:focus-visible) {
@@ -168,18 +167,15 @@
 	}
 
 	/*
-	 * Only the top corners, and the inner radius rather than the outer one: the card
-	 * clips its content at its radius minus its 1px border. Matching that means the
-	 * artwork paints its own antialiased curve exactly where the border's inner edge
-	 * sits, instead of being hard-clipped a pixel away, which would leave a seam of
-	 * card background blended into the image.
+	 * Only the top corners, at the card's own radius, so the artwork paints its own
+	 * antialiased curve along the card's edge.
 	 */
 	.main {
 		flex: 1;
 		min-height: 0;
 		position: relative;
 		display: block;
-		border-radius: calc(var(--card-radius, 0.7em) - 1px) calc(var(--card-radius, 0.7em) - 1px) 0 0;
+		border-radius: var(--card-radius, 0.7em) var(--card-radius, 0.7em) 0 0;
 		overflow: hidden;
 		outline: none;
 	}
