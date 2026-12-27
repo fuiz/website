@@ -25,8 +25,9 @@
 </script>
 
 <div bind:this={fullscreenElement} class="root">
-	<!-- The background sits behind the top bar too, so it shows around the floating pill. -->
-	<NiceBackground>
+	<!-- The background sits behind the top bar too, so it shows around the floating pill.
+	     Not pinned to the screen, as the home page shows a slide inside a card. -->
+	<NiceBackground pinned={false}>
 		<div class="column">
 			<Topbar
 				bind:bindableGameInfo
