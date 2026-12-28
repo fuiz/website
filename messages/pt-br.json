@@ -26,7 +26,6 @@
 	"delete_forever": "Confirmar exclusão",
 	"delete_confirm": "Excluir",
 	"cancel": "Cancelar",
-	"nothing": "Nenhum quiz encontrado",
 	"answer_text": "Resposta",
 	"delete_answer": "Remover",
 	"add_answer": "Adicionar resposta",
@@ -649,5 +648,8 @@
 	"error_code": "Erro {code}",
 	"leave_game": "Sair do jogo?",
 	"delete_quiz_message": "“{title}” será excluído permanentemente.",
-	"no_points_yet": "Ainda sem pontos"
+	"no_points_yet": "Ainda sem pontos",
+	"no_limit": "Sem limite",
+	"no_quizzes_found": "Nenhum quiz encontrado",
+	"no_quizzes_found_detail": "Tente outras palavras ou menos filtros."
 }

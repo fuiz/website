@@ -10,7 +10,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import { lintProblemMessages } from '$lib/question-types/lintMessages';
-	import { overallAccuracy } from '$lib/reports';
+	import { formatAccuracy, outcomeTotals, overallAccuracy } from '$lib/reports';
 	import { deleteCreation, type InternalReport, loadDatabase } from '$lib/storage';
 	import { glideTiles } from '$lib/tileTransition';
 	import type { IdlessFullFuizConfig } from '$lib/types';
@@ -43,14 +43,6 @@
 
 	let deleteDialog = $state<ConfirmationDialog>();
 	let pageTitle = $derived(data.quiz?.fuiz.config.title ?? m.create_title());
-
-	/** Aggregate correct/wrong across every question, so one bar summarises a whole game. */
-	function totals(report: InternalReport) {
-		const correct = report.questions.reduce((sum, q) => sum + q.correct, 0);
-		const wrong = report.questions.reduce((sum, q) => sum + q.wrong, 0);
-		const answerable = report.questions.length * report.playerCount;
-		return { correct, wrong, unanswered: Math.max(0, answerable - correct - wrong) };
-	}
 
 	async function remove() {
 		await deleteCreation(id, await loadDatabase());
@@ -168,7 +160,7 @@
 					{#if reports.length}
 						<ol class="runs">
 							{#each reports as [reportId, report] (reportId)}
-								{@const t = totals(report)}
+								{@const t = outcomeTotals(report)}
 								<li>
 									<Card
 										href={resolve(localizeHref(`/reports/${reportId}`))}
@@ -187,7 +179,7 @@
 												unanswered={t.unanswered}
 											/>
 										</span>
-										<span class="run-acc">{Math.round(overallAccuracy(report) * 100)}%</span>
+										<span class="run-acc">{formatAccuracy(overallAccuracy(report))}</span>
 									</Card>
 								</li>
 							{/each}
@@ -268,7 +260,7 @@
 
 	.panel-meta {
 		font-size: 0.72em;
-		opacity: 0.6;
+		opacity: 0.7;
 		margin-bottom: 0.7em;
 	}
 

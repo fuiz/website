@@ -26,7 +26,6 @@
 	"delete_forever": "Voorgoed Verwijderen?",
 	"delete_confirm": "Verwijderen",
 	"cancel": "Annuleren",
-	"nothing": "Niets",
 	"answer_text": "Antwoordtekst",
 	"delete_answer": "Antwoord Verwijderen",
 	"add_answer": "Antwoord Toevoegen",
@@ -648,5 +647,8 @@
 	"error_code": "Fout {code}",
 	"leave_game": "Het spel verlaten?",
 	"delete_quiz_message": "‘{title}’ wordt definitief verwijderd.",
-	"no_points_yet": "Nog geen punten"
+	"no_points_yet": "Nog geen punten",
+	"no_limit": "Geen limiet",
+	"no_quizzes_found": "Geen quizzen gevonden",
+	"no_quizzes_found_detail": "Probeer andere woorden of minder filters."
 }

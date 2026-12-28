@@ -8,9 +8,8 @@
 	let id = $derived(parseInt(page.params.id ?? '', 10));
 </script>
 
-<PageHead />
-
 {#if Number.isNaN(id)}
+	<PageHead />
 	<MissingQuiz />
 {:else}
 	<Options {id} />

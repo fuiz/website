@@ -110,22 +110,22 @@
 								correct={undefined}
 							/>
 						</div>
-						{#if actualIndex < answersIndexed.length - 1}
-							<IconButton
-								alt={m.move_down()}
-								onclick={() => swap(actualIndex, actualIndex + 1)}
-							>
-								<ArrowDownward height="1.5em" />
-							</IconButton>
-						{:else if actualIndex > 0}
-							<!-- So every row ends the same way. -->
+						<div class="moves">
 							<IconButton
 								alt={m.move_up()}
+								disabled={actualIndex === 0}
 								onclick={() => swap(actualIndex, actualIndex - 1)}
 							>
-								<ArrowUpward height="1.5em" />
+								<ArrowUpward height="1.4em" />
 							</IconButton>
-						{/if}
+							<IconButton
+								alt={m.move_down()}
+								disabled={actualIndex === answersIndexed.length - 1}
+								onclick={() => swap(actualIndex, actualIndex + 1)}
+							>
+								<ArrowDownward height="1.4em" />
+							</IconButton>
+						</div>
 					</li>
 				{/each}
 			</ol>
@@ -191,7 +191,6 @@
 		align-items: center;
 		gap: 0.4em;
 		cursor: grab;
-		touch-action: none;
 		user-select: none;
 	}
 
@@ -199,8 +198,17 @@
 		cursor: grabbing;
 	}
 
+	/* Big enough to hit in a hurry. */
+	.moves {
+		display: flex;
+		--icon-pad: 0.3em;
+	}
+
 	.item-answer {
 		flex: 1;
+		min-width: 0;
+		/* Dragging starts here; a swipe over the arrows still scrolls a long list. */
+		touch-action: none;
 	}
 
 	.item:global(.dragging) {

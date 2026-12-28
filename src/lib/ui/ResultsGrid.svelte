@@ -6,11 +6,14 @@
 	let {
 		rows,
 		maxima,
-		questionTitles
+		questionTitles,
+		scored
 	}: {
 		rows: PlayerRow[];
 		maxima: number[];
 		questionTitles: string[];
+		/** Which questions could earn points; the others are left out of the count. */
+		scored: boolean[];
 	} = $props();
 
 	let width = $state(0);
@@ -37,15 +40,18 @@
 		{@const score = row.scores.at(index) ?? 0}
 		<span
 			class="cell"
+			class:unscored={!scored[index]}
 			data-level={scoreLevel(score, maxima.at(index) ?? 0)}
-			title="{row.name} — {index + 1}. {title}: {score} {m.points()}"
+			title="{row.name} — {index + 1}. {title}: {scored[index]
+				? `${score} ${m.points()}`
+				: m.points_none()}"
 		></span>
 	{/each}
 {/snippet}
 
 {#snippet results(row: PlayerRow)}
 	<span class="fraction" title={m.correct()}>
-		{row.correctCount}/{questionTitles.length}
+		{row.correctCount}/{scored.filter(Boolean).length}
 	</span>
 	<span class="total" title={m.points()}>{row.total.toLocaleString(getLocale())}</span>
 {/snippet}
@@ -165,6 +171,12 @@
 		height: 1.1em;
 		border-radius: 0.15em;
 		background: color-mix(in srgb, var(--on-surface) 12%, transparent);
+	}
+
+	/* Nothing to win here, so not the same as an empty score. */
+	.cell.unscored {
+		background: none;
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-surface) 15%, transparent);
 	}
 
 	.cell[data-level='1'] {

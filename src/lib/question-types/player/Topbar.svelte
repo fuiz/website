@@ -78,7 +78,7 @@
 			<SportsScore height="1.25em" title={m.points()} />
 		</div>
 	{/if}
-	<IconButton alt={m.options()} onclick={() => modal?.open()} padding="0.2em">
+	<IconButton alt={m.options()} onclick={() => modal?.open()} padding="0.35em">
 		<SettingsOutline height="1.25em" />
 	</IconButton>
 </div>
@@ -169,6 +169,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.5em;
+		--icon-pad: 0.35em;
 	}
 
 	.label {

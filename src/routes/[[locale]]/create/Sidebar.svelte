@@ -6,7 +6,7 @@
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import Modal from '$lib/feedback/Modal.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import type { Slide } from '$lib/types';
+	import { getTitle, type Slide } from '$lib/types';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
@@ -83,6 +83,12 @@
 	let addModal = $state<Modal>();
 	let deleteDialog = $state<ConfirmationDialog>();
 	let pendingDeleteIndex = $state<number | null>(null);
+
+	/** What the slide about to go is called, once it has been given a name. */
+	let pendingTitle = $derived.by(() => {
+		const slide = pendingDeleteIndex === null ? undefined : slides.at(pendingDeleteIndex);
+		return slide && getTitle(slide).trim();
+	});
 
 	function onDelete(index: number) {
 		pendingDeleteIndex = index;
@@ -219,7 +225,7 @@
 <ConfirmationDialog
 	bind:this={deleteDialog}
 	title={m.delete_forever()}
-	message=""
+	message={pendingTitle ? m.delete_quiz_message({ title: pendingTitle }) : ''}
 	confirmText={m.delete_confirm()}
 	onConfirm={confirmDelete}
 />

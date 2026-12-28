@@ -94,6 +94,6 @@
 		text-align: center;
 		font-size: 0.8em;
 		font-style: italic;
-		opacity: 0.65;
+		opacity: 0.75;
 	}
 </style>

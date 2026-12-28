@@ -15,7 +15,9 @@
 		maxLength?: number;
 	} = $props();
 
-	let placeholderColor = $derived(lightText ? '#FFFFFF80' : '#00000080');
+	let placeholderColor = $derived(
+		lightText ? 'rgb(255 255 255 / 0.75)' : 'color-mix(in srgb, currentColor 65%, transparent)'
+	);
 
 	let editableElement = $state<HTMLTextAreaElement>();
 

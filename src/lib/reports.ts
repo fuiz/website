@@ -16,6 +16,8 @@ export type QuestionRow = {
 	unanswered: number;
 	/** Share of players who got it right, 0-1. */
 	accuracy: number;
+	/** Whether there was anything to get right. */
+	scored: boolean;
 };
 
 /**
@@ -63,14 +65,18 @@ export function playerRows(report: ReportBody): PlayerRow[] {
 }
 
 export function questionRows(report: ReportBody): QuestionRow[] {
-	return report.questions.map(({ title, correct, wrong }, index) => ({
-		index,
-		title,
-		correct,
-		wrong,
-		unanswered: Math.max(0, report.playerCount - correct - wrong),
-		accuracy: report.playerCount > 0 ? correct / report.playerCount : 0
-	}));
+	return report.questions.map((question, index) => {
+		const { title, correct, wrong } = question;
+		return {
+			index,
+			title,
+			correct,
+			wrong,
+			unanswered: Math.max(0, report.playerCount - correct - wrong),
+			accuracy: report.playerCount > 0 ? correct / report.playerCount : 0,
+			scored: isScored(question)
+		};
+	});
 }
 
 /** Best score anyone achieved on each question, used to normalise the heatmap shading. */
@@ -90,10 +96,28 @@ export function scoreLevel(score: number, max: number): 0 | 1 | 2 | 3 {
 	return 1;
 }
 
-export function overallAccuracy(report: ReportBody): number {
-	const totalCorrect = report.questions.reduce((sum, q) => sum + q.correct, 0);
-	const totalAnswerable = report.questions.length * report.playerCount;
-	return totalAnswerable > 0 ? totalCorrect / totalAnswerable : 0;
+/** Every scored answer of the game added up: opinion slides had nothing to get right. */
+export function outcomeTotals(report: ReportBody): {
+	correct: number;
+	wrong: number;
+	unanswered: number;
+} {
+	const scored = report.questions.filter(isScored);
+	const correct = scored.reduce((sum, q) => sum + q.correct, 0);
+	const wrong = scored.reduce((sum, q) => sum + q.wrong, 0);
+	const answerable = scored.length * report.playerCount;
+	return { correct, wrong, unanswered: Math.max(0, answerable - correct - wrong) };
+}
+
+/** Share of scored answers that were right, or undefined when nothing was scored. */
+export function overallAccuracy(report: ReportBody): number | undefined {
+	const answerable = scoredQuestionCount(report) * report.playerCount;
+	return answerable > 0 ? outcomeTotals(report).correct / answerable : undefined;
+}
+
+/** An accuracy as the reports print it, with a dash where there was none to measure. */
+export function formatAccuracy(accuracy: number | undefined): string {
+	return accuracy === undefined ? '—' : `${Math.round(accuracy * 100)}%`;
 }
 
 export function averageScore(report: ReportBody): number {
@@ -107,7 +131,7 @@ export function averageScore(report: ReportBody): number {
 
 /** The question the most players got wrong, or undefined when there's nothing to rank. */
 export function hardestQuestion(report: ReportBody): QuestionRow | undefined {
-	const rows = questionRows(report);
+	const rows = questionRows(report).filter((row) => row.scored);
 	if (rows.length === 0) return undefined;
 	return toSorted(rows, (a, b) => a.accuracy - b.accuracy)[0];
 }

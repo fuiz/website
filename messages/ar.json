@@ -26,7 +26,6 @@
 	"delete_forever": "حذف نهائي؟",
 	"delete_confirm": "حذف",
 	"cancel": "إلغاء",
-	"nothing": "لا شيء",
 	"answer_text": "نص الإجابة",
 	"delete_answer": "حذف الإجابة",
 	"add_answer": "إضافة إجابة",
@@ -535,5 +534,8 @@
 	"error_code": "خطأ {code}",
 	"leave_game": "هل تريد مغادرة اللعبة؟",
 	"delete_quiz_message": "سيتم حذف «{title}» نهائيًا.",
-	"no_points_yet": "لا نقاط بعد"
+	"no_points_yet": "لا نقاط بعد",
+	"no_limit": "بلا حد",
+	"no_quizzes_found": "لم يُعثر على أي اختبار",
+	"no_quizzes_found_detail": "جرّب كلمات أخرى أو مرشّحات أقل."
 }

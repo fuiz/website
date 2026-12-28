@@ -26,7 +26,6 @@
 	"delete_forever": "Confirm Delete",
 	"delete_confirm": "Delete",
 	"cancel": "Cancel",
-	"nothing": "No Content",
 	"answer_text": "Answer",
 	"delete_answer": "Remove",
 	"add_answer": "Add Answer",
@@ -643,5 +642,8 @@
 	"error_code": "Error {code}",
 	"leave_game": "Leave the game?",
 	"delete_quiz_message": "“{title}” will be permanently deleted.",
-	"no_points_yet": "No points yet"
+	"no_points_yet": "No points yet",
+	"no_limit": "No limit",
+	"no_quizzes_found": "No quizzes found",
+	"no_quizzes_found_detail": "Try other words or fewer filters."
 }

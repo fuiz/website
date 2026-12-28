@@ -17,7 +17,7 @@
 <div
 	class="bar"
 	role="img"
-	aria-label="{correct} {m.correct()}, {wrong} {m.wrong()}, {unanswered} {m.unanswered()}"
+	aria-label="{correct} {m.correct()}, {wrong} {m.wrong()}, {unanswered} {m.no_answer()}"
 >
 	<span class="segment correct" style:--share="{(correct / total) * 100}%"></span>
 	<span class="segment wrong" style:--share="{(wrong / total) * 100}%"></span>

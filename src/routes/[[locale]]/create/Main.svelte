@@ -45,14 +45,14 @@
 
 <div id="editor">
 	<Sidebar bind:slides={config.slides} bind:selectedSlideIndex />
-	<div class="editor-main">
+	<main class="editor-main">
 		{#if problem}
 			<div class="problem">
 				<ErrorMessage errorMessage={problem} />
 			</div>
 		{/if}
 		<SlideEditor bind:slide={config.slides[selectedSlideIndex]} />
-	</div>
+	</main>
 	{#if activeSlide}
 		{#if 'MultipleChoice' in activeSlide}
 			<McqOptionsBar bind:activeSlide={activeSlide.MultipleChoice} />

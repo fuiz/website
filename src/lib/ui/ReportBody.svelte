@@ -3,11 +3,13 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import {
 		averageScore,
+		formatAccuracy,
 		hardestQuestion,
 		overallAccuracy,
 		playerRows,
 		questionMaxima,
-		questionRows
+		questionRows,
+		scoredQuestionCount
 	} from '$lib/reports';
 	import type { ReportBody } from '$lib/storage';
 	import OutcomeBar from '$lib/ui/OutcomeBar.svelte';
@@ -25,6 +27,14 @@
 	let maxima = $derived(questionMaxima(report));
 	let questions = $derived(questionRows(report));
 	let hardest = $derived(hardestQuestion(report));
+	let anyScored = $derived(scoredQuestionCount(report) > 0);
+	// Hardest first, then the opinion slides, which had nothing to get right.
+	let ordered = $derived(
+		toSorted(
+			questions,
+			(a, b) => Number(b.scored) - Number(a.scored) || (a.scored ? a.accuracy - b.accuracy : 0)
+		)
+	);
 	let titles = $derived(report.questions.map((q) => q.title));
 </script>
 
@@ -35,11 +45,13 @@
 	</div>
 	<div class="metric">
 		<span class="metric-label"><Target height="1em" width="1em" />{m.accuracy()}</span>
-		<span class="metric-value">{Math.round(overallAccuracy(report) * 100)}%</span>
+		<span class="metric-value">{formatAccuracy(overallAccuracy(report))}</span>
 	</div>
 	<div class="metric">
 		<span class="metric-label"><Scoreboard height="1em" width="1em" />{m.average_score()}</span>
-		<span class="metric-value">{averageScore(report).toLocaleString(getLocale())}</span>
+		<span class="metric-value">
+			{anyScored ? averageScore(report).toLocaleString(getLocale()) : '—'}
+		</span>
 	</div>
 	<div class="metric">
 		<span class="metric-label"><TrendingDown height="1em" width="1em" />{m.hardest_question()}</span>
@@ -50,35 +62,41 @@
 </div>
 
 <SectionLabel as="h3" --section-label-margin="1.2em 0 0.4em">{m.scores()}</SectionLabel>
-<ResultsGrid {rows} {maxima} questionTitles={titles} />
+<ResultsGrid {rows} {maxima} questionTitles={titles} scored={questions.map((q) => q.scored)} />
 
 <SectionLabel as="h3" --section-label-margin="1.2em 0 0.4em">
 	{m.questions_title()}
 	{#snippet trailing()}
-		<span class="hint">{m.sorted_by_hardest()}</span>
+		{#if anyScored}<span class="hint">{m.sorted_by_hardest()}</span>{/if}
 	{/snippet}
 </SectionLabel>
 <div class="questions">
-	{#each toSorted(questions, (a, b) => a.accuracy - b.accuracy) as question (question.index)}
+	{#each ordered as question (question.index)}
 		<div class="question">
 			<span class="q-num">{question.index + 1}</span>
 			<span class="q-title">{question.title}</span>
-			<span class="q-bar">
-				<OutcomeBar
-					correct={question.correct}
-					wrong={question.wrong}
-					unanswered={question.unanswered}
-				/>
-			</span>
-			<span class="q-accuracy">{Math.round(question.accuracy * 100)}%</span>
+			{#if question.scored}
+				<span class="q-bar">
+					<OutcomeBar
+						correct={question.correct}
+						wrong={question.wrong}
+						unanswered={question.unanswered}
+					/>
+				</span>
+				<span class="q-accuracy">{formatAccuracy(question.accuracy)}</span>
+			{:else}
+				<span class="q-unscored">{m.points_none()}</span>
+			{/if}
 		</div>
 	{/each}
 </div>
+{#if anyScored}
 <div class="legend">
 	<span class="key"><i class="swatch correct"></i>{m.correct()}</span>
 	<span class="key"><i class="swatch wrong"></i>{m.wrong()}</span>
-	<span class="key"><i class="swatch none"></i>{m.unanswered()}</span>
+	<span class="key"><i class="swatch none"></i>{m.no_answer()}</span>
 </div>
+{/if}
 
 <style>
 	.metrics {
@@ -154,9 +172,9 @@
 
 	.q-title {
 		flex: 1;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		min-width: 0;
+		overflow-wrap: anywhere;
+		line-height: 1.3;
 	}
 
 	.q-bar {
@@ -172,12 +190,38 @@
 		font-weight: 700;
 	}
 
+	.q-unscored {
+		flex: none;
+		opacity: 0.7;
+	}
+
+	/* The question gets the width on a phone, with its bar below. */
+	@media (max-width: 40em) {
+		.questions {
+			gap: 0.8em;
+		}
+
+		.question {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			align-items: baseline;
+			row-gap: 0.35em;
+		}
+
+		.q-bar {
+			grid-column: 2 / -1;
+			grid-row: 2;
+			width: auto;
+		}
+	}
+
 	.legend {
 		display: flex;
 		gap: 0.8em;
 		margin-top: 0.5em;
 		font-size: 0.7em;
-		opacity: 0.7;
+		/* Not faded as a whole: the swatches have to match the bars. */
+		color: var(--on-surface-variant);
 	}
 
 	.key {

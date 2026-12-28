@@ -26,7 +26,6 @@
 	"delete_forever": "Silməni təsdiqlə",
 	"delete_confirm": "Sil",
 	"cancel": "Ləğv et",
-	"nothing": "Məzmun yoxdur",
 	"answer_text": "Cavab",
 	"delete_answer": "Sil",
 	"add_answer": "Cavab əlavə et",
@@ -522,5 +521,8 @@
 	"error_code": "Xəta {code}",
 	"leave_game": "Oyundan çıxılsın?",
 	"delete_quiz_message": "“{title}” həmişəlik silinəcək.",
-	"no_points_yet": "Hələ bal yoxdur"
+	"no_points_yet": "Hələ bal yoxdur",
+	"no_limit": "Limitsiz",
+	"no_quizzes_found": "Heç bir viktorina tapılmadı",
+	"no_quizzes_found_detail": "Başqa sözlər və ya daha az filtr yoxlayın."
 }

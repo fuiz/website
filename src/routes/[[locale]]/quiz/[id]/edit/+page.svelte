@@ -48,7 +48,7 @@
 	});
 </script>
 
-<PageHead />
+<PageHead title={typeof status === 'string' ? undefined : status.config.title || undefined} />
 
 {#if status === 'loading'}
 	<Loading />

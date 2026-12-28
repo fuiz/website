@@ -60,7 +60,7 @@
 
 	label {
 		text-align: center;
-		color: color-mix(in srgb, currentColor 50%, transparent);
+		color: color-mix(in srgb, currentColor 68%, transparent);
 		padding: 0 8px;
 		position: absolute;
 		pointer-events: none;

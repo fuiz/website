@@ -59,7 +59,8 @@
 	.switchers {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.9em;
+		gap: 0.2em;
+		--icon-pad: 0.35em;
 	}
 
 	.link {

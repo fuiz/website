@@ -1,8 +1,16 @@
 import * as m from '$lib/paraglide/messages.js';
+import { getLocale } from '$lib/paraglide/runtime';
 
 /** Renders a duration option; `null` is the host-paced "no timer" choice. */
 export function timeMap(value: number | null): string {
-	return value === null ? '∞' : `${value / 1000}s`;
+	if (value === null) return m.no_limit();
+	const seconds = value / 1000;
+	const unit = seconds >= 60 && seconds % 60 === 0 ? 'minute' : 'second';
+	return new Intl.NumberFormat(getLocale(), {
+		style: 'unit',
+		unit,
+		unitDisplay: unit === 'minute' ? 'short' : 'narrow'
+	}).format(unit === 'minute' ? seconds / 60 : seconds);
 }
 
 /** Renders a points option, naming the values authors pick most. */

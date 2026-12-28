@@ -26,7 +26,6 @@
 	"delete_forever": "Für immer löschen?",
 	"delete_confirm": "Löschen",
 	"cancel": "Abbrechen",
-	"nothing": "Nichts",
 	"answer_text": "Antworttext",
 	"delete_answer": "Antwort löschen",
 	"add_answer": "Antwort hinzufügen",
@@ -648,5 +647,8 @@
 	"error_code": "Fehler {code}",
 	"leave_game": "Spiel verlassen?",
 	"delete_quiz_message": "„{title}“ wird endgültig gelöscht.",
-	"no_points_yet": "Noch keine Punkte"
+	"no_points_yet": "Noch keine Punkte",
+	"no_limit": "Kein Limit",
+	"no_quizzes_found": "Keine Quizze gefunden",
+	"no_quizzes_found_detail": "Versuche andere Wörter oder weniger Filter."
 }

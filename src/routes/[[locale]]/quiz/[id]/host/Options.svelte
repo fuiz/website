@@ -4,6 +4,7 @@
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
+	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime.js';
@@ -38,6 +39,15 @@
 	import TimerOffOutline from '~icons/material-symbols/timer-off-outline';
 
 	let { id }: { id: CreationId } = $props();
+
+	// Tracked separately from the {#await} so the head can stay at the top level.
+	let quizTitle = $state('');
+
+	async function load(id: CreationId) {
+		const quiz = await getCreation(id, await loadDatabase());
+		quizTitle = quiz?.config.title ?? '';
+		return quiz;
+	}
 
 	let loading = $state(false);
 	let progress = $state<StartProgress | undefined>(undefined);
@@ -151,7 +161,9 @@
 	}
 </script>
 
-{#await loadDatabase().then((db) => getCreation(id, db))}
+<PageHead title={quizTitle || undefined} />
+
+{#await load(id)}
 	<Loading />
 {:then fuiz}
 	{#if !fuiz}
@@ -191,7 +203,8 @@
 					});
 				}}
 			>
-				<h2>{m.options()}</h2>
+				<h1>{m.options()}</h1>
+				{#if config.title}<p class="quiz"><bdi>{config.title}</bdi></p>{/if}
 
 				<div class="section">
 					<SectionLabel --section-label-padding="0 0.3em">{m.section_players()}</SectionLabel>
@@ -360,8 +373,16 @@
 		margin: 0 auto;
 	}
 
-	h2 {
+	.quiz {
+		margin: -0.8em 0 0;
+		text-align: center;
+		overflow-wrap: anywhere;
+		opacity: 0.75;
+	}
+
+	h1 {
 		margin: 0;
+		font-size: 1.5em;
 		text-align: center;
 	}
 

@@ -30,7 +30,7 @@
 		.options {
 			width: auto;
 			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(min(11em, 50% - 0.2em), 1fr));
+			grid-template-columns: repeat(auto-fit, minmax(min(9em, 50% - 0.2em), 1fr));
 			align-items: end;
 		}
 	}

@@ -26,7 +26,6 @@
 	"delete_forever": "Ezabatu behin betiko",
 	"delete_confirm": "Ezabatu",
 	"cancel": "Utzi",
-	"nothing": "Ez dago edukirik",
 	"answer_text": "Erantzuna",
 	"delete_answer": "Ezabatu",
 	"add_answer": "Erantzun Gehitu",
@@ -522,5 +521,8 @@
 	"error_code": "{code} errorea",
 	"leave_game": "Jokotik irten?",
 	"delete_quiz_message": "“{title}” behin betiko ezabatuko da.",
-	"no_points_yet": "Oraindik punturik ez"
+	"no_points_yet": "Oraindik punturik ez",
+	"no_limit": "Mugarik gabe",
+	"no_quizzes_found": "Ez da galdetegirik aurkitu",
+	"no_quizzes_found_detail": "Saiatu beste hitz batzuekin edo iragazki gutxiagorekin."
 }

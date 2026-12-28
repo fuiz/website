@@ -123,6 +123,6 @@
 	.note {
 		font-style: italic;
 		font-size: 0.8em;
-		opacity: 0.6;
+		opacity: 0.75;
 	}
 </style>

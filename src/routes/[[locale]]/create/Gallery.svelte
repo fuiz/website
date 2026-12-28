@@ -310,9 +310,9 @@
 					{#each db.availableProviders as { provider } (provider.name)}
 						{#if db.remote?.name === provider.name}
 							{#if syncing}
-								<IconButton alt={m.syncing()} disabled>
-									<span class="syncing-icon"><CloudSyncOutline /></span>
-								</IconButton>
+								<span class="syncing-icon" role="img" title={m.syncing()} aria-label={m.syncing()}>
+									<CloudSyncOutline />
+								</span>
 							{:else}
 								<IconButton alt={m.log_out()} onclick={() => logoutDialog?.open()}>
 									<CloudDoneOutline />

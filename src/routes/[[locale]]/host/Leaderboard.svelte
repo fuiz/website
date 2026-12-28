@@ -58,7 +58,8 @@
 				<!-- The places stay put while the names move between them. -->
 				<div class="column">
 					{#each { length: open ? current.length : rows }, index (index)}
-						<div class="place">{index + 1}</div>
+						<!-- Everyone still on zero is level, so they have no place yet. -->
+						<div class="place">{(current[index]?.[1] ?? 0) > 0 ? index + 1 : '–'}</div>
 					{/each}
 				</div>
 				<div class="column">

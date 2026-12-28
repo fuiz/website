@@ -26,7 +26,6 @@
 	"delete_forever": "Supprimer pour toujours ?",
 	"delete_confirm": "Supprimer",
 	"cancel": "Annuler",
-	"nothing": "Aucune",
 	"answer_text": "Texte de réponse",
 	"delete_answer": "Supprimer une réponse",
 	"add_answer": "Ajouter une réponse",
@@ -648,5 +647,8 @@
 	"error_code": "Erreur {code}",
 	"leave_game": "Quitter la partie ?",
 	"delete_quiz_message": "« {title} » sera supprimé définitivement.",
-	"no_points_yet": "Pas encore de points"
+	"no_points_yet": "Pas encore de points",
+	"no_limit": "Sans limite",
+	"no_quizzes_found": "Aucun quiz trouvé",
+	"no_quizzes_found_detail": "Essayez d’autres mots ou moins de filtres."
 }

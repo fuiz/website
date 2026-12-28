@@ -26,7 +26,6 @@
 	"delete_forever": "Konfirmasi Hapus",
 	"delete_confirm": "Hapus",
 	"cancel": "Batal",
-	"nothing": "Tidak Ada Konten",
 	"answer_text": "Jawaban",
 	"delete_answer": "Hapus",
 	"add_answer": "Tambah Jawaban",
@@ -522,5 +521,8 @@
 	"error_code": "Kesalahan {code}",
 	"leave_game": "Keluar dari permainan?",
 	"delete_quiz_message": "“{title}” akan dihapus permanen.",
-	"no_points_yet": "Belum ada poin"
+	"no_points_yet": "Belum ada poin",
+	"no_limit": "Tanpa batas",
+	"no_quizzes_found": "Kuis tidak ditemukan",
+	"no_quizzes_found_detail": "Coba kata lain atau kurangi filter."
 }

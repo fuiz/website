@@ -8,10 +8,13 @@
 	let {
 		data,
 		showLanguage = false,
+		showCommunity = true,
 		subject = data.subjects[0]
 	}: {
 		data: PublishedFuiz;
 		showLanguage?: boolean;
+		/** Off where everything listed is community made anyway */
+		showCommunity?: boolean;
 		/** The subject shown, when the fuiz has several: the first unless it is listed under another */
 		subject?: string;
 	} = $props();
@@ -26,7 +29,7 @@
 		title={data.title}
 		image={data.thumbnail ? { src: data.thumbnail, alt: data.thumbnail_alt ?? '' } : undefined}
 		slidesCount={data.slides_count}
-		community={!data.generated}
+		community={showCommunity && !data.generated}
 		{subject}
 		language={showLanguage ? data.language : undefined}
 	/>

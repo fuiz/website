@@ -95,13 +95,6 @@
 		margin: 0 auto;
 	}
 
-	/* IconButton keeps its look when disabled; an arrow with nowhere to go
-	   should not invite a tap. */
-	.nav :global(button:disabled) {
-		opacity: 0.3;
-		cursor: default;
-	}
-
 	/* Previous sits on the right in a right-to-left language, so its arrow
 	   points right. */
 	.nav:dir(rtl) :global(svg) {

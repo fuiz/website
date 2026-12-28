@@ -51,21 +51,22 @@
 		/>
 		{#each slide.answers as answer, index (answer.id)}
 			<div class="answer-row">
-				{#if index < slide.answers.length - 1}
+				<div class="moves">
+					<IconButton
+						alt={m.move_up()}
+						disabled={index === 0}
+						onclick={() => swap(index, index - 1)}
+					>
+						<ArrowUpward height="1.25em" />
+					</IconButton>
 					<IconButton
 						alt={m.move_down()}
+						disabled={index === slide.answers.length - 1}
 						onclick={() => swap(index, index + 1)}
 					>
 						<ArrowDownward height="1.25em" />
 					</IconButton>
-				{:else if index > 0}
-					<IconButton alt={m.move_up()} onclick={() => swap(index, index - 1)}>
-						<ArrowUpward height="1.25em" />
-					</IconButton>
-				{:else}
-					<!-- Nothing to swap with; keeps the row in line with the others. -->
-					<div class="no-move"></div>
-				{/if}
+				</div>
 				<FancyButton palette={index} active={false}>
 					<Textbox
 						bind:value={slide.answers[index].text}
@@ -122,8 +123,8 @@
 		align-items: center;
 	}
 
-	.no-move {
-		flex: none;
-		width: 1.25em;
+	.moves {
+		display: flex;
+		--icon-pad: 0.2em;
 	}
 </style>

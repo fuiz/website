@@ -192,10 +192,6 @@
 		margin-bottom: 0.8em;
 	}
 
-
-
-
-
 	.actions {
 		display: flex;
 		gap: 0.3em;
@@ -224,32 +220,11 @@
 	@media (max-width: 40em) {
 		.actions {
 			display: grid;
-			grid-template-columns: 1fr 1fr;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 
 		.action-container:last-child:nth-child(odd) {
 			grid-column: 1 / -1;
 		}
 	}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 </style>

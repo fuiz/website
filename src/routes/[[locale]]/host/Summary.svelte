@@ -183,7 +183,7 @@
 						{#if scored}
 							<span
 								class="score"
-								title="{correct} {m.correct()} · {wrong} {m.wrong()} · {unanswered} {m.unanswered()}"
+								title="{correct} {m.correct()} · {wrong} {m.wrong()} · {unanswered} {m.no_answer()}"
 							>
 								{correct}/{player_count}
 							</span>

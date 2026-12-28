@@ -50,16 +50,17 @@
 		box-sizing: border-box;
 		border: none;
 		color: inherit;
-		padding: var(--pad);
+		/* A container can give all its icon buttons more room to be tapped. */
+		padding: var(--icon-pad, var(--pad));
 		cursor: pointer;
 	}
 
 	button:disabled {
-		cursor: normal;
-		opacity: 0.7;
+		cursor: default;
+		opacity: 0.35;
 	}
 
-	button:where(:global(:hover)) {
+	button:where(:global(:hover:not(:disabled))) {
 		background: var(--hover);
 	}
 

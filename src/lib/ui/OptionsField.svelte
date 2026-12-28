@@ -43,6 +43,7 @@
 			type="button"
 			class="opt"
 			class:selected={opt === selected}
+			aria-pressed={opt === selected}
 			onclick={() => {
 				selected = opt;
 				popoverEl?.hidePopover();

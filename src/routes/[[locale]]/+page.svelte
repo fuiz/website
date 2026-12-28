@@ -52,6 +52,9 @@
 
 		answered = field;
 	}
+
+	// The demo's topbar buttons flip these; nothing listens.
+	let bindableGameInfo = $state({ volumeOn: false, locked: false });
 </script>
 
 <svelte:head>
@@ -118,10 +121,7 @@
 									correct: true
 								}
 							]}
-							bindableGameInfo={{
-								volumeOn: false,
-								locked: false
-							}}
+							{bindableGameInfo}
 							gameInfo={{
 								gameCode: 'Survey',
 								questionIndex: 0,
@@ -141,10 +141,7 @@
 								m.privacy_friendly()
 							]}
 							answeredCount={0}
-							bindableGameInfo={{
-								volumeOn: false,
-								locked: false
-							}}
+							{bindableGameInfo}
 							gameInfo={{
 								gameCode: 'Survey',
 								questionIndex: 0,

@@ -12,9 +12,9 @@
 		<header>
 			<Header />
 		</header>
-		<section>
+		<main>
 			{@render children?.()}
-		</section>
+		</main>
 		<footer>
 			<Footer />
 		</footer>
@@ -36,7 +36,7 @@
 		justify-content: center;
 	}
 
-	section {
+	main {
 		flex: 1;
 		width: 100%;
 	}

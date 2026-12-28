@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
-	import { overallAccuracy } from '$lib/reports';
+	import { formatAccuracy, overallAccuracy } from '$lib/reports';
 	import type { InternalReport, ReportId } from '$lib/storage';
 	import Card from '$lib/ui/Card.svelte';
 	import Groups from '~icons/material-symbols/groups-outline';
@@ -31,7 +31,7 @@
 		</span>
 		<span class="stat" title={m.accuracy()}>
 			<Target height="1em" width="1em" />
-			{Math.round(overallAccuracy(report) * 100)}%
+			{formatAccuracy(overallAccuracy(report))}
 		</span>
 	</span>
 </Card>

@@ -315,7 +315,7 @@
 					{@render rowHeading(row)}
 					<div class="row">
 						{#each row.fuizzes as fuiz (fuiz.storage_id)}
-							<OnlinePublised data={fuiz} {showLanguage} subject={row.subject ?? undefined} />
+							<OnlinePublised data={fuiz} {showLanguage} subject={row.subject ?? undefined} showCommunity={row.subject !== null} />
 						{/each}
 						{@render seeAll(row)}
 					</div>
@@ -360,8 +360,11 @@
 
 {#snippet empty()}
 	<div class="state">
-		<GhostIcon height="min(20vh, 60vw)" width="min(20vh, 60vw)" title={m.nothing()} />
-		<div>{m.nothing()}</div>
+		<div class="ghost" aria-hidden="true"><GhostIcon height="1em" width="1em" /></div>
+		<h2>{m.no_quizzes_found()}</h2>
+		{#if filtered || query.languages.length > 0}
+			<p>{m.no_quizzes_found_detail()}</p>
+		{/if}
 	</div>
 {/snippet}
 
@@ -616,9 +619,30 @@
 		flex-direction: column;
 		justify-content: center;
 		align-items: center;
-		opacity: 0.7;
+		text-align: center;
 		min-height: 12em;
 		gap: 0.4em;
+	}
+
+	/* The ghost of the error pages. */
+	.ghost {
+		display: flex;
+		font-size: 5em;
+		opacity: 0.25;
+	}
+
+	.state h2,
+	.state p {
+		margin: 0;
+	}
+
+	.state h2 {
+		font-family: var(--alternative-font);
+		font-size: 1.25em;
+	}
+
+	.state p {
+		opacity: 0.75;
 	}
 
 	.spinner {

@@ -26,7 +26,6 @@
 	"delete_forever": "永久删除？",
 	"delete_confirm": "删除",
 	"cancel": "取消",
-	"nothing": "此处什么都没有",
 	"answer_text": "选项文本",
 	"delete_answer": "删除选项",
 	"add_answer": "添加选项",
@@ -522,5 +521,8 @@
 	"error_code": "错误 {code}",
 	"leave_game": "要离开游戏吗？",
 	"delete_quiz_message": "“{title}”将被永久删除。",
-	"no_points_yet": "还没有得分"
+	"no_points_yet": "还没有得分",
+	"no_limit": "不限时",
+	"no_quizzes_found": "未找到测验",
+	"no_quizzes_found_detail": "试试其他关键词或减少筛选条件。"
 }

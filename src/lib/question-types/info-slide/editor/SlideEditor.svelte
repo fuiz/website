@@ -67,17 +67,17 @@
 	textarea {
 		font: inherit;
 		color: inherit;
-		background: var(--surface-container-high);
+		background: none;
 		border: 1px solid var(--outline);
-		border-radius: 0.4em;
-		padding: 0.5em;
+		border-radius: 0.7em;
+		padding: 0.5em 0.6em;
 		resize: vertical;
 		width: 100%;
 		box-sizing: border-box;
 	}
 
-	textarea:focus-visible {
-		outline: 2px solid var(--primary);
+	textarea:focus {
+		outline: none;
 		border-color: var(--primary);
 	}
 
