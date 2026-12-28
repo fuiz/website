@@ -29,8 +29,10 @@
 
 	let reveal = $derived(podiumReveal(standings.length));
 	let blocks = $derived(standings.slice(0, reveal.blocks.length));
-	let named = $derived(standings.slice(blocks.length, blocks.length + NAMED));
-	let more = $derived(standings.length - blocks.length - named.length);
+	let below = $derived(standings.slice(blocks.length));
+	let more = $derived(below.length - NAMED);
+
+	let open = $state(false);
 
 	const points = (score: number) => score.toLocaleString(getLocale());
 </script>
@@ -56,17 +58,19 @@
 				{/each}
 			</ol>
 		</div>
-		{#if named.length > 0}
+		{#if below.length > 0}
 			<div class="rest" style:--at="{reveal.rest}ms">
-				{#each named as [name, score], index (index)}
-					<div class="chip">
-						<span class="rank">{blocks.length + index + 1}</span>
-						<bdi class="chip-name">{name}</bdi>
-						<span class="chip-score">{points(score)}</span>
-					</div>
-				{/each}
+				<div class="chips" class:open>
+					{#each open ? below : below.slice(0, NAMED) as [name, score], index (index)}
+						<div class="chip">
+							<span class="rank">{blocks.length + index + 1}</span>
+							<bdi class="chip-name">{name}</bdi>
+							<span class="chip-score">{points(score)}</span>
+						</div>
+					{/each}
+				</div>
 				{#if more > 0}
-					<MorePlaces {standings} shown={standings.length - more} />
+					<MorePlaces count={more} bind:open />
 				{/if}
 			</div>
 		{/if}
@@ -215,14 +219,31 @@
 		stroke-linejoin: round;
 	}
 
-	.rest {
+	.rest,
+	.chips.open {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
 		align-items: center;
 		gap: 0.5em;
+	}
+
+	.rest {
 		padding: 0.9em 0.8em 0;
 		animation: appear 0.4s var(--ease-out) var(--at) backwards;
+	}
+
+	/* A short list runs on into the button after it. */
+	.chips {
+		display: contents;
+	}
+
+	/* The whole list takes its room from the podium, which shrinks to fit. Cut
+	   partway through a row, so a list that scrolls looks like it does. */
+	.chips.open {
+		width: 100%;
+		max-height: 9.4em;
+		overflow-y: auto;
 	}
 
 	.chip {

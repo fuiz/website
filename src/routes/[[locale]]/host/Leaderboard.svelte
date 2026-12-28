@@ -29,18 +29,27 @@
 	 *  their own place on their phone. */
 	const SHOWN = 8;
 
-	// svelte-ignore state_referenced_locally
-	let displayed = $state<[string, number][]>(prior.slice(0, SHOWN));
+	let settled = $state(false);
+	let open = $state(false);
 
 	let rows = $derived(Math.min(SHOWN, Math.max(1, current.length)));
 	let more = $derived(current.length - rows);
+	let displayed = $derived(open ? current : (settled ? current : prior).slice(0, SHOWN));
 
-	const duration = 3000,
-		delay = 1000;
+	// Rows brought in by the host opening the list are simply there.
+	let duration = $derived(open ? 0 : 3000);
+	let delay = $derived(open ? 0 : 1000);
+
+	// The list opens on the places it adds, as the ones before them were already up.
+	function showAdded(list: HTMLElement) {
+		const added = list.querySelector(`.place:nth-child(${rows + 1})`);
+		if (!open || !added) return;
+		list.scrollTop = added.getBoundingClientRect().top - list.getBoundingClientRect().top;
+	}
 
 	onMount(async () => {
 		await new Promise((r) => requestAnimationFrame(r));
-		displayed = current.slice(0, SHOWN);
+		settled = true;
 	});
 </script>
 
@@ -48,21 +57,23 @@
 	<TextBar {onnext} text={m.scores()} showNext={true} heading={true} />
 	<div class="stage">
 		<div class="board" style:--rows={rows}>
-			<!-- The places stay put while the names move between them. -->
-			<div class="column">
-				{#each { length: rows }, index (index)}
-					<div class="place">{index + 1}</div>
-				{/each}
-			</div>
-			<div class="column entries">
-				{#each displayed as [name, score] (name)}
-					<div animate:flip={{ duration, delay }} transition:fly={{ duration, delay, y: '200%' }}>
-						<LeaderboardRecord {name} {score} {duration} {delay} />
-					</div>
-				{/each}
+			<div class="list" class:open {@attach showAdded}>
+				<!-- The places stay put while the names move between them. -->
+				<div class="column">
+					{#each { length: open ? current.length : rows }, index (index)}
+						<div class="place">{index + 1}</div>
+					{/each}
+				</div>
+				<div class="column">
+					{#each displayed as [name, score] (name)}
+						<div animate:flip={{ duration, delay }} transition:fly={{ duration, delay, y: '200%' }}>
+							<LeaderboardRecord {name} {score} {duration} {delay} />
+						</div>
+					{/each}
+				</div>
 			</div>
 			{#if more > 0}
-				<div class="more"><MorePlaces standings={current} shown={rows} /></div>
+				<div class="more"><MorePlaces count={more} bind:open /></div>
 			{/if}
 		</div>
 	</div>
@@ -85,9 +96,29 @@
 		width: min(100%, 32em);
 		padding: 0.5em;
 		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.list {
+		height: calc(var(--rows) * (var(--row) + var(--gap)) - var(--gap));
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
 		gap: 0.7em;
+	}
+
+	/* Cut partway through a row, so a list that scrolls looks like it does. */
+	.list.open {
+		height: calc((var(--rows) - 0.4) * (var(--row) + var(--gap)));
+		overflow-y: auto;
+		padding-inline-end: 0.4em;
+		margin-bottom: calc(0.4 * var(--row) - 0.6 * var(--gap));
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.list.open {
+			scroll-behavior: smooth;
+		}
 	}
 
 	.column {
@@ -98,12 +129,8 @@
 		align-content: start;
 	}
 
-	.entries {
-		height: calc(var(--rows) * (var(--row) + var(--gap)) - var(--gap));
-	}
-
 	.more {
-		grid-column: 2;
+		margin-top: 1em;
 		text-align: center;
 		font-size: 0.7em;
 	}
