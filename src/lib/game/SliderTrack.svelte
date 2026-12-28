@@ -391,7 +391,7 @@
 	   outlined rather than filled so the answer stays the louder of the two. */
 	.average-row {
 		position: relative;
-		height: 2.1em;
+		height: 2.75em;
 	}
 
 	.average-bubble {

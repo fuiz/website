@@ -37,7 +37,7 @@
 				"countPlural=one": "{count} pytanie",
 				"countPlural=few": "{count} pytania",
 				"countPlural=many": "{count} pytań",
-				"countPlural=other": "{count} pytania"
+				"countPlural=*": "{count} pytania"
 			}
 		}
 	],
@@ -550,7 +550,6 @@
 	"find_your_team": "Znajdź swoją drużynę!",
 	"your_teammates": "Twoja drużyna",
 	"points_behind_place": "{shown} pkt straty do #{place}",
-	"level_with_place": "Remis z #{place}",
 	"and_more_players": "i jeszcze {count}",
 	"publish_failed": "Nie udało się opublikować quizu. Spróbuj ponownie.",
 	"publish_signed_out": "Wylogowano cię z GitLaba. Odśwież stronę, aby zalogować się ponownie.",
@@ -590,5 +589,12 @@
 	"subject_social_emotional": "Uczenie się społeczno-emocjonalne",
 	"subject_social_studies": "Wiedza o społeczeństwie",
 	"subject_trivia": "Ciekawostki",
-	"library_lede": "Znajdź gotowy quiz do gry albo skopiuj go i dostosuj."
+	"library_lede": "Znajdź gotowy quiz do gry albo skopiuj go i dostosuj.",
+	"shared_place": "Miejsce ex aequo",
+	"answer_from": "Odpowiedź gracza {name}",
+	"first_answer_counts": "Liczy się pierwsza odpowiedź twojej drużyny",
+	"not_an_image": "Ten plik nie jest obrazem.",
+	"files_without_quiz": "Nie znaleziono quizu w {files}",
+	"share_link_expired": "Ten link już nie działa",
+	"share_link_expired_detail": "Udostępnione quizy są dostępne przez {days} dni. Poproś o nowy link."
 }

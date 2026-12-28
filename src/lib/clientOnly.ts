@@ -1,3 +1,4 @@
+import type JSZip from 'jszip';
 import { parse } from 'smol-toml';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
@@ -123,7 +124,34 @@ export async function downloadFuizzes(configs: IdlessFullFuizConfig[], name = 'f
 	);
 }
 
-export async function loadZip(file: Blob): Promise<IdlessFullFuizConfig | undefined> {
+/** Throws unless what a file held is a fuiz, as any other TOML parses just as well. */
+function checkFuiz<T extends IdlessFuizConfig>(config: T): T {
+	if (typeof config.title !== 'string' || !Array.isArray(config.slides)) {
+		throw new Error('not a fuiz');
+	}
+	return config;
+}
+
+/**
+ * Every fuiz in a file: a bare `.toml`, a `.zip` of one fuiz and its images, or an archive of
+ * several, as `downloadFuizzes` makes. Throws when there is none to be had.
+ */
+export async function loadFuizzes(file: Blob, name: string): Promise<IdlessFullFuizConfig[]> {
+	if (!name.toLowerCase().endsWith('.zip')) return [await loadSingleToml(file)];
+
+	const archive = await new (await loadJSZip())().loadAsync(file);
+	const entries = Object.values(archive.files).filter((entry) => /\.(toml|zip)$/i.test(entry.name));
+	if (entries.length === 0) throw new Error('no fuiz in the archive');
+	if (entries.length === 1 && entries[0].name.endsWith('.toml')) return [await loadZip(archive)];
+
+	return (
+		await Promise.all(
+			entries.map(async (entry) => loadFuizzes(await entry.async('blob'), entry.name))
+		)
+	).flat();
+}
+
+async function loadZip(archive: JSZip): Promise<IdlessFullFuizConfig> {
 	const mimetypes = new Map([
 		['apng', 'image/apng'],
 		['avif', 'image/avif'],
@@ -134,8 +162,6 @@ export async function loadZip(file: Blob): Promise<IdlessFullFuizConfig | undefi
 		['webp', 'image/webp']
 	]);
 
-	const archive = new (await loadJSZip())();
-	await archive.loadAsync(file);
 	const images = Object.keys(archive.files)
 		.filter((name) => !name.endsWith('.toml'))
 		.map((name) => ({
@@ -162,10 +188,10 @@ export async function loadZip(file: Blob): Promise<IdlessFullFuizConfig | undefi
 		betterImages.push({ name, base64 });
 	}
 
-	if (!fuiz) return undefined;
+	if (!fuiz) throw new Error('no fuiz in the archive');
 
 	const str = await fuiz.async('string');
-	const detomlified = parse(str) as IdlessFuizConfig;
+	const detomlified = checkFuiz(parse(str) as IdlessFuizConfig);
 
 	const unurlify = (imageUrl: string): string => {
 		return betterImages.find(({ name }) => name === imageUrl)?.base64 ?? '';
@@ -187,11 +213,9 @@ export async function loadZip(file: Blob): Promise<IdlessFullFuizConfig | undefi
 	});
 }
 
-export async function loadSingleToml(file: Blob) {
+async function loadSingleToml(file: Blob) {
 	const str = await file.text();
-	const detomlified = parse(str) as IdlessFullFuizConfig;
-
-	return detomlified;
+	return checkFuiz(parse(str) as IdlessFullFuizConfig);
 }
 
 /**

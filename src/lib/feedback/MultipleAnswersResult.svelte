@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { RecapVerdict } from '$lib/feedback/recap/context';
+	import { getRecap, type RecapVerdict } from '$lib/feedback/recap/context';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
 		getMultipleAnswersReview,
@@ -27,6 +27,7 @@
 		answered: number | number[] | undefined;
 	} = $props();
 
+	const recap = getRecap();
 	const review = $derived(getMultipleAnswersReview(answered, results));
 
 	const rows = $derived(
@@ -115,6 +116,9 @@
 				</li>
 			{/each}
 		</ul>
+		{#if recap?.inTeam}
+			<div class="question">{m.first_answer_counts()}</div>
+		{/if}
 		</div>
 	</div>
 </PlayerLayout>

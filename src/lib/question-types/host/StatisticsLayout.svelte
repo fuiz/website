@@ -46,7 +46,7 @@
 		{/if}
 	{/snippet}
 	<div class="fit" {@attach shrinkToFit()}>
-		<TextBar {onnext} text={questionText} showNext={true} />
+		<TextBar {onnext} text={questionText} showNext={true} fit />
 		<div class="body">
 			{#if showMedia && media}
 				<div class="media-area">
@@ -68,6 +68,11 @@
 		display: flex;
 		flex-direction: column;
 		font-size: calc(1em * var(--fit, 1));
+	}
+
+	/* The question leaves most of a short screen to the answers. */
+	.fit {
+		--text-bar-height: 40cqh;
 	}
 
 	.body {

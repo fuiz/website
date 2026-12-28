@@ -1,5 +1,6 @@
 <script lang="ts">
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
+	import { sharedPlaces } from '$lib/game/podium';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { type PlayerRow, scoreLevel } from '$lib/reports';
@@ -40,12 +41,13 @@
 	const SHOWN = 20;
 	let open = $state(false);
 	let more = $derived(rows.length > SHOWN + 2 ? rows.length - SHOWN : 0);
+	let places = $derived(sharedPlaces(rows.map((row) => row.total)));
 	let shown = $derived(more > 0 && !open ? rows.slice(0, SHOWN) : rows);
 </script>
 
-{#snippet who(row: PlayerRow, rank: number)}
+{#snippet who(row: PlayerRow, index: number)}
 	<span class="who">
-		<span class="rank">{rank + 1}</span>
+		<span class="rank">{places[index] + 1}</span>
 		<span class="name" dir="auto" title={row.name}>{row.name}</span>
 	</span>
 {/snippet}
@@ -87,10 +89,10 @@
 	{#if stacked}
 		<div class="cells" aria-hidden="true">{@render heads()}</div>
 		<ol class="stack">
-			{#each shown as row, rank (row.name)}
+			{#each shown as row, index (row.name)}
 				<li>
 					<div class="line">
-						{@render who(row, rank)}
+						{@render who(row, index)}
 						{@render results(row)}
 					</div>
 					<div class="cells">{@render cells(row)}</div>
@@ -104,8 +106,8 @@
 			<span class="head"></span>
 			<span class="head"></span>
 
-			{#each shown as row, rank (row.name)}
-				{@render who(row, rank)}
+			{#each shown as row, index (row.name)}
+				{@render who(row, index)}
 				{@render cells(row)}
 				{@render results(row)}
 			{/each}

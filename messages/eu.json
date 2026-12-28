@@ -503,7 +503,6 @@
 	"find_your_team": "Aurkitu zure taldea!",
 	"your_teammates": "Zure taldekideak",
 	"points_behind_place": "#{place}. postutik {shown} puntura",
-	"level_with_place": "#{place}. postuarekin berdinduta",
 	"and_more_players": "eta beste {count}",
 	"publish_failed": "Ezin izan da zure galdetegia argitaratu. Saiatu berriro.",
 	"publish_signed_out": "GitLabeko saioa itxi da. Eguneratu orria berriro saioa hasteko.",
@@ -543,5 +542,12 @@
 	"subject_social_emotional": "Ikaskuntza sozioemozionala",
 	"subject_social_studies": "Gizarte-zientziak",
 	"subject_trivia": "Bitxikeriak",
-	"library_lede": "Aurkitu jolasteko prest dagoen galdetegi bat, edo kopiatu bat eta egin zeurea."
+	"library_lede": "Aurkitu jolasteko prest dagoen galdetegi bat, edo kopiatu bat eta egin zeurea.",
+	"shared_place": "Postu partekatua",
+	"answer_from": "{name} jokalariaren erantzuna",
+	"first_answer_counts": "Zure taldearen lehen erantzunak balio du",
+	"not_an_image": "Fitxategi hori ez da irudia.",
+	"files_without_quiz": "Ez da galdetegirik aurkitu hemen: {files}",
+	"share_link_expired": "Partekatzeko esteka honek ez du jada balio",
+	"share_link_expired_detail": "Partekatutako galdetegiek {days} egun irauten dute. Eskatu esteka berri bat."
 }

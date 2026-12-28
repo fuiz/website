@@ -35,7 +35,7 @@
 			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} domanda",
-				"countPlural=other": "{count} domande"
+				"countPlural=*": "{count} domande"
 			}
 		}
 	],
@@ -611,7 +611,6 @@
 	"find_your_team": "Trova la tua squadra!",
 	"your_teammates": "La tua squadra",
 	"points_behind_place": "A {shown} pt dal #{place}",
-	"level_with_place": "Alla pari con il #{place}",
 	"and_more_players": "e altri {count}",
 	"publish_failed": "Impossibile pubblicare il quiz. Riprova.",
 	"publish_signed_out": "La sessione di GitLab è terminata. Aggiorna la pagina per accedere di nuovo.",
@@ -651,5 +650,12 @@
 	"subject_social_emotional": "Apprendimento socio-emotivo",
 	"subject_social_studies": "Studi sociali",
 	"subject_trivia": "Curiosità",
-	"library_lede": "Trova un quiz pronto da giocare, o copiane uno e personalizzalo."
+	"library_lede": "Trova un quiz pronto da giocare, o copiane uno e personalizzalo.",
+	"shared_place": "Posizione condivisa",
+	"answer_from": "Risposta di {name}",
+	"first_answer_counts": "Conta la prima risposta della tua squadra",
+	"not_an_image": "Questo file non è un'immagine.",
+	"files_without_quiz": "Nessun quiz trovato in {files}",
+	"share_link_expired": "Questo link di condivisione non funziona più",
+	"share_link_expired_detail": "I quiz condivisi restano disponibili per {days} giorni. Chiedi un nuovo link."
 }

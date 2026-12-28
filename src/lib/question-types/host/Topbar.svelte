@@ -293,6 +293,19 @@
 		}
 	}
 
+	/* A tablet has just the width for one row, a little smaller. */
+	@media only screen and (min-width: 701px) and (max-width: 900px) {
+		.topbar {
+			flex-wrap: nowrap;
+			font-size: min(1em, 1.95vw);
+			gap: 6px;
+		}
+
+		.controls {
+			flex: none;
+		}
+	}
+
 	/* Fills the bar's height, so its gap to the rounded end matches the padding whatever
 	   else in the bar sets that height. */
 	.start > :global(.exit-fuiz) {

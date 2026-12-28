@@ -201,6 +201,8 @@ type SlideState =
 				points: number;
 				position: number | undefined;
 				behind: number | undefined;
+				next: number | undefined;
+				tied: boolean | undefined;
 			};
 	  };
 
@@ -262,6 +264,8 @@ export type GameIncomingMessage =
 					position: number;
 					/** Points to the place above. */
 					behind?: number;
+					next_position?: number;
+					tied?: boolean;
 				} | null;
 			};
 	  }

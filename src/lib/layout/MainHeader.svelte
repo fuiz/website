@@ -67,7 +67,7 @@
 		align-items: center;
 		padding: 0.5em 1em;
 
-		@media (max-width: 600px) {
+		@media (max-width: 820px) {
 			flex-direction: column;
 			align-items: stretch;
 		}
@@ -90,8 +90,16 @@
 		gap: 0.3em;
 	}
 
-	/* On a phone the switchers go in the logo's row and the buttons in even rows of two. */
-	@media (max-width: 600px) {
+	/* On one line on a small laptop too, in any language. */
+	@media (max-width: 1050px) {
+		nav {
+			flex-wrap: nowrap;
+			font-size: min(1em, 1.85vw);
+		}
+	}
+
+	/* Below that the switchers go in the logo's row and the buttons in one of their own. */
+	@media (max-width: 820px) {
 		.switchers {
 			position: absolute;
 			inset-block-start: 0.9em;
@@ -102,6 +110,14 @@
 			width: 100%;
 			margin: 0;
 			display: grid;
+			grid-template-columns: repeat(4, auto);
+			font-size: min(1em, 2.4vw);
+		}
+	}
+
+	/* On a phone, two even rows of two. */
+	@media (max-width: 600px) {
+		nav {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			font-size: min(1em, 4.4vw);
 		}

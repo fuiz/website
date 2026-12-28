@@ -33,5 +33,23 @@
 			grid-template-columns: repeat(auto-fit, minmax(min(9em, 50% - 0.2em), 1fr));
 			align-items: end;
 		}
+
+		/* Rows as even as they can be, rather than one option left over. Each option is
+		   a button and its popover, so five of them are ten children. */
+		.options:has(> :global(:nth-child(10))) {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	@media only screen and (max-width: 50em) {
+		.options:has(> :global(:nth-child(8))):not(:has(> :global(:nth-child(10)))) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media only screen and (max-width: 30em) {
+		.options:has(> :global(:nth-child(10))) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 </style>

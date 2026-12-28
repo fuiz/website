@@ -5,6 +5,7 @@
 	import QuestionHeader from '$lib/question-types/host/QuestionHeader.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import type { Media } from '$lib/types';
+	import { shrinkToFit } from '$lib/ui/shrinkToFit';
 
 	let {
 		bindableGameInfo = $bindable(),
@@ -46,7 +47,7 @@
 	{onnext}
 	responses={answeredCount === undefined ? undefined : { count: answeredCount }}
 >
-	<div class="content" class:alone={!media}>
+	<div class="content" class:alone={!media} {@attach shrinkToFit()}>
 		<QuestionHeader {questionText} {timeLeft} {timeStarted} {onnext} />
 		{#if timeStarted !== null && timeLeft === null}
 			<div class="progress" style:--duration="{timeStarted}ms">
@@ -67,7 +68,10 @@
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
-		justify-content: center;
+		justify-content: safe center;
+		/* A long question gets smaller text rather than running off the screen. */
+		font-size: calc(var(--size) * var(--fit, 1));
+		--size: 1em;
 		/* Hold hidden while the slide announcement flies out, then enter, so the
 		   question reveals with motion instead of appearing already-settled. */
 		animation: question-reveal 0.45s cubic-bezier(0.2, 1.1, 0.3, 1) 0.56s backwards;
@@ -75,7 +79,7 @@
 
 	/* Nothing else is on screen yet, so the question takes the stage. */
 	.content.alone {
-		font-size: 1.4em;
+		--size: 1.4em;
 	}
 
 	@keyframes question-reveal {
@@ -97,7 +101,7 @@
 	}
 
 	.media {
-		flex: 1;
+		flex: 1 0 26cqh;
 		position: relative;
 	}
 

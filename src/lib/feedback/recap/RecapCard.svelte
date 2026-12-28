@@ -3,6 +3,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import Card from '$lib/ui/Card.svelte';
+	import { isolate } from '$lib/util';
 	import type { RecapVerdict } from './context';
 	import RecapDot from './RecapDot.svelte';
 	import { verdictLabel } from './verdict';
@@ -18,6 +19,7 @@
 	let {
 		verdict,
 		answer,
+		answeredBy,
 		correctAnswer,
 		eyebrow,
 		question,
@@ -27,6 +29,8 @@
 		verdict: RecapVerdict;
 		/** Absent when the player gave no answer. */
 		answer?: string | Snippet | null;
+		/** The teammate whose answer it is, if not the player's own. */
+		answeredBy?: string;
 		/** Shown only when the player's answer was not it. */
 		correctAnswer?: string | Snippet | null;
 		/** A quiet line above everything, like the question number. */
@@ -71,7 +75,11 @@
 		<div class="line">
 			<RecapDot {verdict} label={verdictLabel(verdict)} />
 			<div class="given">
-				<div class="tag">{m.your_answer()}</div>
+				<div class="tag">
+					{answeredBy === undefined
+						? m.your_answer()
+						: m.answer_from({ name: isolate(answeredBy) })}
+				</div>
 				<div class="value" dir="auto" class:struck={verdict === 'Incorrect'}>
 					{@render text(answer)}
 				</div>

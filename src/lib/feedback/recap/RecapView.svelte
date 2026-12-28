@@ -61,6 +61,7 @@
 		<RecapCard
 			verdict={entry.verdict}
 			answer={entry.answer}
+			answeredBy={entry.answered_by}
 			correctAnswer={entry.correct_answer}
 			points={entry.graded ? entry.points : undefined}
 			footer

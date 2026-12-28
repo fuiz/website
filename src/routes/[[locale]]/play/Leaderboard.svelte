@@ -11,13 +11,19 @@
 		score,
 		position,
 		behind,
+		next = position,
+		tied = behind === 0,
 		final
 	}: {
 		name: string;
 		score: number;
 		position: number | undefined;
-		/** Points to the place above. Absent for the leader, and from older servers. */
+		/** Points to the next score up. Absent for the leaders, and from older servers. */
 		behind: number | undefined;
+		/** The place that score holds, counted from 1. */
+		next?: number;
+		/** Whether someone else is on the same score. */
+		tied?: boolean;
 		final: boolean;
 	} = $props();
 </script>
@@ -26,7 +32,7 @@
 	<div class="stack" class:final>
 		{#if score === 0}
 			<!-- Everyone without points shares the bottom, so a medal would mean nothing. -->
-			<Card padding="0.5em 1em" class="none">{m.no_points_yet()}</Card>
+			<Card padding="0.5em 1em" class="none">{final ? m.points_none() : m.no_points_yet()}</Card>
 			{#if !final}
 				<div class="behind">{m.catch_up()}</div>
 			{/if}
@@ -61,17 +67,16 @@
 					{/if}
 				</div>
 			</div>
-			{#if !final && position > 0 && behind !== undefined}
+			{#if tied}
+				<div class="behind">{m.shared_place()}</div>
+			{/if}
+			{#if !final && behind && next !== undefined}
 				<div class="behind">
-					{#if behind === 0}
-						{m.level_with_place({ place: position })}
-					{:else}
-						{m.points_behind_place({
-							count: behind,
-							shown: behind.toLocaleString(getLocale()),
-							place: position
-						})}
-					{/if}
+					{m.points_behind_place({
+						count: behind,
+						shown: behind.toLocaleString(getLocale()),
+						place: next
+					})}
 				</div>
 			{/if}
 		{:else}
@@ -165,6 +170,10 @@
 		font-size: 1.2em;
 		font-weight: 600;
 		text-align: center;
+	}
+
+	.behind + .behind {
+		margin-top: 0.3em;
 	}
 
 	/* A rank is a small card: over its corner, the sticker would hide the number. */

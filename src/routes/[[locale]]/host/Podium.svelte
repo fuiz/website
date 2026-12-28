@@ -1,12 +1,12 @@
 <script lang="ts">
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
-	import { NAME_DELAY, podiumReveal, type Standings } from '$lib/game/podium';
+	import { NAME_DELAY, type Placed, podiumReveal, type Standings } from '$lib/game/podium';
 	import TextBar from '$lib/game/TextBar.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
-	import FitText from '$lib/ui/FitText.svelte';
+	import FitText, { fitMetrics } from '$lib/ui/FitText.svelte';
 	import Crown from '~icons/custom/crown';
 
 	let {
@@ -27,10 +27,14 @@
 	 *  own on their phone. */
 	const NAMED = 4;
 
-	let reveal = $derived(podiumReveal(standings.length));
-	let blocks = $derived(standings.slice(0, reveal.blocks.length));
-	let below = $derived(standings.slice(blocks.length));
-	let more = $derived(below.length - NAMED);
+	/** Names on the same place are set in one size. */
+	const metricsOf = (place: number) =>
+		fitMetrics(blocks.filter((block) => block.place === place).map(({ name }) => name));
+
+	let { blocks, below, rest } = $derived(podiumReveal(standings));
+	// A button takes as much room as the one name it would hide.
+	let named = $derived(below.length === NAMED + 1 ? NAMED + 1 : NAMED);
+	let more = $derived(below.length - named);
 
 	let open = $state(false);
 	const setOpen = (value: boolean) => {
@@ -40,10 +44,10 @@
 	const points = (score: number) => score.toLocaleString(getLocale());
 </script>
 
-{#snippet chips(places: Standings)}
-	{#each places as [name, score], index (index)}
+{#snippet chips(places: Placed[])}
+	{#each places as { name, score, place }, index (index)}
 		<div class="chip">
-			<span class="rank">{blocks.length + index + 1}</span>
+			<span class="rank">{score > 0 ? place + 1 : '–'}</span>
 			<bdi class="chip-name">{name}</bdi>
 			<span class="chip-score">{points(score)}</span>
 		</div>
@@ -54,14 +58,20 @@
 	<div class="screen">
 		<div class="next"><TextBar {onnext} text="" showNext={true} /></div>
 		<div class="stage">
-			<ol class="podium" aria-label={m.scores()}>
-				{#each blocks as [name, score], place (place)}
-					<li class="place place-{place + 1}" style:--at="{reveal.blocks[place]}ms" style:--name-at="{reveal.blocks[place] + NAME_DELAY}ms">
+			<ol class="podium" style:--blocks={Math.max(3, blocks.length)} aria-label={m.scores()}>
+				<!-- The winner in the middle, then left and right in turn, outwards. -->
+				{#each blocks as { name, score, place, at }, index (index)}
+					<li
+						class="place place-{place + 1}"
+						style:order={index % 2 ? -index : index}
+						style:--at="{at}ms"
+						style:--name-at="{at + NAME_DELAY}ms"
+					>
 						<div class="who">
 							{#if place === 0}
 								<div class="crown"><Crown height="1em" width="1em" aria-hidden="true" /></div>
 							{/if}
-							<div class="name" dir="auto"><FitText text={name} contained={false} /></div>
+							<div class="name" dir="auto"><FitText text={name} metrics={metricsOf(place)} contained={false} /></div>
 							<div class="score">{points(score)}</div>
 						</div>
 						<div class="rise">
@@ -72,9 +82,9 @@
 			</ol>
 		</div>
 		{#if below.length > 0}
-			<div class="rest" style:--at="{reveal.rest}ms">
+			<div class="rest" style:--at="{rest}ms">
 				<div class="chips" class:held={open}>
-					{@render chips(below.slice(0, NAMED))}
+					{@render chips(below.slice(0, named))}
 					{#if more > 0}
 						<MorePlaces count={more} bind:open={() => false, setOpen} />
 					{/if}
@@ -117,7 +127,7 @@
 	/* Listed from the winner down, and standing with the winner in the middle. */
 	.podium {
 		--gap: min(0.7em, 2cqw);
-		--width: min(16.8em, (100cqw - 2 * var(--gap) - 1.6em) / 3);
+		--width: min(16.8em, (100cqw - (var(--blocks) - 1) * var(--gap) - 1.6em) / var(--blocks));
 		height: 100%;
 		margin: 0;
 		padding: 0;
@@ -140,7 +150,6 @@
 		--edge: var(--reward-edge);
 		--ink: var(--on-reward);
 		--name: 2.8em;
-		order: 2;
 	}
 
 	.place-2 {
@@ -149,7 +158,6 @@
 		--edge: #8c929e;
 		--ink: #2b2f38;
 		--name: 1.8em;
-		order: 1;
 	}
 
 	.place-3 {
@@ -158,7 +166,6 @@
 		--edge: #a5622f;
 		--ink: #3d1f08;
 		--name: 1.8em;
-		order: 3;
 	}
 
 	/* The block comes up out of the floor. */

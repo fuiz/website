@@ -1,17 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import {
-		downloadFuiz,
-		downloadFuizzes,
-		loadSingleToml,
-		loadZip,
-		shareAndCopyURL
-	} from '$lib/clientOnly';
+	import { downloadFuiz, downloadFuizzes, loadFuizzes, shareAndCopyURL } from '$lib/clientOnly';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { localizeHref } from '$lib/paraglide/runtime';
+	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import {
 		addCreation,
 		type CreationId,
@@ -26,7 +20,7 @@
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
-	import { isNotUndefined, toSorted } from '$lib/util';
+	import { isNotUndefined, isolate, toSorted } from '$lib/util';
 	import BackupOutline from '~icons/material-symbols/backup-outline';
 	import Close from '~icons/material-symbols/close';
 	import CloudDoneOutline from '~icons/material-symbols/cloud-done-outline';
@@ -153,11 +147,9 @@
 			const f = fileInput.files.item(i);
 			if (f) files.push(f);
 		}
+		// So that the same file, once fixed, can be picked again.
+		fileInput.value = '';
 		loadFile(files);
-	}
-
-	function isImportableFile(f: File) {
-		return f.name.endsWith('.toml') || f.name.endsWith('.zip');
 	}
 
 	function onDragEnter(e: DragEvent) {
@@ -182,23 +174,29 @@
 		if (!e.dataTransfer?.types.includes('Files')) return;
 		e.preventDefault();
 		dragDepth = 0;
-		const files = Array.from(e.dataTransfer.files).filter(isImportableFile);
+		const files = Array.from(e.dataTransfer.files);
 		if (files.length) loadFile(files);
 	}
 
+	/** Names of the files just opened that held no quiz. */
+	let failedFiles = $state<string[]>([]);
+
 	async function loadFile(files: File[]) {
-		const exportedFuizzesWithFailures = await Promise.all(
+		const failed: string[] = [];
+		const opened = await Promise.all(
 			files.map(async (file) => {
-				if (file.name.endsWith('.zip')) {
-					return await loadZip(file);
-				} else {
-					return await loadSingleToml(file);
+				try {
+					return await loadFuizzes(file, file.name);
+				} catch {
+					failed.push(file.name);
+					return [];
 				}
 			})
 		);
+		failedFiles = failed;
 
 		await Promise.all(
-			exportedFuizzesWithFailures.filter(isNotUndefined).map(async (config) => {
+			opened.flat().map(async (config) => {
 				const fuiz = {
 					config,
 					uniqueId: generateUuid(),
@@ -343,6 +341,13 @@
 					</div>
 				</div>
 			</div>
+			{#if failedFiles.length > 0}
+				<p class="problem" role="alert">
+					{m.files_without_quiz({
+						files: new Intl.ListFormat(getLocale()).format(failedFiles.map(isolate))
+					})}
+				</p>
+			{/if}
 			{#if sortedCreations.length}
 				<div class="grid">
 					{#each sortedCreations as { id, uniqueId, title, lastEdited, slidesCount, media } (id)}
@@ -536,6 +541,15 @@
 		gap: 0.6em;
 	}
 
+	.problem {
+		margin: 0;
+		padding: 0.6em 0.8em;
+		border-radius: 0.5em;
+		background: var(--surface-container);
+		color: var(--danger);
+		overflow-wrap: anywhere;
+	}
+
 	.recent-header {
 		display: flex;
 		align-items: center;
@@ -592,7 +606,8 @@
 
 	/* The heading keeps the small controls beside it, and the two buttons share a line
 	   of their own below. */
-	@media (max-width: 30em) {
+	/* The longest translations need the second row up to here. */
+	@media (max-width: 44em) {
 		.recent-header {
 			flex-wrap: wrap;
 			gap: 0.25em 0.4em;

@@ -10,6 +10,8 @@ export type RecapEntry = {
 	number: number;
 	question: string;
 	answer?: string | null;
+	/** The teammate who gave the answer, when it is not the player's own. */
+	answered_by?: string;
 	correct_answer?: string | null;
 	/** Whether the slide has a right answer. Polls and other opinion slides do not. */
 	graded: boolean;
@@ -28,6 +30,8 @@ export type Recap = {
 	readonly viewing: number | undefined;
 	/** Whether the player still owes an answer on screen, which the recap must not pull them away from. */
 	readonly locked: boolean;
+	/** Whether the player is on a team, whose first answer is the one that counts. */
+	readonly inTeam: boolean;
 	view(index: number | undefined): void;
 };
 

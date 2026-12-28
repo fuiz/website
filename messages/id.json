@@ -503,7 +503,6 @@
 	"find_your_team": "Temukan timmu!",
 	"your_teammates": "Rekan timmu",
 	"points_behind_place": "{shown} poin di belakang #{place}",
-	"level_with_place": "Seri dengan #{place}",
 	"and_more_players": "dan {count} lainnya",
 	"publish_failed": "Kuis tidak dapat diterbitkan. Coba lagi.",
 	"publish_signed_out": "Kamu telah keluar dari GitLab. Segarkan halaman untuk masuk lagi.",
@@ -543,5 +542,12 @@
 	"subject_social_emotional": "Pembelajaran Sosial Emosional",
 	"subject_social_studies": "Ilmu Sosial",
 	"subject_trivia": "Serba-serbi",
-	"library_lede": "Temukan kuis siap main, atau salin dan sesuaikan sendiri."
+	"library_lede": "Temukan kuis siap main, atau salin dan sesuaikan sendiri.",
+	"shared_place": "Peringkat bersama",
+	"answer_from": "Jawaban dari {name}",
+	"first_answer_counts": "Jawaban pertama dari timmu yang dihitung",
+	"not_an_image": "File itu bukan gambar.",
+	"files_without_quiz": "Tidak ada kuis di {files}",
+	"share_link_expired": "Tautan berbagi ini sudah tidak berlaku",
+	"share_link_expired_detail": "Kuis yang dibagikan tersedia selama {days} hari. Minta tautan baru."
 }

@@ -453,7 +453,7 @@
 			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{shown} ponto",
-				"countPlural=other": "{shown} pontos"
+				"countPlural=*": "{shown} pontos"
 			}
 		}
 	],
@@ -640,11 +640,10 @@
 			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "A {shown} pt do #{place}",
-				"countPlural=other": "A {shown} pts do #{place}"
+				"countPlural=*": "A {shown} pts do #{place}"
 			}
 		}
 	],
-	"level_with_place": "Empate com o #{place}",
 	"and_more_players": "e mais {count}",
 	"publish_failed": "Não foi possível publicar seu quiz. Tente novamente.",
 	"publish_signed_out": "Sua sessão do GitLab terminou. Atualize a página para entrar novamente.",
@@ -684,5 +683,12 @@
 	"subject_social_emotional": "Aprendizagem socioemocional",
 	"subject_social_studies": "Ciências sociais",
 	"subject_trivia": "Curiosidades",
-	"library_lede": "Encontre um quiz pronto para jogar ou copie um e adapte do seu jeito."
+	"library_lede": "Encontre um quiz pronto para jogar ou copie um e adapte do seu jeito.",
+	"shared_place": "Posição dividida",
+	"answer_from": "Resposta de {name}",
+	"first_answer_counts": "Vale a primeira resposta da sua equipe",
+	"not_an_image": "Esse arquivo não é uma imagem.",
+	"files_without_quiz": "Nenhum quiz encontrado em {files}",
+	"share_link_expired": "Este link não funciona mais",
+	"share_link_expired_detail": "Os quizzes compartilhados ficam disponíveis por {days} dias. Peça um novo link."
 }

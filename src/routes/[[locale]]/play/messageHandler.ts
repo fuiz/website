@@ -159,7 +159,9 @@ export function handleGameMessage(
 					Score: {
 						points: score?.points ?? context.previousScore,
 						position: score?.position ?? undefined,
-						behind: score?.behind
+						behind: score?.behind,
+						next: score?.next_position === undefined ? undefined : score.next_position + 1,
+						tied: score?.tied
 					}
 				}
 			}

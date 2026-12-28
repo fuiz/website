@@ -144,6 +144,7 @@
 						eyebrow={m.question_number({ number: selected.number })}
 						question={selected.question}
 						answer={selected.answer}
+						answeredBy={selected.answered_by}
 						correctAnswer={selected.correct_answer ??
 							(selected.graded && selectedSlide ? fullCorrectAnswer : undefined)}
 						points={selected.graded ? selected.points : undefined}

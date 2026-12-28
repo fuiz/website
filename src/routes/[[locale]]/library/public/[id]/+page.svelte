@@ -763,6 +763,11 @@
 		opacity: 0.7;
 	}
 
+	/* Without a single picture in the quiz, nothing needs the height. */
+	.slides-grid:not(:has(:global(.media-img))) :global(.slide-card) {
+		min-height: 0;
+	}
+
 	/* One card per row on a phone: without a picture, only as tall as its text */
 	@media (max-width: 27em) {
 		.slides-grid :global(.slide-card:not(:has(.media-img))),

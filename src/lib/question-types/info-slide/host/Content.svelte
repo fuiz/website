@@ -37,6 +37,7 @@
 	<div
 		class="slide"
 		class:with-media={media !== undefined}
+		class:with-body={Boolean(body)}
 		class:long={(body?.length ?? 0) > 400}
 		{@attach shrinkToFit()}
 	>
@@ -77,6 +78,16 @@
 		padding: 1.5em clamp(1em, 6vw, 5em);
 		box-sizing: border-box;
 		text-align: center;
+	}
+
+	/* A body can fill the slide, up to the button or timer in the corner. */
+	.with-body:not(.with-media) {
+		padding-top: 3.4em;
+	}
+
+	/* With an image the text starts at the top, level with that corner. */
+	.with-media .text {
+		max-width: calc(100% - 7em);
 	}
 
 	.timer {

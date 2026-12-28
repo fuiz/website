@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import FeedbackSign from '$lib/feedback/FeedbackSign.svelte';
-	import type { RecapVerdict } from '$lib/feedback/recap/context';
+	import { getRecap, type RecapVerdict } from '$lib/feedback/recap/context';
 	import RecapCard from '$lib/feedback/recap/RecapCard.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
@@ -27,6 +27,7 @@
 		correctAnswer?: Snippet;
 	} = $props();
 
+	const recap = getRecap();
 	let verdict: RecapVerdict = $derived(correct ? 'Correct' : answered ? 'Incorrect' : 'Unanswered');
 </script>
 
@@ -65,6 +66,9 @@
 					{correctAnswer}
 				/>
 			{/if}
+			{#if recap?.inTeam}
+				<div class="tag">{m.first_answer_counts()}</div>
+			{/if}
 		</div>
 	</div>
 </PlayerLayout>
@@ -96,6 +100,7 @@
 
 	.tag {
 		font-size: 0.75em;
+		text-align: center;
 		color: var(--on-surface-variant);
 	}
 

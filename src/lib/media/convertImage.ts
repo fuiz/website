@@ -83,3 +83,20 @@ export async function prepareImage(
 	const converted = await convertToJpeg(file);
 	return converted ? { file: converted } : { unsupported: format };
 }
+
+/** The image as a data URL, or `undefined` when the browser can't show it, like any other file. */
+export async function readImage(file: Blob): Promise<string | undefined> {
+	const data = await new Promise<string | undefined>((resolve) => {
+		const reader = new FileReader();
+		reader.addEventListener('load', () => resolve(reader.result?.toString()));
+		reader.addEventListener('error', () => resolve(undefined));
+		reader.readAsDataURL(file);
+	});
+	if (data === undefined) return undefined;
+	return new Promise((resolve) => {
+		const image = new Image();
+		image.addEventListener('load', () => resolve(data));
+		image.addEventListener('error', () => resolve(undefined));
+		image.src = data;
+	});
+}

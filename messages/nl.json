@@ -35,7 +35,7 @@
 			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} vraag",
-				"countPlural=other": "{count} vragen"
+				"countPlural=*": "{count} vragen"
 			}
 		}
 	],
@@ -639,11 +639,10 @@
 			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{shown} pt achter #{place}",
-				"countPlural=other": "{shown} ptn achter #{place}"
+				"countPlural=*": "{shown} ptn achter #{place}"
 			}
 		}
 	],
-	"level_with_place": "Gelijk met #{place}",
 	"and_more_players": "en nog {count}",
 	"publish_failed": "Je quiz kon niet worden gepubliceerd. Probeer het opnieuw.",
 	"publish_signed_out": "Je bent uitgelogd bij GitLab. Vernieuw de pagina om weer in te loggen.",
@@ -683,5 +682,12 @@
 	"subject_social_emotional": "Sociaal-emotioneel leren",
 	"subject_social_studies": "Maatschappijleer",
 	"subject_trivia": "Weetjes",
-	"library_lede": "Vind een kant-en-klare quiz om te spelen, of kopieer er een en pas hem aan."
+	"library_lede": "Vind een kant-en-klare quiz om te spelen, of kopieer er een en pas hem aan.",
+	"shared_place": "Gedeelde plaats",
+	"answer_from": "Antwoord van {name}",
+	"first_answer_counts": "Het eerste antwoord van je team telt",
+	"not_an_image": "Dat bestand is geen afbeelding.",
+	"files_without_quiz": "Geen quiz gevonden in {files}",
+	"share_link_expired": "Deze deellink werkt niet meer",
+	"share_link_expired_detail": "Gedeelde quizzen blijven {days} dagen beschikbaar. Vraag om een nieuwe link."
 }

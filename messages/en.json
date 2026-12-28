@@ -35,7 +35,7 @@
 			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} question",
-				"countPlural=other": "{count} questions"
+				"countPlural=*": "{count} questions"
 			}
 		}
 	],
@@ -449,7 +449,7 @@
 			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{shown} pt",
-				"countPlural=other": "{shown} pts"
+				"countPlural=*": "{shown} pts"
 			}
 		}
 	],
@@ -643,11 +643,10 @@
 			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{shown} pt behind #{place}",
-				"countPlural=other": "{shown} pts behind #{place}"
+				"countPlural=*": "{shown} pts behind #{place}"
 			}
 		}
 	],
-	"level_with_place": "Level with #{place}",
 	"and_more_players": "and {count} more",
 	"publish_failed": "Couldn't publish your quiz. Try again.",
 	"publish_signed_out": "You're signed out of GitLab. Refresh the page to sign in again.",
@@ -687,5 +686,12 @@
 	"subject_social_emotional": "Social Emotional Learning",
 	"subject_social_studies": "Social Studies",
 	"subject_trivia": "Trivia",
-	"library_lede": "Find a ready-made quiz to play, or copy one and make it yours."
+	"library_lede": "Find a ready-made quiz to play, or copy one and make it yours.",
+	"shared_place": "Shared place",
+	"answer_from": "Answer from {name}",
+	"first_answer_counts": "The first answer from your team counts",
+	"not_an_image": "That file isn't an image.",
+	"files_without_quiz": "No quiz found in {files}",
+	"share_link_expired": "This share link no longer works",
+	"share_link_expired_detail": "Shared quizzes stay up for {days} days. Ask for a new link."
 }

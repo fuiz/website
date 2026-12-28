@@ -39,7 +39,7 @@
 				"countPlural=two": "سؤالان",
 				"countPlural=few": "{count} أسئلة",
 				"countPlural=many": "{count} سؤالًا",
-				"countPlural=other": "{count} سؤال"
+				"countPlural=*": "{count} سؤال"
 			}
 		}
 	],
@@ -419,7 +419,7 @@
 			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=few": "{shown} نقاط",
-				"countPlural=other": "{shown} نقطة"
+				"countPlural=*": "{shown} نقطة"
 			}
 		}
 	],
@@ -535,11 +535,10 @@
 			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=few": "بفارق {shown} نقاط عن المركز {place}",
-				"countPlural=other": "بفارق {shown} نقطة عن المركز {place}"
+				"countPlural=*": "بفارق {shown} نقطة عن المركز {place}"
 			}
 		}
 	],
-	"level_with_place": "متعادل مع المركز {place}",
 	"and_more_players": "و{count} آخرون",
 	"publish_failed": "تعذّر نشر اختبارك. حاول مرة أخرى.",
 	"publish_signed_out": "انتهت جلستك في GitLab. حدّث الصفحة لتسجيل الدخول من جديد.",
@@ -579,5 +578,12 @@
 	"subject_social_emotional": "التعلم الاجتماعي والعاطفي",
 	"subject_social_studies": "الدراسات الاجتماعية",
 	"subject_trivia": "معلومات طريفة",
-	"library_lede": "ابحث عن اختبار جاهز للعب، أو انسخ واحدًا وعدّله كما تشاء."
+	"library_lede": "ابحث عن اختبار جاهز للعب، أو انسخ واحدًا وعدّله كما تشاء.",
+	"shared_place": "مركز مشترك",
+	"answer_from": "إجابة {name}",
+	"first_answer_counts": "تُحتسب أول إجابة من فريقك",
+	"not_an_image": "هذا الملف ليس صورة.",
+	"files_without_quiz": "لم يُعثر على اختبار في {files}",
+	"share_link_expired": "لم يعد رابط المشاركة هذا يعمل",
+	"share_link_expired_detail": "تبقى الاختبارات المشارَكة متاحة لمدة {days} يومًا. اطلب رابطًا جديدًا."
 }

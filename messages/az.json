@@ -503,7 +503,6 @@
 	"find_your_team": "Komandanı tap!",
 	"your_teammates": "Komanda yoldaşların",
 	"points_behind_place": "#{place} yerdən {shown} xal geridə",
-	"level_with_place": "#{place} ilə bərabər",
 	"and_more_players": "və daha {count} nəfər",
 	"publish_failed": "Viktorinanı dərc etmək alınmadı. Yenidən cəhd edin.",
 	"publish_signed_out": "GitLab hesabından çıxmısınız. Yenidən daxil olmaq üçün səhifəni yeniləyin.",
@@ -543,5 +542,12 @@
 	"subject_social_emotional": "Sosial-emosional öyrənmə",
 	"subject_social_studies": "İctimai elmlər",
 	"subject_trivia": "Maraqlı faktlar",
-	"library_lede": "Oynamaq üçün hazır viktorina tapın və ya birini köçürüb özünüzə uyğunlaşdırın."
+	"library_lede": "Oynamaq üçün hazır viktorina tapın və ya birini köçürüb özünüzə uyğunlaşdırın.",
+	"shared_place": "Bölüşülən yer",
+	"answer_from": "{name} adlı oyunçunun cavabı",
+	"first_answer_counts": "Komandanın ilk cavabı sayılır",
+	"not_an_image": "Bu fayl şəkil deyil.",
+	"files_without_quiz": "{files} faylında viktorina tapılmadı",
+	"share_link_expired": "Bu paylaşım keçidi artıq işləmir",
+	"share_link_expired_detail": "Paylaşılan viktorinalar {days} gün saxlanılır. Yeni keçid istə."
 }

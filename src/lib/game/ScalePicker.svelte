@@ -419,6 +419,36 @@
 		border-radius: 0.4em;
 	}
 
+	/* A long scale needs the whole width well before a phone: with the end labels
+	   beside it, eleven numbers on a tablet shrink to little tiles. So its labels
+	   go underneath sooner. */
+	@container scale (max-width: 1100px) {
+		.dense.has-ends .row {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 0.3em 0.5em;
+			box-sizing: border-box;
+			width: 100%;
+			max-width: calc(var(--n) * (var(--chip) + 0.4em));
+			margin-inline: auto;
+		}
+
+		.dense.has-ends .chart > * {
+			grid-column: 1 / -1;
+		}
+
+		.dense .end {
+			grid-row: auto;
+			order: 1;
+			align-self: start;
+			text-align: start;
+		}
+
+		.dense .end-high {
+			grid-column: 2;
+			text-align: end;
+		}
+	}
+
 	/* In px, not em: inside a container query `em` resolves against the
 	   container's own font-size, and the host sets a larger one, so an em
 	   threshold quietly demanded *more* width on the very screen that has the

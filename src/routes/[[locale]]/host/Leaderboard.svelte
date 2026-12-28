@@ -4,6 +4,7 @@
 	import { fly } from 'svelte/transition';
 	import LeaderboardRecord from '$lib/game/LeaderboardRecord.svelte';
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
+	import { sharedPlaces } from '$lib/game/podium';
 	import TextBar from '$lib/game/TextBar.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
@@ -35,9 +36,13 @@
 		open = value;
 	};
 
-	let rows = $derived(Math.min(SHOWN, Math.max(1, current.length)));
+	// A button takes as much room as the one row it would hide.
+	let rows = $derived(
+		current.length === SHOWN + 1 ? SHOWN + 1 : Math.min(SHOWN, Math.max(1, current.length))
+	);
 	let more = $derived(current.length - rows);
-	let displayed = $derived(open ? current : (settled ? current : prior).slice(0, SHOWN));
+	let places = $derived(sharedPlaces(current.map(([, score]) => score)));
+	let displayed = $derived(open ? current : (settled ? current : prior).slice(0, rows));
 
 	// Rows brought in by the host opening the list are simply there.
 	let duration = $derived(open ? 0 : 3000);
@@ -59,7 +64,7 @@
 				<div class="column">
 					{#each { length: open ? current.length : rows }, index (index)}
 						<!-- Everyone still on zero is level, so they have no place yet. -->
-						<div class="place">{(current[index]?.[1] ?? 0) > 0 ? index + 1 : '–'}</div>
+						<div class="place">{(current[index]?.[1] ?? 0) > 0 ? places[index] + 1 : '–'}</div>
 					{/each}
 				</div>
 				<div class="column">

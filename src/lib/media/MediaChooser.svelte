@@ -5,7 +5,7 @@
 	import AddPhotoAlternateOutline from '~icons/material-symbols/add-photo-alternate-outline';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
 	import EditOutline from '~icons/material-symbols/edit-outline';
-	import { prepareImage } from './convertImage';
+	import { prepareImage, readImage } from './convertImage';
 
 	let {
 		media = $bindable(),
@@ -49,19 +49,13 @@
 			return;
 		}
 
-		const reader = new FileReader();
-		reader.readAsDataURL(prepared.file);
-		reader.addEventListener('load', () => {
-			if (load !== loads) return;
-			media = {
-				Image: {
-					Base64: {
-						data: reader.result?.toString() ?? '',
-						alt: ''
-					}
-				}
-			};
-		});
+		const data = await readImage(prepared.file);
+		if (load !== loads) return;
+		if (data === undefined) {
+			formatError = m.not_an_image();
+			return;
+		}
+		media = { Image: { Base64: { data, alt: '' } } };
 	}
 
 	function remove() {
@@ -182,8 +176,20 @@
 {/if}
 
 <style>
+	/* Hidden but still there for the keyboard, with the label drawn as its button. */
 	.file-input {
-		display: none;
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		opacity: 0;
+		overflow: hidden;
+		pointer-events: none;
+	}
+
+	.file-input:focus-visible + .dropzone {
+		outline: 3px solid var(--secondary);
+		outline-offset: 2px;
 	}
 
 	.dropzone {

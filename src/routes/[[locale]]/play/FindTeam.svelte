@@ -26,6 +26,7 @@
 					<li><bdi>{teammate}</bdi></li>
 				{/each}
 			</ul>
+			<p>{m.first_answer_counts()}</p>
 		{/if}
 	</div>
 </PlayerLayout>
@@ -73,6 +74,12 @@
 		margin: 0.2em 0 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	p {
+		margin: 0;
+		color: var(--on-surface-variant);
+		text-wrap: balance;
 	}
 
 	li {

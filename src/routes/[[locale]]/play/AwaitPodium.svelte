@@ -25,9 +25,12 @@
 	let shown = $state(false);
 
 	$effect(() => {
-		const timer = setTimeout(() => {
-			shown = true;
-		}, placeShownAt(place));
+		const timer = setTimeout(
+			() => {
+				shown = true;
+			},
+			placeShownAt(place, score)
+		);
 		return () => clearTimeout(timer);
 	});
 </script>

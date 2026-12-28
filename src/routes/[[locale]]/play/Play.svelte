@@ -87,6 +87,9 @@
 		get locked() {
 			return owesAnswer(currentState);
 		},
+		get inTeam() {
+			return teammates.length > 0;
+		},
 		view(index) {
 			recapViewing = owesAnswer(currentState) ? undefined : index;
 		}
@@ -694,10 +697,10 @@
 				{/if}
 		{/if}
 	{:else if 'Score' in slide}
-		{@const { points, position, behind } = slide.Score}
+		{@const { points, position, behind, next, tied } = slide.Score}
 		{@const final = index + 1 === count}
 		{#snippet leaderboard()}
-			<Leaderboard {name} score={points} {position} {behind} {final} />
+			<Leaderboard {name} score={points} {position} {behind} {next} {tied} {final} />
 		{/snippet}
 		{#if final && hasPodium(slide.Score)}
 			<AwaitPodium place={slide.Score.position} {name} score={points}>
