@@ -24,7 +24,13 @@
 
 <PlayerLayout {name} {score} centered>
 	<div class="stack" class:final>
-		{#if position !== undefined}
+		{#if score === 0}
+			<!-- Everyone without points shares the bottom, so a medal would mean nothing. -->
+			<Card padding="0.5em 1em" class="none">{m.no_points_yet()}</Card>
+			{#if !final}
+				<div class="behind">{m.catch_up()}</div>
+			{/if}
+		{:else if position !== undefined}
 			<div
 				class="card-wrap"
 				style:--medal-color={position < 3 ? medalColors[position] : 'var(--on-surface)'}

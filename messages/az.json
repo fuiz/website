@@ -437,7 +437,6 @@
 	"tool_freehand": "Sərbəst",
 	"reset_area": "Sahəni sıfırla",
 	"pin_draw_hint": "{tool} aləti ilə düzgün sahəni çəkmək üçün şəklin üzərində sürüşdür.",
-	"target_note": "Bu sahənin içindəki sancaq xal qazandırır.",
 	"loading_responses": "Cavablar yüklənir…",
 	"empty_slide": "Başlıq, mətn və ya şəkil əlavə edin",
 	"no_entries": "Ən azı bir cavaba icazə verin",
@@ -520,5 +519,8 @@
 	"something_went_wrong": "Xəta baş verdi",
 	"go_home": "Ana səhifəyə keç",
 	"your_quizzes": "Viktorinalarınız",
-	"error_code": "Xəta {code}"
+	"error_code": "Xəta {code}",
+	"leave_game": "Oyundan çıxılsın?",
+	"delete_quiz_message": "“{title}” həmişəlik silinəcək.",
+	"no_points_yet": "Hələ bal yoxdur"
 }

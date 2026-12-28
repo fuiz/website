@@ -555,7 +555,6 @@
 	"tool_freehand": "Mão livre",
 	"reset_area": "Redefinir área",
 	"pin_draw_hint": "Arraste sobre a imagem para desenhar a área correta com a ferramenta {tool}.",
-	"target_note": "Marcadores dentro desta área pontuam.",
 	"loading_responses": "Carregando respostas…",
 	"empty_slide": "Adicione um título, texto ou imagem",
 	"no_entries": "Permita pelo menos um envio",
@@ -647,5 +646,8 @@
 	"something_went_wrong": "Algo deu errado",
 	"go_home": "Ir para a página inicial",
 	"your_quizzes": "Seus quizzes",
-	"error_code": "Erro {code}"
+	"error_code": "Erro {code}",
+	"leave_game": "Sair do jogo?",
+	"delete_quiz_message": "“{title}” será excluído permanentemente.",
+	"no_points_yet": "Ainda sem pontos"
 }

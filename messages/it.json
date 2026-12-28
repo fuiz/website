@@ -319,7 +319,16 @@
 	"clear_selection": "Annulla selezione",
 	"selected_count": "{count} selezionati",
 	"select_item": "Seleziona {title}",
-	"delete_selected_message": "{count} Fuizzes verranno eliminati definitivamente.",
+	"delete_selected_message": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Fuiz verrà eliminato definitivamente.",
+				"countPlural=*": "{count} Fuizzes verranno eliminati definitivamente."
+			}
+		}
+	],
 	"select_all": "Seleziona tutto",
 	"true_or_false": "Vero o falso",
 	"true_or_false_desc": "Decidere se un'affermazione è vera",
@@ -400,7 +409,23 @@
 	"word_cloud_host_hint": "I giocatori inviano fino a {count} parole",
 	"word_cloud_host_hint_one": "I giocatori inviano una parola",
 	"open_ended_host_hint": "I giocatori scrivono la loro risposta",
-	"responses_from": "{entries} risposte da {players} giocatori",
+	"responses_from": [
+		{
+			"declarations": [
+				"input entries",
+				"input players",
+				"local entriesPlural = entries: plural",
+				"local playersPlural = players: plural"
+			],
+			"selectors": ["entriesPlural", "playersPlural"],
+			"match": {
+				"entriesPlural=one, playersPlural=one": "{entries} risposta da {players} giocatore",
+				"entriesPlural=one, playersPlural=*": "{entries} risposta da {players} giocatori",
+				"entriesPlural=*, playersPlural=one": "{entries} risposte da {players} giocatore",
+				"entriesPlural=*, playersPlural=*": "{entries} risposte da {players} giocatori"
+			}
+		}
+	],
 	"times_said": "volte detto",
 	"one_word": "Una parola",
 	"your_answer": "La tua risposta",
@@ -414,18 +439,92 @@
 	"recap_score": "{correct} su {total} corrette",
 	"points_earned": "{count} pt",
 	"add_another": "Aggiungi",
-	"word_cloud_preview": "Nuvola di parole · fino a {count} parole a testa",
+	"word_cloud_preview": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Nuvola di parole · fino a {count} parola a testa",
+				"countPlural=*": "Nuvola di parole · fino a {count} parole a testa"
+			}
+		}
+	],
 	"open_ended_preview": "Risposte aperte",
-	"word_cloud_editor_hint": "Ogni giocatore invia fino a {count} parole brevi, raccolte in una nuvola.",
+	"word_cloud_editor_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Ogni giocatore invia fino a {count} parola breve, raccolta in una nuvola.",
+				"countPlural=*": "Ogni giocatore invia fino a {count} parole brevi, raccolte in una nuvola."
+			}
+		}
+	],
 	"open_ended_editor_hint": "Ogni giocatore scrive una risposta, mostrata poi a tutti.",
 	"entries_per_player": "Voci a testa",
 	"waiting_for_ideas": "In attesa di idee…",
 	"brainstorm_prompt": "Su cosa deve ragionare il gruppo?",
-	"brainstorm_idea_hint": "Aggiungi fino a {count} idee",
-	"brainstorm_vote_hint": "Scegli fino a {count} preferite",
+	"brainstorm_idea_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Aggiungi fino a {count} idea",
+				"countPlural=*": "Aggiungi fino a {count} idee"
+			}
+		}
+	],
+	"brainstorm_vote_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Scegli fino a {count} preferita",
+				"countPlural=*": "Scegli fino a {count} preferite"
+			}
+		}
+	],
 	"brainstorm_results_hint": "La bacheca, ordinata per voti",
-	"brainstorm_summary": "{ideas} idee da {contributors} giocatori · {voters} hanno votato",
-	"brainstorm_preview": "Brainstorming · {ideas} idee e {votes} voti a testa",
+	"brainstorm_summary": [
+		{
+			"declarations": [
+				"input ideas",
+				"input contributors",
+				"input voters",
+				"local ideasPlural = ideas: plural",
+				"local contributorsPlural = contributors: plural",
+				"local votersPlural = voters: plural"
+			],
+			"selectors": ["ideasPlural", "contributorsPlural", "votersPlural"],
+			"match": {
+				"ideasPlural=one, contributorsPlural=one, votersPlural=one": "{ideas} idea da {contributors} giocatore · {voters} ha votato",
+				"ideasPlural=one, contributorsPlural=one, votersPlural=*": "{ideas} idea da {contributors} giocatore · {voters} hanno votato",
+				"ideasPlural=one, contributorsPlural=*, votersPlural=one": "{ideas} idea da {contributors} giocatori · {voters} ha votato",
+				"ideasPlural=one, contributorsPlural=*, votersPlural=*": "{ideas} idea da {contributors} giocatori · {voters} hanno votato",
+				"ideasPlural=*, contributorsPlural=one, votersPlural=one": "{ideas} idee da {contributors} giocatore · {voters} ha votato",
+				"ideasPlural=*, contributorsPlural=one, votersPlural=*": "{ideas} idee da {contributors} giocatore · {voters} hanno votato",
+				"ideasPlural=*, contributorsPlural=*, votersPlural=one": "{ideas} idee da {contributors} giocatori · {voters} ha votato",
+				"ideasPlural=*, contributorsPlural=*, votersPlural=*": "{ideas} idee da {contributors} giocatori · {voters} hanno votato"
+			}
+		}
+	],
+	"brainstorm_preview": [
+		{
+			"declarations": [
+				"input ideas",
+				"input votes",
+				"local ideasPlural = ideas: plural",
+				"local votesPlural = votes: plural"
+			],
+			"selectors": ["ideasPlural", "votesPlural"],
+			"match": {
+				"ideasPlural=one, votesPlural=one": "Brainstorming · {ideas} idea e {votes} voto a testa",
+				"ideasPlural=one, votesPlural=*": "Brainstorming · {ideas} idea e {votes} voti a testa",
+				"ideasPlural=*, votesPlural=one": "Brainstorming · {ideas} idee e {votes} voto a testa",
+				"ideasPlural=*, votesPlural=*": "Brainstorming · {ideas} idee e {votes} voti a testa"
+			}
+		}
+	],
 	"your_idea": "La tua idea",
 	"selected": "Selezionata",
 	"idea_time": "Tempo per le idee",
@@ -446,7 +545,6 @@
 	"tool_freehand": "Mano libera",
 	"reset_area": "Reimposta l'area",
 	"pin_draw_hint": "Trascina sull'immagine per disegnare l'area corretta con lo strumento {tool}.",
-	"target_note": "Un segnaposto dentro quest'area vale punti.",
 	"loading_responses": "Caricamento delle risposte…",
 	"empty_slide": "Aggiungi un titolo, un testo o un’immagine",
 	"no_entries": "Consenti almeno una voce",
@@ -529,5 +627,8 @@
 	"something_went_wrong": "Qualcosa è andato storto",
 	"go_home": "Vai alla pagina iniziale",
 	"your_quizzes": "I tuoi Fuiz",
-	"error_code": "Errore {code}"
+	"error_code": "Errore {code}",
+	"leave_game": "Uscire dal gioco?",
+	"delete_quiz_message": "“{title}” verrà eliminato definitivamente.",
+	"no_points_yet": "Ancora nessun punto"
 }

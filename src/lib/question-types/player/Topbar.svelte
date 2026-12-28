@@ -41,6 +41,10 @@
 	let gameCodeGetter = getContext<(() => string) | undefined>('gameCode');
 	let gameCode = $derived(gameCodeGetter?.());
 
+	// A game of only polls and other opinion slides has no points to count.
+	const hasPoints = getContext<(() => boolean) | undefined>('hasPoints');
+	let showScore = $derived(score !== undefined && (score > 0 || (hasPoints?.() ?? true)));
+
 	// svelte-ignore state_referenced_locally
 	const scoreFrom = previousScore(gameCode);
 
@@ -61,7 +65,7 @@
 	<div class="name">
 		{name}
 	</div>
-	{#if score !== undefined}
+	{#if score !== undefined && showScore}
 		<div class="score" class:celebrate style:--land="{celebration.land}ms">
 			<div class="score-value">
 				<Counter
@@ -103,7 +107,7 @@
 
 <ConfirmationDialog
 	bind:this={exitDialog}
-	title={m.end_fuiz()}
+	title={m.leave_game()}
 	message=""
 	confirmText={m.exit()}
 	onConfirm={() => goto(resolve(localizeHref('/')))}

@@ -309,7 +309,16 @@
 	"report_quiz_changed": "Dieser Fuiz wurde nach diesem Spiel bearbeitet.",
 	"open_quiz": "Fuiz öffnen",
 	"played_on": "Gespielt am {date}",
-	"reports_count": "{count} Berichte",
+	"reports_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Bericht",
+				"countPlural=*": "{count} Berichte"
+			}
+		}
+	],
 	"edit": "Bearbeiten",
 	"all_reports": "Alle Berichte",
 	"not_hosted_yet": "Noch nicht gehostet",
@@ -319,7 +328,16 @@
 	"clear_selection": "Auswahl aufheben",
 	"selected_count": "{count} ausgewählt",
 	"select_item": "{title} auswählen",
-	"delete_selected_message": "{count} Fuizzes werden endgültig gelöscht.",
+	"delete_selected_message": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Fuiz wird endgültig gelöscht.",
+				"countPlural=*": "{count} Fuizzes werden endgültig gelöscht."
+			}
+		}
+	],
 	"select_all": "Alle auswählen",
 	"true_or_false": "Wahr oder Falsch",
 	"true_or_false_desc": "Entscheiden, ob eine Aussage stimmt",
@@ -400,7 +418,23 @@
 	"word_cloud_host_hint": "Die Spieler senden bis zu {count} Wörter",
 	"word_cloud_host_hint_one": "Die Spieler senden ein Wort",
 	"open_ended_host_hint": "Die Spieler schreiben ihre Antwort",
-	"responses_from": "{entries} Antworten von {players} Spielern",
+	"responses_from": [
+		{
+			"declarations": [
+				"input entries",
+				"input players",
+				"local entriesPlural = entries: plural",
+				"local playersPlural = players: plural"
+			],
+			"selectors": ["entriesPlural", "playersPlural"],
+			"match": {
+				"entriesPlural=one, playersPlural=one": "{entries} Antwort von {players} Spieler",
+				"entriesPlural=one, playersPlural=*": "{entries} Antwort von {players} Spielern",
+				"entriesPlural=*, playersPlural=one": "{entries} Antworten von {players} Spieler",
+				"entriesPlural=*, playersPlural=*": "{entries} Antworten von {players} Spielern"
+			}
+		}
+	],
 	"times_said": "mal genannt",
 	"one_word": "Ein Wort",
 	"your_answer": "Deine Antwort",
@@ -414,18 +448,92 @@
 	"recap_score": "{correct} von {total} richtig",
 	"points_earned": "{count} Pkt.",
 	"add_another": "Weitere hinzufügen",
-	"word_cloud_preview": "Wortwolke · bis zu {count} Wörter pro Person",
+	"word_cloud_preview": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Wortwolke · bis zu {count} Wort pro Person",
+				"countPlural=*": "Wortwolke · bis zu {count} Wörter pro Person"
+			}
+		}
+	],
 	"open_ended_preview": "Offene Antworten",
-	"word_cloud_editor_hint": "Jede Person sendet bis zu {count} kurze Wörter, die zu einer Wolke werden.",
+	"word_cloud_editor_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Jede Person sendet bis zu {count} kurzes Wort, das zu einer Wolke wird.",
+				"countPlural=*": "Jede Person sendet bis zu {count} kurze Wörter, die zu einer Wolke werden."
+			}
+		}
+	],
 	"open_ended_editor_hint": "Jede Person schreibt eine Antwort, die danach allen gezeigt wird.",
 	"entries_per_player": "Einträge pro Person",
 	"waiting_for_ideas": "Warten auf Ideen …",
 	"brainstorm_prompt": "Worüber sollen alle brainstormen?",
-	"brainstorm_idea_hint": "Füge bis zu {count} Ideen hinzu",
-	"brainstorm_vote_hint": "Wähle bis zu {count} Favoriten",
+	"brainstorm_idea_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Füge bis zu {count} Idee hinzu",
+				"countPlural=*": "Füge bis zu {count} Ideen hinzu"
+			}
+		}
+	],
+	"brainstorm_vote_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Wähle bis zu {count} Favorit",
+				"countPlural=*": "Wähle bis zu {count} Favoriten"
+			}
+		}
+	],
 	"brainstorm_results_hint": "Die Tafel, nach Stimmen sortiert",
-	"brainstorm_summary": "{ideas} Ideen von {contributors} Spielern · {voters} haben abgestimmt",
-	"brainstorm_preview": "Brainstorming · {ideas} Ideen und {votes} Stimmen pro Person",
+	"brainstorm_summary": [
+		{
+			"declarations": [
+				"input ideas",
+				"input contributors",
+				"input voters",
+				"local ideasPlural = ideas: plural",
+				"local contributorsPlural = contributors: plural",
+				"local votersPlural = voters: plural"
+			],
+			"selectors": ["ideasPlural", "contributorsPlural", "votersPlural"],
+			"match": {
+				"ideasPlural=one, contributorsPlural=one, votersPlural=one": "{ideas} Idee von {contributors} Spieler · {voters} hat abgestimmt",
+				"ideasPlural=one, contributorsPlural=one, votersPlural=*": "{ideas} Idee von {contributors} Spieler · {voters} haben abgestimmt",
+				"ideasPlural=one, contributorsPlural=*, votersPlural=one": "{ideas} Idee von {contributors} Spielern · {voters} hat abgestimmt",
+				"ideasPlural=one, contributorsPlural=*, votersPlural=*": "{ideas} Idee von {contributors} Spielern · {voters} haben abgestimmt",
+				"ideasPlural=*, contributorsPlural=one, votersPlural=one": "{ideas} Ideen von {contributors} Spieler · {voters} hat abgestimmt",
+				"ideasPlural=*, contributorsPlural=one, votersPlural=*": "{ideas} Ideen von {contributors} Spieler · {voters} haben abgestimmt",
+				"ideasPlural=*, contributorsPlural=*, votersPlural=one": "{ideas} Ideen von {contributors} Spielern · {voters} hat abgestimmt",
+				"ideasPlural=*, contributorsPlural=*, votersPlural=*": "{ideas} Ideen von {contributors} Spielern · {voters} haben abgestimmt"
+			}
+		}
+	],
+	"brainstorm_preview": [
+		{
+			"declarations": [
+				"input ideas",
+				"input votes",
+				"local ideasPlural = ideas: plural",
+				"local votesPlural = votes: plural"
+			],
+			"selectors": ["ideasPlural", "votesPlural"],
+			"match": {
+				"ideasPlural=one, votesPlural=one": "Brainstorming · {ideas} Idee und {votes} Stimme pro Person",
+				"ideasPlural=one, votesPlural=*": "Brainstorming · {ideas} Idee und {votes} Stimmen pro Person",
+				"ideasPlural=*, votesPlural=one": "Brainstorming · {ideas} Ideen und {votes} Stimme pro Person",
+				"ideasPlural=*, votesPlural=*": "Brainstorming · {ideas} Ideen und {votes} Stimmen pro Person"
+			}
+		}
+	],
 	"your_idea": "Deine Idee",
 	"selected": "Ausgewählt",
 	"idea_time": "Zeit für Ideen",
@@ -446,7 +554,6 @@
 	"tool_freehand": "Freihand",
 	"reset_area": "Bereich zurücksetzen",
 	"pin_draw_hint": "Ziehe über das Bild, um den richtigen Bereich mit dem Werkzeug {tool} zu zeichnen.",
-	"target_note": "Ein Pin in diesem Bereich zählt.",
 	"loading_responses": "Antworten werden geladen…",
 	"empty_slide": "Überschrift, Text oder Bild hinzufügen",
 	"no_entries": "Mindestens einen Beitrag zulassen",
@@ -479,7 +586,16 @@
 	"community_fuiz_desc": "Von einem Mitglied der Fuiz-Community erstellt und geteilt.",
 	"generated_fuiz_desc": "Aus offen lizenzierten Quellen generiert und vor der Veröffentlichung geprüft.",
 	"adapted_from": "Bearbeitet nach",
-	"library_fuiz_desc": "{slides} Folien von {author}. Kostenlos live auf Fuiz hosten.",
+	"library_fuiz_desc": [
+		{
+			"declarations": ["input slides", "input author", "local slidesPlural = slides: plural"],
+			"selectors": ["slidesPlural"],
+			"match": {
+				"slidesPlural=one": "{slides} Folie von {author}. Kostenlos live auf Fuiz hosten.",
+				"slidesPlural=*": "{slides} Folien von {author}. Kostenlos live auf Fuiz hosten."
+			}
+		}
+	],
 	"based_on": "Basiert auf",
 	"all_credits": "Alle Nachweise ({count})",
 	"image_credits": "Bildnachweise",
@@ -529,5 +645,8 @@
 	"something_went_wrong": "Etwas ist schiefgelaufen",
 	"go_home": "Zur Startseite",
 	"your_quizzes": "Deine Fuizzes",
-	"error_code": "Fehler {code}"
+	"error_code": "Fehler {code}",
+	"leave_game": "Spiel verlassen?",
+	"delete_quiz_message": "„{title}“ wird endgültig gelöscht.",
+	"no_points_yet": "Noch keine Punkte"
 }

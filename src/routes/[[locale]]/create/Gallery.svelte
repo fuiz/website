@@ -267,13 +267,13 @@
 		<!-- Stays mounted so the browser has two heights to interpolate between. -->
 		<div class="selbar-wrap" class:open={selecting} inert={!selecting}>
 			<div class="selbar">
-				<button class="clear" onclick={() => (selected = [])}>
+				<button class="clear" title={m.clear_selection()} onclick={() => (selected = [])}>
 					<Close height="1.1em" />
 					<span>{m.clear_selection()}</span>
 				</button>
 				<span class="count">{m.selected_count({ count: selected.length })}</span>
 				{#if !allSelected}
-					<button class="clear" onclick={selectAll}>
+					<button class="clear" title={m.select_all()} onclick={selectAll}>
 						<SelectAllIcon height="1.1em" />
 						<span>{m.select_all()}</span>
 					</button>
@@ -381,7 +381,9 @@
 <ConfirmationDialog
 	bind:this={deleteDialog}
 	title={m.delete_forever()}
-	message=""
+	message={m.delete_quiz_message({
+		title: creations.find((creation) => creation.id === selectedToDeletion)?.title ?? ''
+	})}
 	confirmText={m.delete_confirm()}
 	onConfirm={() => deleteSlide(selectedToDeletion)}
 />
@@ -477,6 +479,18 @@
 	.selactions {
 		display: flex;
 		gap: 0.15em;
+	}
+
+	/* One line on a phone: the icons say it, and their titles name them. */
+	@media (max-width: 30em) {
+		.selbar .clear span {
+			display: none;
+		}
+
+		.selbar .clear {
+			font-size: 1em;
+			padding: 0.35em;
+		}
 	}
 
 	.hidden-input {

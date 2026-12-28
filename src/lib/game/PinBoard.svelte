@@ -22,6 +22,7 @@
 		myPin = undefined,
 		interactive = false,
 		showShape = false,
+		hug = false,
 		tool = undefined,
 		onpick,
 		ondraw
@@ -37,6 +38,11 @@
 		interactive?: boolean;
 		/** Whether to reveal the target. */
 		showShape?: boolean;
+		/**
+		 * Take only the height the picture needs, up to `--board-max-height`,
+		 * rather than filling the parent.
+		 */
+		hug?: boolean;
 		/** When set, dragging on the image draws a new target of this kind. */
 		tool?: PinTool | undefined;
 		onpick?: (point: PinPoint) => void;
@@ -64,16 +70,24 @@
 	let imageEl = $state<HTMLImageElement>();
 	let natural = $state({ width: 0, height: 0 });
 
+	/** A hugging board is as tall as its picture, so only its limit says what fits. */
+	function heightLimit(element: HTMLElement, height: number) {
+		return hug ? Number.parseFloat(getComputedStyle(element).maxHeight) || 0 : height;
+	}
+
 	$effect(() => {
 		const element = board;
 		if (!element) return;
 		// Read once up front: a ResizeObserver only reports on a later frame, and
 		// a backgrounded tab may not be given one for a long time.
 		const box = element.getBoundingClientRect();
-		boardBox = { width: box.width, height: box.height };
+		boardBox = { width: box.width, height: heightLimit(element, box.height) };
 
 		const observer = new ResizeObserver(([entry]) => {
-			boardBox = { width: entry.contentRect.width, height: entry.contentRect.height };
+			boardBox = {
+				width: entry.contentRect.width,
+				height: heightLimit(element, entry.contentRect.height)
+			};
 		});
 		observer.observe(element);
 		return () => observer.disconnect();
@@ -245,7 +259,7 @@
 	);
 </script>
 
-<div class="board" bind:this={board}>
+<div class="board" class:hug bind:this={board}>
 	{#if info}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div
@@ -330,6 +344,11 @@
 		align-items: center;
 		justify-content: center;
 		min-height: 0;
+	}
+
+	.board.hug {
+		height: auto;
+		max-height: var(--board-max-height, none);
 	}
 
 	.frame {

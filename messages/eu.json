@@ -437,7 +437,6 @@
 	"tool_freehand": "Esku hutsez",
 	"reset_area": "Berrezarri eremua",
 	"pin_draw_hint": "Arrastatu irudiaren gainean eremu zuzena {tool} tresnarekin marrazteko.",
-	"target_note": "Eremu honen barruko orratzak puntuak ematen ditu.",
 	"loading_responses": "Erantzunak kargatzen…",
 	"empty_slide": "Gehitu izenburua, testua edo irudia",
 	"no_entries": "Baimendu gutxienez sarrera bat",
@@ -520,5 +519,8 @@
 	"something_went_wrong": "Zerbait gaizki joan da",
 	"go_home": "Joan hasierako orrira",
 	"your_quizzes": "Zure quizak",
-	"error_code": "{code} errorea"
+	"error_code": "{code} errorea",
+	"leave_game": "Jokotik irten?",
+	"delete_quiz_message": "“{title}” behin betiko ezabatuko da.",
+	"no_points_yet": "Oraindik punturik ez"
 }

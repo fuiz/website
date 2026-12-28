@@ -309,7 +309,16 @@
 	"report_quiz_changed": "Deze Fuiz is bewerkt na dit spel.",
 	"open_quiz": "Fuiz Openen",
 	"played_on": "Gespeeld op {date}",
-	"reports_count": "{count} rapporten",
+	"reports_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} rapport",
+				"countPlural=*": "{count} rapporten"
+			}
+		}
+	],
 	"edit": "Bewerken",
 	"all_reports": "Alle rapporten",
 	"not_hosted_yet": "Nog niet gepresenteerd",
@@ -319,7 +328,16 @@
 	"clear_selection": "Selectie wissen",
 	"selected_count": "{count} geselecteerd",
 	"select_item": "{title} selecteren",
-	"delete_selected_message": "{count} Fuizzen worden definitief verwijderd.",
+	"delete_selected_message": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} Fuiz wordt definitief verwijderd.",
+				"countPlural=*": "{count} Fuizzen worden definitief verwijderd."
+			}
+		}
+	],
 	"select_all": "Alles selecteren",
 	"true_or_false": "Waar of niet waar",
 	"true_or_false_desc": "Bepalen of een bewering klopt",
@@ -400,7 +418,23 @@
 	"word_cloud_host_hint": "Spelers sturen tot {count} woorden",
 	"word_cloud_host_hint_one": "Spelers sturen één woord",
 	"open_ended_host_hint": "Spelers schrijven hun antwoord",
-	"responses_from": "{entries} antwoorden van {players} spelers",
+	"responses_from": [
+		{
+			"declarations": [
+				"input entries",
+				"input players",
+				"local entriesPlural = entries: plural",
+				"local playersPlural = players: plural"
+			],
+			"selectors": ["entriesPlural", "playersPlural"],
+			"match": {
+				"entriesPlural=one, playersPlural=one": "{entries} antwoord van {players} speler",
+				"entriesPlural=one, playersPlural=*": "{entries} antwoord van {players} spelers",
+				"entriesPlural=*, playersPlural=one": "{entries} antwoorden van {players} speler",
+				"entriesPlural=*, playersPlural=*": "{entries} antwoorden van {players} spelers"
+			}
+		}
+	],
 	"times_said": "keer genoemd",
 	"one_word": "Eén woord",
 	"your_answer": "Jouw antwoord",
@@ -414,18 +448,92 @@
 	"recap_score": "{correct} van {total} goed",
 	"points_earned": "{count} ptn",
 	"add_another": "Nog een toevoegen",
-	"word_cloud_preview": "Woordwolk · tot {count} woorden per speler",
+	"word_cloud_preview": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Woordwolk · tot {count} woord per speler",
+				"countPlural=*": "Woordwolk · tot {count} woorden per speler"
+			}
+		}
+	],
 	"open_ended_preview": "Open antwoorden",
-	"word_cloud_editor_hint": "Elke speler stuurt tot {count} korte woorden, samengebracht in een wolk.",
+	"word_cloud_editor_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Elke speler stuurt tot {count} kort woord, samengebracht in een wolk.",
+				"countPlural=*": "Elke speler stuurt tot {count} korte woorden, samengebracht in een wolk."
+			}
+		}
+	],
 	"open_ended_editor_hint": "Elke speler schrijft één antwoord, dat daarna aan iedereen wordt getoond.",
 	"entries_per_player": "Inzendingen per speler",
 	"waiting_for_ideas": "Wachten op ideeën…",
 	"brainstorm_prompt": "Waarover moet iedereen brainstormen?",
-	"brainstorm_idea_hint": "Voeg tot {count} ideeën toe",
-	"brainstorm_vote_hint": "Kies tot {count} favorieten",
+	"brainstorm_idea_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Voeg tot {count} idee toe",
+				"countPlural=*": "Voeg tot {count} ideeën toe"
+			}
+		}
+	],
+	"brainstorm_vote_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Kies tot {count} favoriet",
+				"countPlural=*": "Kies tot {count} favorieten"
+			}
+		}
+	],
 	"brainstorm_results_hint": "Het bord, gerangschikt op stemmen",
-	"brainstorm_summary": "{ideas} ideeën van {contributors} spelers · {voters} stemden",
-	"brainstorm_preview": "Brainstorm · {ideas} ideeën en {votes} stemmen per speler",
+	"brainstorm_summary": [
+		{
+			"declarations": [
+				"input ideas",
+				"input contributors",
+				"input voters",
+				"local ideasPlural = ideas: plural",
+				"local contributorsPlural = contributors: plural",
+				"local votersPlural = voters: plural"
+			],
+			"selectors": ["ideasPlural", "contributorsPlural", "votersPlural"],
+			"match": {
+				"ideasPlural=one, contributorsPlural=one, votersPlural=one": "{ideas} idee van {contributors} speler · {voters} stemde",
+				"ideasPlural=one, contributorsPlural=one, votersPlural=*": "{ideas} idee van {contributors} speler · {voters} stemden",
+				"ideasPlural=one, contributorsPlural=*, votersPlural=one": "{ideas} idee van {contributors} spelers · {voters} stemde",
+				"ideasPlural=one, contributorsPlural=*, votersPlural=*": "{ideas} idee van {contributors} spelers · {voters} stemden",
+				"ideasPlural=*, contributorsPlural=one, votersPlural=one": "{ideas} ideeën van {contributors} speler · {voters} stemde",
+				"ideasPlural=*, contributorsPlural=one, votersPlural=*": "{ideas} ideeën van {contributors} speler · {voters} stemden",
+				"ideasPlural=*, contributorsPlural=*, votersPlural=one": "{ideas} ideeën van {contributors} spelers · {voters} stemde",
+				"ideasPlural=*, contributorsPlural=*, votersPlural=*": "{ideas} ideeën van {contributors} spelers · {voters} stemden"
+			}
+		}
+	],
+	"brainstorm_preview": [
+		{
+			"declarations": [
+				"input ideas",
+				"input votes",
+				"local ideasPlural = ideas: plural",
+				"local votesPlural = votes: plural"
+			],
+			"selectors": ["ideasPlural", "votesPlural"],
+			"match": {
+				"ideasPlural=one, votesPlural=one": "Brainstorm · {ideas} idee en {votes} stem per speler",
+				"ideasPlural=one, votesPlural=*": "Brainstorm · {ideas} idee en {votes} stemmen per speler",
+				"ideasPlural=*, votesPlural=one": "Brainstorm · {ideas} ideeën en {votes} stem per speler",
+				"ideasPlural=*, votesPlural=*": "Brainstorm · {ideas} ideeën en {votes} stemmen per speler"
+			}
+		}
+	],
 	"your_idea": "Jouw idee",
 	"selected": "Gekozen",
 	"idea_time": "Tijd voor ideeën",
@@ -446,7 +554,6 @@
 	"tool_freehand": "Vrije hand",
 	"reset_area": "Gebied opnieuw instellen",
 	"pin_draw_hint": "Sleep over de afbeelding om het juiste gebied te tekenen met het gereedschap {tool}.",
-	"target_note": "Een speld binnen dit gebied telt.",
 	"loading_responses": "Antwoorden laden…",
 	"empty_slide": "Voeg een kop, tekst of afbeelding toe",
 	"no_entries": "Sta minstens één inzending toe",
@@ -479,7 +586,16 @@
 	"community_fuiz_desc": "Gemaakt en gedeeld door een lid van de Fuiz-community.",
 	"generated_fuiz_desc": "Gegenereerd uit openlijk gelicentieerde bronnen en gecontroleerd vóór publicatie.",
 	"adapted_from": "Bewerkt naar",
-	"library_fuiz_desc": "{slides} dia's van {author}. Host hem gratis live op Fuiz.",
+	"library_fuiz_desc": [
+		{
+			"declarations": ["input slides", "input author", "local slidesPlural = slides: plural"],
+			"selectors": ["slidesPlural"],
+			"match": {
+				"slidesPlural=one": "{slides} dia van {author}. Host hem gratis live op Fuiz.",
+				"slidesPlural=*": "{slides} dia's van {author}. Host hem gratis live op Fuiz."
+			}
+		}
+	],
 	"based_on": "Gebaseerd op",
 	"all_credits": "Alle bronvermeldingen ({count})",
 	"image_credits": "Beeldverantwoording",
@@ -529,5 +645,8 @@
 	"something_went_wrong": "Er is iets misgegaan",
 	"go_home": "Naar de startpagina",
 	"your_quizzes": "Jouw Fuizzen",
-	"error_code": "Fout {code}"
+	"error_code": "Fout {code}",
+	"leave_game": "Het spel verlaten?",
+	"delete_quiz_message": "‘{title}’ wordt definitief verwijderd.",
+	"no_points_yet": "Nog geen punten"
 }

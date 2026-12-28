@@ -56,6 +56,12 @@
 		});
 	}
 
+	// With nothing to earn there is no placing either, only everyone level at zero.
+	let hasPoints = $derived(config.slides.some((slide) => getPointsAwarded(slide) > 0));
+
+	// Everyone who ended on zero is level, so only points earn a place.
+	let place = $derived(score && score.points > 0 ? score.position : undefined);
+
 	let entries = $derived(recap.length > 0 ? recap : fromPoints());
 
 	// Open on the first miss, the slide most worth a second look. A skipped
@@ -80,28 +86,30 @@
 
 <TypicalPage>
 	<div id="summary">
+		{#if hasPoints && (!score || place !== undefined)}
 		<Card
 			padding="0.7em 1em"
 			gap="0.7em"
 			class={[
 				'placement',
 				{
-					'placement-gold': score?.position === 0,
-					'placement-silver': score?.position === 1,
-					'placement-bronze': score?.position === 2
+					'placement-gold': place === 0,
+					'placement-silver': place === 1,
+					'placement-bronze': place === 2
 				}
 			]}
 		>
-			{#if score}
-				{#if score.position < 3}
+			{#if score && place !== undefined}
+				{#if place < 3}
 					<MilitaryTech height="1.7em" width="1.7em" />
 				{/if}
-				<div class="placement-position">#{score.position + 1}</div>
+				<div class="placement-position">#{place + 1}</div>
 				<div class="placement-points">{score.points.toLocaleString(getLocale())} {m.points()}</div>
 			{:else}
 				<div class="placement-not-ranked">{m.not_on_leaderboard()}</div>
 			{/if}
 		</Card>
+		{/if}
 		{#if entries.length > 0}
 			<SectionLabel --section-label-padding="0 0.3em">
 				{m.your_answers()}
@@ -138,7 +146,7 @@
 						answer={selected.answer}
 						correctAnswer={selected.correct_answer ??
 							(selected.graded && selectedSlide ? fullCorrectAnswer : undefined)}
-						points={selected.points}
+						points={selected.graded ? selected.points : undefined}
 						footer
 					/>
 				</div>

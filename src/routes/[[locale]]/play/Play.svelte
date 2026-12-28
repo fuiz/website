@@ -62,6 +62,16 @@
 
 	setContext('gameCode', () => code);
 
+	// The server says what each question is worth only as it comes up, so whether the game
+	// has points at all is known from the first one worth any.
+	let hasPoints = $state(false);
+	setContext('hasPoints', () => hasPoints);
+	$effect(() => {
+		if (!currentState || !('Slide' in currentState)) return;
+		const slide = currentState.Slide;
+		if ('points_awarded' in slide && (slide.points_awarded ?? 0) > 0) hasPoints = true;
+	});
+
 	let recapEntries = $state<RecapEntry[]>([]);
 	let recapViewing = $state<number>();
 
@@ -180,6 +190,7 @@
 		setName = undefined;
 		// Coming from another game that didn't work out, there is nothing left to show.
 		currentState = undefined;
+		hasPoints = false;
 
 		// Listen for messages
 		socket.addEventListener('message', (event) => {
@@ -907,7 +918,7 @@
 				     a board of its own when there is no pin. -->
 				{#snippet pinTarget()}
 					<div class="pin-answer">
-						<PinBoard {media} shape={correct_area} showShape />
+						<PinBoard {media} shape={correct_area} showShape hug />
 					</div>
 				{/snippet}
 				<Result
@@ -924,13 +935,14 @@
 							myPin={answered}
 							shape={correct_area}
 							showShape={!isPinOnTarget(answered, correct_area)}
+							hug
 						/>
 					</div>
 				</Result>
 			{:else}
 				{#snippet droppedPin()}
 					<div class="pin-answer">
-						<PinBoard {media} myPin={answered} />
+						<PinBoard {media} myPin={answered} hug />
 					</div>
 				{/snippet}
 				<Recorded
@@ -1040,6 +1052,7 @@
 	}
 
 	.pin-answer {
-		height: 30dvh;
+		--board-max-height: 30dvh;
+		margin-top: 0.4em;
 	}
 </style>

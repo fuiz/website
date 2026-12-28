@@ -437,7 +437,6 @@
 	"tool_freehand": "Bebas",
 	"reset_area": "Setel ulang area",
 	"pin_draw_hint": "Seret pada gambar untuk menggambar area benar dengan alat {tool}.",
-	"target_note": "Pin di dalam area ini mendapat poin.",
 	"loading_responses": "Memuat jawaban…",
 	"empty_slide": "Tambahkan judul, teks, atau gambar",
 	"no_entries": "Izinkan setidaknya satu masukan",
@@ -520,5 +519,8 @@
 	"something_went_wrong": "Terjadi kesalahan",
 	"go_home": "Ke halaman utama",
 	"your_quizzes": "Kuis Anda",
-	"error_code": "Kesalahan {code}"
+	"error_code": "Kesalahan {code}",
+	"leave_game": "Keluar dari permainan?",
+	"delete_quiz_message": "“{title}” akan dihapus permanen.",
+	"no_points_yet": "Belum ada poin"
 }

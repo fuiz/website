@@ -437,7 +437,6 @@
 	"tool_freehand": "手绘",
 	"reset_area": "重置区域",
 	"pin_draw_hint": "用「{tool}」工具在图片上拖动，画出正确区域。",
-	"target_note": "落在该区域内的图钉可得分。",
 	"loading_responses": "正在加载回答…",
 	"empty_slide": "添加标题、正文或图片",
 	"no_entries": "至少允许一条内容",
@@ -520,5 +519,8 @@
 	"something_went_wrong": "出了点问题",
 	"go_home": "前往首页",
 	"your_quizzes": "你的问答",
-	"error_code": "错误 {code}"
+	"error_code": "错误 {code}",
+	"leave_game": "要离开游戏吗？",
+	"delete_quiz_message": "“{title}”将被永久删除。",
+	"no_points_yet": "还没有得分"
 }

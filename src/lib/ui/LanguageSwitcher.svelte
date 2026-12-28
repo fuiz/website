@@ -47,7 +47,9 @@
 		margin: 0.15em;
 		color: inherit;
 		inset: unset;
-		position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+		/* On a phone neither side of the button has room for both columns. */
+		position-try-fallbacks:
+			flip-block, flip-inline, flip-block flip-inline, bottom span-all, top span-all;
 		box-shadow:
 			0 1px 3px color-mix(in srgb, var(--shadow-color) 12%, transparent),
 			0 8px 24px color-mix(in srgb, var(--shadow-color) 24%, transparent);
@@ -73,8 +75,18 @@
 		list-style: none;
 		margin: 0;
 		padding: 0.3em;
-		max-height: 18em;
+		display: grid;
+		grid-template-columns: auto auto;
+		/* Only a phone on its side is too short for the whole list. */
+		max-height: calc(100dvh - 5em);
 		overflow: auto;
+	}
+
+	/* Both columns have to fit the narrowest phones. */
+	@media (max-width: 22em) {
+		ul {
+			font-size: 0.85em;
+		}
 	}
 
 	li {

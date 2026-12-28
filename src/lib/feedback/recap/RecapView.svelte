@@ -62,7 +62,7 @@
 			verdict={entry.verdict}
 			answer={entry.answer}
 			correctAnswer={entry.correct_answer}
-			points={entry.points}
+			points={entry.graded ? entry.points : undefined}
 			footer
 		/>
 	</div>

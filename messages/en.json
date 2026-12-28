@@ -309,7 +309,16 @@
 	"report_quiz_changed": "This quiz has been edited since this game was played.",
 	"open_quiz": "Open Quiz",
 	"played_on": "Played {date}",
-	"reports_count": "{count} reports",
+	"reports_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} report",
+				"countPlural=*": "{count} reports"
+			}
+		}
+	],
 	"edit": "Edit",
 	"all_reports": "All reports",
 	"not_hosted_yet": "Not hosted yet",
@@ -319,7 +328,16 @@
 	"clear_selection": "Clear selection",
 	"selected_count": "{count} selected",
 	"select_item": "Select {title}",
-	"delete_selected_message": "{count} quizzes will be permanently deleted.",
+	"delete_selected_message": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} quiz will be permanently deleted.",
+				"countPlural=*": "{count} quizzes will be permanently deleted."
+			}
+		}
+	],
 	"select_all": "Select all",
 	"true_or_false": "True or False",
 	"true_or_false_desc": "Decide whether a statement holds",
@@ -400,7 +418,23 @@
 	"word_cloud_host_hint": "Players send up to {count} words",
 	"word_cloud_host_hint_one": "Players send one word",
 	"open_ended_host_hint": "Players write their answer",
-	"responses_from": "{entries} responses from {players} players",
+	"responses_from": [
+		{
+			"declarations": [
+				"input entries",
+				"input players",
+				"local entriesPlural = entries: plural",
+				"local playersPlural = players: plural"
+			],
+			"selectors": ["entriesPlural", "playersPlural"],
+			"match": {
+				"entriesPlural=one, playersPlural=one": "{entries} response from {players} player",
+				"entriesPlural=one, playersPlural=*": "{entries} response from {players} players",
+				"entriesPlural=*, playersPlural=one": "{entries} responses from {players} player",
+				"entriesPlural=*, playersPlural=*": "{entries} responses from {players} players"
+			}
+		}
+	],
 	"times_said": "times said",
 	"one_word": "One word",
 	"your_answer": "Your answer",
@@ -414,18 +448,87 @@
 	"recap_score": "{correct} of {total} correct",
 	"points_earned": "{count} pts",
 	"add_another": "Add another",
-	"word_cloud_preview": "Word cloud · up to {count} words each",
+	"word_cloud_preview": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Word cloud · up to {count} word each",
+				"countPlural=*": "Word cloud · up to {count} words each"
+			}
+		}
+	],
 	"open_ended_preview": "Open-ended responses",
-	"word_cloud_editor_hint": "Each player sends up to {count} short words, piled into a cloud.",
+	"word_cloud_editor_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Each player sends up to {count} short word, piled into a cloud.",
+				"countPlural=*": "Each player sends up to {count} short words, piled into a cloud."
+			}
+		}
+	],
 	"open_ended_editor_hint": "Each player writes one response, shown to the room afterwards.",
 	"entries_per_player": "Entries each",
 	"waiting_for_ideas": "Waiting for ideas…",
 	"brainstorm_prompt": "What should everyone brainstorm?",
-	"brainstorm_idea_hint": "Add up to {count} ideas",
-	"brainstorm_vote_hint": "Pick up to {count} favourites",
+	"brainstorm_idea_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Add up to {count} idea",
+				"countPlural=*": "Add up to {count} ideas"
+			}
+		}
+	],
+	"brainstorm_vote_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Pick up to {count} favourite",
+				"countPlural=*": "Pick up to {count} favourites"
+			}
+		}
+	],
 	"brainstorm_results_hint": "The board, ranked by votes",
-	"brainstorm_summary": "{ideas} ideas from {contributors} players · {voters} voted",
-	"brainstorm_preview": "Brainstorm · {ideas} ideas each, {votes} votes each",
+	"brainstorm_summary": [
+		{
+			"declarations": [
+				"input ideas",
+				"input contributors",
+				"input voters",
+				"local ideasPlural = ideas: plural",
+				"local contributorsPlural = contributors: plural"
+			],
+			"selectors": ["ideasPlural", "contributorsPlural"],
+			"match": {
+				"ideasPlural=one, contributorsPlural=one": "{ideas} idea from {contributors} player · {voters} voted",
+				"ideasPlural=one, contributorsPlural=*": "{ideas} idea from {contributors} players · {voters} voted",
+				"ideasPlural=*, contributorsPlural=one": "{ideas} ideas from {contributors} player · {voters} voted",
+				"ideasPlural=*, contributorsPlural=*": "{ideas} ideas from {contributors} players · {voters} voted"
+			}
+		}
+	],
+	"brainstorm_preview": [
+		{
+			"declarations": [
+				"input ideas",
+				"input votes",
+				"local ideasPlural = ideas: plural",
+				"local votesPlural = votes: plural"
+			],
+			"selectors": ["ideasPlural", "votesPlural"],
+			"match": {
+				"ideasPlural=one, votesPlural=one": "Brainstorm · {ideas} idea each, {votes} vote each",
+				"ideasPlural=one, votesPlural=*": "Brainstorm · {ideas} idea each, {votes} votes each",
+				"ideasPlural=*, votesPlural=one": "Brainstorm · {ideas} ideas each, {votes} vote each",
+				"ideasPlural=*, votesPlural=*": "Brainstorm · {ideas} ideas each, {votes} votes each"
+			}
+		}
+	],
 	"your_idea": "Your idea",
 	"selected": "Selected",
 	"idea_time": "Idea time",
@@ -446,7 +549,6 @@
 	"tool_freehand": "Freehand",
 	"reset_area": "Reset the area",
 	"pin_draw_hint": "Drag on the image to draw the correct area with the {tool} tool.",
-	"target_note": "A pin inside this area scores.",
 	"loading_responses": "Loading responses…",
 	"empty_slide": "Add a heading, body or image",
 	"no_entries": "Allow at least one entry",
@@ -479,7 +581,16 @@
 	"community_fuiz_desc": "Made and shared by a member of the Fuiz community.",
 	"generated_fuiz_desc": "Generated from openly licensed sources and checked before publishing.",
 	"adapted_from": "Adapted from",
-	"library_fuiz_desc": "{slides} slides by {author}. Host it live for free on Fuiz.",
+	"library_fuiz_desc": [
+		{
+			"declarations": ["input slides", "input author", "local slidesPlural = slides: plural"],
+			"selectors": ["slidesPlural"],
+			"match": {
+				"slidesPlural=one": "{slides} slide by {author}. Host it live for free on Fuiz.",
+				"slidesPlural=*": "{slides} slides by {author}. Host it live for free on Fuiz."
+			}
+		}
+	],
 	"based_on": "Based on",
 	"all_credits": "All credits ({count})",
 	"image_credits": "Image credits",
@@ -529,5 +640,8 @@
 	"something_went_wrong": "Something went wrong",
 	"go_home": "Go to home page",
 	"your_quizzes": "Your quizzes",
-	"error_code": "Error {code}"
+	"error_code": "Error {code}",
+	"leave_game": "Leave the game?",
+	"delete_quiz_message": "“{title}” will be permanently deleted.",
+	"no_points_yet": "No points yet"
 }

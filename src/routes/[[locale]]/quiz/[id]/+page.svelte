@@ -206,7 +206,7 @@
 	<ConfirmationDialog
 		bind:this={deleteDialog}
 		title={m.delete_forever()}
-		message=""
+		message={m.delete_quiz_message({ title: fuiz.config.title })}
 		confirmText={m.delete_confirm()}
 		onConfirm={remove}
 	/>

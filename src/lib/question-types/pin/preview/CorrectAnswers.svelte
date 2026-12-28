@@ -1,26 +1,23 @@
 <script lang="ts">
+	import PinBoard from '$lib/game/PinBoard.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { PinSlide } from '$lib/types';
 
 	let { slide }: { slide: PinSlide } = $props();
-
-	function shapeName(shape: NonNullable<PinSlide['correct_area']>): string {
-		if ('Rectangle' in shape) return m.tool_rectangle();
-		if ('Ellipse' in shape) return m.tool_ellipse();
-		return m.tool_freehand();
-	}
 </script>
 
 {#if slide.correct_area}
-	<div class="answer">{shapeName(slide.correct_area)}</div>
-	<div class="note">{m.target_note()}</div>
+	<div class="picture">
+		<PinBoard media={slide.media} shape={slide.correct_area} showShape hug />
+	</div>
 {:else}
 	<div class="note">{m.opinion_no_correct()}</div>
 {/if}
 
 <style>
-	.answer {
-		font-size: 0.95em;
+	.picture {
+		--board-max-height: 11em;
+		margin-top: 0.4em;
 	}
 
 	.note {
