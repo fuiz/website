@@ -43,4 +43,26 @@
 		outline: 3px solid var(--on-surface);
 		outline-offset: 2px;
 	}
+
+	/* The lists this opens stop on whole rows, so the scrollbar is what says there
+	   is more. Styled, it stays up where the system would hide it, as on a Mac. */
+	:global(.places-scroll)::-webkit-scrollbar {
+		width: 0.5em;
+	}
+
+	:global(.places-scroll)::-webkit-scrollbar-thumb {
+		border-radius: 1em;
+		background: color-mix(in srgb, var(--on-surface) 45%, transparent);
+	}
+
+	:global(.places-scroll)::-webkit-scrollbar-track {
+		border-radius: 1em;
+		background: color-mix(in srgb, var(--on-surface) 12%, transparent);
+	}
+
+	@supports not selector(::-webkit-scrollbar) {
+		:global(.places-scroll) {
+			scrollbar-width: thin;
+		}
+	}
 </style>

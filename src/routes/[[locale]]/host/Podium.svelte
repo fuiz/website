@@ -7,7 +7,6 @@
 	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import FitText from '$lib/ui/FitText.svelte';
-	import { fadeEdges } from '$lib/ui/fadeEdges';
 	import Crown from '~icons/custom/crown';
 
 	let {
@@ -61,7 +60,7 @@
 		</div>
 		{#if below.length > 0}
 			<div class="rest" style:--at="{reveal.rest}ms">
-				<div class="chips" class:open {@attach fadeEdges}>
+				<div class="chips places-scroll" class:open>
 					{#each open ? below : below.slice(0, NAMED) as [name, score], index (index)}
 						<div class="chip">
 							<span class="rank">{blocks.length + index + 1}</span>
