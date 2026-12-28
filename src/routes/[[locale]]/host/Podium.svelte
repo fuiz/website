@@ -7,6 +7,7 @@
 	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import FitText from '$lib/ui/FitText.svelte';
+	import { fadeEdges } from '$lib/ui/fadeEdges';
 	import Crown from '~icons/custom/crown';
 
 	let {
@@ -60,7 +61,7 @@
 		</div>
 		{#if below.length > 0}
 			<div class="rest" style:--at="{reveal.rest}ms">
-				<div class="chips" class:open>
+				<div class="chips" class:open {@attach fadeEdges}>
 					{#each open ? below : below.slice(0, NAMED) as [name, score], index (index)}
 						<div class="chip">
 							<span class="rank">{blocks.length + index + 1}</span>
@@ -229,6 +230,7 @@
 	}
 
 	.rest {
+		--chip: 2.3em;
 		padding: 0.9em 0.8em 0;
 		animation: appear 0.4s var(--ease-out) var(--at) backwards;
 	}
@@ -238,21 +240,24 @@
 		display: contents;
 	}
 
-	/* The whole list takes its room from the podium, which shrinks to fit. Cut
-	   partway through a row, so a list that scrolls looks like it does. */
+	/* The whole list takes its room from the podium, which shrinks to fit,
+	   up to four rows. */
 	.chips.open {
 		width: 100%;
-		max-height: 9.4em;
+		max-height: calc(4 * var(--chip) + 3 * 0.5em);
 		overflow-y: auto;
+		scroll-snap-type: y mandatory;
 	}
 
 	.chip {
+		height: var(--chip);
+		scroll-snap-align: start;
 		max-width: 14em;
 		box-sizing: border-box;
 		display: flex;
-		align-items: baseline;
+		align-items: center;
 		gap: 0.6em;
-		padding: 0.45em 0.8em;
+		padding: 0 0.8em;
 		border-radius: 0.6em;
 		background: var(--surface-container);
 		font-weight: 600;

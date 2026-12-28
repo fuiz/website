@@ -8,6 +8,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
+	import { fadeEdges } from '$lib/ui/fadeEdges';
 
 	let {
 		bindableGameInfo = $bindable(),
@@ -40,11 +41,11 @@
 	let duration = $derived(open ? 0 : 3000);
 	let delay = $derived(open ? 0 : 1000);
 
-	// The list opens on the places it adds, as the ones before them were already up.
+	// The list opens on the places it adds, below the last one that was already up.
 	function showAdded(list: HTMLElement) {
-		const added = list.querySelector(`.place:nth-child(${rows + 1})`);
-		if (!open || !added) return;
-		list.scrollTop = added.getBoundingClientRect().top - list.getBoundingClientRect().top;
+		const last = list.querySelector(`.place:nth-child(${rows})`);
+		if (!open || !last) return;
+		list.scrollTop = last.getBoundingClientRect().top - list.getBoundingClientRect().top;
 	}
 
 	onMount(async () => {
@@ -57,7 +58,7 @@
 	<TextBar {onnext} text={m.scores()} showNext={true} heading={true} />
 	<div class="stage">
 		<div class="board" style:--rows={rows}>
-			<div class="list" class:open {@attach showAdded}>
+			<div class="list" class:open {@attach showAdded} {@attach fadeEdges}>
 				<!-- The places stay put while the names move between them. -->
 				<div class="column">
 					{#each { length: open ? current.length : rows }, index (index)}
@@ -107,12 +108,11 @@
 		gap: 0.7em;
 	}
 
-	/* Cut partway through a row, so a list that scrolls looks like it does. */
 	.list.open {
-		height: calc((var(--rows) - 0.4) * (var(--row) + var(--gap)));
 		overflow-y: auto;
+		/* Comes to rest on whole rows. */
+		scroll-snap-type: y mandatory;
 		padding-inline-end: 0.4em;
-		margin-bottom: calc(0.4 * var(--row) - 0.6 * var(--gap));
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -136,6 +136,7 @@
 	}
 
 	.place {
+		scroll-snap-align: start;
 		display: grid;
 		place-items: center end;
 		font-family: var(--alternative-font);
