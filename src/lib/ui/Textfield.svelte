@@ -7,6 +7,7 @@
 	let {
 		id,
 		placeholder,
+		hint = undefined,
 		required,
 		disabled,
 		value = $bindable(),
@@ -18,7 +19,10 @@
 		inputmode = undefined
 	}: {
 		id: string;
+		/** Names the field: sits inside it while empty, on its border once filled. */
 		placeholder: string;
+		/** An example of what to type. Shown while empty, with the name already on the border. */
+		hint?: string;
 		required: boolean;
 		disabled: boolean;
 		value: string | undefined;
@@ -33,7 +37,7 @@
 
 <div>
 	<input
-		class={showInvalid ? 'show-invalid' : ''}
+		class={{ 'show-invalid': showInvalid, hinted: hint !== undefined }}
 		{id}
 		name={id}
 		{autocomplete}
@@ -41,7 +45,7 @@
 		style:--tt={textTransform}
 		{required}
 		{disabled}
-		placeholder=""
+		placeholder={hint ?? ''}
 		bind:value
 		maxlength={maxLength}
 		minlength={minLength}
@@ -71,11 +75,13 @@
 		top: 50%;
 		transform: translateY(-50%);
 		line-height: 10px;
+		white-space: nowrap;
 		transform-origin: top;
 		transition: all 100ms linear;
 	}
 
-	input:is(:global(:not(:placeholder-shown), :focus, :active)) + label {
+	input:is(:global(:not(:placeholder-shown), :focus, :active)) + label,
+	input.hinted + label {
 		top: 0;
 		/* Covers the border behind the label, so it has to match what the field sits on.
 		   A parent on a different surface sets `--label-bg`. */
@@ -83,6 +89,11 @@
 		/* One transform rather than `scale` plus `transform`: the production CSS minifier
 		   drops a separate `scale` next to a `transform`. */
 		transform: scale(0.75) translateY(-50%);
+	}
+
+	input::placeholder {
+		color: color-mix(in srgb, currentColor 50%, transparent);
+		opacity: 1;
 	}
 
 	#error {

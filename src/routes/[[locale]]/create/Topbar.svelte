@@ -189,6 +189,17 @@
 		}
 	}
 
+	/* Keeps the buttons beside the logo on the narrowest phones. */
+	@media (max-width: 22em) {
+		.host-label {
+			padding: 0;
+		}
+
+		.actions {
+			gap: 0;
+		}
+	}
+
 	/* One problem per line, as wide as the longest; laid out only while open, so the
 	   popover stays hidden otherwise */
 	.lines {

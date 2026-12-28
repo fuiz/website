@@ -141,6 +141,17 @@
 		onpointerdown={interactive ? grab : undefined}
 		onpointermove={interactive ? drag : undefined}
 	>
+		{#if average !== undefined}
+			<!-- A number on its own says nothing about a distribution; on the axis
+			     it shows at a glance which way the room leaned of the answer.
+			     Ahead of the ticks, so it passes behind them and the answer's label. -->
+			<span
+				class="average"
+				style:--x="{(tickIndex(average) / (tickCount - 1)) * 100}%"
+				title="{m.average_guess()}: {format(average)}"
+			></span>
+		{/if}
+
 		<div class="ticks" style:--n={tickCount}>
 			{#each { length: tickCount } as _, index (index)}
 				<span
@@ -165,16 +176,6 @@
 				</span>
 			{/each}
 		</div>
-
-		{#if average !== undefined}
-			<!-- A number on its own says nothing about a distribution; on the axis
-			     it shows at a glance which way the room leaned of the answer. -->
-			<span
-				class="average"
-				style:--x="{(tickIndex(average) / (tickCount - 1)) * 100}%"
-				title="{m.average_guess()}: {format(average)}"
-			></span>
-		{/if}
 
 		{#if interactive}
 			<!-- The real control sits invisibly over the ticks, so the keyboard and
@@ -333,7 +334,8 @@
 	.average {
 		position: absolute;
 		left: var(--x);
-		top: 0;
+		/* Clear of the ticks' headroom, so it never pokes out above the answer's label. */
+		top: 2.6em;
 		bottom: 0;
 		width: 0;
 		translate: -50%;

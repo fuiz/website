@@ -23,7 +23,7 @@
 	} = $props();
 </script>
 
-<div class="bar">
+<div class="bar" class:with-next={showNext}>
 	<div class="text" class:heading class:fit>
 		{#if fit}
 			<FitText {text} contained={false} />
@@ -48,6 +48,22 @@
 		justify-content: center;
 		padding: 0.4em 0.6em;
 		text-align: center;
+	}
+
+	/* The title is centered on the page, not on what the button leaves over, and gives up
+	   that centering only once it needs the room. */
+	.bar.with-next {
+		display: grid;
+		grid-template-columns: 1fr minmax(0, auto) 1fr;
+	}
+
+	.with-next .text {
+		grid-column: 2;
+	}
+
+	.with-next .next {
+		grid-column: 3;
+		justify-self: end;
 	}
 
 	.text {

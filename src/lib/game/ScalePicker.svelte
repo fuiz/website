@@ -88,6 +88,7 @@
 	class:dense
 	class:fill
 	class:has-counts={counts !== undefined}
+	class:has-ends={labels.low || labels.high}
 	style:--n={points.length}
 >
 	<div class="row">
@@ -180,47 +181,68 @@
 	.scale.fill .row {
 		flex: 1;
 		min-height: 0;
-		align-items: stretch;
 	}
 
-	.scale.fill .end {
-		align-self: end;
+	.scale.fill.has-counts .row {
+		grid-template-rows: minmax(3em, 1fr) auto;
 	}
 
 	.scale.fill .columns {
 		height: auto;
-		flex: 1;
-		min-height: 3em;
 	}
 
 	/* The end labels sit beside the scale rather than beneath it: they name the
-	   two extremes, so they belong at the two extremes. */
+	   two extremes, so they belong at the two extremes, right up against the
+	   numbers. Both sides are held open when only one is named, which keeps the
+	   scale in the middle. */
 	.row {
-		display: flex;
-		align-items: end;
-		gap: 0.8em;
+		--points-row: 1;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.25em 0.8em;
 	}
 
+	.has-ends .row {
+		grid-template-columns:
+			minmax(7.2em, 1fr)
+			minmax(0, calc(var(--n) * (var(--chip) + 0.4em)))
+			minmax(7.2em, 1fr);
+	}
+
+	.has-counts .row {
+		--points-row: 2;
+	}
+
+	/* Its parts share the row's grid, so the end labels can line up with the
+	   numbers whatever stands above and below them. */
 	.chart {
-		flex: 1;
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.25em;
+		display: contents;
+	}
+
+	.has-ends .chart > * {
+		grid-column: 2;
+	}
+
+	.points {
+		grid-row: var(--points-row);
+		align-self: center;
 	}
 
 	.end {
-		flex: 0 1 8em;
+		grid-row: var(--points-row);
+		grid-column: 1;
+		align-self: center;
+		text-align: end;
 		min-width: 0;
 		font-size: 0.9em;
 		font-family: var(--alternative-font);
 		font-weight: 700;
 		opacity: 0.75;
-		padding-bottom: 0.6em;
 	}
 
 	.end-high {
-		text-align: end;
+		grid-column: 3;
+		text-align: start;
 	}
 
 	.mid {
@@ -398,28 +420,31 @@
 
 		/* Side labels would squeeze the scale itself on a phone, so they drop
 		   under it, still at their own ends. */
-		.row {
-			display: grid;
-			grid-template-areas: 'chart chart' 'low high';
+		.has-ends .row {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: 0.3em 0.5em;
+			/* No wider than the numbers, so the labels stay under the two ends. */
+			box-sizing: border-box;
+			width: 100%;
+			max-width: calc(var(--n) * (var(--chip) + 0.4em));
+			margin-inline: auto;
 		}
 
-		.chart {
-			grid-area: chart;
+		.has-ends .chart > * {
+			grid-column: 1 / -1;
 		}
 
 		.end {
-			flex: none;
-			padding-bottom: 0;
+			grid-row: auto;
+			order: 1;
+			align-self: start;
+			text-align: start;
 			font-size: 0.8em;
 		}
 
-		.end:not(.end-high) {
-			grid-area: low;
-		}
-
 		.end-high {
-			grid-area: high;
+			grid-column: 2;
+			text-align: end;
 		}
 
 		/* Eleven buttons across a phone leaves ~25px each, too tight to read and

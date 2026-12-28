@@ -21,6 +21,7 @@
 	import ReportBody from '$lib/ui/ReportBody.svelte';
 	import Delete from '~icons/material-symbols/delete-outline';
 	import Download from '~icons/material-symbols/download';
+	import Quiz from '~icons/material-symbols/quiz-outline';
 	import Warning from '~icons/material-symbols/warning-outline';
 	import ReportTitle from './ReportTitle.svelte';
 
@@ -93,7 +94,7 @@
 
 					<div class="actions">
 						<div class="action-container">
-							<FancyButton
+							<FancyButton height="100%"
 								onclick={() =>
 									downloadBlob([reportToCsv(report)], `${report.title} results.csv`, {
 										type: 'text/csv;charset=utf-8'
@@ -107,7 +108,7 @@
 						</div>
 						{#if hasResponses(report)}
 							<div class="action-container">
-								<FancyButton
+								<FancyButton height="100%"
 									onclick={() =>
 										downloadBlob([responsesToCsv(report)], `${report.title} responses.csv`, {
 											type: 'text/csv;charset=utf-8'
@@ -122,16 +123,19 @@
 						{/if}
 						{#if origin}
 							<div class="action-container">
-								<FancyButton
+								<FancyButton height="100%"
 									palette="secondary"
 									onclick={() => goto(resolve(localizeHref(`/quiz/${origin.id}`)))}
 								>
-									<div class="action">{m.open_quiz()}</div>
+									<div class="action">
+										<Quiz height="1.1em" width="1.1em" />
+										{m.open_quiz()}
+									</div>
 								</FancyButton>
 							</div>
 						{/if}
 						<div class="action-container">
-							<FancyButton palette="tertiary" onclick={() => deleteDialog?.open()}>
+							<FancyButton height="100%" palette="tertiary" onclick={() => deleteDialog?.open()}>
 								<div class="action">
 									<Delete height="1.1em" width="1.1em" />
 									{m.delete_report()}
@@ -196,11 +200,28 @@
 	}
 
 	.action {
+		height: 100%;
+		box-sizing: border-box;
 		padding: 0 0.3em;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		gap: 0.4em;
+	}
+
+	.action :global(svg) {
+		flex: none;
+	}
+
+	@media (max-width: 40em) {
+		.actions {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.action-container:last-child:nth-child(odd) {
+			grid-column: 1 / -1;
+		}
 	}
 
 

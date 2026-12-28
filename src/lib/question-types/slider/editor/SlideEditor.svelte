@@ -63,90 +63,73 @@
 		{/if}
 
 		<div class="fields">
-			<label class="field">
-				<span class="field-label">{m.minimum()}</span>
-				<Textfield
-					id="slider_min"
-					placeholder={m.minimum()}
-					required={false}
-					disabled={false}
-					inputmode="decimal"
-					bind:value={
-						() => String(slide.range.min),
-						(text) => parse(text, (value) => (slide.range.min = value))
-					}
-				/>
-			</label>
-			<label class="field">
-				<span class="field-label">{m.maximum()}</span>
-				<Textfield
-					id="slider_max"
-					placeholder={m.maximum()}
-					required={false}
-					disabled={false}
-					inputmode="decimal"
-					bind:value={
-						() => String(slide.range.max),
-						(text) => parse(text, (value) => (slide.range.max = value))
-					}
-				/>
-			</label>
-			<label class="field">
-				<span class="field-label">{m.step_size()}</span>
-				<Textfield
-					id="slider_step"
-					placeholder={m.step_size()}
-					required={false}
-					disabled={false}
-					inputmode="decimal"
-					bind:value={
-						() => String(slide.range.step),
-						(text) => parse(text, (value) => (slide.range.step = value > 0 ? value : slide.range.step))
-					}
-				/>
-			</label>
-			<label class="field">
-				<span class="field-label">{m.unit()}</span>
-				<Textfield
-					id="slider_unit"
-					placeholder={m.unit_placeholder()}
-					required={false}
-					disabled={false}
-					maxLength={limits.fuiz.slider.maxUnitLength}
-					bind:value={
-						() => slide.unit ?? '',
-						(value) => (slide.unit = value.length ? value : undefined)
-					}
-				/>
-			</label>
-			<label class="field">
-				<span class="field-label">{m.correct_answer()}</span>
-				<Textfield
-					id="slider_correct"
-					placeholder={m.correct_answer()}
-					required={false}
-					disabled={false}
-					inputmode="decimal"
-					bind:value={
-						() => String(slide.correct),
-						(text) => parse(text, (value) => (slide.correct = value))
-					}
-				/>
-			</label>
-			<label class="field">
-				<span class="field-label">{m.tolerance()}</span>
-				<Textfield
-					id="slider_tolerance"
-					placeholder={m.tolerance()}
-					required={false}
-					disabled={false}
-					inputmode="decimal"
-					bind:value={
-						() => String(slide.tolerance),
-						(text) => parse(text, (value) => (slide.tolerance = Math.max(0, value)))
-					}
-				/>
-			</label>
+			<Textfield
+				id="slider_min"
+				placeholder={m.minimum()}
+				required={false}
+				disabled={false}
+				inputmode="decimal"
+				bind:value={
+					() => String(slide.range.min),
+					(text) => parse(text, (value) => (slide.range.min = value))
+				}
+			/>
+			<Textfield
+				id="slider_max"
+				placeholder={m.maximum()}
+				required={false}
+				disabled={false}
+				inputmode="decimal"
+				bind:value={
+					() => String(slide.range.max),
+					(text) => parse(text, (value) => (slide.range.max = value))
+				}
+			/>
+			<Textfield
+				id="slider_step"
+				placeholder={m.step_size()}
+				required={false}
+				disabled={false}
+				inputmode="decimal"
+				bind:value={
+					() => String(slide.range.step),
+					(text) => parse(text, (value) => (slide.range.step = value > 0 ? value : slide.range.step))
+				}
+			/>
+			<Textfield
+				id="slider_unit"
+				placeholder={m.unit()}
+				hint={m.unit_placeholder()}
+				required={false}
+				disabled={false}
+				maxLength={limits.fuiz.slider.maxUnitLength}
+				bind:value={
+					() => slide.unit ?? '',
+					(value) => (slide.unit = value.length ? value : undefined)
+				}
+			/>
+			<Textfield
+				id="slider_correct"
+				placeholder={m.correct_answer()}
+				required={false}
+				disabled={false}
+				inputmode="decimal"
+				bind:value={
+					() => String(slide.correct),
+					(text) => parse(text, (value) => (slide.correct = value))
+				}
+			/>
+			<Textfield
+				id="slider_tolerance"
+				placeholder={m.tolerance()}
+				required={false}
+				disabled={false}
+				inputmode="decimal"
+				bind:value={
+					() => String(slide.tolerance),
+					(text) => parse(text, (value) => (slide.tolerance = Math.max(0, value)))
+				}
+			/>
 		</div>
 
 		{#if !usableRange}
@@ -191,19 +174,8 @@
 	.fields {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
-		gap: 0.5em;
-	}
-
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: 0.2em;
-	}
-
-	.field-label {
-		font-size: 0.8em;
-		font-family: var(--alternative-font);
-		opacity: 0.75;
+		/* Room between rows for the names on the fields' borders. */
+		gap: 0.8em 0.5em;
 	}
 
 	.hint,

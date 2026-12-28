@@ -528,11 +528,12 @@
 	}
 
 	.all-reports {
+		align-self: center;
 		font-size: 0.8em;
 		color: inherit;
 		opacity: 0.7;
 		white-space: nowrap;
-		margin-right: 0.2em;
+		margin-inline-end: 0.2em;
 	}
 
 	.recent-header h2 {
@@ -566,19 +567,37 @@
 		justify-content: center;
 		gap: 0.35em;
 		padding: 0 0.5em;
+		white-space: nowrap;
 	}
 
+	.new :global(svg) {
+		flex: none;
+	}
+
+	/* The heading keeps the small controls beside it, and the two buttons share a line
+	   of their own below. */
 	@media (max-width: 30em) {
-		.recent-header,
-		.actions {
+		.recent-header {
 			flex-wrap: wrap;
+			gap: 0.25em 0.4em;
+		}
+
+		.recent-header h2 {
+			margin-inline-end: auto;
 		}
 
 		.actions {
-			width: 100%;
+			display: contents;
+		}
+
+		.recent-header::after {
+			content: '';
+			flex-basis: 100%;
+			order: 1;
 		}
 
 		.action {
+			order: 2;
 			flex: 1;
 			margin: 0;
 		}

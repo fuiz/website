@@ -51,4 +51,8 @@
 		font-size: 1.3em;
 		opacity: 0.9;
 	}
+
+	.title-row :global(svg) {
+		flex: none;
+	}
 </style>

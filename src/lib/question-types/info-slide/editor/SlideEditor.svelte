@@ -4,6 +4,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import type { InfoSlide } from '$lib/types';
+	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
 
 	let {
@@ -31,7 +32,7 @@
 
 	<div class="editor">
 		<label class="field">
-			<span class="field-label">{m.slide_body()}</span>
+			<SectionLabel as="span">{m.slide_body()}</SectionLabel>
 			<textarea
 				id="info_body"
 				placeholder={m.slide_body_placeholder()}
@@ -61,12 +62,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.2em;
-	}
-
-	.field-label {
-		font-size: 0.8em;
-		font-family: var(--alternative-font);
-		opacity: 0.75;
 	}
 
 	textarea {

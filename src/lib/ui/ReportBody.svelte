@@ -83,7 +83,7 @@
 <style>
 	.metrics {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9ch), 1fr));
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: 0.4em;
 		/* Top margin so the component does not sit flush against whatever precedes it,
 		   the report page puts its action buttons directly above. Adjacent-sibling margins
@@ -107,6 +107,17 @@
 		gap: 0.3em;
 		font-size: 0.7em;
 		opacity: 0.8;
+	}
+
+	.metric-label :global(svg) {
+		flex: none;
+	}
+
+	/* Two rows of two, so no tile is left alone on a line or too narrow for its value. */
+	@media (max-width: 40em) {
+		.metrics {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 
 	.metric-value {

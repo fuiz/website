@@ -5,6 +5,7 @@
 	import { pointsMap, timeMap } from '$lib/question-types/editor/optionMaps';
 	import type { TypeAnswer } from '$lib/types';
 	import OptionsField from '$lib/ui/OptionsField.svelte';
+	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import Switch from '$lib/ui/Switch.svelte';
 	import SportsScore from '~icons/material-symbols/sports-score';
 	import TimerOutline from '~icons/material-symbols/timer-outline';
@@ -44,25 +45,7 @@
 	>
 		{#snippet leading()}<SportsScore height="1em" />{/snippet}
 	</OptionsField>
-	<div class="switch-field">
-		<span class="switch-label">{m.case_sensitive()}</span>
-		<Switch bind:checked={activeSlide.case_sensitive} id="case-sensitive" />
-	</div>
+	<Switch bind:checked={activeSlide.case_sensitive} id="case-sensitive">
+		<SectionLabel as="span">{m.case_sensitive()}</SectionLabel>
+	</Switch>
 </OptionsBarLayout>
-
-<style>
-	/* A switch isn't an OptionsField, so it brings its own label pairing to sit
-	   flush with the fields above it. */
-	.switch-field {
-		display: flex;
-		flex-direction: column;
-		gap: 0.2em;
-		padding: 0.2em 0.1em;
-	}
-
-	.switch-label {
-		font-size: 0.8em;
-		font-family: var(--alternative-font);
-		opacity: 0.75;
-	}
-</style>

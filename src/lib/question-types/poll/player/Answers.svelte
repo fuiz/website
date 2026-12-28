@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyAnswers from '$lib/game/EmptyAnswers.svelte';
 	import TextAnswerButton from '$lib/game/TextAnswerButton.svelte';
 	import TextBar from '$lib/game/TextBar.svelte';
 	import ZoomableImage from '$lib/media/ZoomableImage.svelte';
@@ -36,16 +37,20 @@
 				<ZoomableImage {media} />
 			</div>
 		{/if}
-		<div class="answers">
-			{#each answers as answer, index (index)}
-				<TextAnswerButton
-					answerText={showAnswers ? answer : ''}
-					{index}
-					correct={undefined}
-					onclick={() => onanswer(index)}
-				/>
-			{/each}
-		</div>
+		{#if showAnswers}
+			<div class="answers">
+				{#each answers as answer, index (index)}
+					<TextAnswerButton
+						answerText={answer}
+						{index}
+						correct={undefined}
+						onclick={() => onanswer(index)}
+					/>
+				{/each}
+			</div>
+		{:else}
+			<EmptyAnswers indices={[...answers.keys()]} {onanswer} />
+		{/if}
 	</div>
 </PlayerLayout>
 

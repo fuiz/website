@@ -36,8 +36,10 @@
 			<div>{m.terms_of_service()}</div>
 		</div>
 	</Anchor>
-	<LanguageSwitcher id="footer" up={true} />
-	<DarkModeSwitcher />
+	<div class="switchers">
+		<LanguageSwitcher id="footer" up={true} />
+		<DarkModeSwitcher />
+	</div>
 </div>
 
 <style>
@@ -51,6 +53,13 @@
 		gap: 0.3em 0.9em;
 		justify-content: center;
 		flex-wrap: wrap;
+	}
+
+	/* One item, so a wrap never leaves the theme button alone on a line. */
+	.switchers {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.9em;
 	}
 
 	.link {

@@ -100,7 +100,7 @@
 	/* Rows share the height equally; when the longest answer needs more than its share,
 	   all rows grow to match and the grid runs past its box rather than squeezing it. */
 	.grid {
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		min-height: 100%;
 		display: grid;
 		gap: 0.2em;
@@ -115,7 +115,7 @@
 		}
 
 		.grid.icon-grid {
-			grid-template-columns: 1fr 1fr;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 

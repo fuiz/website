@@ -27,7 +27,7 @@
 			<span class="sr-only">{warning}</span>
 		</span>
 	{/if}
-	<div class="title" class:with-badge={warning !== undefined}>{title || '...'}</div>
+	<div class="title" dir="auto" class:with-badge={warning !== undefined}>{title || '...'}</div>
 	<VerticalSplit>
 		{#snippet top()}
 			{#if imageInfo}
@@ -59,6 +59,8 @@
 		text-align: center;
 		font-size: 0.8em;
 		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
 	/* keeps the title clear of the badge, centered all the same */

@@ -45,48 +45,42 @@
 		</div>
 
 		<div class="fields">
-			<label class="field">
-				<span class="field-label">{m.label_low()}</span>
-				<Textfield
-					id="scale_low"
-					placeholder={m.label_low_placeholder()}
-					required={false}
-					disabled={false}
-					maxLength={limits.fuiz.scale.maxLabelLength}
-					bind:value={
-						() => slide.labels.low ?? '',
-						(value) => (slide.labels.low = value.length ? value : undefined)
-					}
-				/>
-			</label>
-			<label class="field">
-				<span class="field-label">{m.label_mid()}</span>
-				<Textfield
-					id="scale_mid"
-					placeholder={m.label_mid_placeholder()}
-					required={false}
-					disabled={false}
-					maxLength={limits.fuiz.scale.maxLabelLength}
-					bind:value={
-						() => slide.labels.mid ?? '',
-						(value) => (slide.labels.mid = value.length ? value : undefined)
-					}
-				/>
-			</label>
-			<label class="field">
-				<span class="field-label">{m.label_high()}</span>
-				<Textfield
-					id="scale_high"
-					placeholder={m.label_high_placeholder()}
-					required={false}
-					disabled={false}
-					maxLength={limits.fuiz.scale.maxLabelLength}
-					bind:value={
-						() => slide.labels.high ?? '',
-						(value) => (slide.labels.high = value.length ? value : undefined)
-					}
-				/>
-			</label>
+			<Textfield
+				id="scale_low"
+				placeholder={m.label_low()}
+				hint={m.label_low_placeholder()}
+				required={false}
+				disabled={false}
+				maxLength={limits.fuiz.scale.maxLabelLength}
+				bind:value={
+					() => slide.labels.low ?? '',
+					(value) => (slide.labels.low = value.length ? value : undefined)
+				}
+			/>
+			<Textfield
+				id="scale_mid"
+				placeholder={m.label_mid()}
+				hint={m.label_mid_placeholder()}
+				required={false}
+				disabled={false}
+				maxLength={limits.fuiz.scale.maxLabelLength}
+				bind:value={
+					() => slide.labels.mid ?? '',
+					(value) => (slide.labels.mid = value.length ? value : undefined)
+				}
+			/>
+			<Textfield
+				id="scale_high"
+				placeholder={m.label_high()}
+				hint={m.label_high_placeholder()}
+				required={false}
+				disabled={false}
+				maxLength={limits.fuiz.scale.maxLabelLength}
+				bind:value={
+					() => slide.labels.high ?? '',
+					(value) => (slide.labels.high = value.length ? value : undefined)
+				}
+			/>
 		</div>
 
 		<p class="hint">
@@ -114,21 +108,15 @@
 	}
 
 	.fields {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
-		gap: 0.5em;
-	}
-
-	.field {
 		display: flex;
-		flex-direction: column;
-		gap: 0.2em;
+		flex-wrap: wrap;
+		/* Room between rows for the names on the fields' borders. */
+		gap: 0.8em 0.5em;
 	}
 
-	.field-label {
-		font-size: 0.8em;
-		font-family: var(--alternative-font);
-		opacity: 0.75;
+	/* Three across, or two with the last one filling the line below. */
+	.fields > :global(*) {
+		flex: 1 1 9em;
 	}
 
 	.hint {

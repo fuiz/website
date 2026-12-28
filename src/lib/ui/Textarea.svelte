@@ -20,7 +20,8 @@
 	let editableElement = $state<HTMLTextAreaElement>();
 
 	$effect(() => {
-		if (!editableElement) return;
+		// `field-sizing` in the styles does this wherever it exists.
+		if (!editableElement || CSS.supports('field-sizing', 'content')) return;
 		editableElement.style.height = '0';
 		editableElement.style.height = (editableElement.scrollHeight + 4).toString() + 'px';
 	});
@@ -98,6 +99,8 @@
 		text-align: center;
 		padding: 8px 5px;
 		resize: none;
+		/* As tall as its text, also once the font has loaded or the width has changed. */
+		field-sizing: content;
 		transition: border-color 100ms linear;
 	}
 
