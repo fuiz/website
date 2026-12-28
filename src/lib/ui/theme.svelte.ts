@@ -1,5 +1,6 @@
 import { MediaQuery } from 'svelte/reactivity';
 import { browser } from '$app/environment';
+import { remembered } from '$lib/remembered';
 
 export type Theme = 'dark' | 'light';
 
@@ -10,7 +11,7 @@ function devicePreference(): Theme {
 }
 
 function storedOverride(): Theme | undefined {
-	const stored = localStorage.getItem('theme');
+	const stored = remembered.get('theme');
 	return stored === 'dark' || stored === 'light' ? stored : undefined;
 }
 
@@ -23,10 +24,10 @@ let override = $state<Theme | undefined>(undefined);
 
 function apply() {
 	if (override === undefined) {
-		localStorage.removeItem('theme');
+		remembered.forget('theme');
 		document.documentElement.removeAttribute('data-theme');
 	} else {
-		localStorage.setItem('theme', override);
+		remembered.set('theme', override);
 		document.documentElement.setAttribute('data-theme', override);
 	}
 }

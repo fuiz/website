@@ -449,6 +449,55 @@
 		}
 	}
 
+	/* Buttons to press come first: with no bar chart above to line up with, they keep the
+	   width, and the labels go under them, up to the size a tablet shows. */
+	@container scale (max-width: 820px) {
+		.has-ends:not(.has-counts) .row {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 0.3em 0.5em;
+			box-sizing: border-box;
+			width: 100%;
+			max-width: calc(var(--n) * (var(--chip) + 0.4em));
+			margin-inline: auto;
+		}
+
+		.has-ends:not(.has-counts) .chart > * {
+			grid-column: 1 / -1;
+		}
+
+		.has-ends:not(.has-counts) .end {
+			grid-row: auto;
+			order: 1;
+			align-self: start;
+			text-align: start;
+			font-size: 0.8em;
+		}
+
+		.has-ends:not(.has-counts) .end-high {
+			grid-column: 2;
+			text-align: end;
+		}
+
+		/* Eleven buttons across a phone leave ~25px each, too tight to read and
+		   too small to hit. Without a bar chart to stay aligned to, a long scale
+		   wraps into two comfortable rows instead. */
+		.dense:not(.has-counts) .points {
+			grid-template-columns: repeat(var(--half), minmax(0, 1fr));
+			--cols: var(--half);
+		}
+
+		.dense:not(.has-counts) .point {
+			--point-size: 1.2em;
+			aspect-ratio: auto;
+			min-height: 2.8em;
+		}
+
+		/* With one too many for two even rows, the first stands beside both. */
+		.dense.odd:not(.has-counts) .point:first-child {
+			grid-row: span 2;
+		}
+	}
+
 	/* In px, not em: inside a container query `em` resolves against the
 	   container's own font-size, and the host sets a larger one, so an em
 	   threshold quietly demanded *more* width on the very screen that has the
@@ -489,25 +538,6 @@
 		.end-high {
 			grid-column: 2;
 			text-align: end;
-		}
-
-		/* Eleven buttons across a phone leaves ~25px each, too tight to read and
-		   too small to hit. Without a bar chart to stay aligned to, a long scale
-		   wraps into two comfortable rows instead. */
-		.dense:not(.has-counts) .points {
-			grid-template-columns: repeat(var(--half), minmax(0, 1fr));
-			--cols: var(--half);
-		}
-
-		.dense:not(.has-counts) .point {
-			--point-size: 1.2em;
-			aspect-ratio: auto;
-			min-height: 2.8em;
-		}
-
-		/* With one too many for two even rows, the first stands beside both. */
-		.dense.odd:not(.has-counts) .point:first-child {
-			grid-row: span 2;
 		}
 
 		/* With counts the rows must line up, so the scale stays on one line and

@@ -11,9 +11,9 @@
 
 {#if info}
 	{#if fit === 'cover'}
-		<img class="img" style:--fit={fit} alt={info.alt} src={info.src} use:fitTransparent />
+		<img class="img" data-spoken style:--fit={fit} alt={info.alt} src={info.src} use:fitTransparent />
 	{:else}
-		<img class="img" style:--fit={fit} alt={info.alt} src={info.src} />
+		<img class="img" data-spoken style:--fit={fit} alt={info.alt} src={info.src} />
 	{/if}
 {:else}
 	<MediaFallback />

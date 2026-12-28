@@ -1,23 +1,15 @@
 <script lang="ts">
-	import { env } from '$env/dynamic/public';
+	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import Anchor from '$lib/navigation/Anchor.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { localizeHref } from '$lib/paraglide/runtime';
-
-	const title = m.privacy_policy();
 </script>
 
-<svelte:head>
-	<title>{title}</title>
-	<meta property="og:title" content={title} />
-	<meta name="description" content="Privacy Policy for Fuiz" />
-	<meta property="og:description" content="Privacy Policy for Fuiz" />
-	<link rel="canonical" href={localizeHref(`${env.PUBLIC_PLAY_URL}/privacy`)} />
-</svelte:head>
+<PageHead title={`${m.privacy_policy()} | Fuiz`} canonicalPath="/privacy" />
 
 <TypicalPage>
-	<article>
+	<!-- Only in English, whatever the language of the page. -->
+	<article lang="en" dir="ltr">
 		<h1>Privacy Policy</h1>
 		<p class="updated">Last updated: May 25, 2026</p>
 

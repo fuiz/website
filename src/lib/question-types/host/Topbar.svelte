@@ -136,7 +136,7 @@
 				offIcon={Pause}
 			/>
 		{/if}
-		<span class="skip">
+		<span class="skip" data-next>
 			<IconButton alt={m.skip()} onclick={onnext} disabled={gameInfo.nextDisabled}><SkipNext/></IconButton>
 			{#if countdown}
 				{#key countdown}

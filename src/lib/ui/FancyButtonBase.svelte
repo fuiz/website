@@ -8,6 +8,7 @@
 		active = true,
 		type = undefined,
 		height = undefined,
+		pressed = undefined,
 		children,
 		onclick
 	}: {
@@ -16,6 +17,8 @@
 		active?: boolean;
 		type?: 'button' | 'submit' | 'reset';
 		height?: string;
+		/** For a button that stays chosen until pressed again. */
+		pressed?: boolean;
 		children?: Snippet;
 		onclick?: () => void;
 	} = $props();
@@ -36,6 +39,7 @@
 		class:disabled
 		style:height={height ?? 'fit-content'}
 		disabled={disabled || !active}
+		aria-pressed={pressed}
 		onclick={() => {
 			if (onclick) onclick();
 		}}

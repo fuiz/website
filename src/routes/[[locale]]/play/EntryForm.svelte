@@ -40,7 +40,7 @@
 			}}
 		>
 			<h1>{title}</h1>
-			<ErrorMessage {errorMessage} />
+			<div class="problem" role="alert"><ErrorMessage {errorMessage} /></div>
 			{@render children()}
 			<FancyButton disabled={sending}>
 				<div class="action">
@@ -59,6 +59,11 @@
 </NiceBackground>
 
 <style>
+	/* only says the problem out loud; adds no box of its own */
+	.problem {
+		display: contents;
+	}
+
 	/* The same size on the way in as in the game, where the text is smaller. A field
 	   under 16px also makes iPhones zoom in on it. */
 	.page {

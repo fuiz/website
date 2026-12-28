@@ -69,7 +69,7 @@
 			<HourglassTop />
 		{/if}
 	</div>
-	<div class="caption" style:--cap-max={captionMaxWidth}>
+	<div class="caption" style:--cap-max={captionMaxWidth} role="heading" aria-level="2" data-spoken>
 		{@render children()}
 	</div>
 </div>

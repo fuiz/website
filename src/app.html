@@ -10,12 +10,14 @@
 		<meta name="viewport" content="width=device-width" />
 		%sveltekit.head%
 		<meta property="og:type" content="website" />
-		<meta property="og:image" content="%sveltekit.assets%/image.png" />
-		<meta property="og:image:alt" content="Fuiz: Host Live Quizzes Freely" />
 		<meta property="og:site_name" content="Fuiz" />
 		<meta name="twitter:card" content="summary_large_image" />
 		<script>
-			document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') ?? '');
+			try {
+				document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') ?? '');
+			} catch {
+				// Storage is blocked, so the page follows the device
+			}
 		</script>
 	</head>
 

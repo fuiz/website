@@ -43,9 +43,14 @@
 		<div class="grid" class:icon-grid={!showAnswers} class:mixed>
 			{#each texts as text, index (index)}
 				{@const symbol = symbolFor(look.symbols, index)}
-				<FancyButton palette={index} height="100%" onclick={() => toggleIndex(index)}>
+				<FancyButton
+					palette={index}
+					height="100%"
+					pressed={selectedIndices.has(index)}
+					onclick={() => toggleIndex(index)}
+				>
 					{#if text}
-						<div class="row">
+						<div class="row" data-spoken>
 							<div class="checkbox" class:checked={selectedIndices.has(index)}>
 								{#if selectedIndices.has(index)}
 									<Check height="1em" width="1em" />
@@ -57,7 +62,7 @@
 							</div>
 						</div>
 					{:else}
-						<div class="tile">
+						<div class="tile" data-spoken>
 							<div class="checkbox corner" class:checked={selectedIndices.has(index)}>
 								{#if selectedIndices.has(index)}
 									<Check height="1em" width="1em" />
@@ -74,7 +79,7 @@
 	</div>
 	<div class="dock">
 		{#if count === 0}
-			<div class="hint" in:fly={{ y: 8, duration: 150 }}>{m.select_all_that_apply()}</div>
+			<div class="hint" data-spoken in:fly={{ y: 8, duration: 150 }}>{m.select_all_that_apply()}</div>
 		{:else}
 			<div class="bar" in:fly={{ y: 40, duration: 250 }}>
 				<div class="pulse">

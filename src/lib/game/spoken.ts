@@ -1,0 +1,32 @@
+/**
+ * What a screen reader should say when the game moves on by itself. Whatever carries the
+ * news on a screen is marked with `data-spoken`, and read from the page in order.
+ */
+
+/** The words in an element, with pictures by their descriptions. */
+function wordsOf(node: Node): string {
+	if (node.nodeType === 3) return node.nodeValue ?? '';
+	if (node.nodeType !== 1) return '';
+	const element = node as Element;
+	if (element.getAttribute('aria-hidden') === 'true') return '';
+	const tag = element.tagName.toLowerCase();
+	if (tag === 'img') return element.getAttribute('alt') ?? '';
+	if (tag === 'svg') return element.querySelector('title')?.textContent ?? '';
+	return Array.from(element.childNodes, wordsOf).join(' ');
+}
+
+/** Everything marked as news, leaving out screens on their way off and closed dialogs. */
+export function spokenParts(root: Element): string[] {
+	return Array.from(root.querySelectorAll('[data-spoken]'))
+		.filter((element) => !element.closest('[inert], dialog:not([open])'))
+		.map((element) => wordsOf(element).replace(/\s+/g, ' ').trim())
+		.filter((part) => part !== '');
+}
+
+/** What is new since the last screen, so a question isn't read out again with its answers. */
+export function news(before: string[], now: string[]): string {
+	return now
+		.filter((part, index) => !before.includes(part) && now.indexOf(part) === index)
+		.map((part) => (/[\p{P}]$/u.test(part) ? part : `${part}.`))
+		.join(' ');
+}

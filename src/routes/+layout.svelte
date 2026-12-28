@@ -20,6 +20,11 @@
 		navigating.type !== null && navigating.to?.url.pathname !== navigating.from?.url.pathname
 	);
 
+	/** The picture shown with a link to the page: the page's own, if it has one. */
+	let preview = $derived(
+		page.data.preview ?? { src: '/image.png', alt: 'Fuiz: Host Live Quizzes Freely' }
+	);
+
 	/**
 	 * Starts a timer that will call the provided function after the specified milliseconds.
 	 * Returns a function that can be called to clear the timer before it executes.
@@ -62,6 +67,9 @@
 	<link rel="preload" href={atkinsonLatin} as="font" type="font/woff2" crossorigin="anonymous" />
 	<link rel="preload" href={poppinsLatin} as="font" type="font/woff2" crossorigin="anonymous" />
 	<meta property="og:url" content={page.url.origin + page.url.pathname} />
+	<!-- Apps that show a preview of a link only follow the full address of its picture. -->
+	<meta property="og:image" content={new URL(preview.src, page.url.origin).href} />
+	<meta property="og:image:alt" content={preview.alt} />
 </svelte:head>
 
 {#if longNavigating}

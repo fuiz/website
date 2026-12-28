@@ -38,7 +38,10 @@ declare global {
 	}
 	namespace App {
 		// interface Error {}
-		// interface PageData {}
+		interface PageData {
+			/** The picture shown where a link to the page is shared */
+			preview?: { src: string; alt: string };
+		}
 		interface Locals {
 			ai?: BaseAI;
 			blobStorage?: BaseBlobStorage;

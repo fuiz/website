@@ -28,7 +28,7 @@
 		<TextBar text={questionText} />
 	</div>
 	{#if onnext && timeLeft === null && timeStarted === null}
-		<div class="next">
+		<div class="next" data-next>
 			<FancyButton onclick={onnext}>
 				<div class="next-padding">{m.next()}</div>
 			</FancyButton>

@@ -140,8 +140,6 @@
 	"answered_count": "Nombre de réponses",
 	"qr_code": "QR code vers la partie",
 	"next": "Suivant",
-	"filled_hourglass": "sablier rempli",
-	"empty_hourglass": "sablier vide",
 	"marked_as_correct": "Marqué comme correct",
 	"marked_as_wrong": "Marqué comme faux",
 	"error_alt": "Erreur",
@@ -696,5 +694,6 @@
 	"storage_blocked": "Ce navigateur n'ouvre pas vos Fuizz enregistrés",
 	"storage_blocked_detail": "Les Fuizz et les rapports sont enregistrés dans le navigateur. Une fenêtre privée ou un réglage de confidentialité bloque peut-être cela.",
 	"start_game_failed": "Impossible de lancer la partie. Réessayez dans un instant.",
-	"image_upload_failed": "Impossible d'envoyer l'image de la question {number}. Réessayez ou utilisez une autre image."
+	"image_upload_failed": "Impossible d'envoyer l'image de la question {number}. Réessayez ou utilisez une autre image.",
+	"time_to_answer": "À vous de répondre"
 }

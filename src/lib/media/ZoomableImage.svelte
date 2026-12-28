@@ -30,7 +30,7 @@
 		title={m.enlarge_image()}
 		onclick={() => dialogElement?.showModal()}
 	>
-		<img class="thumb-img" alt={info.alt} src={info.src} />
+		<img class="thumb-img" data-spoken alt={info.alt} src={info.src} />
 	</button>
 
 	<!-- The viewer covers the whole screen, so there is no "outside" for closedby to catch:

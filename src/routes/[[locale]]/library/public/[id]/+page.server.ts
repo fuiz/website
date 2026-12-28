@@ -39,6 +39,9 @@ export const load = (async ({ params, locals, isDataRequest }) => {
 
 	return {
 		fuiz,
+		preview: fuiz.thumbnail
+			? { src: fuiz.thumbnail, alt: fuiz.thumbnail_alt ?? fuiz.title }
+			: undefined,
 		// Opened from within the app, the page shows the fuiz's details from the database at
 		// once and its questions as they arrive. A full page load waits for everything, so
 		// the questions are in the HTML.

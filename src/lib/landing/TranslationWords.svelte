@@ -38,6 +38,10 @@
 
 <style>
 	.words {
+		/* Every language takes fonts for its own script, three quarters of all the page
+		   needs, so they wait until the section is near. */
+		content-visibility: auto;
+		contain-intrinsic-size: auto 30em;
 		display: grid;
 		justify-items: center;
 		gap: 0.8em;

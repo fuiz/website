@@ -21,7 +21,8 @@
 			db
 		);
 
-		await goto(resolve(localizeHref(`/quiz/${id}/edit`)));
+		// In place of this page, or going back would land here and add the quiz again.
+		await goto(resolve(localizeHref(`/quiz/${id}/edit`)), { replaceState: true });
 	}
 
 	onMount(() => {
@@ -32,7 +33,7 @@
 	});
 </script>
 
-<PageHead />
+<PageHead title={data.fuiz.title || undefined} />
 
 {#if failed}
 	<ErrorPage title={m.quiz_not_saved()} />

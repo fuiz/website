@@ -33,9 +33,9 @@
 
 	<div class="caption">
 		<div class="exit-piece label-group" out:flyOut|global={{ x: -125, y: 30, rotate: -16 }}>
-			<div class="plank"><span class="label">{label}</span></div>
+			<div class="plank" data-spoken role="heading" aria-level="2"><span class="label">{label}</span></div>
 			{#if subtext}
-				<span class="subtext">{subtext}</span>
+				<span class="subtext" data-spoken>{subtext}</span>
 			{/if}
 		</div>
 		<div class="exit-piece" out:flyOut|global={{ x: 125, y: 45, rotate: 16 }}>

@@ -140,8 +140,6 @@
 	"answered_count": "Conteggio risposte",
 	"qr_code": "Codice QR per il gioco",
 	"next": "Avanti",
-	"filled_hourglass": "clessidra piena",
-	"empty_hourglass": "clessidra vuota",
 	"marked_as_correct": "Segnalato come corretto",
 	"marked_as_wrong": "Segnalato come errato",
 	"error_alt": "Errore",
@@ -664,5 +662,6 @@
 	"storage_blocked": "Questo browser non apre i Fuiz salvati",
 	"storage_blocked_detail": "Fuiz e report vengono salvati nel browser. Una finestra privata o un'impostazione di privacy potrebbe impedirlo.",
 	"start_game_failed": "Impossibile avviare la partita. Riprova tra un momento.",
-	"image_upload_failed": "Impossibile caricare l'immagine della domanda {number}. Riprova o usa un'altra immagine."
+	"image_upload_failed": "Impossibile caricare l'immagine della domanda {number}. Riprova o usa un'altra immagine.",
+	"time_to_answer": "È ora di rispondere"
 }

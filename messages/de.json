@@ -140,8 +140,6 @@
 	"answered_count": "Beantwortete Fragen",
 	"qr_code": "QR-Code für das Spiel",
 	"next": "Weiter",
-	"filled_hourglass": "gefüllte Sanduhr",
-	"empty_hourglass": "leere Sanduhr",
 	"marked_as_correct": "Als richtig markiert",
 	"marked_as_wrong": "Als falsch markiert",
 	"error_alt": "Fehler",
@@ -682,5 +680,6 @@
 	"storage_blocked": "Dieser Browser öffnet deine gespeicherten Fuizzes nicht",
 	"storage_blocked_detail": "Fuizzes und Berichte werden im Browser gespeichert. Ein privates Fenster oder eine Datenschutzeinstellung blockiert das möglicherweise.",
 	"start_game_failed": "Spiel konnte nicht gestartet werden. Versuche es gleich noch einmal.",
-	"image_upload_failed": "Das Bild zu Frage {number} konnte nicht hochgeladen werden. Versuche es erneut oder nimm ein anderes Bild."
+	"image_upload_failed": "Das Bild zu Frage {number} konnte nicht hochgeladen werden. Versuche es erneut oder nimm ein anderes Bild.",
+	"time_to_answer": "Jetzt antworten"
 }

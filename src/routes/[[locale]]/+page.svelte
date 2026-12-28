@@ -17,6 +17,7 @@
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import QuestionAnswers from '$lib/question-types/mcq/host/Answers.svelte';
 	import QuestionStatistics from '$lib/question-types/mcq/host/Statistics.svelte';
+	import { remembered } from '$lib/remembered';
 	import Card from '$lib/ui/Card.svelte';
 	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
 	import Palette from '~icons/material-symbols/palette';
@@ -31,7 +32,7 @@
 	let answered = $state<(typeof fields)[number]>();
 
 	onMount(() => {
-		let answeredStored = localStorage.getItem('answered');
+		let answeredStored = remembered.get('answered');
 		for (const field of fields) {
 			if (answeredStored === field) {
 				answered = field;
@@ -48,7 +49,7 @@
 	async function onChooseFavoriteFeature(e: number) {
 		const field = fields[e];
 
-		localStorage.setItem('answered', field);
+		remembered.set('answered', field);
 
 		answered = field;
 	}

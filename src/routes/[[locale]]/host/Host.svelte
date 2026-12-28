@@ -5,7 +5,9 @@
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import Reconnecting from '$lib/feedback/Reconnecting.svelte';
+	import Announcer from '$lib/game/Announcer.svelte';
 	import { CONNECT_ATTEMPTS, gameStatus, RECONNECT_ATTEMPTS } from '$lib/game/connection';
+	import { keepAwake } from '$lib/game/keepAwake';
 	import { finalStandings, hasWinner, type Standings } from '$lib/game/podium';
 	import * as m from '$lib/paraglide/messages.js';
 	import { type Presentation, setPresentation } from '$lib/presentation.svelte';
@@ -38,6 +40,7 @@
 	import SliderAnswers from '$lib/question-types/slider/host/Answers.svelte';
 	import SliderStatistics from '$lib/question-types/slider/host/Statistics.svelte';
 	import TypeAnswerStatistics from '$lib/question-types/type-answer/host/Statistics.svelte';
+	import { remembered } from '$lib/remembered';
 	import { zip } from '$lib/util';
 	import {
 		type AutoAdvanceStatus,
@@ -104,13 +107,24 @@
 	let timer = $state<number | null>(0);
 	let initialTimer = $state<number | null>(0);
 
-	const UPDATE_DURATION = 100;
+	// Counted from when it runs out, not by the tick: browsers hold ticks back while the
+	// host has another tab open, and the clock would come back showing too much.
+	let timerEndsAt = 0;
+	const TICK_MS = 100;
 
-	setInterval(() => {
-		if (timer !== null) {
-			timer = Math.max(0, timer - UPDATE_DURATION);
-		}
-	}, UPDATE_DURATION);
+	function startTimer(duration: number | null) {
+		timer = duration;
+		timerEndsAt = performance.now() + (duration ?? 0);
+	}
+
+	onMount(() => {
+		const ticking = setInterval(() => {
+			if (timer) timer = Math.max(0, timerEndsAt - performance.now());
+		}, TICK_MS);
+		return () => clearInterval(ticking);
+	});
+
+	onMount(keepAwake);
 
 	let { code }: { code: string } = $props();
 
@@ -125,7 +139,7 @@
 			playerResponses = undefined;
 		}
 		if (result.timer !== undefined) {
-			timer = result.timer;
+			startTimer(result.timer);
 		}
 		if (result.initialTimer !== undefined) {
 			initialTimer = result.initialTimer;
@@ -159,7 +173,7 @@
 
 	/** `attempt` is above zero when coming back to a game whose connection dropped. */
 	function connectServer(code: string, attempt = 0) {
-		let watcherId = localStorage.getItem(code + '_host') || undefined;
+		let watcherId = remembered.get(code + '_host');
 		let socket = new WebSocket(env.PUBLIC_WS_URL + '/watch/' + code + '/' + (watcherId ?? ''));
 
 		let finished = false;
@@ -192,7 +206,7 @@
 				}
 				if (result.newWatcherId !== undefined) {
 					watcherId = result.newWatcherId;
-					localStorage.setItem(code + '_host', watcherId);
+					remembered.set(code + '_host', watcherId);
 				}
 				if (result.newLockStatus !== undefined) {
 					bindableGameInfo.locked = result.newLockStatus;
@@ -339,7 +353,28 @@
 		lobbyEmpty || (lastSentScreen !== null && JSON.stringify(currentScreen) === lastSentScreen)
 	);
 
+	// Every screen has its own "Next", so pressing one from the keyboard loses the button that
+	// was pressed. The next screen's takes over, to press again without finding it first.
+	let byKeyboard = false;
+
+	$effect(() => {
+		void currentScreen;
+		void closingPodium;
+		if (!byKeyboard) return;
+		// The last screen's button lets go of the focus only once the screen is drawn.
+		const timer = setTimeout(() => {
+			if (document.activeElement !== document.body) return;
+			const buttons = document.querySelectorAll<HTMLElement>('[data-next] button:enabled');
+			Array.from(buttons)
+				.filter((button) => !button.closest('[inert]'))
+				.at(-1)
+				?.focus();
+		}, 60);
+		return () => clearTimeout(timer);
+	});
+
 	function onnext() {
+		byKeyboard = document.activeElement?.matches('button:focus-visible') ?? false;
 		if (closingPodium) {
 			closingPodium = undefined;
 			return;
@@ -415,6 +450,11 @@
 
 	onMount(() => {
 		const handleKeydown = (e: KeyboardEvent) => {
+			// Held down, a key repeats, and would run through the quiz.
+			if (e.repeat) {
+				if (e.key === 'Enter' && e.target instanceof HTMLButtonElement) e.preventDefault();
+				return;
+			}
 			// In an open dialog, the key scrolls its list.
 			if (e.key === 'PageDown' && !document.querySelector('dialog[open]')) {
 				onnext();
@@ -440,6 +480,7 @@
 {/if}
 <!-- Nothing pressed while the connection is down would arrive, so nothing can be. -->
 <div class="notranslate" translate="no" inert={reconnecting}>
+<Announcer>
 {#if currentState === undefined}
 	<Loading />
 {:else if 'Error' in currentState}
@@ -977,6 +1018,7 @@
 		/>
 	{/if}
 {/if}
+</Announcer>
 </div>
 
 <style>

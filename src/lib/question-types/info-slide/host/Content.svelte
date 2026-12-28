@@ -45,16 +45,16 @@
 			<div class="timer"><TimeLeft {timeLeft} {timeStarted} /></div>
 		{:else if onnext}
 			<!-- Nothing moves this slide on but the host. -->
-			<div class="next">
+			<div class="next" data-next>
 				<FancyButton onclick={onnext}>
 					<div class="next-padding">{m.next()}</div>
 				</FancyButton>
 			</div>
 		{/if}
 		<div class="text">
-			<h1 dir="auto">{title}</h1>
+			<h1 dir="auto" data-spoken>{title}</h1>
 			{#if body}
-				<p dir="auto">{body}</p>
+				<p dir="auto" data-spoken>{body}</p>
 			{/if}
 		</div>
 		{#if media}

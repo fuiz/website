@@ -164,6 +164,8 @@
 		margin: 0 auto;
 		gap: 0.8em;
 		width: 100%;
+		/* Grows on a tablet or laptop with the rest of the player's screens. */
+		font-size: clamp(1em, min(2.6vw, 2.25vh), 1.6em);
 		max-width: min(40ch, 90vw);
 		padding: 0.4em;
 		box-sizing: border-box;

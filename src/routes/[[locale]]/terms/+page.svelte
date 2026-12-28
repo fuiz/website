@@ -1,20 +1,15 @@
 <script lang="ts">
-	import { env } from '$env/dynamic/public';
+	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import Anchor from '$lib/navigation/Anchor.svelte';
-	import { localizeHref } from '$lib/paraglide/runtime';
+	import * as m from '$lib/paraglide/messages.js';
 </script>
 
-<svelte:head>
-	<title>Terms of Service</title>
-	<meta property="og:title" content="Terms of Service" />
-	<meta name="description" content="Terms of Service for Fuiz" />
-	<meta property="og:description" content="Terms of Service for Fuiz" />
-	<link rel="canonical" href={localizeHref(`${env.PUBLIC_PLAY_URL}/terms`)} />
-</svelte:head>
+<PageHead title={`${m.terms_of_service()} | Fuiz`} canonicalPath="/terms" />
 
 <TypicalPage>
-	<article>
+	<!-- Only in English, whatever the language of the page. -->
+	<article lang="en" dir="ltr">
 		<h1>Terms of Service</h1>
 		<p class="updated">Last updated: May 25, 2026</p>
 

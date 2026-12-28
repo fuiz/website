@@ -9,6 +9,7 @@
 		active = true,
 		type = undefined,
 		height = undefined,
+		pressed = undefined,
 		onclick = undefined,
 		children
 	}: {
@@ -17,12 +18,14 @@
 		active?: boolean;
 		type?: 'button' | 'submit' | 'reset';
 		height?: string;
+		/** For a button that stays chosen until pressed again. */
+		pressed?: boolean;
 		onclick?: () => void;
 		children?: Snippet;
 	} = $props();
 </script>
 
-<FancyButtonBase {type} {palette} {disabled} {active} {height} {onclick}>
+<FancyButtonBase {type} {palette} {disabled} {active} {height} {pressed} {onclick}>
 	<div class="content">
 		{@render children?.()}
 	</div>

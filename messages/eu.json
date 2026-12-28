@@ -131,8 +131,6 @@
 	"answered_count": "Erantzunak",
 	"qr_code": "Jokoaren QR kodea",
 	"next": "Hurrengoa",
-	"filled_hourglass": "orrazia betea",
-	"empty_hourglass": "orrazia hutsa",
 	"marked_as_correct": "Egokia",
 	"marked_as_wrong": "Okerra",
 	"error_alt": "Errorea",
@@ -556,5 +554,6 @@
 	"storage_blocked": "Nabigatzaile honek ez ditu gordetako quizak irekitzen",
 	"storage_blocked_detail": "Quizak eta txostenak nabigatzailean gordetzen dira. Baliteke leiho pribatu batek edo pribatutasun-ezarpen batek hori blokeatzea.",
 	"start_game_failed": "Ezin izan da jokoa hasi. Saiatu berriro une batean.",
-	"image_upload_failed": "Ezin izan da {number}. galderako irudia igo. Saiatu berriro edo erabili beste irudi bat."
+	"image_upload_failed": "Ezin izan da {number}. galderako irudia igo. Saiatu berriro edo erabili beste irudi bat.",
+	"time_to_answer": "Erantzuteko unea"
 }

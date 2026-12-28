@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '$app/environment';
 	import { page } from '$app/state';
 	import { env } from '$env/dynamic/public';
 	import * as m from '$lib/paraglide/messages.js';
@@ -8,7 +9,10 @@
 
 	let code = $derived(page.url.searchParams.get('code'));
 
-	const title = m.play_title();
+	// Known only once playing: a link with a code in it is still an invitation to join.
+	let title = $derived(
+		browser && code !== null ? `${m.game_code_display({ code })} | Fuiz` : m.play_title()
+	);
 	const description = m.play_desc();
 </script>
 
@@ -29,6 +33,11 @@
 {/if}
 
 <style>
+	/* Dragging an answer down the screen shouldn't pull the page into reloading. */
+	:global(html:has(.play-shell)) {
+		overscroll-behavior: none;
+	}
+
 	.play-shell {
 		display: contents;
 		font-size: 0.75em;

@@ -54,7 +54,7 @@
 				{/if}
 			</FeedbackSign>
 			{#if correct}
-				<div class="quiet">
+				<div class="quiet" data-spoken>
 					<div class="tag">{m.your_answer()}</div>
 					<div dir="auto">{@render children()}</div>
 				</div>

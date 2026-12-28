@@ -1,6 +1,4 @@
 <script lang="ts">
-	import * as m from '$lib/paraglide/messages.js';
-
 	import Hourglass from '~icons/material-symbols/hourglass';
 	import HourglassEmpty from '~icons/material-symbols/hourglass-empty';
 
@@ -10,27 +8,27 @@
 </script>
 
 <div class="container" class:flashing={timeLeft <= 5000}>
-	<div class="hourglass">
+	<div class="hourglass" aria-hidden="true">
 		<div class="layer top-filled">
-			<Hourglass height="1.2em" title={m.filled_hourglass()} />
+			<Hourglass height="1.2em" />
 		</div>
 		<div
 			class="layer top-empty"
 			style:height="{(-(timeStarted - timeLeft) / timeStarted) * 30 + 85}%"
 		>
-			<HourglassEmpty height="1.2em" title={m.empty_hourglass()} />
+			<HourglassEmpty height="1.2em" />
 		</div>
 		<div class="layer bottom-filled">
-			<Hourglass height="1.2em" title={m.filled_hourglass()} />
+			<Hourglass height="1.2em" />
 		</div>
 		<div
 			class="layer bottom-empty"
 			style:height="{((timeStarted - timeLeft) / timeStarted) * 30 + 15}%"
 		>
-			<HourglassEmpty height="1.2em" title={m.empty_hourglass()} />
+			<HourglassEmpty height="1.2em" />
 		</div>
 	</div>
-	<div class="count" style:min-width="{maxDigits}ch">
+	<div class="count" role="timer" style:min-width="{maxDigits}ch">
 		{Math.ceil(timeLeft / 1000)}
 	</div>
 </div>

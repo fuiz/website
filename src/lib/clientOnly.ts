@@ -7,6 +7,7 @@ import { stringifyToml, urlifyBase64 } from '$lib';
 import { prepareImage } from '$lib/media/convertImage';
 import * as m from '$lib/paraglide/messages.js';
 import { localizeHref } from '$lib/paraglide/runtime';
+import { remembered } from '$lib/remembered';
 import {
 	type Base64Media,
 	type CorkboardMedia,
@@ -405,7 +406,7 @@ export function addIds<T>(config: GenericIdlessFuizConfig<T>): GenericFuizConfig
 export type FuizOrigin = { uniqueId: string; versionId: number };
 
 export function getFuizOrigin(code: string): FuizOrigin | undefined {
-	const raw = localStorage.getItem(code + '_fuiz');
+	const raw = remembered.get(code + '_fuiz');
 	if (!raw) return undefined;
 	try {
 		return JSON.parse(raw) as FuizOrigin;
@@ -432,9 +433,12 @@ async function playJsonString(config: string, origin?: FuizOrigin): Promise<unde
 
 	const { game_id, watcher_id } = await res.json();
 
-	localStorage.setItem(game_id + '_host', watcher_id);
+	remembered.set(game_id + '_host', watcher_id);
 	if (origin) {
-		localStorage.setItem(game_id + '_fuiz', JSON.stringify(origin));
+		remembered.set(game_id + '_fuiz', JSON.stringify(origin));
+	} else {
+		// Codes come round again, and this one may have been another quiz's.
+		remembered.forget(game_id + '_fuiz');
 	}
 
 	await goto(resolve(localizeHref('/host/' + game_id)));

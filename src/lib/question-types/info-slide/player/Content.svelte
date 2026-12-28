@@ -33,9 +33,9 @@
 			</div>
 		{/if}
 		<div class="text">
-			<h1 dir="auto">{title}</h1>
+			<h1 dir="auto" data-spoken>{title}</h1>
 			{#if body && showAnswers}
-				<p dir="auto">{body}</p>
+				<p dir="auto" data-spoken>{body}</p>
 			{/if}
 		</div>
 		{#if onHost}

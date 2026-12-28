@@ -133,8 +133,11 @@
 		}
 	}
 
+	/* A tablet or a laptop shows larger text and controls, not a phone's in the middle of an
+	   empty screen. A phone stays at 1em, on its side too. */
 	.stack {
 		height: 100%;
+		font-size: clamp(1em, min(2.6vw, 2.25vh), 1.6em);
 		display: flex;
 		flex-direction: column;
 	}

@@ -1,12 +1,14 @@
 <script lang="ts">
-	import { setContext, untrack } from 'svelte';
+	import { onMount, setContext, untrack } from 'svelte';
 	import { browser } from '$app/environment';
 	import { env } from '$env/dynamic/public';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import MultipleAnswersResult from '$lib/feedback/MultipleAnswersResult.svelte';
 	import Reconnecting from '$lib/feedback/Reconnecting.svelte';
 	import { type RecapEntry, setRecap } from '$lib/feedback/recap/context';
+	import Announcer from '$lib/game/Announcer.svelte';
 	import { CONNECT_ATTEMPTS, gameStatus, RECONNECT_ATTEMPTS } from '$lib/game/connection';
+	import { keepAwake } from '$lib/game/keepAwake';
 	import PinBoard from '$lib/game/PinBoard.svelte';
 	import { formatSliderValue } from '$lib/game/sliderFormat';
 	import * as m from '$lib/paraglide/messages.js';
@@ -24,6 +26,7 @@
 	import ScaleAnswers from '$lib/question-types/scale/player/Answers.svelte';
 	import SliderAnswers from '$lib/question-types/slider/player/Answers.svelte';
 	import TypeAnswerQuestion from '$lib/question-types/type-answer/player/Question.svelte';
+	import { remembered } from '$lib/remembered';
 	import { getPointsAwarded, type PinPoint } from '$lib/types';
 	import { zip } from '$lib/util';
 	import type { IncomingMessage, State } from '.';
@@ -191,7 +194,7 @@
 
 	/** `attempt` is above zero when coming back to a game whose connection dropped. */
 	function connectServer(code: string, attempt = 0) {
-		let watcherId = (browser && localStorage.getItem(code + '_play')) || undefined;
+		let watcherId = browser ? remembered.get(code + '_play') : undefined;
 		const socket = new WebSocket(
 			env.PUBLIC_WS_URL + '/watch/' + code + '/' + (watcherId ?? 'none')
 		);
@@ -235,7 +238,7 @@
 				}
 				if (result.newWatcherId !== undefined) {
 					watcherId = result.newWatcherId;
-					localStorage.setItem(code + '_play', watcherId);
+					remembered.set(code + '_play', watcherId);
 				}
 				if (result.newSetName !== undefined) {
 					setName = result.newSetName;
@@ -430,6 +433,8 @@
 		return () => disconnect();
 	});
 
+	onMount(keepAwake);
+
 	function requestName(name: string) {
 		currentState = {
 			Game: {
@@ -607,6 +612,7 @@
 {/if}
 <!-- Nothing tapped while the connection is down would arrive, so nothing can be. -->
 <div class="notranslate" translate="no" inert={reconnecting}>
+<Announcer prompt={owesAnswer(currentState) ? m.time_to_answer() : ''}>
 {#if currentState === undefined}
 	<Loading />
 {:else if 'Error' in currentState}
@@ -1068,6 +1074,7 @@
 		/>
 	{/if}
 {/if}
+</Announcer>
 </div>
 
 <style>

@@ -131,8 +131,6 @@
 	"answered_count": "Respons",
 	"qr_code": "Kode QR ke permainan",
 	"next": "Selanjutnya",
-	"filled_hourglass": "jam pasir terisi",
-	"empty_hourglass": "jam pasir kosong",
 	"marked_as_correct": "Benar",
 	"marked_as_wrong": "Salah",
 	"error_alt": "Kesalahan",
@@ -556,5 +554,6 @@
 	"storage_blocked": "Browser ini tidak dapat membuka kuis tersimpan Anda",
 	"storage_blocked_detail": "Kuis dan laporan disimpan di browser. Jendela pribadi atau setelan privasi mungkin memblokirnya.",
 	"start_game_failed": "Gagal memulai permainan. Coba lagi sebentar lagi.",
-	"image_upload_failed": "Gagal mengunggah gambar pertanyaan {number}. Coba lagi atau gunakan gambar lain."
+	"image_upload_failed": "Gagal mengunggah gambar pertanyaan {number}. Coba lagi atau gunakan gambar lain.",
+	"time_to_answer": "Saatnya menjawab"
 }

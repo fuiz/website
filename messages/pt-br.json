@@ -140,8 +140,6 @@
 	"answered_count": "Respostas",
 	"qr_code": "Código QR da partida",
 	"next": "Avançar",
-	"filled_hourglass": "ampulheta cheia",
-	"empty_hourglass": "ampulheta vazia",
 	"marked_as_correct": "Resposta correta",
 	"marked_as_wrong": "Resposta incorreta",
 	"error_alt": "Erro",
@@ -697,5 +695,6 @@
 	"storage_blocked": "Este navegador não abre os seus quizzes salvos",
 	"storage_blocked_detail": "Quizzes e relatórios são salvos no navegador. Uma janela anônima ou uma configuração de privacidade pode estar bloqueando isso.",
 	"start_game_failed": "Não foi possível iniciar o jogo. Tente novamente daqui a pouco.",
-	"image_upload_failed": "Não foi possível enviar a imagem da pergunta {number}. Tente novamente ou use outra imagem."
+	"image_upload_failed": "Não foi possível enviar a imagem da pergunta {number}. Tente novamente ou use outra imagem.",
+	"time_to_answer": "Hora de responder"
 }

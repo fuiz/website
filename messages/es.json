@@ -140,8 +140,6 @@
 	"answered_count": "Contador de Respuestas",
 	"qr_code": "Código QR del Juego",
 	"next": "Siguiente",
-	"filled_hourglass": "reloj de arena lleno",
-	"empty_hourglass": "reloj de arena vacío",
 	"marked_as_correct": "Marcado como Correcto",
 	"marked_as_wrong": "Marcado como Incorrecto",
 	"error_alt": "Error",
@@ -696,5 +694,6 @@
 	"storage_blocked": "Este navegador no abre tus Fuizzes guardados",
 	"storage_blocked_detail": "Los Fuizzes y los informes se guardan en el navegador. Puede que una ventana privada o un ajuste de privacidad lo esté bloqueando.",
 	"start_game_failed": "No se pudo iniciar el juego. Inténtalo de nuevo en un momento.",
-	"image_upload_failed": "No se pudo subir la imagen de la pregunta {number}. Inténtalo de nuevo o usa otra imagen."
+	"image_upload_failed": "No se pudo subir la imagen de la pregunta {number}. Inténtalo de nuevo o usa otra imagen.",
+	"time_to_answer": "Hora de responder"
 }

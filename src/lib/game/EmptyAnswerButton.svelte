@@ -17,7 +17,7 @@
 
 <div class="wrapper">
 	<FancyButton {onclick} palette={index} height="100%">
-		<div class="content">
+		<div class="content" data-spoken>
 			<div class="icon">
 				<symbol.icon title={symbol.label()} height="100%" width="100%" />
 			</div>

@@ -74,7 +74,7 @@
 	{#if verdict !== 'Unanswered' && answer !== undefined && answer !== null}
 		<div class="line">
 			<RecapDot {verdict} label={verdictLabel(verdict)} />
-			<div class="given">
+			<div class="given" data-spoken>
 				<div class="tag">
 					{answeredBy === undefined
 						? m.your_answer()
@@ -89,7 +89,7 @@
 	{#if showCorrect && correctAnswer}
 		<div class="line">
 			<RecapDot verdict="Correct" label={verdictLabel('Correct')} />
-			<div class="given">
+			<div class="given" data-spoken>
 				<div class="tag">{m.correct_answer()}</div>
 				<div class="value" dir="auto">{@render text(correctAnswer)}</div>
 			</div>

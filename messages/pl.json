@@ -142,8 +142,6 @@
 	"answered_count": "Liczba odpowiedzi",
 	"qr_code": "Kod QR do gry",
 	"next": "Dalej",
-	"filled_hourglass": "pełna klepsydra",
-	"empty_hourglass": "pusta klepsydra",
 	"marked_as_correct": "Poprawna",
 	"marked_as_wrong": "Niepoprawna",
 	"error_alt": "Błąd",
@@ -603,5 +601,6 @@
 	"storage_blocked": "Ta przeglądarka nie otwiera zapisanych quizów",
 	"storage_blocked_detail": "Quizy i raporty są zapisywane w przeglądarce. Może to blokować okno prywatne lub ustawienie prywatności.",
 	"start_game_failed": "Nie udało się rozpocząć gry. Spróbuj ponownie za chwilę.",
-	"image_upload_failed": "Nie udało się przesłać obrazu z pytania {number}. Spróbuj ponownie lub użyj innego obrazu."
+	"image_upload_failed": "Nie udało się przesłać obrazu z pytania {number}. Spróbuj ponownie lub użyj innego obrazu.",
+	"time_to_answer": "Czas na odpowiedź"
 }

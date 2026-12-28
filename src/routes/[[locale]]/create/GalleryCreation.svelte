@@ -201,6 +201,8 @@
 		text-decoration: inherit;
 		outline: none;
 		overflow-wrap: anywhere;
+		/* Room for a name on two lines, so the pictures along a row are all one height. */
+		min-height: 3lh;
 	}
 
 	/* A block, as a view transition can't move a line of text that wraps */
