@@ -32,13 +32,13 @@
 		{id}
 		type="checkbox"
 		role="switch"
-		{checked}
+		checked={stuck ?? checked}
 		disabled={stuck !== undefined}
 		oninput={onInput}
 	/>
 	<label for={id} id="{id}-label" class="text">{@render children?.()}</label>
 	<SwitchTrack
-		bind:checked
+		bind:checked={() => stuck ?? checked, (next) => (checked = next)}
 		disabled={stuck !== undefined}
 		labelledby="{id}-label"
 		{onchange}
