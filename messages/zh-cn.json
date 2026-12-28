@@ -555,5 +555,8 @@
 	"storage_blocked_detail": "问答和报告保存在浏览器中。无痕窗口或隐私设置可能阻止了保存。",
 	"start_game_failed": "无法开始游戏，请稍后重试。",
 	"image_upload_failed": "无法上传第 {number} 题的图片。请重试，或换一张图片。",
-	"time_to_answer": "请作答"
+	"time_to_answer": "请作答",
+	"team": "团队",
+	"total": "总分",
+	"results": "结果"
 }

@@ -663,5 +663,8 @@
 	"storage_blocked_detail": "Fuiz e report vengono salvati nel browser. Una finestra privata o un'impostazione di privacy potrebbe impedirlo.",
 	"start_game_failed": "Impossibile avviare la partita. Riprova tra un momento.",
 	"image_upload_failed": "Impossibile caricare l'immagine della domanda {number}. Riprova o usa un'altra immagine.",
-	"time_to_answer": "È ora di rispondere"
+	"time_to_answer": "È ora di rispondere",
+	"team": "Squadra",
+	"total": "Totale",
+	"results": "Risultati"
 }

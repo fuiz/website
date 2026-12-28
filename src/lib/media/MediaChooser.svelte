@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Media } from '$lib/types';
 	import AddPhotoAlternateOutline from '~icons/material-symbols/add-photo-alternate-outline';
@@ -24,13 +25,15 @@
 	/** Counts calls to `loadFile`, so a slow conversion can't replace a later file. */
 	let loads = 0;
 
-	function load_from_input() {
-		const target = document.querySelector('input[type=file]');
-		if (target) {
-			// @ts-expect-error we know it's an HTMLInputElement because of the querySelector
-			const inputImage: HTMLInputElement = target;
-			loadFile(inputImage.files?.item(0) ?? undefined);
-		}
+	/** A picture pasted anywhere on the page, like a screenshot, lands in the empty frame. */
+	function paste(event: ClipboardEvent) {
+		if (media || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+		const { files, types } = event.clipboardData ?? {};
+		const picture = [...(files ?? [])].find(({ type }) => type.startsWith('image/'));
+		// text copied from Word or Excel brings a picture of itself along
+		if (!picture || types?.includes('text/plain')) return;
+		event.preventDefault();
+		loadFile(picture);
 	}
 
 	async function loadFile(file: Blob | undefined) {
@@ -84,6 +87,8 @@
 	});
 </script>
 
+<svelte:window onpaste={paste} />
+
 {#if !media}
 	<input
 		class="file-input"
@@ -91,7 +96,7 @@
 		name="image_input"
 		accept="image/png, image/jpeg, image/gif, image/webp, image/avif"
 		id="image_input"
-		onchange={load_from_input}
+		onchange={(e) => loadFile(e.currentTarget.files?.item(0) ?? undefined)}
 	/>
 	<label
 		for="image_input"
@@ -146,6 +151,7 @@
 					bind:this={altInput}
 					class="alt-input"
 					type="text"
+					maxlength={limits.fuiz.maxImageAltLength}
 					bind:value={altDraft}
 					placeholder={m.image_alt()}
 					onblur={commitEditAlt}

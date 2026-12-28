@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { downloadBlob, type FuizOrigin, playBackendReadyIdConfig } from '$lib/clientOnly';
+	import { type FuizOrigin, playBackendReadyIdConfig } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
-	import { hasResponses, pivotResponses, reportToCsv, responsesToCsv } from '$lib/reports';
+	import { downloadResponses, downloadResults } from '$lib/reportFiles';
+	import { hasResponses, pivotResponses } from '$lib/reports';
 	import { addReport, loadDatabase, type ReportBody, type ReportId } from '$lib/storage';
 	import { type FuizConfig, type FuizOptions, getPointsAwarded, getTitle } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
@@ -157,10 +158,7 @@
 				</SectionLabel>
 				<FancyButton
 					palette="secondary"
-					onclick={() =>
-						downloadBlob([reportToCsv(report)], `${report.title} results.csv`, {
-							type: 'text/csv;charset=utf-8'
-						})}
+					onclick={() => downloadResults(report)}
 				>
 					<div class="action">
 						<Download height="1.1em" width="1.1em" />
@@ -170,10 +168,7 @@
 				{#if hasResponses(report)}
 					<FancyButton
 						palette="secondary"
-						onclick={() =>
-							downloadBlob([responsesToCsv(report)], `${report.title} responses.csv`, {
-								type: 'text/csv;charset=utf-8'
-							})}
+						onclick={() => downloadResponses(report)}
 					>
 						<div class="action">
 							<Download height="1.1em" width="1.1em" />

@@ -555,5 +555,8 @@
 	"storage_blocked_detail": "Kuis dan laporan disimpan di browser. Jendela pribadi atau setelan privasi mungkin memblokirnya.",
 	"start_game_failed": "Gagal memulai permainan. Coba lagi sebentar lagi.",
 	"image_upload_failed": "Gagal mengunggah gambar pertanyaan {number}. Coba lagi atau gunakan gambar lain.",
-	"time_to_answer": "Saatnya menjawab"
+	"time_to_answer": "Saatnya menjawab",
+	"team": "Tim",
+	"total": "Total",
+	"results": "Hasil"
 }

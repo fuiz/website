@@ -5,19 +5,18 @@
 	import Loading from '$lib/feedback/Loading.svelte';
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
+	import { lastGameOptions, rememberGameOptions } from '$lib/gameOptions';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime.js';
 	import { lintProblemMessages, onlyProblemSlide } from '$lib/question-types/lintMessages';
 	import { type CreationId, getCreation, loadDatabase } from '$lib/storage';
-	import { DEFAULT_SYMBOL_SET, type SymbolSetName } from '$lib/symbols';
 	import SymbolSetSelect from '$lib/symbols/SymbolSetSelect.svelte';
 	import {
 		type GenericIdlessFuizConfig,
 		type GenericIdlessSlide,
 		getQuestionType,
-		type NameStyle,
 		type QuestionType
 	} from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
@@ -55,18 +54,7 @@
 
 	let errorMessage = $state('');
 
-	let nameStyle = $state<NameStyle | null>(null),
-		questionsOnPlayersDevices = $state(false),
-		shuffleAnswers = $state(true),
-		shuffleSlides = $state(false),
-		leaderboard = $state(true),
-		teams = $state(false),
-		teamSize = $state(4),
-		assignRandom = $state(false),
-		censorNames = $state(true),
-		hostPaced = $state(false),
-		autoAdvance = $state(false),
-		symbols = $state<SymbolSetName>(DEFAULT_SYMBOL_SET);
+	let options = $state(lastGameOptions());
 
 	type StyleKey = 'Pet' | 'Roman';
 	const styleKinds: StyleKey[] = ['Pet', 'Roman'];
@@ -182,22 +170,26 @@
 					if (lintMessage) return;
 					errorMessage = '';
 					loading = true;
+					rememberGameOptions(options);
 					progress = undefined;
 					playIdlessConfig(
 						config,
 						{
-							random_names: nameStyle,
-							show_answers: questionsOnPlayersDevices || teams,
-							no_leaderboard: !leaderboard,
-							profanity: censorNames ? 'Censor' : 'Allow',
-							...(teams && { teams: { size: teamSize, assign_random: assignRandom } }),
+							random_names: options.nameStyle,
+							show_answers: options.questionsOnPlayersDevices || options.teams,
+							no_leaderboard: !options.leaderboard,
+							profanity: options.censorNames ? 'Censor' : 'Allow',
+							...(options.teams && { teams: { size: options.teamSize, assign_random: options.assignRandom } }),
 							// The server picks the delays; the host can switch it during the game.
-							auto_advance: { enabled: autoAdvance },
-							presentation: { symbols }
+							auto_advance: { enabled: options.autoAdvance },
+							presentation: { symbols: options.symbols }
 						},
 						{ uniqueId, versionId },
 						(p) => (progress = p),
-						(ready) => hostPace(shuffle(ready, shuffleSlides, shuffleAnswers), hostPaced)
+						(ready) => hostPace(
+								shuffle(ready, options.shuffleSlides, options.shuffleAnswers),
+								options.hostPaced
+							)
 					).then((err) => {
 						loading = false;
 						progress = undefined;
@@ -215,21 +207,21 @@
 					<Card gap="0.6em" padding="0.6em 0.7em">
 						<Switch
 							id="random"
-							checked={false}
+							checked={options.nameStyle !== null}
 							onchange={(checked) => {
 								if (checked) {
-									nameStyle = { Petname: 2 };
+									options.nameStyle = { Petname: 2 };
 								} else {
-									nameStyle = null;
+									options.nameStyle = null;
 								}
 							}}
 						>
 							<TheaterComedyOutline height="1.2em" width="1.2em" />
 							{m.randomized_names()}
 						</Switch>
-						{#if nameStyle !== null}
-							{@const len = 'Roman' in nameStyle ? nameStyle.Roman : nameStyle.Petname}
-							{@const currentKind: StyleKey = 'Roman' in nameStyle ? 'Roman' : 'Pet'}
+						{#if options.nameStyle !== null}
+							{@const len = 'Roman' in options.nameStyle ? options.nameStyle.Roman : options.nameStyle.Petname}
+							{@const currentKind: StyleKey = 'Roman' in options.nameStyle ? 'Roman' : 'Pet'}
 							<div class="style-grid">
 								{#each styleKinds as k (k)}
 									<Card
@@ -237,7 +229,7 @@
 										padding="0.6em 0.7em"
 										selected={currentKind === k}
 										onclick={() =>
-											(nameStyle = k === 'Roman' ? { Roman: len } : { Petname: len })}
+											(options.nameStyle = k === 'Roman' ? { Roman: len } : { Petname: len })}
 									>
 										<div class="style-title">{styleLabel(k)}</div>
 										<div class="style-hint">{exampleFor(k, len)}</div>
@@ -247,8 +239,8 @@
 							<Stepper
 								value={len}
 								onchange={(v) => {
-									if (nameStyle !== null && (v === 2 || v === 3))
-										nameStyle = 'Roman' in nameStyle ? { Roman: v } : { Petname: v };
+									if (options.nameStyle !== null && (v === 2 || v === 3))
+										options.nameStyle = 'Roman' in options.nameStyle ? { Roman: v } : { Petname: v };
 								}}
 								min={2}
 								max={3}
@@ -257,7 +249,7 @@
 								{m.random_name_length()}
 							</Stepper>
 						{/if}
-						<Switch id="censor" bind:checked={censorNames}>
+						<Switch id="censor" bind:checked={options.censorNames}>
 							<Gavel height="1.2em" width="1.2em" />
 							{m.censor_names()}
 						</Switch>
@@ -267,16 +259,16 @@
 				<div class="section">
 					<SectionLabel --section-label-padding="0 0.3em">{m.section_teams()}</SectionLabel>
 					<Card gap="0.6em" padding="0.6em 0.7em">
-						<Switch id="teams" bind:checked={teams}>
+						<Switch id="teams" bind:checked={options.teams}>
 							<GroupsOutline height="1.2em" width="1.2em" />
 							{m.teams()}
 						</Switch>
-						{#if teams}
-							<Stepper bind:value={teamSize} min={2} max={5}>
+						{#if options.teams}
+							<Stepper bind:value={options.teamSize} min={2} max={5}>
 								<PersonAddOutline height="1.2em" width="1.2em" />
 								{m.optimal_team_size()}
 							</Stepper>
-							<Switch id="assign_random" bind:checked={assignRandom}>
+							<Switch id="assign_random" bind:checked={options.assignRandom}>
 								<CasinoOutline height="1.2em" width="1.2em" />
 								{m.assign_random()}
 							</Switch>
@@ -289,36 +281,36 @@
 					<Card gap="0.6em" padding="0.6em 0.7em">
 						<Switch
 							id="players"
-							bind:checked={questionsOnPlayersDevices}
-							stuck={teams ? true : undefined}
+							bind:checked={options.questionsOnPlayersDevices}
+							stuck={options.teams ? true : undefined}
 						>
 							<PhoneAndroidOutline height="1.2em" width="1.2em" />
 							{m.questions_on_players_devices()}
 						</Switch>
-						<Switch id="leaderboard" bind:checked={leaderboard}>
+						<Switch id="leaderboard" bind:checked={options.leaderboard}>
 							<LeaderboardOutline height="1.2em" width="1.2em" />
 							{m.leaderboard()}
 						</Switch>
-						<Switch id="unlimited_time" bind:checked={hostPaced}>
+						<Switch id="unlimited_time" bind:checked={options.hostPaced}>
 							<TimerOffOutline height="1.2em" width="1.2em" />
 							{m.unlimited_time()}
 						</Switch>
-						<Switch id="auto_advance" bind:checked={autoAdvance}>
+						<Switch id="auto_advance" bind:checked={options.autoAdvance}>
 							<MotionPlayOutline height="1.2em" width="1.2em" />
 							{m.auto_advance()}
 						</Switch>
-						<SymbolSetSelect id="symbols" bind:value={symbols} />
+						<SymbolSetSelect id="symbols" bind:value={options.symbols} />
 					</Card>
 				</div>
 
 				<div class="section">
 					<SectionLabel --section-label-padding="0 0.3em">{m.section_randomization()}</SectionLabel>
 					<Card gap="0.6em" padding="0.6em 0.7em">
-						<Switch id="shuffle_slides" bind:checked={shuffleSlides}>
+						<Switch id="shuffle_slides" bind:checked={options.shuffleSlides}>
 							<Shuffle height="1.2em" width="1.2em" />
 							{m.shuffle_slides()}
 						</Switch>
-						<Switch id="shuffle_answers" bind:checked={shuffleAnswers}>
+						<Switch id="shuffle_answers" bind:checked={options.shuffleAnswers}>
 							<SwapVert height="1.2em" width="1.2em" />
 							{m.shuffle_answers()}
 						</Switch>

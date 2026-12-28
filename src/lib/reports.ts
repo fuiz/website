@@ -136,17 +136,46 @@ export function hardestQuestion(report: ReportBody): QuestionRow | undefined {
 	return toSorted(rows, (a, b) => a.accuracy - b.accuracy)[0];
 }
 
+/** How a sheet is written: what separates its columns, and what the ones we add are called. */
+export type ReportSheet = {
+	separator: ',' | ';';
+	name: string;
+	team: string;
+	total: string;
+	correct: string;
+};
+
+const plainSheet: ReportSheet = {
+	separator: ',',
+	name: 'Name',
+	team: 'Team',
+	total: 'Total',
+	correct: 'Correct'
+};
+
+/**
+ * Spreadsheets run a cell that starts like a formula, and players choose their own names and
+ * answers. An apostrophe in front keeps it text. An amount like `-5 °C` can't do anything,
+ * so it stays as it is.
+ */
+function asText(value: string): string {
+	if (!/^[=+\-@\t\r]/.test(value)) return value;
+	return /^[+-]?\d[\d.,]*\s*[\p{L}°%]*$/u.test(value) ? value : `'${value}`;
+}
+
 function escapeCsvField(value: string): string {
-	return /[",\n\r]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+	return /[",;\n\r]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
 
-function toCsv(rows: string[][]): string {
-	return rows.map((row) => row.map(escapeCsvField).join(',')).join('\n');
+function toCsv(rows: string[][], separator: string): string {
+	return rows
+		.map((row) => row.map((field) => escapeCsvField(asText(field))).join(separator))
+		.join('\n');
 }
 
-/** The `Q1: ...`, `Q2: ...` column headings both exports share, so the two line up. */
+/** The `1. ...`, `2. ...` column headings both exports share, so the two line up. */
 function questionHeader(report: ReportBody): string[] {
-	return ['Name', ...report.questions.map((q, index) => `Q${index + 1}: ${q.title}`)];
+	return report.questions.map((q, index) => `${index + 1}. ${q.title}`);
 }
 
 /**
@@ -155,20 +184,25 @@ function questionHeader(report: ReportBody): string[] {
  * Every field is escaped, because a player called `Smith, John` would otherwise shift every
  * column after it. Unscored questions keep their column, because dropping it would renumber
  * the rest and break the match with the response log, but leave the cell empty rather than
- * claim a zero.
+ * claim a zero. How many questions there were to get right is in the heading, because Excel
+ * takes a cell saying `3/4` for a date.
  */
-export function reportToCsv(report: ReportBody): string {
-	const header = [...questionHeader(report), 'Total', 'Correct'];
-	const scoredCount = scoredQuestionCount(report);
+export function reportToCsv(report: ReportBody, sheet: ReportSheet = plainSheet): string {
+	const header = [
+		sheet.name,
+		...questionHeader(report),
+		sheet.total,
+		`${sheet.correct} (/${scoredQuestionCount(report)})`
+	];
 	const rows = playerRows(report).map((row) => [
 		row.name,
 		...report.questions.map((question, index) =>
 			isScored(question) ? String(row.scores.at(index) ?? 0) : ''
 		),
 		String(row.total),
-		`${row.correctCount}/${scoredCount}`
+		String(row.correctCount)
 	]);
-	return toCsv([header, ...rows]);
+	return toCsv([header, ...rows], sheet.separator);
 }
 
 /** Which team each player was on, for a team game's response log. */
@@ -188,9 +222,9 @@ function teamByPlayer(report: ReportBody): Map<string, string> {
  * column, since answers are recorded per player while the scoreboard is per
  * team, and without it there is nothing tying the two exports together.
  */
-export function responsesToCsv(report: ReportBody): string {
+export function responsesToCsv(report: ReportBody, sheet: ReportSheet = plainSheet): string {
 	const teams = teamByPlayer(report);
-	const header = questionHeader(report);
+	const header = [sheet.name, ...(teams.size > 0 ? [sheet.team] : []), ...questionHeader(report)];
 	const rows = toSorted(report.responses ?? [], ([a], [b]) => a.localeCompare(b)).map(
 		([name, answers]) => [
 			name,
@@ -198,7 +232,7 @@ export function responsesToCsv(report: ReportBody): string {
 			...report.questions.map((_, index) => answers.at(index) ?? '')
 		]
 	);
-	return toCsv([teams.size > 0 ? [header[0], 'Team', ...header.slice(1)] : header, ...rows]);
+	return toCsv([header, ...rows], sheet.separator);
 }
 
 /**

@@ -103,6 +103,7 @@
 	.media {
 		flex: 1 0 26cqh;
 		position: relative;
+		margin: 0.5em;
 	}
 
 	.progress {

@@ -132,19 +132,19 @@ describe('reportToCsv', () => {
 	it('emits a header row with per-question titles and trailing totals', () => {
 		const [header] = reportToCsv(makeReport()).split('\n');
 
-		expect(header).toBe('Name,Q1: What is ATP?,Q2: Name the organelle,Total,Correct');
+		expect(header).toBe('Name,1. What is ATP?,2. Name the organelle,Total,Correct (/2)');
 	});
 
 	it('quotes names containing a comma so columns do not shift', () => {
 		const csv = reportToCsv(makeReport({ results: [['Smith, John', [500, 500]]], playerCount: 1 }));
 
-		expect(csv.split('\n')[1]).toBe('"Smith, John",500,500,1000,2/2');
+		expect(csv.split('\n')[1]).toBe('"Smith, John",500,500,1000,2');
 	});
 
 	it('doubles embedded quotes', () => {
 		const csv = reportToCsv(makeReport({ results: [['Ann "Ace"', [0, 0]]], playerCount: 1 }));
 
-		expect(csv.split('\n')[1]).toBe('"Ann ""Ace""",0,0,0,0/2');
+		expect(csv.split('\n')[1]).toBe('"Ann ""Ace""",0,0,0,0');
 	});
 
 	it('ranks rows the same way the players list does', () => {
@@ -168,7 +168,7 @@ describe('reportToCsv', () => {
 			})
 		);
 
-		expect(csv.split('\n')[1]).toBe('Amina,1000,,1000,1/1');
+		expect(csv.split('\n')[1]).toBe('Amina,1000,,1000,1');
 	});
 
 	it('keeps the unscored column so question numbers still line up', () => {
@@ -181,7 +181,36 @@ describe('reportToCsv', () => {
 			})
 		).split('\n');
 
-		expect(header).toBe('Name,Q1: What is ATP?,Q2: Your study programme?,Total,Correct');
+		expect(header).toBe('Name,1. What is ATP?,2. Your study programme?,Total,Correct (/1)');
+	});
+});
+
+describe('spreadsheet safety', () => {
+	const nameCell = (name: string) =>
+		reportToCsv(makeReport({ results: [[name, [0, 0]]], playerCount: 1 }))
+			.split('\n')[1]
+			.split(',0,')[0];
+
+	it('keeps a name that reads as a formula from running', () => {
+		expect(nameCell('=1+1')).toBe("'=1+1");
+		expect(nameCell('@SUM')).toBe("'@SUM");
+		expect(nameCell('-2+3|cmd')).toBe("'-2+3|cmd");
+		expect(nameCell('=HYPERLINK("x")')).toBe('"\'=HYPERLINK(""x"")"');
+	});
+
+	it('leaves amounts below zero as numbers', () => {
+		expect(nameCell('-5')).toBe('-5');
+		expect(nameCell('-5.5 °C')).toBe('-5.5 °C');
+	});
+
+	it('writes the columns the way the sheet is asked for', () => {
+		const sheet = { separator: ';', name: 'Nom', team: 'Équipe', total: 'Total', correct: 'Bon' };
+		const [header, row] = reportToCsv(
+			makeReport({ results: [['Smith; John', [500, 0]]], playerCount: 1 }),
+			sheet as Parameters<typeof reportToCsv>[1]
+		).split('\n');
+		expect(header).toMatch(/^Nom;1\. .*;Total;Bon \(\/2\)$/);
+		expect(row).toBe('"Smith; John";500;0;500;1');
 	});
 });
 
@@ -245,7 +274,9 @@ describe('responsesToCsv', () => {
 		const report = withResponses();
 
 		expect(responsesToCsv(report).split('\n')[0]).toBe(
-			reportToCsv(report).split('\n')[0].replace(',Total,Correct', '')
+			reportToCsv(report)
+				.split('\n')[0]
+				.replace(/,Total,Correct.*/, '')
 		);
 	});
 
@@ -278,7 +309,7 @@ describe('responsesToCsv', () => {
 			})
 		);
 
-		expect(csv.split('\n')[0]).toBe('Name,Team,Q1: What is ATP?,Q2: Name the organelle');
+		expect(csv.split('\n')[0]).toBe('Name,Team,1. What is ATP?,2. Name the organelle');
 		expect(csv.split('\n')[1]).toBe('Amina,Red,Mitochondria,Physics');
 	});
 

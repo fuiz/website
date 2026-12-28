@@ -696,5 +696,8 @@
 	"storage_blocked_detail": "Quizzes e relatórios são salvos no navegador. Uma janela anônima ou uma configuração de privacidade pode estar bloqueando isso.",
 	"start_game_failed": "Não foi possível iniciar o jogo. Tente novamente daqui a pouco.",
 	"image_upload_failed": "Não foi possível enviar a imagem da pergunta {number}. Tente novamente ou use outra imagem.",
-	"time_to_answer": "Hora de responder"
+	"time_to_answer": "Hora de responder",
+	"team": "Equipe",
+	"total": "Total",
+	"results": "Resultados"
 }

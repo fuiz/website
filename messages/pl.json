@@ -602,5 +602,8 @@
 	"storage_blocked_detail": "Quizy i raporty są zapisywane w przeglądarce. Może to blokować okno prywatne lub ustawienie prywatności.",
 	"start_game_failed": "Nie udało się rozpocząć gry. Spróbuj ponownie za chwilę.",
 	"image_upload_failed": "Nie udało się przesłać obrazu z pytania {number}. Spróbuj ponownie lub użyj innego obrazu.",
-	"time_to_answer": "Czas na odpowiedź"
+	"time_to_answer": "Czas na odpowiedź",
+	"team": "Drużyna",
+	"total": "Suma",
+	"results": "Wyniki"
 }

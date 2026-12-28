@@ -2,7 +2,6 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { downloadBlob } from '$lib/clientOnly';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
@@ -10,7 +9,8 @@
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
-	import { hasResponses, reportToCsv, responsesToCsv } from '$lib/reports';
+	import { downloadResponses, downloadResults } from '$lib/reportFiles';
+	import { hasResponses } from '$lib/reports';
 	import {
 		deleteReport,
 		findCreationByUniqueId,
@@ -104,10 +104,7 @@
 					<div class="actions">
 						<div class="action-container">
 							<FancyButton height="100%"
-								onclick={() =>
-									downloadBlob([reportToCsv(report)], `${report.title} results.csv`, {
-										type: 'text/csv;charset=utf-8'
-									})}
+								onclick={() => downloadResults(report)}
 							>
 								<div class="action">
 									<Download height="1.1em" width="1.1em" />
@@ -118,10 +115,7 @@
 						{#if hasResponses(report)}
 							<div class="action-container">
 								<FancyButton height="100%"
-									onclick={() =>
-										downloadBlob([responsesToCsv(report)], `${report.title} responses.csv`, {
-											type: 'text/csv;charset=utf-8'
-										})}
+									onclick={() => downloadResponses(report)}
 								>
 									<div class="action">
 										<Download height="1.1em" width="1.1em" />

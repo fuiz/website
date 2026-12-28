@@ -699,5 +699,8 @@
 	"storage_blocked_detail": "Quizzes and reports are saved in the browser. A private window or a privacy setting may be blocking that.",
 	"start_game_failed": "Couldn't start the game. Try again in a moment.",
 	"image_upload_failed": "Couldn't upload the image for question {number}. Try again, or use another image.",
-	"time_to_answer": "Time to answer"
+	"time_to_answer": "Time to answer",
+	"team": "Team",
+	"total": "Total",
+	"results": "Results"
 }

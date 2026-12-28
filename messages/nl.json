@@ -695,5 +695,8 @@
 	"storage_blocked_detail": "Fuizzen en rapporten worden in de browser opgeslagen. Een privévenster of privacy-instelling blokkeert dat misschien.",
 	"start_game_failed": "Spel kon niet worden gestart. Probeer het zo nog eens.",
 	"image_upload_failed": "De afbeelding bij vraag {number} kon niet worden geüpload. Probeer het opnieuw of gebruik een andere afbeelding.",
-	"time_to_answer": "Tijd om te antwoorden"
+	"time_to_answer": "Tijd om te antwoorden",
+	"team": "Team",
+	"total": "Totaal",
+	"results": "Resultaten"
 }

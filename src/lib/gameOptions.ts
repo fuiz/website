@@ -1,0 +1,77 @@
+import { remembered } from './remembered';
+import { DEFAULT_SYMBOL_SET, type SymbolSetName, symbolSets } from './symbols';
+import type { NameStyle } from './types';
+
+/** How a host likes a game set up, which is kept from one game to the next. */
+export type GameOptions = {
+	nameStyle: NameStyle | null;
+	questionsOnPlayersDevices: boolean;
+	shuffleAnswers: boolean;
+	shuffleSlides: boolean;
+	leaderboard: boolean;
+	teams: boolean;
+	teamSize: number;
+	assignRandom: boolean;
+	censorNames: boolean;
+	hostPaced: boolean;
+	autoAdvance: boolean;
+	symbols: SymbolSetName;
+};
+
+const defaults: GameOptions = {
+	nameStyle: null,
+	questionsOnPlayersDevices: false,
+	shuffleAnswers: true,
+	shuffleSlides: false,
+	leaderboard: true,
+	teams: false,
+	teamSize: 4,
+	assignRandom: false,
+	censorNames: true,
+	hostPaced: false,
+	autoAdvance: false,
+	symbols: DEFAULT_SYMBOL_SET
+};
+
+const KEY = 'game_options';
+
+function isNameStyle(value: unknown): value is NameStyle | null {
+	if (value === null) return true;
+	if (typeof value !== 'object') return false;
+	const [[kind, length] = [], ...others] = Object.entries(value);
+	return (
+		others.length === 0 &&
+		(kind === 'Petname' || kind === 'Roman') &&
+		(length === 2 || length === 3)
+	);
+}
+
+/** Whether a stored setting is still one the page offers. */
+function isValid(key: string, value: unknown): boolean {
+	switch (key) {
+		case 'nameStyle':
+			return isNameStyle(value);
+		case 'teamSize':
+			return Number.isInteger(value) && (value as number) >= 2 && (value as number) <= 5;
+		case 'symbols':
+			return typeof value === 'string' && Object.hasOwn(symbolSets, value);
+		default:
+			return Object.hasOwn(defaults, key) && typeof value === 'boolean';
+	}
+}
+
+/** The settings of the last game, or the usual ones for any that weren't kept. */
+export function lastGameOptions(): GameOptions {
+	try {
+		const kept: unknown = JSON.parse(remembered.get(KEY) ?? '{}');
+		if (typeof kept !== 'object' || kept === null) return { ...defaults };
+		const valid = Object.entries(kept).filter(([key, value]) => isValid(key, value));
+		return { ...defaults, ...Object.fromEntries(valid) };
+	} catch {
+		return { ...defaults };
+	}
+}
+
+export function rememberGameOptions(options: GameOptions) {
+	remembered.set(KEY, JSON.stringify(options));
+}

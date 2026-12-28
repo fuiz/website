@@ -101,7 +101,7 @@
 
 	.chosen {
 		display: grid;
-		grid-template-columns: repeat(8, 1fr);
+		grid-template-columns: repeat(8, minmax(0, 1fr));
 		gap: 0.3em;
 	}
 
@@ -112,6 +112,11 @@
 		padding: 16%;
 		border-radius: 0.35em;
 		color: white;
+	}
+
+	/* As tall as it is wide. Safari takes a height in percent from the wrong box here. */
+	.tile :global(svg) {
+		height: auto;
 	}
 
 	.plain {

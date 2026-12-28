@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { prepareImage, unsupportedImageFormat } from '../src/lib/media/convertImage';
+import { isAnimated, prepareImage, unsupportedImageFormat } from '../src/lib/media/convertImage';
 
 function ftyp(...brands: string[]): Uint8Array<ArrayBuffer> {
 	const [major, ...compatible] = brands;
@@ -46,5 +46,37 @@ describe('unsupportedImageFormat', () => {
 		expect(unsupportedImageFormat(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBeUndefined();
 		expect(unsupportedImageFormat(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))).toBeUndefined();
 		expect(unsupportedImageFormat(new Uint8Array())).toBeUndefined();
+	});
+});
+
+describe('isAnimated', () => {
+	const bytes = (...parts: (string | number[])[]) =>
+		new Uint8Array(
+			parts.flatMap((part) =>
+				typeof part === 'string' ? [...part].map((c) => c.charCodeAt(0)) : part
+			)
+		);
+	const chunk = (name: string, size: number) =>
+		bytes(
+			[0, 0, 0, size],
+			name,
+			Array.from({ length: size + 4 }, () => 0)
+		);
+	const png = (...chunks: Uint8Array[]) =>
+		new Uint8Array([...bytes([0x89], 'PNG\r\n', [0x1a, 0x0a]), ...chunks.flatMap((c) => [...c])]);
+
+	it('tells moving PNGs from still ones', () => {
+		expect(isAnimated(png(chunk('IHDR', 13), chunk('acTL', 8), chunk('IDAT', 4)))).toBe(true);
+		expect(isAnimated(png(chunk('IHDR', 13), chunk('IDAT', 4)))).toBe(false);
+	});
+
+	it('tells moving WebPs from still ones', () => {
+		const webp = (flags: number) => bytes('RIFF', [0, 0, 0, 0], 'WEBPVP8X', [10, 0, 0, 0, flags]);
+		expect(isAnimated(webp(0x12))).toBe(true);
+		expect(isAnimated(webp(0x10))).toBe(false);
+	});
+
+	it('leaves every GIF alone', () => {
+		expect(isAnimated(bytes('GIF89a'))).toBe(true);
 	});
 });

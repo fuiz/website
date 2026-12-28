@@ -70,7 +70,12 @@
 	/** Whether a quiz just started or opened from a file could not be stored */
 	let notSaved = $state(false);
 
+	/** A double click makes one quiz, not two. */
+	let making = false;
+
 	async function newCreation() {
+		if (making) return;
+		making = true;
 		let newSlide = {
 			lastEdited: Date.now(),
 			uniqueId: generateUuid(),
@@ -88,6 +93,7 @@
 		} catch (error) {
 			console.error('Failed to save the quiz', error);
 			notSaved = true;
+			making = false;
 			return;
 		}
 
@@ -103,6 +109,7 @@
 		];
 
 		await goto(resolve(localizeHref(`/quiz/${id}/edit`)));
+		making = false;
 	}
 
 	async function deleteSlide(id: number) {

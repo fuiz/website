@@ -4,7 +4,8 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { env } from '$env/dynamic/public';
 import { stringifyToml, urlifyBase64 } from '$lib';
-import { prepareImage } from '$lib/media/convertImage';
+import { findBeside, imageType, isOwnFile, safeFileName } from '$lib/fileNames';
+import { prepareImage, shrinkImage } from '$lib/media/convertImage';
 import * as m from '$lib/paraglide/messages.js';
 import { localizeHref } from '$lib/paraglide/runtime';
 import { remembered } from '$lib/remembered';
@@ -43,7 +44,8 @@ export function downloadBlob(blobs: BlobPart[], name: string, options?: FileProp
 	link.click();
 
 	document.body.removeChild(link);
-	window.URL.revokeObjectURL(url);
+	// Safari only starts reading the file after the click is over
+	setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export function downloadTomlString(str: string, title: string) {
@@ -72,19 +74,6 @@ export async function downloadFuiz(configJson: IdlessFullFuizConfig) {
 	} else {
 		downloadTomlString(stringifyToml(urlified), safeFileName(urlified.title));
 	}
-}
-
-/** A title can hold anything, including `/`, which would become a folder inside the zip. */
-const ILLEGAL_FILENAME_CHARS = '\\/:*?"<>|';
-
-function safeFileName(name: string): string {
-	const cleaned = [...name]
-		.filter((char) => char >= ' ' && !ILLEGAL_FILENAME_CHARS.includes(char))
-		.join('')
-		// Stripping a character can leave the spaces that surrounded it doubled up.
-		.replace(/\s+/g, ' ')
-		.trim();
-	return cleaned || 'fuiz';
 }
 
 /** Two quizzes called "New Quiz" would otherwise overwrite each other in the archive. */
@@ -144,9 +133,11 @@ export async function loadFuizzes(file: Blob, name: string): Promise<IdlessFullF
 	if (!name.toLowerCase().endsWith('.zip')) return [await loadSingleToml(file)];
 
 	const archive = await new (await loadJSZip())().loadAsync(file);
-	const entries = Object.values(archive.files).filter((entry) => /\.(toml|zip)$/i.test(entry.name));
+	const entries = Object.values(archive.files).filter(
+		(entry) => isOwnFile(entry.name) && /\.(toml|zip)$/i.test(entry.name)
+	);
 	if (entries.length === 0) throw new Error('no fuiz in the archive');
-	if (entries.length === 1 && entries[0].name.endsWith('.toml')) return [await loadZip(archive)];
+	if (entries.length === 1 && /\.toml$/i.test(entries[0].name)) return [await loadZip(archive)];
 
 	return (
 		await Promise.all(
@@ -156,64 +147,34 @@ export async function loadFuizzes(file: Blob, name: string): Promise<IdlessFullF
 }
 
 async function loadZip(archive: JSZip): Promise<IdlessFullFuizConfig> {
-	const mimetypes = new Map([
-		['apng', 'image/apng'],
-		['avif', 'image/avif'],
-		['gif', 'image/gif'],
-		['jpg', 'image/jpeg'],
-		['png', 'image/png'],
-		['svg', 'image/svg+xml'],
-		['webp', 'image/webp']
-	]);
+	const paths = Object.keys(archive.files).filter(isOwnFile);
+	const quizPath = paths.find((path) => /\.toml$/i.test(path));
+	if (!quizPath) throw new Error('no fuiz in the archive');
 
-	const images = Object.keys(archive.files)
-		.filter((name) => !name.endsWith('.toml'))
-		.map((name) => ({
-			name,
-			file: archive.files[name]
-		}));
+	const fuiz = checkFuiz(parse(await archive.files[quizPath].async('string')) as IdlessFuizConfig);
 
-	const fuiz = Object.keys(archive.files)
-		.filter((name) => name.endsWith('.toml'))
-		.map((name) => archive.files[name])
-		.at(0);
+	/** Each picture is read once, however many slides show it. */
+	const read = new Map<string, Promise<string>>();
 
-	const betterImages: { name: string; base64: string }[] = [];
-
-	for (const { name, file } of images) {
-		const original = new Blob([await file.async('arraybuffer')], {
-			type: mimetypes.get(file.name.split('.').at(-1) ?? 'png')
+	async function readPicture(path: string): Promise<string> {
+		const original = new Blob([await archive.files[path].async('arraybuffer')], {
+			type: imageType(path)
 		});
 		// formats Corkboard rejects are kept when they can't be converted, so the game start explains why
 		const prepared = await prepareImage(original);
-		const image = 'file' in prepared ? prepared.file : original;
-		const base64 =
-			'data:' + image.type + ';base64,' + new Uint8Array(await image.arrayBuffer()).toBase64();
-		betterImages.push({ name, base64 });
+		const file = 'file' in prepared ? prepared.file : original;
+		return `data:${file.type};base64,` + new Uint8Array(await file.arrayBuffer()).toBase64();
 	}
 
-	if (!fuiz) throw new Error('no fuiz in the archive');
-
-	const str = await fuiz.async('string');
-	const detomlified = checkFuiz(parse(str) as IdlessFuizConfig);
-
-	const unurlify = (imageUrl: string): string => {
-		return betterImages.find(({ name }) => name === imageUrl)?.base64 ?? '';
-	};
-
-	return await mapIdlessSlidesMedia(detomlified, async (media) => {
-		if (media?.Image && 'Url' in media.Image) {
-			return {
-				Image: {
-					Base64: {
-						alt: media.Image.Url.alt,
-						data: unurlify(media.Image.Url.url),
-						hash: media.Image.Url.url.split('.')[0]
-					}
-				}
-			};
-		}
-		return undefined;
+	return await mapIdlessSlidesMedia(fuiz, async (media): Promise<Base64Media | undefined> => {
+		if (!media?.Image || !('Url' in media.Image)) return undefined;
+		const { url, alt } = media.Image.Url;
+		const path = findBeside(paths, quizPath, url);
+		// a picture that isn't in the archive is left out rather than shown broken
+		if (path === undefined) return undefined;
+		const picture = read.get(path) ?? readPicture(path);
+		read.set(path, picture);
+		return { Image: { Base64: { alt, data: await picture, hash: url.split('.')[0] } } };
 	});
 }
 
@@ -467,7 +428,8 @@ async function getBackendMedia(
 	if (!imageRes) throw new ImageUploadError('Unreadable image');
 
 	const formData = new FormData();
-	formData.append('image', await imageRes.blob());
+	// quizzes made before pictures were shrunk as they were added still hold full-size ones
+	formData.append('image', await shrinkImage(await imageRes.blob()));
 
 	const res = await bring(env.PUBLIC_CORKBOARD_URL + '/upload', {
 		method: 'POST',

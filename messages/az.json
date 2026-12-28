@@ -555,5 +555,8 @@
 	"storage_blocked_detail": "Viktorinalar və hesabatlar brauzerdə saxlanılır. Gizli pəncərə və ya məxfilik ayarı buna mane ola bilər.",
 	"start_game_failed": "Oyun başladıla bilmədi. Bir azdan yenidən cəhd edin.",
 	"image_upload_failed": "{number} nömrəli sualın şəkli yüklənə bilmədi. Yenidən cəhd edin və ya başqa şəkil seçin.",
-	"time_to_answer": "Cavab vaxtıdır"
+	"time_to_answer": "Cavab vaxtıdır",
+	"team": "Komanda",
+	"total": "Cəmi",
+	"results": "Nəticələr"
 }
