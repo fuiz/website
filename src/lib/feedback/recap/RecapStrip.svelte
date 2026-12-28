@@ -275,7 +275,8 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5em;
-		padding: 0.15em 0.5em 0.4em;
+		/* Clear of the top bar, which it would otherwise look stuck to. */
+		padding: 0.5em 0.5em 0.35em;
 		min-width: 0;
 		contain: inline-size;
 	}
@@ -290,8 +291,7 @@
 		gap: 0.05em;
 		min-width: 0;
 		max-width: 100%;
-		padding-block: 0.15em;
-		padding-inline: 0.2em 0.15em;
+		padding-inline-start: 0.25em;
 		border: 1px solid var(--outline);
 		border-radius: 999px;
 	}
@@ -323,9 +323,11 @@
 		flex: none;
 		display: inline-flex;
 		align-items: center;
+		/* The lock is drawn narrower in its box than the clock beside "Recap", so
+		   both gaps around it are smaller to look the same. */
 		gap: 0.2em;
-		margin-inline: 0.4em 0.7em;
-		font-size: 0.7em;
+		margin-inline: 0.15em 0.8em;
+		font-size: 0.8em;
 		font-weight: 700;
 	}
 
@@ -339,7 +341,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25em;
-		padding: 0.2em 0.35em;
+		align-self: stretch;
+		padding: 0 0.35em;
 		border: none;
 		border-radius: 999px;
 		background: none;
