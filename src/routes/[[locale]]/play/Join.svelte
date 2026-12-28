@@ -32,7 +32,8 @@
 			method: 'GET',
 			mode: 'cors'
 		});
-		if (res === undefined) {
+		// A server that is restarting or overloaded says nothing about the code
+		if (res === undefined || res.status >= 500 || res.status === 429) {
 			errorMessage = m.cannot_connect();
 		} else if ((await res.text()) === 'true') {
 			// Going to the page we are already on would do nothing.

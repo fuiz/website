@@ -91,14 +91,22 @@
 		return id;
 	}
 
-	async function onImport() {
-		const id = await addToCollection();
-		await goto(resolve(localizeHref(`/quiz/${id}/edit`)));
-	}
+	/** Whether a copy is being made, which takes a moment when there are many images */
+	let copying = $state(false);
+	let copyFailed = $state(false);
 
-	async function onStart() {
-		const id = await addToCollection();
-		await goto(resolve(localizeHref(`/quiz/${id}/host`)));
+	/** Copies the quiz to this device, then opens it to be edited or hosted. */
+	async function copyThen(open: 'edit' | 'host') {
+		copying = true;
+		copyFailed = false;
+		try {
+			const id = await addToCollection();
+			await goto(resolve(localizeHref(`/quiz/${id}/${open}`)));
+		} catch (error) {
+			console.error('Failed to save the quiz', error);
+			copyFailed = true;
+		}
+		copying = false;
 	}
 </script>
 
@@ -256,12 +264,15 @@
 					{/await}
 				</div>
 				<div class="actions">
-					<FancyButton onclick={onImport}>
+					<FancyButton onclick={() => copyThen('edit')} disabled={copying}>
 						<div class="cta-label">{m.import_fuiz()}</div>
 					</FancyButton>
-					<FancyButton onclick={onStart} palette={1}>
+					<FancyButton onclick={() => copyThen('host')} disabled={copying} palette={1}>
 						<div class="cta-label">{m.host()}</div>
 					</FancyButton>
+					{#if copyFailed}
+						<p class="copy-failed" role="alert">{m.quiz_not_saved()}</p>
+					{/if}
 				</div>
 			</div>
 		</div>
@@ -386,6 +397,11 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.6em;
+	}
+
+	.copy-failed {
+		margin: 0;
+		color: var(--danger);
 	}
 
 	/* not enough width for three columns: the buttons go under the details */

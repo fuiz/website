@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { downloadFuiz, limits } from '$lib/clientOnly';
+	import { limits } from '$lib/clientOnly';
 	import Logo from '$lib/media/Logo.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
-	import type { CreationId, Database } from '$lib/storage';
-	import { getCreation } from '$lib/storage';
+	import CopyOutcome from '$lib/ui/CopyOutcome.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
@@ -18,48 +17,25 @@
 	let {
 		title = $bindable(),
 		id,
-		db,
 		errorMessage,
 		onshare,
+		ondownload,
 		showPublish,
 		showShare
 	}: {
 		title: string;
 		id: number;
-		db: Database;
 		/** What keeps the fuiz from being hosted, one line per problem */
 		errorMessage: string[] | undefined;
-		onshare: (showCopied: () => void) => void;
+		/** Shares the fuiz, and says whether its link was copied */
+		onshare: () => Promise<boolean>;
+		ondownload: () => void;
 		showPublish?: boolean;
 		showShare?: boolean;
 	} = $props();
 
-	let copiedPopover = $state<HTMLDivElement>();
+	let outcome = $state<CopyOutcome>();
 	let shareWrapper = $state<HTMLDivElement>();
-	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
-
-	function showCopied() {
-		try {
-			copiedPopover?.showPopover({ source: shareWrapper });
-		} catch {
-			/* already shown */
-		}
-		clearTimeout(copiedTimer);
-		copiedTimer = setTimeout(() => {
-			try {
-				copiedPopover?.hidePopover();
-			} catch {
-				/* already hidden */
-			}
-		}, 1500);
-	}
-
-	async function onDownload(id: CreationId) {
-		const creation = await getCreation(id, db);
-		if (!creation) return;
-		const configJson = creation.config;
-		await downloadFuiz(configJson);
-	}
 </script>
 
 <header class="topbar">
@@ -94,18 +70,14 @@
 				<IconButton
 					alt={m.share()}
 					padding="0.4em"
-					onclick={() => {
-						onshare(showCopied);
-					}}
+					onclick={async () => outcome?.show(await onshare())}
 				>
 					<Share height="1.1em" />
 				</IconButton>
-				<div bind:this={copiedPopover} popover="manual" class="fuiz-popover">
-					{m.copied()}
-				</div>
+				<CopyOutcome bind:this={outcome} source={shareWrapper} below />
 			</div>
 		{/if}
-		<IconButton alt={m.download()} padding="0.4em" onclick={() => onDownload(id)}>
+		<IconButton alt={m.download()} padding="0.4em" onclick={ondownload}>
 			<Download height="1.1em" />
 		</IconButton>
 		<div class="host-wrap" interestfor="error-popover">
@@ -149,7 +121,7 @@
 	.title-wrap {
 		--label-bg: var(--surface-container-low);
 		flex: 1;
-		max-width: 28ch;
+		max-width: 40ch;
 		min-width: 12ch;
 		margin: 0 auto;
 	}

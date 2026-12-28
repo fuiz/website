@@ -44,4 +44,10 @@
 	footer {
 		width: 100%;
 	}
+
+	@media print {
+		footer {
+			display: none;
+		}
+	}
 </style>

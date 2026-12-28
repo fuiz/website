@@ -24,6 +24,7 @@
 		selectedSlideIndex?: number;
 	} = $props();
 
+	let sidebar = $state<Sidebar>();
 	let activeSlide = $derived(config.slides.at(selectedSlideIndex));
 
 	/** Problems the slider and pin editors point out themselves, next to the setting at fault */
@@ -44,14 +45,14 @@
 </script>
 
 <div id="editor">
-	<Sidebar bind:slides={config.slides} bind:selectedSlideIndex />
+	<Sidebar bind:this={sidebar} bind:slides={config.slides} bind:selectedSlideIndex />
 	<main class="editor-main">
 		{#if problem}
 			<div class="problem">
 				<ErrorMessage errorMessage={problem} />
 			</div>
 		{/if}
-		<SlideEditor bind:slide={config.slides[selectedSlideIndex]} />
+		<SlideEditor bind:slide={config.slides[selectedSlideIndex]} onadd={() => sidebar?.add()} />
 	</main>
 	{#if activeSlide}
 		{#if 'MultipleChoice' in activeSlide}

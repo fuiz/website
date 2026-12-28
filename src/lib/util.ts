@@ -28,12 +28,23 @@ export function isNotNull<T>(a: T | null): a is T {
 	return a !== null;
 }
 
-export function debounce(f: () => void, ms: number) {
-	let timer: ReturnType<typeof setTimeout>;
-	return () => {
-		clearTimeout(timer);
-		timer = setTimeout(f, ms);
+/** Runs `f` once calls have stopped for `ms`. `flush` runs what is waiting at once. */
+export function debounce(f: () => void, ms: number): { (): void; flush: () => void } {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const run = () => {
+		timer = undefined;
+		f();
 	};
+	const debounced = () => {
+		clearTimeout(timer);
+		timer = setTimeout(run, ms);
+	};
+	debounced.flush = () => {
+		if (timer === undefined) return;
+		clearTimeout(timer);
+		run();
+	};
+	return debounced;
 }
 
 /** Keeps a title in its own direction inside a sentence that may run the other way. */

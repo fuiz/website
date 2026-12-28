@@ -4,6 +4,7 @@
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
+	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -80,7 +81,9 @@
 	}
 
 	// https://stackoverflow.com/a/2450976
-	function shuffleArray<T>(array: T[]): T[] {
+	function shuffleArray<T>(original: T[]): T[] {
+		// A copy: a start that fails can be tried again without shuffling
+		const array = [...original];
 		let currentIndex = array.length;
 
 		// While there remain elements to shuffle.
@@ -181,7 +184,7 @@
 					loading = true;
 					progress = undefined;
 					playIdlessConfig(
-						hostPace(shuffle(config, shuffleSlides, shuffleAnswers), hostPaced),
+						config,
 						{
 							random_names: nameStyle,
 							show_answers: questionsOnPlayersDevices || teams,
@@ -193,7 +196,8 @@
 							presentation: { symbols }
 						},
 						{ uniqueId, versionId },
-						(p) => (progress = p)
+						(p) => (progress = p),
+						(ready) => hostPace(shuffle(ready, shuffleSlides, shuffleAnswers), hostPaced)
 					).then((err) => {
 						loading = false;
 						progress = undefined;
@@ -360,6 +364,8 @@
 			</form>
 		</TypicalPage>
 	{/if}
+{:catch}
+	<StorageBlocked />
 {/await}
 
 <style>

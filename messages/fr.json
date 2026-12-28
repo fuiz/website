@@ -689,5 +689,12 @@
 	"not_an_image": "Ce fichier n'est pas une image.",
 	"files_without_quiz": "Aucun quiz trouvé dans {files}",
 	"share_link_expired": "Ce lien de partage ne fonctionne plus",
-	"share_link_expired_detail": "Les quiz partagés restent disponibles {days} jours. Demande un nouveau lien."
+	"share_link_expired_detail": "Les quiz partagés restent disponibles {days} jours. Demande un nouveau lien.",
+	"copy_link_failed": "Impossible de copier le lien. Réessayez.",
+	"changes_not_saved": "Vos modifications ne sont pas enregistrées sur cet appareil. Téléchargez le Fuiz pour les conserver.",
+	"quiz_not_saved": "Impossible d'enregistrer le Fuiz. Ce navigateur manque peut-être d'espace.",
+	"storage_blocked": "Ce navigateur n'ouvre pas vos Fuizz enregistrés",
+	"storage_blocked_detail": "Les Fuizz et les rapports sont enregistrés dans le navigateur. Une fenêtre privée ou un réglage de confidentialité bloque peut-être cela.",
+	"start_game_failed": "Impossible de lancer la partie. Réessayez dans un instant.",
+	"image_upload_failed": "Impossible d'envoyer l'image de la question {number}. Réessayez ou utilisez une autre image."
 }

@@ -3,6 +3,7 @@
 	import { addIds } from '$lib/clientOnly';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
+	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
@@ -26,7 +27,7 @@
 		db: Database;
 	};
 
-	let status = $state<'loading' | 'failure' | Loaded>('loading');
+	let status = $state<'loading' | 'failure' | 'blocked' | Loaded>('loading');
 
 	async function load(id: CreationId) {
 		if (Number.isNaN(id)) {
@@ -44,7 +45,10 @@
 	}
 
 	$effect(() => {
-		load(id);
+		load(id).catch((error) => {
+			console.error('Failed to read the quiz', error);
+			status = 'blocked';
+		});
 	});
 </script>
 
@@ -54,6 +58,8 @@
 	<Loading />
 {:else if status === 'failure'}
 	<MissingQuiz />
+{:else if status === 'blocked'}
+	<StorageBlocked />
 {:else}
 	<Editor
 		bind:id={status.id}

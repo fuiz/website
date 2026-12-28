@@ -1,4 +1,4 @@
-import { getCreation, getLocalReports, loadDatabase } from '$lib/storage';
+import { type Database, getCreation, getLocalReports, loadDatabase } from '$lib/storage';
 import { getMedia, type Media } from '$lib/types';
 import type { PageLoad } from './$types';
 
@@ -13,7 +13,13 @@ export const load: PageLoad = async ({ params }) => {
 	const id = parseInt(params.id, 10);
 	if (Number.isNaN(id)) return { quiz: undefined };
 
-	const database = await loadDatabase();
+	let database: Database;
+	try {
+		database = await loadDatabase();
+	} catch (error) {
+		console.error('Failed to open the storage', error);
+		return { quiz: undefined, blocked: true };
+	}
 	const fuiz = await getCreation(id, database);
 	if (!fuiz) return { quiz: undefined };
 

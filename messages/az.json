@@ -31,7 +31,7 @@
 	"add_answer": "Cavab əlavə et",
 	"slides_count": "{count} sual",
 	"host": "Başlat",
-	"download": "Yadda saxla",
+	"download": "Yüklə",
 	"open_image": "Şəkil əlavə et",
 	"remove": "Sil",
 	"image_alt": "Şəklin təsviri",
@@ -549,5 +549,12 @@
 	"not_an_image": "Bu fayl şəkil deyil.",
 	"files_without_quiz": "{files} faylında viktorina tapılmadı",
 	"share_link_expired": "Bu paylaşım keçidi artıq işləmir",
-	"share_link_expired_detail": "Paylaşılan viktorinalar {days} gün saxlanılır. Yeni keçid istə."
+	"share_link_expired_detail": "Paylaşılan viktorinalar {days} gün saxlanılır. Yeni keçid istə.",
+	"copy_link_failed": "Link kopyalana bilmədi. Yenidən cəhd edin.",
+	"changes_not_saved": "Dəyişiklikləriniz bu cihazda saxlanılmır. İtirməmək üçün viktorinanı endirin.",
+	"quiz_not_saved": "Viktorina saxlanıla bilmədi. Bu brauzerdə yer bitmiş ola bilər.",
+	"storage_blocked": "Bu brauzer saxlanmış viktorinalarınızı açmır",
+	"storage_blocked_detail": "Viktorinalar və hesabatlar brauzerdə saxlanılır. Gizli pəncərə və ya məxfilik ayarı buna mane ola bilər.",
+	"start_game_failed": "Oyun başladıla bilmədi. Bir azdan yenidən cəhd edin.",
+	"image_upload_failed": "{number} nömrəli sualın şəkli yüklənə bilmədi. Yenidən cəhd edin və ya başqa şəkil seçin."
 }

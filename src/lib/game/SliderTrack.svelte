@@ -444,4 +444,32 @@
 	.ends > :last-child {
 		text-align: end;
 	}
+
+	/* The ticks are nothing but fills, which forced colors would drop. */
+	@media (forced-colors: active) {
+		.tick,
+		.bubble:not(.average-bubble) {
+			forced-color-adjust: none;
+		}
+
+		.tick,
+		.has-results .tick.empty {
+			background: GrayText;
+		}
+
+		.tick.target,
+		.tick.picked,
+		.bubble:not(.average-bubble) {
+			background: Highlight;
+			color: HighlightText;
+		}
+
+		.bubble:not(.average-bubble)::after {
+			border-top-color: Highlight;
+		}
+
+		.average-bubble {
+			border: 1px solid;
+		}
+	}
 </style>

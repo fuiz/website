@@ -190,7 +190,7 @@
 		--btn-ink-6: hsl(276, 75%, 58%);
 		--btn-ink-7: hsl(0, 0%, 20%);
 
-		@media (prefers-color-scheme: dark) {
+		@media screen and (prefers-color-scheme: dark) {
 			--surface: #23212a;
 			--on-surface: #fffbf5;
 			--surface-variant: #3c3a42;
@@ -275,54 +275,57 @@
 		color-scheme: light;
 	}
 
-	:global(html[data-theme='dark']) {
-		--surface: #23212a;
-		--on-surface: #fffbf5;
-		--surface-variant: #3c3a42;
-		--on-surface-variant: #c9c4bf;
-		--outline: color-mix(in srgb, var(--on-surface) 25%, transparent);
-		--surface-container-low: #2a2831;
-		--surface-container: #323039;
-		--surface-container-high: #3c3a43;
-		--surface-raised: #3c3a43;
-		--on-raised-fill: #4a4852;
-		--raised-hover: color-mix(in srgb, var(--on-surface) 8%, transparent);
-		--shadow-color: #000;
-		/* The darkest answers get an edge lighter than their face: a darker one is lost on the page. */
-		--btn-deep-1: hsl(205, 70%, 44%);
-		--btn-deep-2: hsl(120, 55%, 30%);
-		--btn-deep-4: hsl(318, 55%, 40%);
-		--btn-deep-7: hsl(0, 0%, 38%);
-		/* Lighter than the fills, to read as text on the dark page. */
-		--primary-ink: hsl(358, 75%, 69%);
-		--btn-ink-0: hsl(358, 75%, 69%);
-		--btn-ink-1: hsl(205, 75%, 57%);
-		--btn-ink-2: hsl(120, 75%, 40%);
-		--btn-ink-3: hsl(25, 75%, 55%);
-		--btn-ink-4: hsl(318, 75%, 67%);
-		--btn-ink-5: hsl(179, 75%, 38%);
-		--btn-ink-6: hsl(276, 75%, 71%);
-		--btn-ink-7: hsl(0, 0%, 60%);
-		--danger: #ffb4ab;
-		--danger-container: #8c1d18;
-		--on-danger-container: #f9dedc;
+	/* Paper is always light: these inks would hardly show on it. */
+	@media screen {
+		:global(html[data-theme='dark']) {
+			--surface: #23212a;
+			--on-surface: #fffbf5;
+			--surface-variant: #3c3a42;
+			--on-surface-variant: #c9c4bf;
+			--outline: color-mix(in srgb, var(--on-surface) 25%, transparent);
+			--surface-container-low: #2a2831;
+			--surface-container: #323039;
+			--surface-container-high: #3c3a43;
+			--surface-raised: #3c3a43;
+			--on-raised-fill: #4a4852;
+			--raised-hover: color-mix(in srgb, var(--on-surface) 8%, transparent);
+			--shadow-color: #000;
+			/* The darkest answers get an edge lighter than their face: a darker one is lost on the page. */
+			--btn-deep-1: hsl(205, 70%, 44%);
+			--btn-deep-2: hsl(120, 55%, 30%);
+			--btn-deep-4: hsl(318, 55%, 40%);
+			--btn-deep-7: hsl(0, 0%, 38%);
+			/* Lighter than the fills, to read as text on the dark page. */
+			--primary-ink: hsl(358, 75%, 69%);
+			--btn-ink-0: hsl(358, 75%, 69%);
+			--btn-ink-1: hsl(205, 75%, 57%);
+			--btn-ink-2: hsl(120, 75%, 40%);
+			--btn-ink-3: hsl(25, 75%, 55%);
+			--btn-ink-4: hsl(318, 75%, 67%);
+			--btn-ink-5: hsl(179, 75%, 38%);
+			--btn-ink-6: hsl(276, 75%, 71%);
+			--btn-ink-7: hsl(0, 0%, 60%);
+			--danger: #ffb4ab;
+			--danger-container: #8c1d18;
+			--on-danger-container: #f9dedc;
 
-		--primary: #d4131b;
-		--on-primary: #ffffff;
-		--primary-container: #930009;
-		--on-primary-container: #ffdad6;
+			--primary: #d4131b;
+			--on-primary: #ffffff;
+			--primary-container: #930009;
+			--on-primary-container: #ffdad6;
 
-		--secondary: #4a5078;
-		--on-secondary: #ffffff;
-		--secondary-container: #4d515f;
-		--on-secondary-container: #e0e2f1;
+			--secondary: #4a5078;
+			--on-secondary: #ffffff;
+			--secondary-container: #4d515f;
+			--on-secondary-container: #e0e2f1;
 
-		--tertiary: #78736d;
-		--on-tertiary: #ffffff;
-		--tertiary-container: #4b4641;
-		--on-tertiary-container: #e8e0d8;
+			--tertiary: #78736d;
+			--on-tertiary: #ffffff;
+			--tertiary-container: #4b4641;
+			--on-tertiary-container: #e8e0d8;
 
-		color-scheme: dark;
+			color-scheme: dark;
+		}
 	}
 
 	@font-face {

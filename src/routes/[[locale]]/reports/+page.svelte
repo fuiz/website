@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Loading from '$lib/feedback/Loading.svelte';
+	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getAllReports, loadDatabase } from '$lib/storage';
@@ -31,6 +32,8 @@
 			{/if}
 		</div>
 	</TypicalPage>
+{:catch}
+	<StorageBlocked />
 {/await}
 
 <style>

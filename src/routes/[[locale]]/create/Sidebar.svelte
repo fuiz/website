@@ -106,6 +106,11 @@
 		}
 	}
 
+	/** Offers the kinds of question to add. */
+	export function add() {
+		addModal?.open();
+	}
+
 	function addSlide(create: (id: number) => Slide) {
 		addModal?.close();
 		// `slides` is a deeply reactive prop, so pushing is enough; no
@@ -115,7 +120,7 @@
 	}
 </script>
 
-<div id="sidebar">
+<div id="sidebar" class:bare={slides.length === 0}>
 	<div class="sidebar-body switched">
 		<div class="slides-wrap">
 			<section
@@ -152,7 +157,7 @@
 		<div id="add-button">
 			<QuietButton
 				disabled={slides.length >= limits.fuiz.maxSlidesCount}
-				onclick={() => addModal?.open()}
+				onclick={add}
 			>
 				<div class="add-label">
 					<span>
@@ -440,6 +445,11 @@
 		#sidebar {
 			width: unset;
 			height: unset;
+		}
+
+		/* Nothing to list or go through yet: the button in the middle does it all */
+		#sidebar.bare {
+			display: none;
 		}
 
 		.switched {

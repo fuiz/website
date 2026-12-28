@@ -96,4 +96,15 @@
 	.container.checked .long {
 		width: 11.314px;
 	}
+
+	@media (forced-colors: active) {
+		.background {
+			forced-color-adjust: none;
+			background: Highlight;
+		}
+
+		.icon {
+			fill: HighlightText;
+		}
+	}
 </style>

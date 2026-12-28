@@ -6,6 +6,7 @@
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime.js';
 	import type { Media } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
+	import CopyOutcome from '$lib/ui/CopyOutcome.svelte';
 	import type { OverflowItem } from '$lib/ui/OverflowMenu.svelte';
 	import OverflowMenu from '$lib/ui/OverflowMenu.svelte';
 	import RegularCheckbox from '$lib/ui/regular-checkbox.svelte';
@@ -17,7 +18,7 @@
 
 	let {
 		id,
-		title,
+		title: givenTitle,
 		lastEdited,
 		slidesCount,
 		media,
@@ -44,9 +45,13 @@
 		ondelete: () => void;
 		onplay: () => void;
 		ondownload: () => void;
-		onshare: (showCopied: () => void) => void;
+		/** Shares the quiz, and says whether its link was copied */
+		onshare: () => Promise<boolean>;
 		showShare?: boolean;
 	} = $props();
+
+	/** One whose title was cleared still needs something to be called. */
+	let title = $derived(givenTitle.trim() || m.untitled());
 
 	const same_year: { month: 'short'; day: 'numeric' } = { month: 'short', day: 'numeric' };
 	const diff_year: { year: 'numeric'; month: 'numeric'; day: 'numeric' } = {
@@ -64,31 +69,16 @@
 		}
 	}
 
-	let copiedPopover = $state<HTMLDivElement>();
+	let outcome = $state<CopyOutcome>();
 	let menuWrap = $state<HTMLDivElement>();
-	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
-
-	function showCopied() {
-		try {
-			copiedPopover?.showPopover({ source: menuWrap });
-		} catch {
-			/* already shown */
-		}
-		clearTimeout(copiedTimer);
-		copiedTimer = setTimeout(() => {
-			try {
-				copiedPopover?.hidePopover();
-			} catch {
-				/* already hidden */
-			}
-		}, 1500);
-	}
 
 	let quizHref = $derived(resolve(localizeHref(`/quiz/${id}`)));
 
 	let items = $derived<OverflowItem[]>([
 		{ label: m.host(), icon: SlideshowOutlineSharp, onclick: onplay },
-		...(showShare ? [{ label: m.share(), icon: Share, onclick: () => onshare(showCopied) }] : []),
+		...(showShare
+			? [{ label: m.share(), icon: Share, onclick: async () => outcome?.show(await onshare()) }]
+			: []),
 		{ label: m.download(), icon: Download, onclick: ondownload },
 		{ label: m.delete_confirm(), icon: DeleteOutline, danger: true, onclick: ondelete }
 	]);
@@ -141,9 +131,7 @@
 			</a>
 			<div class="menu-slot" bind:this={menuWrap}>
 				<OverflowMenu id="quiz-menu-{id}" label={m.options()} {items} />
-				<div bind:this={copiedPopover} popover="manual" class="fuiz-popover copied-popover">
-					{m.copied()}
-				</div>
+				<CopyOutcome bind:this={outcome} source={menuWrap} />
 			</div>
 		</div>
 	</div>
@@ -287,7 +275,4 @@
 		opacity: 1;
 	}
 
-	.copied-popover {
-		position-area: left;
-	}
 </style>

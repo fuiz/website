@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { downloadBlob, type FuizOrigin, playBackendReadyIdConfig } from '$lib/clientOnly';
+	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
@@ -55,7 +56,7 @@
 	let responses = $derived(pivotResponses(config.slides.length, capturedResponses, roster));
 
 	let report: ReportBody = $derived({
-		title: config.title,
+		title: config.title.trim() || m.untitled(),
 		playedAt,
 		gameCode: code,
 		fuizUniqueId: origin?.uniqueId,
@@ -88,6 +89,15 @@
 			saveError = m.save_report_failed();
 			saveState = 'unsaved';
 		}
+	}
+
+	let restarting = $state(false);
+	let restartError = $state('');
+
+	async function playAgain() {
+		restarting = true;
+		restartError = (await playBackendReadyIdConfig(config, options, origin)) ?? '';
+		restarting = false;
 	}
 </script>
 
@@ -129,13 +139,17 @@
 
 			<FancyButton
 				palette={hasResults && !saved ? 'secondary' : undefined}
-				onclick={() => playBackendReadyIdConfig(config, options, origin)}
+				onclick={playAgain}
+				disabled={restarting}
 			>
 				<div class="action">
 					<Repeat height="1.1em" width="1.1em" />
 					{m.play_again()}
 				</div>
 			</FancyButton>
+			{#if restartError}
+				<div role="alert"><ErrorMessage errorMessage={restartError} /></div>
+			{/if}
 
 			{#if hasResults}
 				<SectionLabel --section-label-margin="0.5em 0 0" --section-label-padding="0 0.2em">
@@ -144,7 +158,7 @@
 				<FancyButton
 					palette="secondary"
 					onclick={() =>
-						downloadBlob([reportToCsv(report)], `${config.title} results.csv`, {
+						downloadBlob([reportToCsv(report)], `${report.title} results.csv`, {
 							type: 'text/csv;charset=utf-8'
 						})}
 				>
@@ -157,7 +171,7 @@
 					<FancyButton
 						palette="secondary"
 						onclick={() =>
-							downloadBlob([responsesToCsv(report)], `${config.title} responses.csv`, {
+							downloadBlob([responsesToCsv(report)], `${report.title} responses.csv`, {
 								type: 'text/csv;charset=utf-8'
 							})}
 					>

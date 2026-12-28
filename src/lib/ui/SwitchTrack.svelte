@@ -132,4 +132,32 @@
 		transition-duration: 100ms, 100ms, 67ms, 67ms;
 		transition-timing-function: linear, linear, linear, linear;
 	}
+
+	/* Forced colors would drop every fill, and with them the difference between on and off. */
+	@media (forced-colors: active) {
+		.track,
+		.handle {
+			forced-color-adjust: none;
+		}
+
+		.track {
+			background: ButtonFace;
+			border-color: ButtonText;
+		}
+
+		.handle {
+			background: ButtonText;
+			color: ButtonFace;
+		}
+
+		.track[data-on='true'] {
+			background: Highlight;
+			border-color: Highlight;
+		}
+
+		.track[data-on='true'] .handle {
+			background: HighlightText;
+			color: Highlight;
+		}
+	}
 </style>

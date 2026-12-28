@@ -40,7 +40,7 @@
 		}
 	],
 	"host": "Start",
-	"download": "Save",
+	"download": "Download",
 	"open_image": "Add Image",
 	"remove": "Remove",
 	"image_alt": "Image Description",
@@ -693,5 +693,12 @@
 	"not_an_image": "That file isn't an image.",
 	"files_without_quiz": "No quiz found in {files}",
 	"share_link_expired": "This share link no longer works",
-	"share_link_expired_detail": "Shared quizzes stay up for {days} days. Ask for a new link."
+	"share_link_expired_detail": "Shared quizzes stay up for {days} days. Ask for a new link.",
+	"copy_link_failed": "Couldn't copy the link. Try again.",
+	"changes_not_saved": "Your changes aren't being saved on this device. Download the quiz to keep them.",
+	"quiz_not_saved": "Couldn't save the quiz. This browser may be out of space.",
+	"storage_blocked": "This browser won't open your saved quizzes",
+	"storage_blocked_detail": "Quizzes and reports are saved in the browser. A private window or a privacy setting may be blocking that.",
+	"start_game_failed": "Couldn't start the game. Try again in a moment.",
+	"image_upload_failed": "Couldn't upload the image for question {number}. Try again, or use another image."
 }

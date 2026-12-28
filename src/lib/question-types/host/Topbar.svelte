@@ -267,7 +267,7 @@
 		.topbar {
 			display: grid;
 			/* Larger on a projector, for the code, but less so than the slide. */
-			font-size: clamp(1em, min(1.17cqw, 2.08cqh), 1.6em);
+			font-size: clamp(1em, min(1.17cqw, 2.08cqh), 2.4em);
 			grid-template-columns: 1fr auto 1fr;
 		}
 

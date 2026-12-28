@@ -67,6 +67,9 @@
 
 	let sortedCreations = $derived(toSorted(creations, (a, b) => b.lastEdited - a.lastEdited));
 
+	/** Whether a quiz just started or opened from a file could not be stored */
+	let notSaved = $state(false);
+
 	async function newCreation() {
 		let newSlide = {
 			lastEdited: Date.now(),
@@ -78,7 +81,15 @@
 			}
 		};
 
-		let id = await addCreation(newSlide, db);
+		notSaved = false;
+		let id: CreationId;
+		try {
+			id = await addCreation(newSlide, db);
+		} catch (error) {
+			console.error('Failed to save the quiz', error);
+			notSaved = true;
+			return;
+		}
 
 		creations = [
 			...creations,
@@ -194,6 +205,7 @@
 			})
 		);
 		failedFiles = failed;
+		notSaved = false;
 
 		await Promise.all(
 			opened.flat().map(async (config) => {
@@ -204,7 +216,14 @@
 					lastEdited: Date.now()
 				};
 
-				const id = await addCreation(fuiz, db);
+				let id: CreationId;
+				try {
+					id = await addCreation(fuiz, db);
+				} catch (error) {
+					console.error('Failed to save the quiz', error);
+					notSaved = true;
+					return;
+				}
 
 				creations = [
 					...creations,
@@ -228,12 +247,13 @@
 		await downloadFuiz(configJson);
 	}
 
-	async function onShare(id: CreationId, showCopied: () => void) {
-		const creation = await getCreation(id, db);
-		if (creation) {
-			await shareAndCopyURL(creation.config);
-		}
-		showCopied();
+	async function onShare(id: CreationId): Promise<boolean> {
+		return await shareAndCopyURL(
+			getCreation(id, db).then((creation) => {
+				if (!creation) throw new Error('the quiz is gone');
+				return creation.config;
+			})
+		);
 	}
 </script>
 
@@ -341,6 +361,9 @@
 					</div>
 				</div>
 			</div>
+			{#if notSaved}
+				<p class="problem" role="alert">{m.quiz_not_saved()}</p>
+			{/if}
 			{#if failedFiles.length > 0}
 				<p class="problem" role="alert">
 					{m.files_without_quiz({
@@ -368,7 +391,7 @@
 							}}
 							onplay={() => goto(resolve(localizeHref(`/quiz/${id}/host`)))}
 							ondownload={() => onDownload(id)}
-							onshare={(e) => onShare(id, e)}
+							onshare={() => onShare(id)}
 						/>
 					{/each}
 				</div>

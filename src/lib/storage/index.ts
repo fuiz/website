@@ -21,10 +21,10 @@ import {
 	getAllReportsLocal,
 	getCreationLocal,
 	getReportLocal,
+	isImageKnown,
 	loadLocalDatabase,
 	retrieveMediaFromLocal,
 	updateCreationLocal,
-	updateLocalImagesDatabase,
 	updateReportLocal
 } from './local';
 import { type RemoteSync, type RemoteSyncProvider, retrieveRemoteSync } from './remoteStorage';
@@ -144,36 +144,47 @@ function hashMedia(media: Base64Media): {
 	};
 }
 
-async function updateImagesDatabse(media: Base64Media, hash: string, database: Database) {
-	if (await updateLocalImagesDatabase(media, hash, database.local)) {
-		await database?.remote?.createImage(hash, media);
+/** The quiz as it is stored, its images swapped for references, and those images by hash. */
+function internalizeFuiz(fuiz: ExportedFuiz): {
+	internal: InternalFuiz;
+	images: Map<string, Base64Media>;
+} {
+	const images = new Map<string, Base64Media>();
+	const config = mapIdlessSlidesMediaSync(
+		canonicalize(fuiz.config),
+		(media: Base64Media | undefined): MediaReference | undefined => {
+			if (media === undefined) return undefined;
+			const { hash, alt } = hashMedia(media);
+			images.set(hash, media);
+			return { Image: { HashReference: { hash, alt } } };
+		}
+	);
+	return { internal: { ...fuiz, config }, images };
+}
+
+/**
+ * Copies something already saved on this device to the backup. That failing, as it does
+ * offline, takes nothing away from the save: the next sync makes up for it.
+ */
+async function backUp(copy: () => Promise<void>): Promise<void> {
+	try {
+		await copy();
+	} catch (error) {
+		console.error('Failed to back up', error);
 	}
 }
 
-async function internalizeMedia(
-	media: Base64Media | undefined,
-	database: Database
-): Promise<MediaReference | undefined> {
-	if (media === undefined) return undefined;
-	const { hash, alt } = hashMedia(media);
-	await updateImagesDatabse(media, hash, database);
-	return {
-		Image: {
-			HashReference: {
-				hash,
-				alt
-			}
-		}
-	};
-}
-
-async function internalizeFuiz(fuiz: ExportedFuiz, database: Database): Promise<InternalFuiz> {
-	const internalizeMediaClosure = async (media: Base64Media | undefined) =>
-		await internalizeMedia(media, database);
-	return {
-		...fuiz,
-		config: await mapIdlessSlidesMedia(canonicalize(fuiz.config), internalizeMediaClosure)
-	};
+/** Copies the images the backup may not have, then the quiz that refers to them. */
+async function backUpCreation(
+	remote: RemoteSync | undefined,
+	images: [string, Base64Media][],
+	send: (remote: RemoteSync) => Promise<void>
+): Promise<void> {
+	if (!remote) return;
+	await backUp(async () => {
+		await Promise.all(images.map(([hash, media]) => remote.createImage(hash, media)));
+		await send(remote);
+	});
 }
 
 function coalesceMediaReference(
@@ -260,20 +271,17 @@ export async function loadDatabase(): Promise<Database> {
 }
 
 export async function syncRemote(database: Database): Promise<void> {
-	await database.remote?.sync(
-		database.local,
-		(await getAllCreationsLocal(database.local)).map(([k, v]) => [parseInt(k.toString(), 10), v])
-	);
+	await database.remote?.sync(database.local, await getAllCreationsLocal(database.local));
 }
 
 export async function getLocalCreations(database: Database): Promise<Creation[]> {
 	const internals = await getAllCreationsLocal(database.local);
 
 	return await Promise.all(
-		internals.map(async ([key, f]) => {
+		internals.map(async ([id, f]) => {
 			const value = await collectFuiz(f, database.local);
 			return {
-				id: parseInt(key.toString(), 10),
+				id,
 				uniqueId: value.uniqueId,
 				lastEdited: value.lastEdited,
 				title: value.config.title,
@@ -307,9 +315,12 @@ export async function deleteCreation(id: CreationId, database: Database): Promis
 }
 
 export async function addCreation(newSlide: ExportedFuiz, database: Database): Promise<CreationId> {
-	const internalFuiz = await internalizeFuiz(newSlide, database);
-	const id = await addCreationLocal(internalFuiz, database.local);
-	await database.remote?.create(newSlide.uniqueId, internalFuiz);
+	const { internal, images } = internalizeFuiz(newSlide);
+	const added = [...images].filter(([hash]) => !isImageKnown(hash, database.local));
+	const id = await addCreationLocal(internal, database.local, images);
+	await backUpCreation(database.remote, added, (remote) =>
+		remote.create(newSlide.uniqueId, internal)
+	);
 	return id;
 }
 
@@ -318,9 +329,12 @@ export async function updateCreation(
 	newSlide: ExportedFuiz,
 	database: Database
 ): Promise<void> {
-	const internalFuiz = await internalizeFuiz(newSlide, database);
-	await updateCreationLocal(id, internalFuiz, database.local);
-	await database.remote?.update(newSlide.uniqueId, internalFuiz);
+	const { internal, images } = internalizeFuiz(newSlide);
+	const added = [...images].filter(([hash]) => !isImageKnown(hash, database.local));
+	await updateCreationLocal(id, internal, database.local, images);
+	await backUpCreation(database.remote, added, (remote) =>
+		remote.update(newSlide.uniqueId, internal)
+	);
 }
 
 /** Resolves a report's `fuizUniqueId` back to the local creation, when it still exists. */
@@ -332,7 +346,7 @@ export async function findCreationByUniqueId(
 		([, creation]) => creation.uniqueId === uniqueId
 	);
 	if (!found) return undefined;
-	return { id: parseInt(found[0].toString(), 10), versionId: found[1].versionId };
+	return { id: found[0], versionId: found[1].versionId };
 }
 
 export async function syncRemoteReports(database: Database): Promise<void> {
@@ -378,7 +392,7 @@ export async function addReport(body: ReportBody, database: Database): Promise<R
 		lastEdited: Date.now()
 	});
 	const id = await addReportLocal(report, database.local);
-	await database.remote?.createReport(report.uniqueId, report);
+	await backUp(async () => database.remote?.createReport(report.uniqueId, report));
 	return id;
 }
 
@@ -398,7 +412,7 @@ export async function updateReport(
 		lastEdited: Date.now()
 	});
 	await updateReportLocal(id, updated, database.local);
-	await database.remote?.updateReport(updated.uniqueId, updated);
+	await backUp(async () => database.remote?.updateReport(updated.uniqueId, updated));
 	return updated;
 }
 

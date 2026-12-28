@@ -132,6 +132,7 @@
 		text-transform: var(--tt);
 		padding: 8px 5px;
 		resize: none;
+		text-overflow: ellipsis;
 		transition: border-color 100ms linear;
 	}
 

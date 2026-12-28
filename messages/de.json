@@ -675,5 +675,12 @@
 	"not_an_image": "Diese Datei ist kein Bild.",
 	"files_without_quiz": "Kein Quiz gefunden in {files}",
 	"share_link_expired": "Dieser Freigabelink funktioniert nicht mehr",
-	"share_link_expired_detail": "Geteilte Quiz sind {days} Tage lang verfügbar. Frag nach einem neuen Link."
+	"share_link_expired_detail": "Geteilte Quiz sind {days} Tage lang verfügbar. Frag nach einem neuen Link.",
+	"copy_link_failed": "Link konnte nicht kopiert werden. Versuche es erneut.",
+	"changes_not_saved": "Deine Änderungen werden auf diesem Gerät nicht gespeichert. Lade das Fuiz herunter, um sie zu behalten.",
+	"quiz_not_saved": "Fuiz konnte nicht gespeichert werden. Vielleicht hat dieser Browser keinen Speicherplatz mehr.",
+	"storage_blocked": "Dieser Browser öffnet deine gespeicherten Fuizzes nicht",
+	"storage_blocked_detail": "Fuizzes und Berichte werden im Browser gespeichert. Ein privates Fenster oder eine Datenschutzeinstellung blockiert das möglicherweise.",
+	"start_game_failed": "Spiel konnte nicht gestartet werden. Versuche es gleich noch einmal.",
+	"image_upload_failed": "Das Bild zu Frage {number} konnte nicht hochgeladen werden. Versuche es erneut oder nimm ein anderes Bild."
 }

@@ -2,14 +2,18 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import PageHead from '$lib/layout/PageHead.svelte';
+	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { addCreation, generateUuid, loadDatabase } from '$lib/storage';
 
 	let { data } = $props();
 
-	onMount(async () => {
+	let failed = $state(false);
+
+	async function keep() {
 		const db = await loadDatabase();
 
 		const id = await addCreation(
@@ -18,9 +22,20 @@
 		);
 
 		await goto(resolve(localizeHref(`/quiz/${id}/edit`)));
+	}
+
+	onMount(() => {
+		keep().catch((error) => {
+			console.error('Failed to save the quiz', error);
+			failed = true;
+		});
 	});
 </script>
 
 <PageHead />
 
-<Loading />
+{#if failed}
+	<ErrorPage title={m.quiz_not_saved()} />
+{:else}
+	<Loading />
+{/if}

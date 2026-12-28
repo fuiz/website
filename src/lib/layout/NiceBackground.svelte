@@ -136,4 +136,10 @@
 	.card-container:nth-child(4) {
 		transform: scale(1) translate(12.5%, -25%) rotate(0.0625turn);
 	}
+
+	@media print {
+		.backdrop {
+			display: none;
+		}
+	}
 </style>

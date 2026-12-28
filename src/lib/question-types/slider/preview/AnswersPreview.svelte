@@ -75,4 +75,15 @@
 		color: color-mix(in srgb, var(--primary) 45%, var(--on-surface));
 		font-weight: 700;
 	}
+
+	@media (forced-colors: active) {
+		.rail {
+			border: 1px solid;
+		}
+
+		.mark {
+			forced-color-adjust: none;
+			background: Highlight;
+		}
+	}
 </style>

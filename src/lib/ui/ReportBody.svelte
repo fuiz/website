@@ -249,4 +249,16 @@
 	.swatch.none {
 		background: color-mix(in srgb, var(--on-surface) 20%, transparent);
 	}
+
+	/* The colours are what this says, so they stay when printed or in forced colors. */
+	.swatch {
+		forced-color-adjust: none;
+		print-color-adjust: exact;
+	}
+
+	@media print {
+		.question {
+			break-inside: avoid;
+		}
+	}
 </style>

@@ -596,5 +596,12 @@
 	"not_an_image": "Ten plik nie jest obrazem.",
 	"files_without_quiz": "Nie znaleziono quizu w {files}",
 	"share_link_expired": "Ten link już nie działa",
-	"share_link_expired_detail": "Udostępnione quizy są dostępne przez {days} dni. Poproś o nowy link."
+	"share_link_expired_detail": "Udostępnione quizy są dostępne przez {days} dni. Poproś o nowy link.",
+	"copy_link_failed": "Nie udało się skopiować linku. Spróbuj ponownie.",
+	"changes_not_saved": "Twoje zmiany nie zapisują się na tym urządzeniu. Pobierz quiz, aby ich nie stracić.",
+	"quiz_not_saved": "Nie udało się zapisać quizu. W tej przeglądarce mogło zabraknąć miejsca.",
+	"storage_blocked": "Ta przeglądarka nie otwiera zapisanych quizów",
+	"storage_blocked_detail": "Quizy i raporty są zapisywane w przeglądarce. Może to blokować okno prywatne lub ustawienie prywatności.",
+	"start_game_failed": "Nie udało się rozpocząć gry. Spróbuj ponownie za chwilę.",
+	"image_upload_failed": "Nie udało się przesłać obrazu z pytania {number}. Spróbuj ponownie lub użyj innego obrazu."
 }

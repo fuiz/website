@@ -657,5 +657,12 @@
 	"not_an_image": "Questo file non è un'immagine.",
 	"files_without_quiz": "Nessun quiz trovato in {files}",
 	"share_link_expired": "Questo link di condivisione non funziona più",
-	"share_link_expired_detail": "I quiz condivisi restano disponibili per {days} giorni. Chiedi un nuovo link."
+	"share_link_expired_detail": "I quiz condivisi restano disponibili per {days} giorni. Chiedi un nuovo link.",
+	"copy_link_failed": "Impossibile copiare il link. Riprova.",
+	"changes_not_saved": "Le modifiche non vengono salvate su questo dispositivo. Scarica il Fuiz per conservarle.",
+	"quiz_not_saved": "Impossibile salvare il Fuiz. Questo browser potrebbe aver esaurito lo spazio.",
+	"storage_blocked": "Questo browser non apre i Fuiz salvati",
+	"storage_blocked_detail": "Fuiz e report vengono salvati nel browser. Una finestra privata o un'impostazione di privacy potrebbe impedirlo.",
+	"start_game_failed": "Impossibile avviare la partita. Riprova tra un momento.",
+	"image_upload_failed": "Impossibile caricare l'immagine della domanda {number}. Riprova o usa un'altra immagine."
 }

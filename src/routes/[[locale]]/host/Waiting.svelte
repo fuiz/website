@@ -5,6 +5,7 @@
 	import { fly } from 'svelte/transition';
 	import { env } from '$env/dynamic/public';
 	import bee3 from '$lib/assets/music/bee3.mp3';
+	import { copyText } from '$lib/clientOnly';
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
 	import PlayersList from '$lib/game/PlayersList.svelte';
 	import QrCode from '$lib/game/QRCode.svelte';
@@ -19,6 +20,7 @@
 		HOST_TEAM_ROSTERS,
 		type HostTeamRosters
 	} from '$lib/question-types/host/types';
+	import CopyOutcome from '$lib/ui/CopyOutcome.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import StatedIconButton from '$lib/ui/StatedIconButton.svelte';
 	import { shrinkToFit } from '$lib/ui/shrinkToFit';
@@ -48,10 +50,6 @@
 	} = $props();
 
 	let actualUrl = $derived(env.PUBLIC_PLAY_URL + localizeHref('/play?code=' + code));
-
-	function copy_url_to_clipboard() {
-		navigator.clipboard.writeText(actualUrl);
-	}
 
 	let fullscreenElement = $state<HTMLElement>();
 
@@ -348,25 +346,8 @@
 		return () => clearInterval(id);
 	});
 
-	let copiedPopover = $state<HTMLDivElement>();
+	let outcome = $state<CopyOutcome>();
 	let copyButton = $state<HTMLButtonElement>();
-	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
-
-	function showCopied() {
-		try {
-			copiedPopover?.showPopover({ source: copyButton });
-		} catch {
-			/* already shown */
-		}
-		clearTimeout(copiedTimer);
-		copiedTimer = setTimeout(() => {
-			try {
-				copiedPopover?.hidePopover();
-			} catch {
-				/* already hidden */
-			}
-		}, 1500);
-	}
 </script>
 
 <Audio audioUrl={bee3} volumeOn={bindableGameInfo.volumeOn} />
@@ -384,17 +365,14 @@
 				<button
 					class="code-button"
 					bind:this={copyButton}
-					onclick={() => {
-						copy_url_to_clipboard();
-						showCopied();
-					}}
+					onclick={async () => outcome?.show(await copyText(actualUrl))}
 					interestfor="hover-popover"
 				>
 					<div class="code-label">{m.game_code()}</div>
 					<div class="code-value">{code}</div>
 				</button>
 				<div id="hover-popover" popover="hint" class="fuiz-popover">{m.copy_clipboard()}</div>
-				<div bind:this={copiedPopover} popover="manual" class="fuiz-popover">{m.copied()}</div>
+				<CopyOutcome bind:this={outcome} source={copyButton} />
 				<QrCode url={actualUrl} smallSize="var(--qr-size)" />
 			</div>
 			<div class="start-button">

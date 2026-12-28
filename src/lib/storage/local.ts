@@ -10,6 +10,55 @@ import {
 	strictifyMediaReference
 } from '.';
 
+type StoreName = 'creations' | 'images' | 'reports';
+
+/** What a request finds, or rejects when it fails. */
+function result<T>(request: IDBRequest<T>): Promise<T> {
+	return new Promise((resolve, reject) => {
+		request.addEventListener('success', () => resolve(request.result));
+		request.addEventListener('error', () => reject(request.error));
+	});
+}
+
+/**
+ * Settles once everything in a transaction is stored. A request that succeeded is not
+ * there yet: a full disk shows up only as the transaction ends, and undoes all of it.
+ */
+function finished(transaction: IDBTransaction): Promise<void> {
+	return new Promise((resolve, reject) => {
+		transaction.addEventListener('complete', () => resolve());
+		transaction.addEventListener('abort', () =>
+			reject(transaction.error ?? new Error('nothing was stored'))
+		);
+	});
+}
+
+/** Reads every entry of a store, in the order they were added. */
+async function entries<T>(name: StoreName, database: LocalDatabase): Promise<[number, T][]> {
+	const store = database.transaction([name], 'readonly').objectStore(name);
+	const [keys, values] = await Promise.all([result(store.getAllKeys()), result(store.getAll())]);
+	return keys.map((key, i) => [parseInt(key.toString(), 10), values[i] as T]);
+}
+
+/** Stores a value, over the one at `key` when given, and returns the key it is at. */
+async function store(
+	name: StoreName,
+	value: unknown,
+	database: LocalDatabase,
+	key?: number
+): Promise<number> {
+	const transaction = database.transaction([name], 'readwrite');
+	const request = transaction.objectStore(name).put(value, key);
+	await finished(transaction);
+	return parseInt(request.result.toString(), 10);
+}
+
+async function remove(name: StoreName, key: number, database: LocalDatabase): Promise<void> {
+	const transaction = database.transaction([name], 'readwrite');
+	transaction.objectStore(name).delete(key);
+	await finished(transaction);
+}
+
 function strictifyInternalFuiz(internal: LooseInternalFuiz): InternalFuiz {
 	return {
 		...internal,
@@ -36,12 +85,24 @@ export async function loadLocalDatabase(): Promise<LocalDatabase> {
 		}
 	});
 
-	return await new Promise((resolve, reject) => {
-		request.addEventListener('success', async () => {
-			resolve(request.result);
-		});
-		request.addEventListener('error', reject);
-	});
+	return await result(request);
+}
+
+/**
+ * Images known to be stored already, so that saving a quiz over and over, as the editor
+ * does, needn't look each of them up again. Images are never deleted.
+ */
+const storedImages = new WeakMap<LocalDatabase, Set<string>>();
+
+function knownImages(database: LocalDatabase): Set<string> {
+	const known = storedImages.get(database) ?? new Set();
+	storedImages.set(database, known);
+	return known;
+}
+
+/** Whether an image is known to be stored; one that isn't may still be. */
+export function isImageKnown(hash: string, database: LocalDatabase): boolean {
+	return knownImages(database).has(hash);
 }
 
 export async function retrieveMediaFromLocal(
@@ -49,158 +110,128 @@ export async function retrieveMediaFromLocal(
 	database: LocalDatabase,
 	alt?: string
 ): Promise<Base64Media | undefined> {
-	const imagesStore = database.transaction(['images'], 'readonly').objectStore('images');
-	const transaction = imagesStore.get(hash);
-
-	return await new Promise((resolve) => {
-		transaction.addEventListener('success', () => {
-			const value: Base64Media | string | undefined = transaction.result ?? undefined;
-			if (!value) resolve(undefined);
-			else if (typeof value === 'string') {
-				resolve({
-					Image: {
-						Base64: {
-							data: value,
-							alt: alt ?? ''
-						}
-					}
-				});
-			} else {
-				resolve(value);
-			}
-		});
-	});
+	const images = database.transaction(['images'], 'readonly').objectStore('images');
+	const value: Base64Media | string | undefined = await result(images.get(hash));
+	if (!value) return undefined;
+	knownImages(database).add(hash);
+	if (typeof value !== 'string') return value;
+	return { Image: { Base64: { data: value, alt: alt ?? '' } } };
 }
+
+/** Adds the images that aren't stored yet, as part of `transaction`. */
+function addImages(
+	images: Map<string, Base64Media>,
+	transaction: IDBTransaction,
+	database: LocalDatabase
+): void {
+	for (const [hash, media] of images) {
+		if (isImageKnown(hash, database)) continue;
+		const imagesStore = transaction.objectStore('images');
+		const count = imagesStore.count(hash);
+		count.addEventListener('success', () => {
+			if (count.result === 0) imagesStore.put(media, hash);
+		});
+	}
+}
+
+export async function updateLocalImagesDatabase(
+	media: Base64Media,
+	hash: string,
+	database: LocalDatabase
+): Promise<void> {
+	const transaction = database.transaction(['images'], 'readwrite');
+	addImages(new Map([[hash, media]]), transaction, database);
+	await finished(transaction);
+	knownImages(database).add(hash);
+}
+
+/**
+ * Stores a quiz and its images as one: all of it or none. Everything is handed to the
+ * browser before this first waits, so a save begun as the page closes still goes through,
+ * and anything read afterwards, from any page, sees it.
+ */
+async function storeCreation(
+	creation: InternalFuiz,
+	images: Map<string, Base64Media>,
+	database: LocalDatabase,
+	id?: CreationId
+): Promise<CreationId> {
+	const unknown = new Map([...images].filter(([hash]) => !isImageKnown(hash, database)));
+	const transaction = database.transaction(
+		unknown.size > 0 ? ['creations', 'images'] : ['creations'],
+		'readwrite'
+	);
+	const request = transaction.objectStore('creations').put(creation, id);
+	if (unknown.size > 0) addImages(unknown, transaction, database);
+	else transaction.commit();
+	await finished(transaction);
+	for (const hash of unknown.keys()) knownImages(database).add(hash);
+	return parseInt(request.result.toString(), 10);
+}
+
 export async function getAllCreationsLocal(
 	database: LocalDatabase
-): Promise<[IDBValidKey, InternalFuiz][]> {
-	const creationsStore = database.transaction(['creations'], 'readwrite').objectStore('creations');
-
-	const creationsTransaction = creationsStore.openCursor();
-
-	return await new Promise((resolve) => {
-		const internals: [IDBValidKey, InternalFuiz][] = [];
-
-		creationsTransaction.addEventListener('success', () => {
-			const cursor = creationsTransaction.result;
-			if (cursor) {
-				const value = strictifyInternalFuiz(cursor.value as LooseInternalFuiz);
-				cursor.update(value);
-				internals.push([cursor.key, value]);
-				cursor.continue();
-			} else {
-				resolve(internals);
-			}
-		});
-	});
+): Promise<[CreationId, InternalFuiz][]> {
+	const creations = await entries<LooseInternalFuiz>('creations', database);
+	return await Promise.all(
+		creations.map(async ([id, creation]): Promise<[CreationId, InternalFuiz]> => {
+			const strict = strictifyInternalFuiz(creation);
+			// The id a quiz from an older version is given here has to stay the same
+			if (creation.uniqueId === undefined) await store('creations', strict, database, id);
+			return [id, strict];
+		})
+	);
 }
+
 export async function getCreationLocal(
 	id: CreationId,
 	database: LocalDatabase
 ): Promise<InternalFuiz | undefined> {
-	const creationsStore = database.transaction(['creations'], 'readonly').objectStore('creations');
-	const creationsTransaction = creationsStore.get(id);
-	return await new Promise((resolve) => {
-		creationsTransaction.addEventListener('success', () => {
-			const result: LooseInternalFuiz | undefined = creationsTransaction.result;
-			resolve(result ? strictifyInternalFuiz(result) : undefined);
-		});
-	});
+	const creations = database.transaction(['creations'], 'readonly').objectStore('creations');
+	const found: LooseInternalFuiz | undefined = await result(creations.get(id));
+	return found ? strictifyInternalFuiz(found) : undefined;
 }
 
 export async function deleteCreationLocal(id: CreationId, database: LocalDatabase): Promise<void> {
-	const creationsStore = database.transaction(['creations'], 'readwrite').objectStore('creations');
-
-	const request = creationsStore.delete(id);
-
-	return await new Promise((resolve) => {
-		request.addEventListener('success', () => {
-			resolve(undefined);
-		});
-		request.addEventListener('error', () => {
-			resolve(undefined);
-		});
-	});
+	await remove('creations', id, database);
 }
 
 export async function addCreationLocal(
 	internalFuiz: InternalFuiz,
-	database: LocalDatabase
+	database: LocalDatabase,
+	images: Map<string, Base64Media> = new Map()
 ): Promise<CreationId> {
-	const creationsStore = database.transaction(['creations'], 'readwrite').objectStore('creations');
-
-	const request = creationsStore.put(internalFuiz);
-
-	return await new Promise((resolve) => {
-		request.addEventListener('success', () => {
-			resolve(parseInt(request.result.toString(), 10));
-		});
-	});
+	return await storeCreation(internalFuiz, images, database);
 }
 
 export async function updateCreationLocal(
 	id: CreationId,
 	internalFuiz: InternalFuiz,
-	database: LocalDatabase
+	database: LocalDatabase,
+	images: Map<string, Base64Media> = new Map()
 ): Promise<void> {
-	const creationsStore = database.transaction(['creations'], 'readwrite').objectStore('creations');
-	const request = creationsStore.put(internalFuiz, id);
-
-	return await new Promise((resolve) => {
-		request.addEventListener('success', () => {
-			resolve(undefined);
-		});
-	});
+	await storeCreation(internalFuiz, images, database, id);
 }
 
 export async function getAllReportsLocal(
 	database: LocalDatabase
 ): Promise<[ReportId, InternalReport][]> {
-	const reportsStore = database.transaction(['reports'], 'readonly').objectStore('reports');
-
-	const reportsTransaction = reportsStore.openCursor();
-
-	return await new Promise((resolve) => {
-		const internals: [ReportId, InternalReport][] = [];
-
-		reportsTransaction.addEventListener('success', () => {
-			const cursor = reportsTransaction.result;
-			if (cursor) {
-				internals.push([parseInt(cursor.key.toString(), 10), cursor.value as InternalReport]);
-				cursor.continue();
-			} else {
-				resolve(internals);
-			}
-		});
-	});
+	return await entries<InternalReport>('reports', database);
 }
 
 export async function getReportLocal(
 	id: ReportId,
 	database: LocalDatabase
 ): Promise<InternalReport | undefined> {
-	const reportsStore = database.transaction(['reports'], 'readonly').objectStore('reports');
-	const reportsTransaction = reportsStore.get(id);
-	return await new Promise((resolve) => {
-		reportsTransaction.addEventListener('success', () => {
-			resolve((reportsTransaction.result as InternalReport | undefined) ?? undefined);
-		});
-	});
+	const reports = database.transaction(['reports'], 'readonly').objectStore('reports');
+	return await result(reports.get(id));
 }
 
 export async function addReportLocal(
 	report: InternalReport,
 	database: LocalDatabase
 ): Promise<ReportId> {
-	const reportsStore = database.transaction(['reports'], 'readwrite').objectStore('reports');
-
-	const request = reportsStore.put(report);
-
-	return await new Promise((resolve) => {
-		request.addEventListener('success', () => {
-			resolve(parseInt(request.result.toString(), 10));
-		});
-	});
+	return await store('reports', report, database);
 }
 
 export async function updateReportLocal(
@@ -208,50 +239,9 @@ export async function updateReportLocal(
 	report: InternalReport,
 	database: LocalDatabase
 ): Promise<void> {
-	const reportsStore = database.transaction(['reports'], 'readwrite').objectStore('reports');
-	const request = reportsStore.put(report, id);
-
-	return await new Promise((resolve) => {
-		request.addEventListener('success', () => {
-			resolve(undefined);
-		});
-	});
+	await store('reports', report, database, id);
 }
 
 export async function deleteReportLocal(id: ReportId, database: LocalDatabase): Promise<void> {
-	const reportsStore = database.transaction(['reports'], 'readwrite').objectStore('reports');
-
-	const request = reportsStore.delete(id);
-
-	return await new Promise((resolve) => {
-		request.addEventListener('success', () => {
-			resolve(undefined);
-		});
-		request.addEventListener('error', () => {
-			resolve(undefined);
-		});
-	});
-}
-
-async function hashExists(hash: string, database: LocalDatabase): Promise<boolean> {
-	const imagesStore = database.transaction(['images'], 'readonly').objectStore('images');
-	const request = imagesStore.count(hash);
-	return await new Promise((resolve) => {
-		request.addEventListener('success', () => {
-			resolve(request.result > 0);
-		});
-	});
-}
-
-export async function updateLocalImagesDatabase(
-	media: Base64Media,
-	hash: string,
-	database: LocalDatabase
-): Promise<boolean> {
-	if (!(await hashExists(hash, database))) {
-		const imagesStore = database.transaction(['images'], 'readwrite').objectStore('images');
-		imagesStore.add(media, hash);
-		return true;
-	}
-	return false;
+	await remove('reports', id, database);
 }

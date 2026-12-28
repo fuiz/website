@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { env } from '$env/dynamic/public';
 	import Loading from '$lib/feedback/Loading.svelte';
+	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import {
@@ -20,7 +21,7 @@
 
 	glideTiles('/[[locale]]/create', '/[[locale]]/quiz/[id]');
 
-	let status = $state<'loading' | GalleryStatus>(galleryCache.status ?? 'loading');
+	let status = $state<'loading' | 'blocked' | GalleryStatus>(galleryCache.status ?? 'loading');
 
 	let pendingSync: { cancelled: boolean } | undefined;
 
@@ -39,7 +40,7 @@
 	}
 
 	function isGallery(s: typeof status): s is GalleryStatus {
-		return s !== 'loading';
+		return typeof s !== 'string';
 	}
 
 	async function syncInBackground(db: Database, flag: { cancelled: boolean }) {
@@ -91,7 +92,10 @@
 	}
 
 	$effect(() => {
-		loadGallery();
+		loadGallery().catch((error) => {
+			console.error('Failed to read the quizzes', error);
+			if (!isGallery(status)) status = 'blocked';
+		});
 	});
 
 	const title = m.create_title();
@@ -108,6 +112,8 @@
 
 {#if status === 'loading'}
 	<Loading />
+{:else if status === 'blocked'}
+	<StorageBlocked />
 {:else}
 	<Gallery
 		bind:creations={status.creations}

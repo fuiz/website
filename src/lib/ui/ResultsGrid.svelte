@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { flushSync } from 'svelte';
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
 	import { sharedPlaces } from '$lib/game/podium';
 	import * as m from '$lib/paraglide/messages.js';
@@ -42,8 +43,16 @@
 	let open = $state(false);
 	let more = $derived(rows.length > SHOWN + 2 ? rows.length - SHOWN : 0);
 	let places = $derived(sharedPlaces(rows.map((row) => row.total)));
-	let shown = $derived(more > 0 && !open ? rows.slice(0, SHOWN) : rows);
+	/** On paper there is no button to press for the rest. */
+	let printing = $state(false);
+	let shown = $derived(more > 0 && !open && !printing ? rows.slice(0, SHOWN) : rows);
 </script>
+
+<!-- Drawn at once, as the page is printed the moment this returns -->
+<svelte:window
+	onbeforeprint={() => flushSync(() => (printing = true))}
+	onafterprint={() => (printing = false)}
+/>
 
 {#snippet who(row: PlayerRow, index: number)}
 	<span class="who">
@@ -253,5 +262,21 @@
 	.total {
 		padding-inline-start: 0.5em;
 		font-weight: 700;
+	}
+
+	/* The colours are what this says, so they stay when printed or in forced colors. */
+	.cell {
+		forced-color-adjust: none;
+		print-color-adjust: exact;
+	}
+
+	@media print {
+		.stack li {
+			break-inside: avoid;
+		}
+
+		.more {
+			display: none;
+		}
 	}
 </style>

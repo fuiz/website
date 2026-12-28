@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { type InternalReport, loadDatabase, type ReportId, updateReport } from '$lib/storage';
 	import Textbox from '$lib/ui/Textbox.svelte';
@@ -28,6 +28,9 @@
 		void title;
 		persist();
 	});
+
+	// leaving straight after typing still keeps the name
+	onDestroy(persist.flush);
 </script>
 
 <div class="title-row">
@@ -56,5 +59,11 @@
 		flex: none;
 		/* Centred on the title's first line. */
 		margin-top: 0.3em;
+	}
+
+	@media print {
+		.title-row :global(svg) {
+			display: none;
+		}
 	}
 </style>

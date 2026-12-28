@@ -5,6 +5,7 @@
 	import { env } from '$env/dynamic/public';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
+	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import Footer from '$lib/layout/Footer.svelte';
 	import Header from '$lib/layout/Header.svelte';
 	import NiceBackground from '$lib/layout/NiceBackground.svelte';
@@ -53,6 +54,8 @@
 		{:else}
 			<ErrorMessage errorMessage={m.missing_fuiz()} />
 		{/if}
+	{:catch}
+		<StorageBlocked />
 	{/await}
 {:else}
 	{#await loadDatabase().then((db) => getAllCreations(db))}
@@ -72,6 +75,8 @@
 				<Footer />
 			</div>
 		</NiceBackground>
+	{:catch}
+		<StorageBlocked />
 	{/await}
 {/if}
 

@@ -549,5 +549,12 @@
 	"not_an_image": "该文件不是图片。",
 	"files_without_quiz": "在 {files} 中没有找到测验",
 	"share_link_expired": "此分享链接已失效",
-	"share_link_expired_detail": "分享的测验会保留 {days} 天。请索取新的链接。"
+	"share_link_expired_detail": "分享的测验会保留 {days} 天。请索取新的链接。",
+	"copy_link_failed": "无法复制链接，请重试。",
+	"changes_not_saved": "你的更改没有保存到此设备。请下载问答以免丢失。",
+	"quiz_not_saved": "无法保存问答。此浏览器的存储空间可能已满。",
+	"storage_blocked": "此浏览器无法打开你保存的问答",
+	"storage_blocked_detail": "问答和报告保存在浏览器中。无痕窗口或隐私设置可能阻止了保存。",
+	"start_game_failed": "无法开始游戏，请稍后重试。",
+	"image_upload_failed": "无法上传第 {number} 题的图片。请重试，或换一张图片。"
 }

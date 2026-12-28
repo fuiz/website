@@ -5,6 +5,7 @@
 	import { addIds, downloadFuiz, shareAndCopyURL } from '$lib/clientOnly';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
+	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -15,6 +16,7 @@
 	import { glideTiles } from '$lib/tileTransition';
 	import type { IdlessFullFuizConfig } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
+	import CopyOutcome from '$lib/ui/CopyOutcome.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import OutcomeBar from '$lib/ui/OutcomeBar.svelte';
 	import type { OverflowItem } from '$lib/ui/OverflowMenu.svelte';
@@ -43,7 +45,9 @@
 	});
 
 	let deleteDialog = $state<ConfirmationDialog>();
-	let pageTitle = $derived(data.quiz?.fuiz.config.title ?? m.create_title());
+	let pageTitle = $derived(
+		data.quiz ? data.quiz.fuiz.config.title.trim() || m.untitled() : m.create_title()
+	);
 
 	async function remove() {
 		await deleteCreation(id, await loadDatabase());
@@ -54,26 +58,12 @@
 		await goto(resolve(localizeHref('/create')));
 	}
 
-	let copiedPopover = $state<HTMLDivElement>();
+	let outcome = $state<CopyOutcome>();
 	let menuWrap = $state<HTMLDivElement>();
-	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 
 	/** The menu closes on click, so copying needs its own confirmation. */
 	async function share(config: IdlessFullFuizConfig) {
-		await shareAndCopyURL(config);
-		try {
-			copiedPopover?.showPopover({ source: menuWrap });
-		} catch {
-			/* already shown */
-		}
-		clearTimeout(copiedTimer);
-		copiedTimer = setTimeout(() => {
-			try {
-				copiedPopover?.hidePopover();
-			} catch {
-				/* already hidden */
-			}
-		}, 1500);
+		outcome?.show(await shareAndCopyURL(config));
 	}
 
 	function menuItems(config: IdlessFullFuizConfig): OverflowItem[] {
@@ -104,7 +94,9 @@
 	<meta property="og:title" content={pageTitle} />
 </svelte:head>
 
-{#if !data.quiz}
+{#if data.blocked}
+	<StorageBlocked />
+{:else if !data.quiz}
 	<MissingQuiz />
 {:else}
 	{@const { fuiz, media, reports } = data.quiz}
@@ -117,16 +109,14 @@
 						<MediaContainer {media} fit="cover" />
 					</div>
 					<div class="panel-head">
-						<h1 class="panel-title" dir="auto">{fuiz.config.title}</h1>
+						<h1 class="panel-title" dir="auto">{pageTitle}</h1>
 						<div class="menu-wrap" bind:this={menuWrap}>
 							<OverflowMenu
 								id="quiz-options"
 								label={m.options()}
 								items={menuItems(fuiz.config)}
 							/>
-							<div bind:this={copiedPopover} popover="manual" class="fuiz-popover">
-								{m.copied()}
-							</div>
+							<CopyOutcome bind:this={outcome} source={menuWrap} />
 						</div>
 					</div>
 					<div class="panel-meta">

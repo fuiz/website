@@ -6,6 +6,7 @@
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
+	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
@@ -164,6 +165,8 @@
 				onConfirm={remove}
 			/>
 		{/if}
+	{:catch}
+		<StorageBlocked />
 	{/await}
 {/if}
 
@@ -225,6 +228,12 @@
 
 		.action-container:last-child:nth-child(odd) {
 			grid-column: 1 / -1;
+		}
+	}
+
+	@media print {
+		.actions {
+			display: none;
 		}
 	}
 </style>

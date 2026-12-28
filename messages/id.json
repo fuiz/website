@@ -31,7 +31,7 @@
 	"add_answer": "Tambah Jawaban",
 	"slides_count": "{count} pertanyaan",
 	"host": "Mulai",
-	"download": "Simpan",
+	"download": "Unduh",
 	"open_image": "Tambah Gambar",
 	"remove": "Hapus",
 	"image_alt": "Deskripsi Gambar",
@@ -549,5 +549,12 @@
 	"not_an_image": "File itu bukan gambar.",
 	"files_without_quiz": "Tidak ada kuis di {files}",
 	"share_link_expired": "Tautan berbagi ini sudah tidak berlaku",
-	"share_link_expired_detail": "Kuis yang dibagikan tersedia selama {days} hari. Minta tautan baru."
+	"share_link_expired_detail": "Kuis yang dibagikan tersedia selama {days} hari. Minta tautan baru.",
+	"copy_link_failed": "Gagal menyalin tautan. Coba lagi.",
+	"changes_not_saved": "Perubahan Anda tidak tersimpan di perangkat ini. Unduh kuis agar tidak hilang.",
+	"quiz_not_saved": "Gagal menyimpan kuis. Browser ini mungkin kehabisan ruang.",
+	"storage_blocked": "Browser ini tidak dapat membuka kuis tersimpan Anda",
+	"storage_blocked_detail": "Kuis dan laporan disimpan di browser. Jendela pribadi atau setelan privasi mungkin memblokirnya.",
+	"start_game_failed": "Gagal memulai permainan. Coba lagi sebentar lagi.",
+	"image_upload_failed": "Gagal mengunggah gambar pertanyaan {number}. Coba lagi atau gunakan gambar lain."
 }

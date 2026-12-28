@@ -689,5 +689,12 @@
 	"not_an_image": "Dat bestand is geen afbeelding.",
 	"files_without_quiz": "Geen quiz gevonden in {files}",
 	"share_link_expired": "Deze deellink werkt niet meer",
-	"share_link_expired_detail": "Gedeelde quizzen blijven {days} dagen beschikbaar. Vraag om een nieuwe link."
+	"share_link_expired_detail": "Gedeelde quizzen blijven {days} dagen beschikbaar. Vraag om een nieuwe link.",
+	"copy_link_failed": "Link kon niet worden gekopieerd. Probeer het opnieuw.",
+	"changes_not_saved": "Je wijzigingen worden niet op dit apparaat opgeslagen. Download de Fuiz om ze te bewaren.",
+	"quiz_not_saved": "Fuiz kon niet worden opgeslagen. Misschien heeft deze browser geen ruimte meer.",
+	"storage_blocked": "Deze browser opent je opgeslagen Fuizzen niet",
+	"storage_blocked_detail": "Fuizzen en rapporten worden in de browser opgeslagen. Een privévenster of privacy-instelling blokkeert dat misschien.",
+	"start_game_failed": "Spel kon niet worden gestart. Probeer het zo nog eens.",
+	"image_upload_failed": "De afbeelding bij vraag {number} kon niet worden geüpload. Probeer het opnieuw of gebruik een andere afbeelding."
 }

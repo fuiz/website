@@ -54,7 +54,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 1.4em;
-		font-size: clamp(0.8rem, 3.6cqmin, 2.2rem);
+		font-size: clamp(0.8rem, 3.6cqmin, 5rem);
 	}
 
 	.exit-piece {

@@ -11,19 +11,29 @@
 	import SliderSlideEditor from '$lib/question-types/slider/editor/SlideEditor.svelte';
 	import TypeAnswerSlideEditor from '$lib/question-types/type-answer/editor/SlideEditor.svelte';
 	import type { Slide } from '$lib/types';
+	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import GhostIcon from '~icons/custom/ghost';
+	import Add from '~icons/material-symbols/add';
 
 	let {
-		slide = $bindable()
+		slide = $bindable(),
+		onadd
 	}: {
 		slide: Slide | undefined;
+		/** Offers the kinds of question to start with, while there are none */
+		onadd: () => void;
 	} = $props();
 </script>
 
 {#if slide === undefined}
 	<div class="empty">
-		<GhostIcon height="min(30vh, 60vw)" width="min(30vh, 60vw)" title={m.no_slides()} />
-		{m.no_slides()}
+		<div class="ghost" aria-hidden="true"><GhostIcon height="1em" width="1em" /></div>
+		<p>{m.no_slides()}</p>
+		<div>
+			<FancyButton onclick={onadd}>
+				<div class="add"><Add height="1.2em" width="1.2em" />{m.add_slide()}</div>
+			</FancyButton>
+		</div>
 	</div>
 {:else if 'MultipleChoice' in slide}
 	<McqSlideEditor bind:slide={slide.MultipleChoice} />
@@ -54,8 +64,27 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
+		gap: 0.8em;
+		padding: 2em 1em;
 		text-align: center;
-		font-size: 2em;
-		opacity: 0.4;
+	}
+
+	.ghost {
+		display: flex;
+		font-size: min(20vh, 7em);
+		opacity: 0.25;
+	}
+
+	p {
+		margin: 0;
+		font-size: 1.3em;
+		opacity: 0.7;
+	}
+
+	.add {
+		display: flex;
+		align-items: center;
+		gap: 0.3em;
+		padding: 0.1em 0.8em;
 	}
 </style>

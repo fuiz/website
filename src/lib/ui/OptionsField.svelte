@@ -26,7 +26,7 @@
 	<SectionLabel>{label}</SectionLabel>
 	<div class="value">
 		{@render leading?.()}
-		<span>{selected === undefined ? '' : map(selected)}</span>
+		<span class="chosen">{selected === undefined ? '' : map(selected)}</span>
 		<span class="chev"><ExpandMore height="1.1em" width="1.1em" /></span>
 	</div>
 </button>
@@ -151,5 +151,20 @@
 	.opt.selected {
 		background: var(--selected);
 		font-weight: 700;
+	}
+
+	/* Two to a row on a phone, where names and values that take a second line would
+	   leave the rows uneven. */
+	@media (max-width: 30em) {
+		.trigger {
+			min-width: 0;
+			font-size: 0.9em;
+		}
+
+		.chosen {
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
 	}
 </style>

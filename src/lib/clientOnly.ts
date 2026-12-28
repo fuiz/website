@@ -5,6 +5,7 @@ import { resolve } from '$app/paths';
 import { env } from '$env/dynamic/public';
 import { stringifyToml, urlifyBase64 } from '$lib';
 import { prepareImage } from '$lib/media/convertImage';
+import * as m from '$lib/paraglide/messages.js';
 import { localizeHref } from '$lib/paraglide/runtime';
 import {
 	type Base64Media,
@@ -17,7 +18,6 @@ import {
 	type GenericSlide,
 	getBody,
 	getQuestionType,
-	getTitle,
 	type IdlessFuizConfig,
 	type IdlessFullFuizConfig,
 	mapIdlessSlidesMedia,
@@ -64,9 +64,12 @@ export async function downloadFuiz(configJson: IdlessFullFuizConfig) {
 	const [urlified, images] = urlifyBase64(configJson);
 
 	if (images.length > 0) {
-		downloadBlob([await createZip(stringifyToml(urlified), images)], configJson.title + '.zip');
+		downloadBlob(
+			[await createZip(stringifyToml(urlified), images)],
+			safeFileName(configJson.title) + '.zip'
+		);
 	} else {
-		downloadTomlString(stringifyToml(urlified), urlified.title);
+		downloadTomlString(stringifyToml(urlified), safeFileName(urlified.title));
 	}
 }
 
@@ -245,15 +248,44 @@ export async function embedLinkedMedia(config: IdlessFuizConfig): Promise<Idless
 	});
 }
 
-export async function shareAndCopyURL(config: IdlessFullFuizConfig) {
-	const id = await (
-		await fetch('/share', {
-			method: 'PUT',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify(config)
-		})
-	).json();
-	navigator.clipboard.writeText(env.PUBLIC_PLAY_URL + '/share/' + id);
+/**
+ * Copies text that may still be on its way, and says whether that worked. Safari lets a
+ * page copy only while it handles the click, so the clipboard is handed the promise.
+ */
+export async function copyText(text: string | Promise<string>): Promise<boolean> {
+	try {
+		if (typeof text !== 'string' && typeof ClipboardItem !== 'undefined') {
+			const blob = text.then((value) => new Blob([value], { type: 'text/plain' }));
+			// reported by the write below; without this it would also count as unhandled
+			blob.catch(() => {});
+			await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+			// not every browser refuses the write when what it waits for fails
+			await blob;
+		} else {
+			await navigator.clipboard.writeText(await text);
+		}
+		return true;
+	} catch (error) {
+		console.error('Failed to copy', error);
+		return false;
+	}
+}
+
+async function shareURL(config: IdlessFullFuizConfig): Promise<string> {
+	const res = await fetch('/share', {
+		method: 'PUT',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify(config)
+	});
+	if (!res.ok) throw new Error(`HTTP ${res.status}`);
+	return env.PUBLIC_PLAY_URL + '/share/' + (await res.json());
+}
+
+/** Puts a fuiz up to share and copies its link. Says whether the link was copied. */
+export async function shareAndCopyURL(
+	config: IdlessFullFuizConfig | Promise<IdlessFullFuizConfig>
+): Promise<boolean> {
+	return await copyText(Promise.resolve(config).then(shareURL));
 }
 
 /**
@@ -392,8 +424,11 @@ async function playJsonString(config: string, origin?: FuizOrigin): Promise<unde
 		body: config
 	});
 
-	if (res === undefined) return 'Inaccessible Server';
-	if (!res.ok) return await res.text();
+	if (res === undefined) return m.cannot_connect();
+	if (!res.ok) {
+		console.error('Failed to start the game', res.status, await res.text());
+		return m.start_game_failed();
+	}
 
 	const { game_id, watcher_id } = await res.json();
 
@@ -406,13 +441,12 @@ async function playJsonString(config: string, origin?: FuizOrigin): Promise<unde
 }
 
 class ImageUploadError extends Error {
-	slideContext: GenericIdlessSlide<object | undefined> | undefined;
+	/** Which slide the image is on, from 0; filled in by `mapIdlessSlidesMedia` */
 	slideIndex: number | undefined;
 
 	constructor(message: string) {
 		super(message);
 		this.name = 'ImageUploadError';
-		this.slideContext = undefined;
 		this.slideIndex = undefined;
 	}
 }
@@ -426,7 +460,7 @@ async function getBackendMedia(
 	const { data, alt } = media.Image.Base64;
 
 	const imageRes = await bring(data);
-	if (!imageRes) return;
+	if (!imageRes) throw new ImageUploadError('Unreadable image');
 
 	const formData = new FormData();
 	formData.append('image', await imageRes.blob());
@@ -480,35 +514,33 @@ export async function playIdlessConfig(
 	config: IdlessFullFuizConfig,
 	options: FuizOptions,
 	origin?: FuizOrigin,
-	onProgress: (progress: StartProgress) => void = () => {}
+	onProgress: (progress: StartProgress) => void = () => {},
+	/** Last changes to the slides, made once images are up so that a problem with one can
+	 *  name its slide by the number the host knows */
+	arrange: (config: IdlessFuizConfig) => IdlessFuizConfig = (config) => config
 ): Promise<undefined | string> {
 	let backendReadyConfig: IdlessFuizConfig;
 	try {
 		backendReadyConfig = await getBackendConfig(config, onProgress);
 	} catch (error) {
-		if (error instanceof ImageUploadError) {
-			let imageIdentifier = 'image';
-			if (error.slideIndex !== undefined) {
-				imageIdentifier = imageIdentifier + ` at index ${error.slideIndex + 1}`;
-			}
-			if (error.slideContext !== undefined) {
-				imageIdentifier = imageIdentifier + ` with title "${getTitle(error.slideContext)}"`;
-			}
-			return `Failed to upload ${imageIdentifier}: ${error.message}`;
+		console.error('Failed to upload an image', error);
+		if (error instanceof ImageUploadError && error.slideIndex !== undefined) {
+			return m.image_upload_failed({ number: error.slideIndex + 1 });
 		}
-		return 'Failed to upload images: ' + (error as Error).message;
+		return m.start_game_failed();
 	}
 	onProgress({ phase: 'creating' });
 	try {
 		return await playJsonString(
 			JSON.stringify({
-				config: backendReadyConfig,
+				config: arrange(backendReadyConfig),
 				options
 			}),
 			origin
 		);
-	} catch {
-		return 'Failed to start game';
+	} catch (error) {
+		console.error('Failed to start the game', error);
+		return m.start_game_failed();
 	}
 }
 
@@ -517,13 +549,12 @@ export async function playBackendReadyIdConfig(
 	options: FuizOptions,
 	origin?: FuizOrigin
 ): Promise<undefined | string> {
-	return await playJsonString(
-		JSON.stringify({
-			config: removeIds(config),
-			options
-		}),
-		origin
-	);
+	try {
+		return await playJsonString(JSON.stringify({ config: removeIds(config), options }), origin);
+	} catch (error) {
+		console.error('Failed to start the game', error);
+		return m.start_game_failed();
+	}
 }
 
 /**
