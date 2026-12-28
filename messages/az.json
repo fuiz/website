@@ -136,7 +136,7 @@
 	"marked_as_correct": "Doğru",
 	"marked_as_wrong": "Səhv",
 	"error_alt": "Xəta",
-	"community": "Şirkətlər yox, şəxslər tərəfindən hazırlanıb",
+	"community": "İcmanın hazırladığı",
 	"exit_fullscreen": "Tam ekrandan çıx",
 	"enter_fullscreen": "Tam ekrana keç",
 	"length_too_short": "Çox qısadır",
@@ -246,7 +246,7 @@
 	"person_avatar": "{name} Avatarı",
 	"log_out": "Çıxış",
 	"log_out_confirm_title": "Çıxış edilsin?",
-	"log_out_confirm_message": "Yerli yaradıcılığınız bu cihazda qalacaq, lakin daha buludla sinxronlaşmayacaq.",
+	"log_out_confirm_message": "Yerli viktorinalarınız bu cihazda qalacaq, lakin daha buludla sinxronlaşmayacaq.",
 	"backup_to": "{provider}-a yedəklə",
 	"syncing": "Sinxronlaşır…",
 	"refresh_creations": "Yenilə",
@@ -542,5 +542,6 @@
 	"subject_seasonal": "Mövsümi",
 	"subject_social_emotional": "Sosial-emosional öyrənmə",
 	"subject_social_studies": "İctimai elmlər",
-	"subject_trivia": "Maraqlı faktlar"
+	"subject_trivia": "Maraqlı faktlar",
+	"library_lede": "Oynamaq üçün hazır viktorina tapın və ya birini köçürüb özünüzə uyğunlaşdırın."
 }

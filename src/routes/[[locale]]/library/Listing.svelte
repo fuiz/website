@@ -194,7 +194,7 @@
 <div class="page">
 	<header class="hero">
 		<h1>{m.library()}</h1>
-		<p class="tagline">{m.community_made_desc()}</p>
+		<p class="tagline">{m.library_lede()}</p>
 		<div class="search">
 			<Textfield
 				id="search"
@@ -386,7 +386,7 @@
 	.hero h1 {
 		margin: 0;
 		font-family: var(--alternative-font);
-		font-size: clamp(2em, 5vw, 2.75em);
+		font-size: clamp(min(2em, 9.6vw), 5vw, 2.75em);
 		line-height: 1.1;
 		letter-spacing: -0.01em;
 	}
@@ -394,6 +394,7 @@
 	.tagline {
 		margin: 0;
 		max-width: 50ch;
+		text-wrap: balance;
 		opacity: 0.75;
 		line-height: 1.4;
 	}
@@ -507,7 +508,9 @@
 		gap: 0.45em;
 		margin: 0 0 0.6em;
 		font-family: var(--alternative-font);
-		font-size: 1.25em;
+		/* the longest subject names fit the smallest phones */
+		font-size: min(1.25em, 5.6vw);
+		line-height: 1.2;
 	}
 
 	/* part of the heading, in its own color */

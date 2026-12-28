@@ -405,6 +405,13 @@
 			font-size: 1.25em;
 		}
 
+		/* On one line with the exit button, whatever the digits. */
+		.slide-index,
+		.game-code {
+			font-size: min(1em, 4.1vw);
+			font-variant-numeric: tabular-nums;
+		}
+
 		/* Spread across the row, but down to a small gap before anything is cut off. */
 		.controls {
 			/* A team game has two more of them, which only fit a size down. */

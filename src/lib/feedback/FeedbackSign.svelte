@@ -19,6 +19,7 @@
 		variant,
 		captionMaxWidth = '10ch',
 		onColour = false,
+		compact = false,
 		children
 	}: {
 		variant: Variant;
@@ -29,6 +30,8 @@
 		 * stand off the background.
 		 */
 		onColour?: boolean;
+		/** Beside its words on a phone held sideways, leaving room for what follows */
+		compact?: boolean;
 		children: import('svelte').Snippet;
 	} = $props();
 
@@ -45,7 +48,7 @@
 	};
 </script>
 
-<div class="container">
+<div class="container" class:compact>
 	<div
 		class="placard"
 		class:on-colour={onColour}
@@ -79,13 +82,25 @@
 		gap: 1rem;
 	}
 
+	@media (orientation: landscape) and (max-height: 30em) {
+		.container.compact {
+			flex-direction: row;
+			text-align: start;
+			--sign-max: 3.5em;
+		}
+
+		.container.compact .placard {
+			border-radius: 1rem;
+		}
+	}
+
 	.placard {
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		/* Full size on a phone of ordinary height, smaller on a short one so the
 		   card below it stays on screen. */
-		--sign-size: min(8em, 18dvh);
+		--sign-size: min(var(--sign-max, 8em), 18dvh);
 		width: var(--sign-size);
 		height: var(--sign-size);
 		background: var(--sign-color);
@@ -135,5 +150,6 @@
 		font-weight: bold;
 		text-align: center;
 		max-width: var(--cap-max);
+		text-wrap: balance;
 	}
 </style>

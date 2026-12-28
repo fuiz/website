@@ -283,14 +283,15 @@
 		justify-content: center;
 		margin: 0 auto 1.5em;
 		width: fit-content;
-		font-size: 1.25em;
+		font-size: min(1.25em, 5.6vw);
 	}
 
 	.hero-cta-inner {
 		display: flex;
 		align-items: center;
 		gap: 0.4em;
-		padding: 0.5em 1.5em;
+		padding: 0.5em min(1.5em, 5vw);
+		white-space: nowrap;
 		font-family: var(--alternative-font);
 	}
 
@@ -317,26 +318,9 @@
 	   host screen is taller, so switch to a taller, portrait box at the same point. */
 	@container (width <= 40ch) {
 		.slide-container :global(.slide) {
-			aspect-ratio: 4 / 5;
-		}
-	}
-
-	:global(a.styled) {
-		text-decoration: none;
-		--highlight: color-mix(in srgb, currentColor 20%, transparent);
-		background: var(--highlight);
-		color: inherit;
-		padding: 0.05em 0.15em;
-		border-radius: 0.15em;
-		font-weight: bold;
-
-		display: inline-flex;
-		align-items: center;
-
-		&:focus,
-		&:hover {
-			outline: 0.15em solid var(--highlight);
-			text-decoration: underline solid;
+			aspect-ratio: auto;
+			/* 4:5, but the smallest phones still need room for four answers */
+			height: max(125cqi, 42em);
 		}
 	}
 </style>

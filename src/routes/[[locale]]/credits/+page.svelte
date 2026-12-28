@@ -159,13 +159,14 @@
 	.hero h1 {
 		margin: 0;
 		font-family: var(--alternative-font);
-		font-size: clamp(1.8em, 4vw, 2.5em);
+		font-size: clamp(min(1.8em, 8.6vw), 4vw, 2.5em);
 		line-height: 1.1;
 	}
 
 	.tagline {
 		margin: 0;
 		max-width: 32em;
+		text-wrap: balance;
 		opacity: 0.7;
 		line-height: 1.4;
 	}

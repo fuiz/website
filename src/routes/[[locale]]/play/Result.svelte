@@ -41,6 +41,8 @@
 			<FeedbackSign
 				variant={correct ? 'correct' : answered ? 'wrong' : 'time-up'}
 				onColour={correct}
+				captionMaxWidth="16ch"
+				compact
 			>
 				{#if correct}
 					{m.thats_correct()}

@@ -66,6 +66,7 @@
 		display: flex;
 		justify-content: center;
 		min-width: 0;
+		container-type: inline-size;
 	}
 
 	.line {
@@ -75,12 +76,13 @@
 		display: flex;
 		gap: 0.7em;
 		box-sizing: border-box;
+		/* the address stays on one line */
 		width: min(100%, 26em);
 		padding: 0.9em 1.1em;
 		border: 2px solid color-mix(in srgb, var(--on-surface) 28%, transparent);
 		border-radius: 0.8em;
 		font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-		font-size: min(1em, 3.6vw);
+		font-size: min(1em, 4.2cqi);
 		overflow-wrap: anywhere;
 	}
 
@@ -93,7 +95,8 @@
 		display: inline-block;
 		width: 0.55em;
 		height: 1.1em;
-		margin-inline-start: 0.1em;
+		/* takes no room, so it never wraps onto a line of its own */
+		margin-inline: 0.1em -0.65em;
 		vertical-align: -0.2em;
 		background: var(--accent);
 		animation: blink 1s steps(1) infinite;

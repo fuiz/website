@@ -10,6 +10,7 @@
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
+	import { isolate } from '$lib/util';
 	import Add from '~icons/material-symbols/add';
 	import ChevronLeft from '~icons/material-symbols/chevron-left';
 	import ChevronRight from '~icons/material-symbols/chevron-right';
@@ -227,7 +228,7 @@
 <ConfirmationDialog
 	bind:this={deleteDialog}
 	title={m.delete_forever()}
-	message={pendingTitle ? m.delete_quiz_message({ title: pendingTitle }) : ''}
+	message={pendingTitle ? m.delete_quiz_message({ title: isolate(pendingTitle) }) : ''}
 	confirmText={m.delete_confirm()}
 	onConfirm={confirmDelete}
 />
@@ -407,7 +408,8 @@
 			gap: 0.15em;
 			align-content: center;
 			padding: 0.4em 0.15em;
-			font-size: 0.8em;
+			/* smaller on the narrowest phones, for "Schieberegler" */
+			font-size: min(0.8em, 3.7vw);
 			line-height: 1.15;
 			text-align: center;
 			overflow-wrap: break-word;

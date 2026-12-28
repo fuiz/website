@@ -200,6 +200,22 @@
 		}
 	}
 
+	/* 320px, where a scroll bar can take some of it too */
+	@media (max-width: 21em) {
+		.topbar {
+			padding-inline: 0.4em;
+			column-gap: 0.2em;
+		}
+
+		.brand {
+			zoom: 0.85;
+		}
+
+		.host-wrap {
+			margin-inline-start: 0.15em;
+		}
+	}
+
 	/* One problem per line, as wide as the longest; laid out only while open, so the
 	   popover stays hidden otherwise */
 	.lines {

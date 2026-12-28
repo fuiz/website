@@ -35,3 +35,6 @@ export function debounce(f: () => void, ms: number) {
 		timer = setTimeout(f, ms);
 	};
 }
+
+/** Keeps a title in its own direction inside a sentence that may run the other way. */
+export const isolate = (text: string): string => `\u2068${text}\u2069`;

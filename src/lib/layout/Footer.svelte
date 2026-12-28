@@ -63,6 +63,14 @@
 		--icon-pad: 0.35em;
 	}
 
+	/* On a phone the links wrap into rows of their own, and the switchers sit below them. */
+	@media (max-width: 30em) {
+		.switchers {
+			flex-basis: 100%;
+			justify-content: center;
+		}
+	}
+
 	.link {
 		font-size: 0.8em;
 		display: inline-flex;

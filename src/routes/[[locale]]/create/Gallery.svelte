@@ -516,7 +516,7 @@
 	.hero h1 {
 		margin: 0;
 		font-family: var(--alternative-font);
-		font-size: clamp(2em, 5vw, 2.75em);
+		font-size: clamp(min(2em, 9.6vw), 5vw, 2.75em);
 		line-height: 1.1;
 		letter-spacing: -0.01em;
 		text-wrap: balance;

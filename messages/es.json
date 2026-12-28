@@ -61,7 +61,7 @@
 	"designer": "Diseñador",
 	"music": "Música",
 	"choose_local": "Seleccionar de Fuizzes Locales",
-	"connection_closed": "Conexión ha terminado",
+	"connection_closed": "Conexión perdida. Actualiza la página para volver a conectarte.",
 	"game_ended": "Juego Terminado",
 	"code_not_exist": "Código de Juego No Existe",
 	"scores": "Puntajes",
@@ -109,7 +109,7 @@
 	"play_desc": "Unirse a un juego actual e ingresar el código del juego",
 	"nickname": "Nombre",
 	"lets_start": "¡Comencemos!",
-	"cannot_connect": "No se puede conectar al servidor",
+	"cannot_connect": "No se pudo conectar. Revisa tu conexión a internet e inténtalo de nuevo.",
 	"join": "Unirse",
 	"first": "1ro",
 	"second": "2do",
@@ -122,7 +122,7 @@
 	"in_use": "Ese nombre ya está en uso",
 	"have_name": "Ya tienes un nombre",
 	"cannot_empty": "El nombre no puede estar vacío",
-	"inappropriate": "Usuario es inapropiado",
+	"inappropriate": "Elige un nombre apropiado",
 	"too_long": "El nombre es demasiado largo",
 	"you": "Tú",
 	"thats_correct": "¡Eso es correcto!",
@@ -682,5 +682,6 @@
 	"subject_seasonal": "Fechas señaladas",
 	"subject_social_emotional": "Aprendizaje socioemocional",
 	"subject_social_studies": "Ciencias sociales",
-	"subject_trivia": "Curiosidades"
+	"subject_trivia": "Curiosidades",
+	"library_lede": "Encuentra un cuestionario listo para jugar, o copia uno y hazlo tuyo."
 }

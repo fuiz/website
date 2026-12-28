@@ -20,6 +20,7 @@
 	import type { OverflowItem } from '$lib/ui/OverflowMenu.svelte';
 	import OverflowMenu from '$lib/ui/OverflowMenu.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
+	import { isolate } from '$lib/util';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
 	import Download from '~icons/material-symbols/download';
 	import Edit from '~icons/material-symbols/edit-outline';
@@ -198,7 +199,7 @@
 	<ConfirmationDialog
 		bind:this={deleteDialog}
 		title={m.delete_forever()}
-		message={m.delete_quiz_message({ title: fuiz.config.title })}
+		message={m.delete_quiz_message({ title: isolate(fuiz.config.title) })}
 		confirmText={m.delete_confirm()}
 		onConfirm={remove}
 	/>

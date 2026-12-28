@@ -14,7 +14,8 @@
 	.note {
 		position: fixed;
 		z-index: 10;
-		inset-block-start: 0.4em;
+		/* at the bottom, as the top holds the game code and the player's name */
+		inset-block-end: calc(0.8em + env(safe-area-inset-bottom));
 		inset-inline: 0;
 		margin-inline: auto;
 		width: max-content;

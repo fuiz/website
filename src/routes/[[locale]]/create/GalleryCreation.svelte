@@ -117,6 +117,7 @@
 		<a
 			class="main"
 			href={quizHref}
+			aria-label={title}
 			use:longPress={{ onlongpress: ontoggle }}
 			data-transition="cover"
 		>
@@ -130,7 +131,9 @@
 		-->
 		<div class="foot">
 			<a class="foot-text" href={quizHref} tabindex="-1" use:longPress={{ onlongpress: ontoggle }}>
-				<span class="name" dir="auto" title={title} data-transition="title">{title}</span>
+				<span class="name-slot">
+					<span class="name" dir="auto" {title} data-transition="title">{title}</span>
+				</span>
 				<span class="desc">
 					<span>{dateToString(new Date(lastEdited))}</span> •
 					<span>{m.slides_count({ count: slidesCount })}</span>
@@ -219,9 +222,14 @@
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
 		overflow: hidden;
-		/* Clear of the menu, which the line below runs under. */
-		margin-inline-end: 2.1em;
 		min-height: 1.6em;
+	}
+
+	/* Clear of the menu, which the line below runs under. Around the name rather than on
+	   it, whose own direction may differ from the page's. */
+	.name-slot {
+		display: block;
+		margin-inline-end: 2.1em;
 	}
 
 	.desc {

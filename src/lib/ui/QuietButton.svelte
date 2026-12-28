@@ -34,6 +34,10 @@
 		cursor: pointer;
 	}
 
+	button > :global(svg) {
+		flex-shrink: 0;
+	}
+
 	button:hover:not(:disabled) {
 		background-image: linear-gradient(var(--hover), var(--hover));
 	}

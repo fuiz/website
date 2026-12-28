@@ -763,6 +763,18 @@
 		opacity: 0.7;
 	}
 
+	/* One card per row on a phone: without a picture, only as tall as its text */
+	@media (max-width: 27em) {
+		.slides-grid :global(.slide-card:not(:has(.media-img))),
+		.slide-placeholder {
+			min-height: 0;
+		}
+
+		.slide-placeholder {
+			height: 9em;
+		}
+	}
+
 	.slide-title {
 		font-size: 0.7em;
 		flex-shrink: 0;

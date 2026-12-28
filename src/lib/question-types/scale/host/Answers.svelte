@@ -62,6 +62,7 @@
 
 	.hint {
 		text-align: center;
+		text-wrap: balance;
 		opacity: 0.7;
 		font-family: var(--alternative-font);
 	}

@@ -31,6 +31,8 @@
 		justify-content: center;
 		gap: 0.4em;
 		padding: 0.35em min(1.1em, 4vw);
+		/* the longest labels fit the smallest phones */
+		font-size: min(1em, 5.2vw);
 		font-family: var(--alternative-font);
 		white-space: nowrap;
 	}

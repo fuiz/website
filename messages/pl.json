@@ -1,7 +1,7 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"main_title": "Fuiz | Platforma do quizów na żywo",
-	"main_desc": "Darmowa platforma do hostowania współpracujących quizów",
+	"main_desc": "Darmowa platforma do prowadzenia quizów zespołowych",
 	"play": "Graj",
 	"greeting": "Skuteczna współpraca i nauka",
 	"create_with": "Twórz z Fuiz",
@@ -124,7 +124,7 @@
 	"in_use": "Nick jest aktualnie używany",
 	"have_name": "Posiadasz już ustawiony nick",
 	"cannot_empty": "Nick nie może być pusty",
-	"inappropriate": "Nick jest niewłaściwy",
+	"inappropriate": "Wybierz odpowiedni nick",
 	"too_long": "Nick jest za długi",
 	"you": "Ty",
 	"thats_correct": "Poprawna odpowiedź!",
@@ -147,7 +147,7 @@
 	"marked_as_correct": "Poprawna",
 	"marked_as_wrong": "Niepoprawna",
 	"error_alt": "Błąd",
-	"community": "Ukierunkowane na społeczność",
+	"community": "Dzieło społeczności",
 	"exit_fullscreen": "Opuść tryb pełnoekranowy",
 	"enter_fullscreen": "Otwórz tryb pełnoekranowy",
 	"length_too_short": "odpowiedź jest za krótka",
@@ -157,7 +157,7 @@
 	"multiple_choice_desc": "Wybierz z listy",
 	"time_before_answers": "Czas na pytanie",
 	"publish_title": "Opublikuj swój Fuiz",
-	"publish_desc": "Podziel się Twoim Fuizem z resztą swiata",
+	"publish_desc": "Podziel się swoim Fuizem z resztą świata",
 	"publishing_keywords": "Generowanie słów kluczowych",
 	"publishing_fork": "Tworzenie forka repozytorium",
 	"publishing_branch": "Tworzenie gałęzi",
@@ -257,7 +257,7 @@
 	"person_avatar": "Awatar {name}",
 	"log_out": "Wyloguj się",
 	"log_out_confirm_title": "Wylogować?",
-	"log_out_confirm_message": "Twoje lokalne kreacje pozostaną na tym urządzeniu, ale nie będą już synchronizowane z chmurą.",
+	"log_out_confirm_message": "Twoje lokalne quizy pozostaną na tym urządzeniu, ale nie będą już synchronizowane z chmurą.",
 	"backup_to": "Kopia zapasowa na {provider}",
 	"syncing": "Synchronizowanie…",
 	"refresh_creations": "Odśwież",
@@ -589,5 +589,6 @@
 	"subject_seasonal": "Święta i pory roku",
 	"subject_social_emotional": "Uczenie się społeczno-emocjonalne",
 	"subject_social_studies": "Wiedza o społeczeństwie",
-	"subject_trivia": "Ciekawostki"
+	"subject_trivia": "Ciekawostki",
+	"library_lede": "Znajdź gotowy quiz do gry albo skopiuj go i dostosuj."
 }

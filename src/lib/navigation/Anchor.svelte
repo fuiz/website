@@ -8,7 +8,7 @@
 		children
 	}: {
 		href: string;
-		/** Without the highlight, for navigation rather than a link in running text */
+		/** Without the underline, for navigation rather than a link in running text */
 		plain?: boolean;
 		children?: Snippet;
 	} = $props();
@@ -21,36 +21,35 @@
 
 <style>
 	a {
-		text-decoration: none;
-		--highlight: color-mix(in srgb, currentColor 20%, transparent);
-		background: var(--highlight);
 		color: inherit;
-		padding: 0.05em 0.15em;
 		border-radius: 0.15em;
-		font-weight: bold;
-
-		display: inline-flex;
-		align-items: center;
+		font-weight: 600;
+		text-decoration: underline;
+		text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+		text-decoration-thickness: 0.08em;
+		text-underline-offset: 0.2em;
+		overflow-wrap: anywhere;
 	}
 
-	a:focus,
 	a:hover {
-		outline: 0.15em solid var(--highlight);
-		text-decoration: underline solid;
+		text-decoration-color: currentColor;
+	}
+
+	a:focus-visible {
+		outline: 2px solid var(--on-surface);
+		outline-offset: 0.1em;
 	}
 
 	a.plain {
-		background: none;
+		display: inline-flex;
+		align-items: center;
 		padding: 0.2em;
 		font-weight: 400;
 		color: var(--on-surface-variant);
+		text-decoration: none;
 	}
 
-	a.plain:focus-visible {
-		outline: 2px solid var(--on-surface);
-	}
-
-	a.plain:hover:not(:focus-visible) {
-		outline: none;
+	a.plain:hover {
+		text-decoration: underline;
 	}
 </style>

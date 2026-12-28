@@ -125,8 +125,9 @@
 		min-height: 1.3em;
 	}
 
-	.meta > :not(:first-child)::before {
+	/* After rather than before, so a wrapped line never starts with it */
+	.meta > :not(:last-child)::after {
 		content: '·';
-		margin-inline-end: 0.4em;
+		margin-inline-start: 0.4em;
 	}
 </style>

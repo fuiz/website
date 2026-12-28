@@ -53,15 +53,17 @@
 				</FancyAnchorButton>
 			</div>
 		{/if}
+	</nav>
+	<div class="switchers">
 		<LanguageSwitcher id="mainheader" />
 		<DarkModeSwitcher />
-	</nav>
+	</div>
 </header>
 
 <style>
 	header {
+		position: relative;
 		display: flex;
-		justify-content: space-between;
 		align-items: center;
 		padding: 0.5em 1em;
 
@@ -74,6 +76,7 @@
 	}
 
 	nav {
+		margin-inline-start: auto;
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
@@ -81,10 +84,26 @@
 		gap: 0.3em;
 	}
 
-	/* Buttons share a phone's width evenly; a lone one on a second row stays its own size. */
+	.switchers {
+		display: flex;
+		align-items: center;
+		gap: 0.3em;
+	}
+
+	/* On a phone the switchers go in the logo's row and the buttons in even rows of two. */
 	@media (max-width: 600px) {
-		nav > div {
-			flex: 1;
+		.switchers {
+			position: absolute;
+			inset-block-start: 0.9em;
+			inset-inline-end: 0.8em;
+		}
+
+		nav {
+			width: 100%;
+			margin: 0;
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			font-size: min(1em, 4.4vw);
 		}
 	}
 
