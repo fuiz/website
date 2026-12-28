@@ -242,7 +242,7 @@
 
 	.contrib-icon {
 		display: inline-flex;
-		color: var(--primary);
+		color: var(--primary-ink);
 		margin-top: 0.15em;
 		flex-shrink: 0;
 	}

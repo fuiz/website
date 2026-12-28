@@ -26,17 +26,21 @@
 
 <style>
 	.header {
-		display: flex;
+		display: grid;
+		/* Centered on the page, not on what the timer leaves over, until the text needs
+		   the room. */
+		grid-template-columns: 1fr minmax(0, auto) 1fr;
 		align-items: center;
 		padding: 0 0.4em;
 	}
 
 	.text-slot {
-		flex: 1;
+		grid-column: 2;
 		min-width: 0;
 	}
 
 	.control {
 		z-index: 1;
+		justify-self: start;
 	}
 </style>

@@ -352,7 +352,7 @@
 	}
 
 	.slide-type:where(:hover, :focus-visible) .slide-type-icon {
-		color: var(--primary);
+		color: var(--primary-ink);
 	}
 
 	.slide-type-title {

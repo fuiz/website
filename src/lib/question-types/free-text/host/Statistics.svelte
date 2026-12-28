@@ -27,7 +27,8 @@
 	} = $props();
 
 	let responses = $derived(
-		results.entries.map((entry) => ({ text: entry.text, badge: entry.count }))
+		// Said once is the usual case, so only repeats are worth a number.
+		results.entries.map(({ text, count }) => (count > 1 ? { text, badge: count } : { text }))
 	);
 </script>
 

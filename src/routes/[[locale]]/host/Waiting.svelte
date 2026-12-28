@@ -434,8 +434,10 @@
 </div>
 
 <style>
+	/* Grows with the screen, as the slides do. */
 	.container {
 		height: 100%;
+		font-size: clamp(1em, min(1.5625vw, 2.78vh), 2.4em);
 	}
 
 	/* One grid for the whole lobby. Each stage arranges the same five parts
@@ -634,7 +636,7 @@
 
 	/* A few players: each name large, with room round it. */
 	.few .players {
-		max-width: 40rem;
+		max-width: 94%;
 		font-size: calc(2.2em * var(--fit, 1));
 	}
 
@@ -644,7 +646,7 @@
 
 	/* A group: still in the middle, a size down and wider. */
 	.group .players {
-		max-width: 75rem;
+		max-width: 94%;
 		font-size: calc(1.5em * var(--fit, 1));
 	}
 
@@ -655,7 +657,7 @@
 	/* Teams: their cards side by side across the screen, at the size they
 	   were drawn for. */
 	.rosters .players {
-		max-width: 75rem;
+		max-width: 94%;
 	}
 
 	.rosters .names {

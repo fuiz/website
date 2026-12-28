@@ -95,7 +95,7 @@
 
 		<Textfield
 			id="to"
-			placeholder="To"
+			placeholder={m.to()}
 			disabled={false}
 			required={false}
 			bind:value={slide.axis_labels.to}

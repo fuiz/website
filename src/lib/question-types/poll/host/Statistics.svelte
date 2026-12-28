@@ -1,6 +1,5 @@
 <script lang="ts">
 	import ResultBars from '$lib/game/ResultBars.svelte';
-	import VerticalSplit from '$lib/game/VerticalSplit.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
@@ -43,22 +42,28 @@
 	{onlock}
 	responses={{ count: results.total_count }}
 >
-	<VerticalSplit>
-		{#snippet top()}
-			<div class="total">
-				<span class="value">{results.total_count}</span>
-				<span class="caption">{m.votes()}</span>
-			</div>
-		{/snippet}
-		{#snippet bottom()}
-			<div class="area">
-				<ResultBars {bars} total={results.total_count} />
-			</div>
-		{/snippet}
-	</VerticalSplit>
+	<div class="results">
+		<div class="total">
+			<span class="value">{results.total_count}</span>
+			<span class="caption">{m.votes()}</span>
+		</div>
+		<ResultBars {bars} total={results.total_count} />
+	</div>
 </StatisticsLayout>
 
 <style>
+	/* One group in the middle of the screen: the total belongs to the bars below it. */
+	.results {
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		justify-content: safe center;
+		gap: 0.6em;
+		padding-bottom: 1.5em;
+		box-sizing: border-box;
+		overflow-y: auto;
+	}
+
 	.total {
 		display: flex;
 		flex-direction: column;
@@ -75,9 +80,5 @@
 
 	.caption {
 		opacity: 0.7;
-	}
-
-	.area {
-		padding-bottom: 1.5em;
 	}
 </style>

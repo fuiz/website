@@ -213,7 +213,7 @@
 
 	.dropzone:hover {
 		border-color: var(--primary);
-		color: var(--primary);
+		color: var(--primary-ink);
 	}
 
 	.dropzone.drag-over {
@@ -300,7 +300,7 @@
 
 	.alt-caption:hover {
 		opacity: 1;
-		color: var(--primary);
+		color: var(--primary-ink);
 	}
 
 	.alt-text em {

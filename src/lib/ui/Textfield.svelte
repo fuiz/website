@@ -104,7 +104,7 @@
 		padding-right: 1.8em;
 
 		& ~ #error {
-			color: var(--primary);
+			color: var(--primary-ink);
 			display: flex;
 			justify-content: center;
 			align-items: center;
@@ -116,7 +116,7 @@
 	}
 
 	input:focus + label {
-		color: var(--primary);
+		color: var(--primary-ink);
 	}
 
 	input {

@@ -46,7 +46,7 @@
 	{onnext}
 	responses={answeredCount === undefined ? undefined : { count: answeredCount }}
 >
-	<div class="content">
+	<div class="content" class:alone={!media}>
 		<QuestionHeader {questionText} {timeLeft} {timeStarted} />
 		{#if timeStarted !== null && timeLeft === null}
 			<div class="progress" style:--duration="{timeStarted}ms">
@@ -71,6 +71,11 @@
 		/* Hold hidden while the slide announcement flies out, then enter, so the
 		   question reveals with motion instead of appearing already-settled. */
 		animation: question-reveal 0.45s cubic-bezier(0.2, 1.1, 0.3, 1) 0.56s backwards;
+	}
+
+	/* Nothing else is on screen yet, so the question takes the stage. */
+	.content.alone {
+		font-size: 1.4em;
 	}
 
 	@keyframes question-reveal {

@@ -1,9 +1,9 @@
 <script lang="ts">
-	import ResponseList from '$lib/game/ResponseList.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import AnswersLayout from '$lib/question-types/host/AnswersLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import type { Media } from '$lib/types';
+	import Board from './Board.svelte';
 
 	// The collection half of a brainstorm: ideas land on the board live as
 	// players send them, so the room can see it filling up.
@@ -45,15 +45,5 @@
 	{onlock}
 	{onnext}
 >
-	<div class="board">
-		<ResponseList {responses} emptyMessage={m.waiting_for_ideas()} />
-	</div>
+	<Board {responses} emptyMessage={m.waiting_for_ideas()} />
 </AnswersLayout>
-
-<style>
-	.board {
-		flex: 1;
-		min-height: 0;
-		max-height: 60dvh;
-	}
-</style>

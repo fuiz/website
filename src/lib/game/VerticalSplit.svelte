@@ -15,6 +15,8 @@
 	.root {
 		height: 100%;
 		display: grid;
+		/* Never wider than the screen, however many bars or long answers are inside. */
+		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: 1fr auto;
 		flex-direction: column;
 	}

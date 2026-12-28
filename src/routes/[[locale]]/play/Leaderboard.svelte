@@ -43,7 +43,7 @@
 				{:else}
 					<Card padding="0.4em 0.8em" class="rank">#{position + 1}</Card>
 				{/if}
-				<div class="sticker">
+				<div class="sticker" class:under={position >= 3}>
 					{#if position < 3}
 						{final ? m.great_job() : m.keep_it_up()}
 					{:else}
@@ -112,5 +112,12 @@
 		transform: rotate(6deg);
 		box-shadow: 0 0.1em 0.3em color-mix(in srgb, var(--on-surface) 25%, transparent);
 		white-space: nowrap;
+	}
+
+	/* A rank is a small card: over its corner, the sticker would hide the number. */
+	.sticker.under {
+		position: static;
+		margin-top: 0.6em;
+		transform: rotate(-3deg);
 	}
 </style>

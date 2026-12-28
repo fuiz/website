@@ -23,15 +23,20 @@
 		/** Screen-reader description of what the badge counts. */
 		badgeLabel?: string | undefined;
 	} = $props();
+
+	/** A few cards have the screen to themselves, so they are larger. */
+	let size = $derived(
+		responses.length <= 6 ? 1.7 : responses.length <= 12 ? 1.4 : responses.length <= 24 ? 1.2 : 1
+	);
 </script>
 
 {#if responses.length === 0}
 	<div class="empty">{emptyMessage ?? m.no_responses()}</div>
 {:else}
-	<ul class="wall">
+	<ul class="wall" style:--size="{size}em">
 		{#each responses as response, index (index)}
 			<li class={['card', paletteClass(index)]}>
-				<span class="text">{response.text}</span>
+				<span class="text"><bdi>{response.text}</bdi></span>
 				{#if response.badge !== undefined && response.badge > 0}
 					<span class="badge" aria-label={badgeLabel}>{response.badge}</span>
 				{/if}
@@ -45,11 +50,12 @@
 		list-style: none;
 		margin: 0;
 		padding: 0.6em;
+		font-size: var(--size);
 		height: 100%;
 		overflow-y: auto;
 		box-sizing: border-box;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(14em, 100%), 1fr));
 		align-content: start;
 		gap: 0.5em;
 	}
@@ -105,6 +111,12 @@
 		to {
 			opacity: 1;
 			transform: none;
+		}
+	}
+
+	@media (max-width: 600px) {
+		.wall {
+			font-size: 1em;
 		}
 	}
 

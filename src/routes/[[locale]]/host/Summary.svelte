@@ -194,7 +194,7 @@
 							</span>
 						{/if}
 					</div>
-					<Card padding="0.5em 0.7em"><span class="question-title">{title}</span></Card>
+					<Card padding="0.5em 0.7em"><span class="question-title"><bdi>{title}</bdi></span></Card>
 				</div>
 			{/each}
 		</div>
@@ -271,7 +271,7 @@
 	}
 
 	.notice :global(.warn-icon) {
-		color: var(--primary);
+		color: var(--primary-ink);
 	}
 
 	.link {

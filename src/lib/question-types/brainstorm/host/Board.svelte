@@ -1,0 +1,51 @@
+<script lang="ts">
+	import ResponseList, { type Response } from '$lib/game/ResponseList.svelte';
+
+	/**
+	 * The board of ideas, in the same place through collecting, voting and
+	 * results, so the room isn't left looking for an idea that moved. The line
+	 * above it keeps its height when there is nothing to say.
+	 */
+	let {
+		responses,
+		note = '',
+		emptyMessage = undefined,
+		badgeLabel = undefined
+	}: {
+		responses: Response[];
+		note?: string;
+		emptyMessage?: string | undefined;
+		badgeLabel?: string | undefined;
+	} = $props();
+</script>
+
+<div class="wrap">
+	<div class="note">{note}</div>
+	<div class="board">
+		<ResponseList {responses} {emptyMessage} {badgeLabel} />
+	</div>
+</div>
+
+<style>
+	.wrap {
+		flex: 1;
+		height: 100%;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.note {
+		box-sizing: border-box;
+		min-height: 2.3em;
+		padding: 0.4em;
+		text-align: center;
+		opacity: 0.7;
+		font-family: var(--alternative-font);
+	}
+
+	.board {
+		flex: 1;
+		min-height: 0;
+	}
+</style>

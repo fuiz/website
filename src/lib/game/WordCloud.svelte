@@ -6,6 +6,7 @@
 	/**
 	 * The collected words, sized by how often they were said.
 	 *
+	 * The most said sits in the middle, the rest to either side of it by turns.
 	 * Laid out as centred flowing text rather than a packed cloud: it reflows
 	 * cleanly at any width, stays readable on a projector, and never overlaps.
 	 */
@@ -29,9 +30,14 @@
 	 * word said twice as often should look bigger, not ten times bigger.
 	 */
 	function scale(count: number): number {
-		if (maxCount === minCount) return 1.8;
-		return 1 + ((count - minCount) / (maxCount - minCount)) * 2.2;
+		if (maxCount === minCount) return 1.8 * room;
+		return (1 + ((count - minCount) / (maxCount - minCount)) * 2.2) * room;
 	}
+
+	/** A few words have the screen to themselves, so all of them are larger. */
+	let room = $derived(
+		shown.length <= 8 ? 2 : shown.length <= 16 ? 1.6 : shown.length <= 30 ? 1.25 : 1
+	);
 </script>
 
 {#if entries.length === 0}
@@ -42,6 +48,7 @@
 			<span
 				class={['word', paletteClass(index)]}
 				style:--size="{scale(entry.count)}em"
+				style:order={index % 2 === 0 ? index : -index}
 				title="{entry.text} — {entry.count}"
 			>
 				{entry.text}
@@ -63,19 +70,20 @@
 		align-items: baseline;
 		justify-content: center;
 		align-content: center;
-		gap: 0.25em 0.6em;
-		padding: 0.6em 1em;
+		gap: 0.5em 1.4em;
+		padding: 0.6em max(1em, 10%);
 		height: 100%;
 		overflow-y: auto;
 		box-sizing: border-box;
 	}
 
 	.word {
-		font-size: var(--size);
+		/* However large, a word still has to fit across a narrow screen. */
+		font-size: min(var(--size), 12cqw);
 		font-family: var(--alternative-font);
 		font-weight: 800;
 		line-height: 1.15;
-		color: var(--btn-bg);
+		color: var(--btn-ink);
 		overflow-wrap: anywhere;
 		animation: pop 400ms cubic-bezier(0.2, 1.4, 0.3, 1) both;
 	}

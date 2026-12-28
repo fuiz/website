@@ -44,7 +44,7 @@
 	{onnext}
 >
 	<div class="prompt">
-		<Keyboard height="2.4em" />
+		<Keyboard height="4em" width="4em" />
 		<div class="text">
 			{#if mode === 'WordCloud'}
 				{maxEntries > 1 ? m.word_cloud_host_hint({ count: maxEntries }) : m.word_cloud_host_hint_one()}
@@ -62,6 +62,8 @@
 		align-items: center;
 		gap: 0.4em;
 		padding: 2em 1em 3em;
+		/* In the middle of the screen, unless a picture takes it. */
+		margin-block: auto;
 		opacity: 0.75;
 	}
 

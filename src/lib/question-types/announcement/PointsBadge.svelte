@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 
 	// Points are almost always the site default (1000), so a number on every
@@ -12,10 +13,13 @@
 
 	const info = $derived.by((): { kind: Kind; text: string } | null => {
 		if (pointsAwarded === STANDARD) return null;
-		if (pointsAwarded === 0) return { kind: 'none', text: 'No points' };
-		if (pointsAwarded === 2 * STANDARD) return { kind: 'double', text: 'Double points' };
-		if (pointsAwarded === STANDARD / 2) return { kind: 'half', text: 'Half points' };
-		return { kind: 'custom', text: `${pointsAwarded.toLocaleString(getLocale())} pts` };
+		if (pointsAwarded === 0) return { kind: 'none', text: m.points_none() };
+		if (pointsAwarded === 2 * STANDARD) return { kind: 'double', text: m.points_double() };
+		if (pointsAwarded === STANDARD / 2) return { kind: 'half', text: m.points_half() };
+		return {
+			kind: 'custom',
+			text: m.points_earned({ count: pointsAwarded.toLocaleString(getLocale()) })
+		};
 	});
 </script>
 

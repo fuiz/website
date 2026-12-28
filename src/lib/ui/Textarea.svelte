@@ -83,7 +83,7 @@
 	}
 
 	textarea:focus + label {
-		color: var(--primary);
+		color: var(--primary-ink);
 	}
 
 	textarea {

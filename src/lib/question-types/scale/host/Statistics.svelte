@@ -102,7 +102,6 @@
 
 	.headline .value {
 		font-size: 3em;
-		color: var(--primary);
 	}
 
 	.caption {

@@ -30,12 +30,24 @@
 
 <style>
 	.stats {
+		--symbol-width: 2.9em;
 		display: flex;
 		padding: 1em;
 		gap: 0.7em;
 		height: 100%;
 		box-sizing: border-box;
 		font-size: 1.5em;
+		max-width: 100%;
+	}
+
+	/* Eight answers have to fit side by side on a phone. */
+	@media (max-width: 600px) {
+		.stats {
+			--symbol-width: 1.4em;
+			font-size: 1.2em;
+			gap: 0.3em;
+			padding: 0.5em;
+		}
 	}
 
 	.bar-stack {
@@ -44,9 +56,11 @@
 		gap: 0.2em;
 		height: 100%;
 		flex: 1;
+		min-width: 0;
 	}
 
-	.bar-stack.faded {
+	/* Not the count: it still has to be read from the back of the room. */
+	.faded :is(.symbol, .bar) {
 		opacity: 0.5;
 	}
 
@@ -55,7 +69,9 @@
 		justify-content: center;
 		border-radius: 0.7em;
 		color: var(--palette-light);
-		padding: 0.3em 0.8em;
+		padding: 0.3em 0;
+		box-sizing: border-box;
+		min-width: var(--symbol-width);
 		background: var(--btn-bg);
 		border: 0.15em solid var(--btn-deep);
 	}
@@ -77,6 +93,6 @@
 		display: flex;
 		justify-content: center;
 		font-family: var(--alternative-font);
-		color: var(--btn-bg);
+		color: var(--btn-ink);
 	}
 </style>

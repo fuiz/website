@@ -92,12 +92,14 @@
 </script>
 
 <div class="topbar">
-	<ExitFuiz />
-	<div class="slide-index">
-		{m.slide_index({
-			index: gameInfo.questionIndex + 1,
-			total: gameInfo.questionTotalCount
-		})}
+	<div class="start">
+		<ExitFuiz />
+		<div class="slide-index">
+			{m.slide_index({
+				index: gameInfo.questionIndex + 1,
+				total: gameInfo.questionTotalCount
+			})}
+		</div>
 	</div>
 	<div class="game-code">
 		{m.game_code_display({
@@ -256,6 +258,31 @@
 		z-index: 1;
 	}
 
+	.start {
+		display: contents;
+	}
+
+	/* The code sits in the middle of the bar, and stays there as controls come and go. */
+	@media only screen and (min-width: 901px) {
+		.topbar {
+			display: grid;
+			/* Larger on a projector, for the code, but less so than the slide. */
+			font-size: clamp(1em, min(1.17cqw, 2.08cqh), 1.6em);
+			grid-template-columns: 1fr auto 1fr;
+		}
+
+		.start {
+			display: flex;
+			align-self: stretch;
+			align-items: center;
+			gap: 10px;
+		}
+
+		.controls {
+			justify-self: end;
+		}
+	}
+
 	/* On a narrow screen the bar wraps onto two rows, which a pill can't hold. */
 	@media only screen and (max-width: 900px) {
 		.topbar {
@@ -268,7 +295,7 @@
 
 	/* Fills the bar's height, so its gap to the rounded end matches the padding whatever
 	   else in the bar sets that height. */
-	.topbar > :global(.exit-fuiz) {
+	.start > :global(.exit-fuiz) {
 		align-self: stretch;
 	}
 
@@ -384,8 +411,11 @@
 			font-size: 1.25em;
 		}
 
+		/* Spread across the row, but down to a small gap before anything is cut off. */
 		.controls {
-			gap: 0.5em;
+			gap: 0.15em;
+			max-width: 100%;
+			box-sizing: border-box;
 		}
 	}
 </style>

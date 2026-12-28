@@ -91,7 +91,7 @@
 
 		50% {
 			background: var(--surface);
-			color: var(--primary);
+			color: var(--primary-ink);
 		}
 	}
 </style>

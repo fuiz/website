@@ -1,9 +1,9 @@
 <script lang="ts">
-	import ResponseList from '$lib/game/ResponseList.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import type { BrainstormResults, Media } from '$lib/types';
+	import Board from './Board.svelte';
 
 	let {
 		bindableGameInfo = $bindable(),
@@ -35,37 +35,13 @@
 	{onlock}
 	responses={{ count: results.contributor_count }}
 >
-	<div class="content">
-		<div class="summary">
-			{m.brainstorm_summary({
-				ideas: results.ideas.length,
-				contributors: results.contributor_count,
-				voters: results.voter_count
-			})}
-		</div>
-		<div class="board">
-			<ResponseList {responses} badgeLabel={m.votes()} />
-		</div>
-	</div>
+	<Board
+		{responses}
+		badgeLabel={m.votes()}
+		note={m.brainstorm_summary({
+			ideas: results.ideas.length,
+			contributors: results.contributor_count,
+			voters: results.voter_count
+		})}
+	/>
 </StatisticsLayout>
-
-<style>
-	.content {
-		height: 100%;
-		display: flex;
-		flex-direction: column;
-		min-height: 0;
-	}
-
-	.summary {
-		text-align: center;
-		padding: 0.4em;
-		opacity: 0.7;
-		font-family: var(--alternative-font);
-	}
-
-	.board {
-		flex: 1;
-		min-height: 0;
-	}
-</style>

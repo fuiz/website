@@ -49,7 +49,7 @@
 				onanswer(value);
 			}}
 		>
-			<Textfield id="answer" placeholder={m.answer_text()} required disabled={false} bind:value />
+			<Textfield id="answer" placeholder={m.answer_text()} required showInvalid={false} disabled={false} bind:value />
 			<div class="submit">
 				<FancyButton onclick={() => onanswer(value)}>{m.submit()}</FancyButton>
 			</div>
@@ -78,7 +78,7 @@
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
-		align-items: center;
+		align-items: stretch;
 		gap: 0.75em;
 		width: 300px;
 		max-width: 300px;

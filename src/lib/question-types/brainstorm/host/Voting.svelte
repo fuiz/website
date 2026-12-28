@@ -1,8 +1,8 @@
 <script lang="ts">
-	import ResponseList from '$lib/game/ResponseList.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import AnswersLayout from '$lib/question-types/host/AnswersLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
+	import Board from './Board.svelte';
 
 	let {
 		bindableGameInfo = $bindable(),
@@ -42,31 +42,5 @@
 	{onlock}
 	{onnext}
 >
-	<div class="wrap">
-		<div class="hint">{m.brainstorm_vote_hint({ count: maxVotes })}</div>
-		<div class="board">
-			<ResponseList {responses} />
-		</div>
-	</div>
+	<Board {responses} note={m.brainstorm_vote_hint({ count: maxVotes })} />
 </AnswersLayout>
-
-<style>
-	.wrap {
-		display: flex;
-		flex-direction: column;
-		min-height: 0;
-		max-height: 60dvh;
-	}
-
-	.hint {
-		text-align: center;
-		padding: 0.3em;
-		opacity: 0.7;
-		font-family: var(--alternative-font);
-	}
-
-	.board {
-		flex: 1;
-		min-height: 0;
-	}
-</style>

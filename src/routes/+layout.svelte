@@ -166,6 +166,19 @@
 		--btn-bg-7: hsl(0, 0%, 20%);
 		--btn-deep-7: hsl(0, 0%, 10%);
 
+		/* The same colours as text or a bare icon on the page, where the fills are too close
+		   to the background to read: too dark on a dark page, and orange and teal too light
+		   on a light one. */
+		--primary-ink: #d4131b;
+		--btn-ink-0: hsl(358, 84%, 45%);
+		--btn-ink-1: hsl(205, 84%, 30%);
+		--btn-ink-2: hsl(120, 83%, 18%);
+		--btn-ink-3: hsl(25, 84%, 40%);
+		--btn-ink-4: hsl(318, 84%, 25%);
+		--btn-ink-5: hsl(179, 84%, 27%);
+		--btn-ink-6: hsl(276, 75%, 58%);
+		--btn-ink-7: hsl(0, 0%, 20%);
+
 		@media (prefers-color-scheme: dark) {
 			--surface: #23212a;
 			--on-surface: #fffbf5;
@@ -184,6 +197,16 @@
 			--btn-deep-2: hsl(120, 55%, 30%);
 			--btn-deep-4: hsl(318, 55%, 40%);
 			--btn-deep-7: hsl(0, 0%, 38%);
+			/* Lighter than the fills, to read as text on the dark page. */
+			--primary-ink: hsl(358, 75%, 69%);
+			--btn-ink-0: hsl(358, 75%, 69%);
+			--btn-ink-1: hsl(205, 75%, 57%);
+			--btn-ink-2: hsl(120, 75%, 40%);
+			--btn-ink-3: hsl(25, 75%, 55%);
+			--btn-ink-4: hsl(318, 75%, 67%);
+			--btn-ink-5: hsl(179, 75%, 38%);
+			--btn-ink-6: hsl(276, 75%, 71%);
+			--btn-ink-7: hsl(0, 0%, 60%);
 			--danger: #ffb4ab;
 			--danger-container: #8c1d18;
 			--on-danger-container: #f9dedc;
@@ -259,6 +282,16 @@
 		--btn-deep-2: hsl(120, 55%, 30%);
 		--btn-deep-4: hsl(318, 55%, 40%);
 		--btn-deep-7: hsl(0, 0%, 38%);
+		/* Lighter than the fills, to read as text on the dark page. */
+		--primary-ink: hsl(358, 75%, 69%);
+		--btn-ink-0: hsl(358, 75%, 69%);
+		--btn-ink-1: hsl(205, 75%, 57%);
+		--btn-ink-2: hsl(120, 75%, 40%);
+		--btn-ink-3: hsl(25, 75%, 55%);
+		--btn-ink-4: hsl(318, 75%, 67%);
+		--btn-ink-5: hsl(179, 75%, 38%);
+		--btn-ink-6: hsl(276, 75%, 71%);
+		--btn-ink-7: hsl(0, 0%, 60%);
 		--danger: #ffb4ab;
 		--danger-container: #8c1d18;
 		--on-danger-container: #f9dedc;
@@ -349,34 +382,42 @@
 	:global(.palette-0) {
 		--btn-bg: var(--btn-bg-0);
 		--btn-deep: var(--btn-deep-0);
+		--btn-ink: var(--btn-ink-0);
 	}
 	:global(.palette-1) {
 		--btn-bg: var(--btn-bg-1);
 		--btn-deep: var(--btn-deep-1);
+		--btn-ink: var(--btn-ink-1);
 	}
 	:global(.palette-2) {
 		--btn-bg: var(--btn-bg-2);
 		--btn-deep: var(--btn-deep-2);
+		--btn-ink: var(--btn-ink-2);
 	}
 	:global(.palette-3) {
 		--btn-bg: var(--btn-bg-3);
 		--btn-deep: var(--btn-deep-3);
+		--btn-ink: var(--btn-ink-3);
 	}
 	:global(.palette-4) {
 		--btn-bg: var(--btn-bg-4);
 		--btn-deep: var(--btn-deep-4);
+		--btn-ink: var(--btn-ink-4);
 	}
 	:global(.palette-5) {
 		--btn-bg: var(--btn-bg-5);
 		--btn-deep: var(--btn-deep-5);
+		--btn-ink: var(--btn-ink-5);
 	}
 	:global(.palette-6) {
 		--btn-bg: var(--btn-bg-6);
 		--btn-deep: var(--btn-deep-6);
+		--btn-ink: var(--btn-ink-6);
 	}
 	:global(.palette-7) {
 		--btn-bg: var(--btn-bg-7);
 		--btn-deep: var(--btn-deep-7);
+		--btn-ink: var(--btn-ink-7);
 	}
 
 	/* named (non-numbered) palettes for CTAs that aren't part of the 8-color answer set */

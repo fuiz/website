@@ -36,9 +36,9 @@
 			<div class="timer"><TimeLeft {timeLeft} {timeStarted} /></div>
 		{/if}
 		<div class="text">
-			<h1>{title}</h1>
+			<h1 dir="auto">{title}</h1>
 			{#if body}
-				<p>{body}</p>
+				<p dir="auto">{body}</p>
 			{/if}
 		</div>
 		{#if media}
@@ -71,7 +71,7 @@
 	}
 
 	.text {
-		max-width: 40ch;
+		max-width: 100%;
 	}
 
 	h1 {
@@ -79,13 +79,16 @@
 		font-size: clamp(1.8em, 5vw, 3.2em);
 		line-height: 1.15;
 		margin: 0 0 0.3em;
+		text-wrap: balance;
 		/* A single long word at this size would otherwise run off the slide. */
 		overflow-wrap: anywhere;
 	}
 
 	p {
-		margin: 0;
-		font-size: clamp(1em, 2.2vw, 1.5em);
+		margin: 0 auto;
+		max-width: 40ch;
+		font-size: clamp(1em, 2.6vw, 1.7em);
+		text-wrap: pretty;
 		line-height: 1.5;
 		opacity: 0.85;
 		white-space: pre-wrap;

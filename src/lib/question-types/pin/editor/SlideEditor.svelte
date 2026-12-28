@@ -203,7 +203,7 @@
 
 	.tool:where(:hover, :focus-visible) {
 		border-color: var(--primary);
-		color: var(--primary);
+		color: var(--primary-ink);
 		outline: none;
 	}
 
@@ -236,7 +236,7 @@
 
 	.reset:where(:hover, :focus-visible) {
 		opacity: 1;
-		color: var(--primary);
+		color: var(--primary-ink);
 		background: color-mix(in srgb, var(--primary) 10%, transparent);
 		outline: none;
 	}

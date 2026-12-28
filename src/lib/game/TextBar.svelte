@@ -24,7 +24,8 @@
 </script>
 
 <div class="bar" class:with-next={showNext}>
-	<div class="text" class:heading class:fit>
+	<!-- The question can be in another language than the page, running the other way. -->
+	<div class="text" class:heading class:fit dir="auto">
 		{#if fit}
 			<FitText {text} contained={false} />
 		{:else}
@@ -71,6 +72,7 @@
 		font-size: 1.8em;
 		font-weight: 500;
 		word-break: break-word;
+		text-wrap: balance;
 	}
 
 	/* Never larger than the regular size, down to about half of it. The width allows for

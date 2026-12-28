@@ -49,7 +49,7 @@
 		</div>
 	</div>
 	<div class="name" title={name}>
-		{name}
+		<bdi>{name}</bdi>
 	</div>
 	<div class="score">
 		<Counter value={score} {duration} {delay} />
@@ -77,7 +77,8 @@
 
 	.entry {
 		background: var(--surface-container);
-		padding: 0.4em 0.8em;
+		height: 100%;
+		padding: 0 0.8em;
 		font-weight: bold;
 		overflow: hidden;
 		border-radius: 0.6em;

@@ -46,7 +46,7 @@
 		}}
 		transition:scale={{ duration: 300, easing: backOut }}
 	>
-		{player}
+		<bdi>{player}</bdi>
 	</button>
 {/each}
 {#if players.length < exactCount}

@@ -48,6 +48,7 @@
 <style>
 	.root {
 		height: 100%;
+		container-type: size;
 	}
 
 	.column {
@@ -56,7 +57,10 @@
 		flex-direction: column;
 	}
 
+	/* The slide grows with the screen, so a projector shows larger text and not just
+	   more empty space. The top bar is mostly for the host and grows less. */
 	.layout {
+		font-size: clamp(1em, min(1.5625cqw, 2.78cqh), 2.4em);
 		flex: 1;
 		min-height: 0;
 		display: flex;
