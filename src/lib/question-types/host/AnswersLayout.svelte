@@ -39,6 +39,7 @@
 	{onlock}
 	{onnext}
 	responses={{ count: answeredCount }}
+	scrolls
 >
 	<QuestionHeader {questionText} {timeLeft} {timeStarted} />
 	<div class="body">

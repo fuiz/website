@@ -18,7 +18,7 @@
 	"max_players_desc": "Ikasgela oso baterako, hitzaldi-areto baterako edo ekitaldi baterako lekua, dena joko bakarrean.",
 	"create_title": "Sortu Zure Fuiz-a",
 	"create_desc": "Sortu zure Fuiz-a eduki ederrenarekin, besteekin jolasteko",
-	"missing_fuiz": "Quiz-a ez da aurkitu. Kodea egiaztatu eta saiatu berriro.",
+	"missing_fuiz": "Quiz hau ez dago gailu honetan",
 	"untitled": "Quiz Berria",
 	"start_blank": "Sortu Berria",
 	"open_file": "Inportatu",
@@ -512,5 +512,13 @@
 	"publish_failed": "Ezin izan da zure galdetegia argitaratu. Saiatu berriro.",
 	"publish_signed_out": "GitLabeko saioa itxi da. Eguneratu orria berriro saioa hasteko.",
 	"publish_unavailable": "Une honetan ezin da argitaratu. Saiatu geroago.",
-	"publish_bad_cover": "Azaleko irudi hori ezin da erabili. Aukeratu beste bat."
+	"publish_bad_cover": "Azaleko irudi hori ezin da erabili. Aukeratu beste bat.",
+	"missing_fuiz_detail": "Quizak sortu ziren nabigatzailean gordetzen dira.",
+	"missing_report": "Txosten hau ez dago gailu honetan",
+	"missing_report_detail": "Txostenak jokoa antolatu zen nabigatzailean gordetzen dira.",
+	"page_not_found": "Orri hau ez da existitzen",
+	"something_went_wrong": "Zerbait gaizki joan da",
+	"go_home": "Joan hasierako orrira",
+	"your_quizzes": "Zure quizak",
+	"error_code": "{code} errorea"
 }

@@ -11,7 +11,7 @@
 	/**
 	 * A card wall of written responses, used for open-ended answers and for the
 	 * brainstorm board. Cards flow into as many columns as the width allows and
-	 * the wall scrolls rather than shrinking the text.
+	 * the screen scrolls when there are more than it can hold.
 	 */
 	let {
 		responses,
@@ -51,8 +51,6 @@
 		margin: 0;
 		padding: 0.6em;
 		font-size: var(--size);
-		height: 100%;
-		overflow-y: auto;
 		box-sizing: border-box;
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(14em, 100%), 1fr));

@@ -18,7 +18,7 @@
 	"max_players_desc": "Cukup untuk satu kelas penuh, ruang kuliah, atau acara, semuanya dalam satu permainan.",
 	"create_title": "Buat Fuiz Anda Sendiri",
 	"create_desc": "Buat fuiz Anda sendiri dengan gambar-gambar indah untuk dimainkan bersama orang lain",
-	"missing_fuiz": "Kuis tidak ditemukan. Periksa kode dan coba lagi.",
+	"missing_fuiz": "Kuis ini tidak ada di perangkat ini",
 	"untitled": "Kuis Baru",
 	"start_blank": "Buat Baru",
 	"open_file": "Impor",
@@ -512,5 +512,13 @@
 	"publish_failed": "Kuis tidak dapat diterbitkan. Coba lagi.",
 	"publish_signed_out": "Kamu telah keluar dari GitLab. Segarkan halaman untuk masuk lagi.",
 	"publish_unavailable": "Penerbitan sedang tidak tersedia. Coba lagi nanti.",
-	"publish_bad_cover": "Gambar sampul itu tidak dapat digunakan. Pilih yang lain."
+	"publish_bad_cover": "Gambar sampul itu tidak dapat digunakan. Pilih yang lain.",
+	"missing_fuiz_detail": "Kuis disimpan di browser tempat kuis dibuat.",
+	"missing_report": "Laporan ini tidak ada di perangkat ini",
+	"missing_report_detail": "Laporan disimpan di browser tempat permainan dimulai.",
+	"page_not_found": "Halaman ini tidak ada",
+	"something_went_wrong": "Terjadi kesalahan",
+	"go_home": "Ke halaman utama",
+	"your_quizzes": "Kuis Anda",
+	"error_code": "Kesalahan {code}"
 }

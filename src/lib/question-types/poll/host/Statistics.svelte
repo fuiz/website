@@ -61,7 +61,6 @@
 		gap: 0.6em;
 		padding-bottom: 1.5em;
 		box-sizing: border-box;
-		overflow-y: auto;
 	}
 
 	.total {

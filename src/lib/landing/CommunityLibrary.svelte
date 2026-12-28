@@ -62,7 +62,7 @@
 
 	@media (width <= 40em) {
 		.shelf {
-			font-size: min(1.8em, 5vw);
+			font-size: min(1.8em, 4.5vw);
 		}
 
 		.place.outer {

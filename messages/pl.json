@@ -18,7 +18,7 @@
 	"max_players_desc": "Miejsce dla całej klasy, sali wykładowej lub wydarzenia, wszystko w jednej grze.",
 	"create_title": "Stwórz włąsny Fuiz",
 	"create_desc": "Stwórz własny Fuzi z pięknymi obrazkami, aby grać z innymi",
-	"missing_fuiz": "Quiz nie został znaleziony. Sprawdź kod i spróbuj ponownie.",
+	"missing_fuiz": "Tego quizu nie ma na tym urządzeniu",
 	"untitled": "Bez nazwy",
 	"start_blank": "Stwórz od zera",
 	"open_file": "Otwórz Plik",
@@ -523,5 +523,13 @@
 	"publish_failed": "Nie udało się opublikować quizu. Spróbuj ponownie.",
 	"publish_signed_out": "Wylogowano cię z GitLaba. Odśwież stronę, aby zalogować się ponownie.",
 	"publish_unavailable": "Publikowanie jest teraz niedostępne. Spróbuj później.",
-	"publish_bad_cover": "Nie można użyć tej okładki. Wybierz inną."
+	"publish_bad_cover": "Nie można użyć tej okładki. Wybierz inną.",
+	"missing_fuiz_detail": "Quizy są zapisywane w przeglądarce, w której powstały.",
+	"missing_report": "Tego raportu nie ma na tym urządzeniu",
+	"missing_report_detail": "Raporty są zapisywane w przeglądarce, w której prowadzono grę.",
+	"page_not_found": "Ta strona nie istnieje",
+	"something_went_wrong": "Coś poszło nie tak",
+	"go_home": "Przejdź do strony głównej",
+	"your_quizzes": "Twoje quizy",
+	"error_code": "Błąd {code}"
 }

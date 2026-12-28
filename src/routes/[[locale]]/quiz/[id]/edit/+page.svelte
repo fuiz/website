@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { addIds } from '$lib/clientOnly';
-	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
+	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
@@ -53,7 +53,7 @@
 {#if status === 'loading'}
 	<Loading />
 {:else if status === 'failure'}
-	<ErrorPage errorMessage={m.missing_fuiz()} />
+	<MissingQuiz />
 {:else}
 	<Editor
 		bind:id={status.id}

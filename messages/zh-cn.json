@@ -18,7 +18,7 @@
 	"max_players_desc": "足以容纳整个班级、讲堂或活动，全在一场游戏中。",
 	"create_title": "创建你自己的协习问答",
 	"create_desc": "用自定义的图片创建你自己的协习问答并与其他人一起玩",
-	"missing_fuiz": "哦不！找不到这个协习问答！",
+	"missing_fuiz": "此设备上没有这个问答",
 	"untitled": "无标题",
 	"start_blank": "开始创建",
 	"open_file": "打开文件",
@@ -512,5 +512,13 @@
 	"publish_failed": "无法发布你的问答，请重试。",
 	"publish_signed_out": "你已退出 GitLab 登录，请刷新页面重新登录。",
 	"publish_unavailable": "目前无法发布，请稍后再试。",
-	"publish_bad_cover": "无法使用这张封面图片，请另选一张。"
+	"publish_bad_cover": "无法使用这张封面图片，请另选一张。",
+	"missing_fuiz_detail": "问答保存在创建它的浏览器中。",
+	"missing_report": "此设备上没有这份报告",
+	"missing_report_detail": "报告保存在主持游戏的浏览器中。",
+	"page_not_found": "此页面不存在",
+	"something_went_wrong": "出了点问题",
+	"go_home": "前往首页",
+	"your_quizzes": "你的问答",
+	"error_code": "错误 {code}"
 }

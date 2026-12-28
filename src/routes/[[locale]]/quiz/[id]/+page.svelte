@@ -2,13 +2,14 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { downloadFuiz, shareAndCopyURL } from '$lib/clientOnly';
+	import { addIds, downloadFuiz, shareAndCopyURL } from '$lib/clientOnly';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
-	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
+	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
+	import { lintProblemMessages } from '$lib/question-types/lintMessages';
 	import { overallAccuracy } from '$lib/reports';
 	import { deleteCreation, type InternalReport, loadDatabase } from '$lib/storage';
 	import { glideTiles } from '$lib/tileTransition';
@@ -111,9 +112,10 @@
 </svelte:head>
 
 {#if !data.quiz}
-	<ErrorPage errorMessage={m.missing_fuiz()} />
+	<MissingQuiz />
 {:else}
 	{@const { fuiz, media, reports } = data.quiz}
+	{@const problems = lintProblemMessages(addIds(fuiz.config))}
 	<TypicalPage>
 		<div class="wrapper">
 			<div class="split">
@@ -145,11 +147,16 @@
 						</FancyButton>
 						<FancyButton
 							palette="secondary"
+							disabled={problems !== undefined}
 							onclick={() => goto(resolve(localizeHref(`/quiz/${id}/host`)))}
 						>
 							<div class="action"><Slideshow height="1.1em" width="1.1em" /> {m.host()}</div>
 						</FancyButton>
 					</div>
+					{#if problems}
+						<!-- One is enough to say why; editing the quiz shows them all. -->
+						<p class="problem">{problems[0]}</p>
+					{/if}
 				</aside>
 
 				<div class="history">
@@ -270,6 +277,13 @@
 		flex-direction: column;
 		gap: 0.3em;
 		font-size: 0.9em;
+	}
+
+	.problem {
+		margin: 0.5em 0 0;
+		font-size: 0.8em;
+		text-align: center;
+		opacity: 0.75;
 	}
 
 	.action {

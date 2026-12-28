@@ -12,42 +12,104 @@
 		maxima: number[];
 		questionTitles: string[];
 	} = $props();
+
+	let width = $state(0);
+	let box = $state<HTMLElement>();
+
+	// A square and its gap for each question, beside room for a name and the totals. With more
+	// questions than fit, the squares get lines of their own below the name.
+	let stacked = $derived.by(() => {
+		if (!box || width === 0) return false;
+		const em = parseFloat(getComputedStyle(box).fontSize);
+		return width < (13.5 + 1.25 * questionTitles.length) * em;
+	});
 </script>
 
-<div class="scroll">
-	<div class="grid" style:--columns={questionTitles.length}>
-		<span class="corner"></span>
-		{#each questionTitles as title, index (index)}
-			<span class="head" title="{index + 1}. {title}">{index + 1}</span>
-		{/each}
-		<span class="head"></span>
-		<span class="head"></span>
+{#snippet who(row: PlayerRow, rank: number)}
+	<span class="who">
+		<span class="rank">{rank + 1}</span>
+		<span class="name" title={row.name}>{row.name}</span>
+	</span>
+{/snippet}
 
-		{#each rows as row, rank (row.name)}
-			<span class="who">
-				<span class="rank">{rank + 1}</span>
-				<span class="name" title={row.name}>{row.name}</span>
-			</span>
-			{#each questionTitles as title, index (index)}
-				{@const score = row.scores.at(index) ?? 0}
-				<span
-					class="cell"
-					data-level={scoreLevel(score, maxima.at(index) ?? 0)}
-					title="{row.name} — {index + 1}. {title}: {score} {m.points()}"
-				></span>
+{#snippet cells(row: PlayerRow)}
+	{#each questionTitles as title, index (index)}
+		{@const score = row.scores.at(index) ?? 0}
+		<span
+			class="cell"
+			data-level={scoreLevel(score, maxima.at(index) ?? 0)}
+			title="{row.name} — {index + 1}. {title}: {score} {m.points()}"
+		></span>
+	{/each}
+{/snippet}
+
+{#snippet results(row: PlayerRow)}
+	<span class="fraction" title={m.correct()}>
+		{row.correctCount}/{questionTitles.length}
+	</span>
+	<span class="total" title={m.points()}>{row.total.toLocaleString(getLocale())}</span>
+{/snippet}
+
+<div class="results" bind:clientWidth={width} bind:this={box}>
+	{#if stacked}
+		<ol class="stack">
+			{#each rows as row, rank (row.name)}
+				<li>
+					<div class="line">
+						{@render who(row, rank)}
+						{@render results(row)}
+					</div>
+					<div class="cells">{@render cells(row)}</div>
+				</li>
 			{/each}
-			<span class="fraction" title={m.correct()}>
-				{row.correctCount}/{questionTitles.length}
-			</span>
-			<span class="total" title={m.points()}>{row.total.toLocaleString(getLocale())}</span>
-		{/each}
-	</div>
+		</ol>
+	{:else}
+		<div class="grid" style:--columns={questionTitles.length}>
+			<span class="corner"></span>
+			{#each questionTitles as title, index (index)}
+				<span class="head" title="{index + 1}. {title}">{index + 1}</span>
+			{/each}
+			<span class="head"></span>
+			<span class="head"></span>
+
+			{#each rows as row, rank (row.name)}
+				{@render who(row, rank)}
+				{@render cells(row)}
+				{@render results(row)}
+			{/each}
+		</div>
+	{/if}
 </div>
 
 <style>
-	.scroll {
-		overflow-x: auto;
-		padding-bottom: 0.2em;
+	/* The layout follows this box's width, so a wide layout mustn't widen the box. */
+	.results {
+		contain: inline-size;
+	}
+
+	.stack {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.7em;
+	}
+
+	.line {
+		display: flex;
+		align-items: baseline;
+		margin-bottom: 0.2em;
+	}
+
+	.line .who {
+		flex: 1;
+	}
+
+	.cells {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, 1.1em);
+		gap: 0.15em;
 	}
 
 	.grid {
@@ -62,6 +124,7 @@
 		/* Content width only. Stretching to 100% makes the trailing `auto` columns soak up
 		   the slack, stranding the totals at the far edge with a gap of nothing. */
 		width: max-content;
+		max-width: 100%;
 	}
 
 	/*

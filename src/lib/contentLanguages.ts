@@ -101,7 +101,55 @@ export const CONTENT_LANGUAGES = [
 	'zu'
 ] as const;
 
+/**
+ * What these languages call themselves. Browsers leave out names of languages with fewer
+ * speakers, and quietly answer in English instead.
+ */
+const NATIVE_NAMES: Partial<Record<string, string>> = {
+	be: 'беларуская',
+	cy: 'Cymraeg',
+	eo: 'Esperanto',
+	eu: 'euskara',
+	fo: 'føroyskt',
+	fy: 'Frysk',
+	ga: 'Gaeilge',
+	gd: 'Gàidhlig',
+	gl: 'galego',
+	ha: 'Hausa',
+	haw: 'ʻŌlelo Hawaiʻi',
+	hy: 'հայերեն',
+	ig: 'Igbo',
+	is: 'íslenska',
+	jv: 'Jawa',
+	ka: 'ქართული',
+	km: 'ខ្មែរ',
+	ku: 'kurdî',
+	ky: 'кыргызча',
+	la: 'Latina',
+	lb: 'Lëtzebuergesch',
+	lo: 'ລາວ',
+	mg: 'Malagasy',
+	mi: 'Māori',
+	mk: 'македонски',
+	mn: 'монгол',
+	mt: 'Malti',
+	my: 'မြန်မာ',
+	ne: 'नेपाली',
+	ps: 'پښتو',
+	qu: 'Runasimi',
+	si: 'සිංහල',
+	sq: 'shqip',
+	tg: 'тоҷикӣ',
+	tk: 'türkmen',
+	xh: 'isiXhosa',
+	yi: 'ייִדיש',
+	yo: 'Yorùbá',
+	zu: 'isiZulu'
+};
+
 export function nativeLanguageName(code: string): string {
+	const known = NATIVE_NAMES[code];
+	if (known) return known;
 	try {
 		return new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code;
 	} catch {

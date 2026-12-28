@@ -18,7 +18,7 @@
 	"max_players_desc": "Bütöv bir sinif, mühazirə zalı və ya tədbir üçün yer, hamısı bir oyunda.",
 	"create_title": "Öz Fuizini yarat",
 	"create_desc": "Gözəl şəkillərlə öz Fuizini yarat və başqaları ilə birlikdə oyna",
-	"missing_fuiz": "Viktorina tapılmadı. Kodu yoxlayın və yenidən cəhd edin.",
+	"missing_fuiz": "Bu viktorina bu cihazda yoxdur",
 	"untitled": "Yeni viktorina",
 	"start_blank": "Yeni yarat",
 	"open_file": "İdxal et",
@@ -512,5 +512,13 @@
 	"publish_failed": "Viktorinanı dərc etmək alınmadı. Yenidən cəhd edin.",
 	"publish_signed_out": "GitLab hesabından çıxmısınız. Yenidən daxil olmaq üçün səhifəni yeniləyin.",
 	"publish_unavailable": "Dərc etmək hazırda mümkün deyil. Sonra yenidən cəhd edin.",
-	"publish_bad_cover": "Bu üz qabığı şəklindən istifadə etmək olmur. Başqasını seçin."
+	"publish_bad_cover": "Bu üz qabığı şəklindən istifadə etmək olmur. Başqasını seçin.",
+	"missing_fuiz_detail": "Viktorinalar yaradıldıqları brauzerdə saxlanılır.",
+	"missing_report": "Bu hesabat bu cihazda yoxdur",
+	"missing_report_detail": "Hesabatlar oyunun keçirildiyi brauzerdə saxlanılır.",
+	"page_not_found": "Bu səhifə mövcud deyil",
+	"something_went_wrong": "Xəta baş verdi",
+	"go_home": "Ana səhifəyə keç",
+	"your_quizzes": "Viktorinalarınız",
+	"error_code": "Xəta {code}"
 }

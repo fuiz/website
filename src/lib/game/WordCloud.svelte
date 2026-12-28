@@ -72,8 +72,7 @@
 		align-content: center;
 		gap: 0.5em 1.4em;
 		padding: 0.6em max(1em, 10%);
-		height: 100%;
-		overflow-y: auto;
+		min-height: 100%;
 		box-sizing: border-box;
 	}
 

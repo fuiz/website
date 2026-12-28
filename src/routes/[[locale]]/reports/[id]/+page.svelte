@@ -59,14 +59,22 @@
 	<meta property="og:title" content={pageTitle} />
 </svelte:head>
 
+{#snippet missing()}
+	<ErrorPage
+		title={m.missing_report()}
+		detail={m.missing_report_detail()}
+		action={{ label: m.all_reports(), href: resolve(localizeHref('/reports')) }}
+	/>
+{/snippet}
+
 {#if Number.isNaN(id)}
-	<ErrorPage errorMessage={m.no_reports_title()} />
+	{@render missing()}
 {:else}
 	{#await load(id)}
 		<Loading />
 	{:then loaded}
 		{#if !loaded}
-			<ErrorPage errorMessage={m.no_reports_title()} />
+			{@render missing()}
 		{:else}
 			{@const { report, origin } = loaded}
 			{@const drifted =

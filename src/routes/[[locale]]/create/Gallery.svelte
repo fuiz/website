@@ -618,9 +618,10 @@
 		}
 	}
 
+	/* Never fewer than two in a row, or on a phone each quiz fills the screen. */
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(18ch, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(18ch, 50% - 0.25em), 1fr));
 		grid-auto-rows: 1fr;
 		gap: 0.5em;
 	}

@@ -35,6 +35,8 @@
 		padding: 1em;
 		gap: 0.7em;
 		height: 100%;
+		/* Room for the bars to differ, however much the answers below ask for. */
+		min-height: 8em;
 		box-sizing: border-box;
 		font-size: 1.5em;
 		max-width: 100%;

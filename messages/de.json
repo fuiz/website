@@ -18,7 +18,7 @@
 	"max_players_desc": "Platz für eine ganze Klasse, einen Hörsaal oder eine Veranstaltung, alles in einem Spiel.",
 	"create_title": "Erstellen Sie Ihr eigenes Fuiz!",
 	"create_desc": "Erstelle dein eigenes Fuiz mit schönen Bildern, um es mit anderen zu spielen",
-	"missing_fuiz": "Oh nein! Ich kann diesen Fuiz nicht finden!",
+	"missing_fuiz": "Dieses Fuiz ist nicht auf diesem Gerät",
 	"untitled": "Untitled",
 	"start_blank": "Leer starten",
 	"open_file": "Datei öffnen",
@@ -521,5 +521,13 @@
 	"publish_failed": "Dein Quiz konnte nicht veröffentlicht werden. Versuche es noch einmal.",
 	"publish_signed_out": "Du bist bei GitLab abgemeldet. Lade die Seite neu, um dich wieder anzumelden.",
 	"publish_unavailable": "Veröffentlichen ist gerade nicht möglich. Versuche es später noch einmal.",
-	"publish_bad_cover": "Dieses Titelbild kann nicht verwendet werden. Wähle ein anderes."
+	"publish_bad_cover": "Dieses Titelbild kann nicht verwendet werden. Wähle ein anderes.",
+	"missing_fuiz_detail": "Fuizzes werden in dem Browser gespeichert, in dem sie erstellt wurden.",
+	"missing_report": "Dieser Bericht ist nicht auf diesem Gerät",
+	"missing_report_detail": "Berichte werden in dem Browser gespeichert, in dem das Spiel gehostet wurde.",
+	"page_not_found": "Diese Seite gibt es nicht",
+	"something_went_wrong": "Etwas ist schiefgelaufen",
+	"go_home": "Zur Startseite",
+	"your_quizzes": "Deine Fuizzes",
+	"error_code": "Fehler {code}"
 }

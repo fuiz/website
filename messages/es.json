@@ -18,7 +18,7 @@
 	"max_players_desc": "Espacio para toda una clase, un auditorio o un evento, todo en una sola partida.",
 	"create_title": "Crea Tu Propio Fuiz",
 	"create_desc": "Crea tu propio Fuiz con hermosas imágenes para jugar con otros",
-	"missing_fuiz": "¡oh no! ¡no pudimos encontrar este fuiz!",
+	"missing_fuiz": "Este Fuiz no está en este dispositivo",
 	"untitled": "Sin Título",
 	"start_blank": "Empezar en Blanco",
 	"open_file": "Abrir Archivo",
@@ -521,5 +521,13 @@
 	"publish_failed": "No se pudo publicar tu cuestionario. Inténtalo de nuevo.",
 	"publish_signed_out": "Se ha cerrado tu sesión de GitLab. Actualiza la página para volver a iniciarla.",
 	"publish_unavailable": "Ahora mismo no se puede publicar. Inténtalo más tarde.",
-	"publish_bad_cover": "No se puede usar esa imagen de portada. Elige otra."
+	"publish_bad_cover": "No se puede usar esa imagen de portada. Elige otra.",
+	"missing_fuiz_detail": "Los Fuizzes se guardan en el navegador donde se crearon.",
+	"missing_report": "Este informe no está en este dispositivo",
+	"missing_report_detail": "Los informes se guardan en el navegador desde el que se organizó el juego.",
+	"page_not_found": "Esta página no existe",
+	"something_went_wrong": "Algo salió mal",
+	"go_home": "Ir a la página de inicio",
+	"your_quizzes": "Tus Fuizzes",
+	"error_code": "Error {code}"
 }

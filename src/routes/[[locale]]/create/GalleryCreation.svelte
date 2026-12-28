@@ -130,7 +130,7 @@
 		-->
 		<div class="foot">
 			<a class="foot-text" href={quizHref} tabindex="-1" use:longPress={{ onlongpress: ontoggle }}>
-				<span class="name" data-transition="title">{title}</span>
+				<span class="name" title={title} data-transition="title">{title}</span>
 				<span class="desc">
 					{dateToString(new Date(lastEdited))} • {m.slides_count({ count: slidesCount })}
 				</span>
@@ -161,6 +161,13 @@
 		width: 100%;
 		aspect-ratio: 6 / 5;
 		position: relative;
+	}
+
+	/* Two narrow cards in a row wrap their text more, which mustn't eat up the picture. */
+	@media (max-width: 30em) {
+		.entry {
+			aspect-ratio: 1;
+		}
 	}
 
 	/* The card is a plain box, since its links and menu live inside it, so it takes the
@@ -209,7 +216,11 @@
 
 	/* A block, as a view transition can't move a line of text that wraps */
 	.name {
-		display: block;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
 	}
 
 	.desc {

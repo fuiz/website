@@ -424,7 +424,7 @@
 {#if currentState === undefined}
 	<Loading />
 {:else if 'Error' in currentState}
-	<ErrorPage errorMessage={currentState.Error} />
+	<ErrorPage title={currentState.Error} />
 {:else if 'Game' in currentState}
 	{#if 'WaitingScreen' in currentState.Game}
 		<Waiting

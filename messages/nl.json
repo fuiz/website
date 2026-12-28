@@ -18,7 +18,7 @@
 	"max_players_desc": "Ruimte voor een hele klas, collegezaal of evenement, allemaal in één spel.",
 	"create_title": "Maak Je Eigen Fuiz",
 	"create_desc": "Maak je eigen fuiz met mooie afbeeldingen om het met anderen te spelen",
-	"missing_fuiz": "o nee! kan deze fuiz niet vinden!",
+	"missing_fuiz": "Deze Fuiz staat niet op dit apparaat",
 	"untitled": "Naamloos",
 	"start_blank": "Leeg beginnen",
 	"open_file": "Bestand Openen",
@@ -521,5 +521,13 @@
 	"publish_failed": "Je quiz kon niet worden gepubliceerd. Probeer het opnieuw.",
 	"publish_signed_out": "Je bent uitgelogd bij GitLab. Vernieuw de pagina om weer in te loggen.",
 	"publish_unavailable": "Publiceren kan nu niet. Probeer het later opnieuw.",
-	"publish_bad_cover": "Die omslagafbeelding kan niet worden gebruikt. Kies een andere."
+	"publish_bad_cover": "Die omslagafbeelding kan niet worden gebruikt. Kies een andere.",
+	"missing_fuiz_detail": "Fuizzen worden bewaard in de browser waarin ze zijn gemaakt.",
+	"missing_report": "Dit rapport staat niet op dit apparaat",
+	"missing_report_detail": "Rapporten worden bewaard in de browser waarin het spel is gepresenteerd.",
+	"page_not_found": "Deze pagina bestaat niet",
+	"something_went_wrong": "Er is iets misgegaan",
+	"go_home": "Naar de startpagina",
+	"your_quizzes": "Jouw Fuizzen",
+	"error_code": "Fout {code}"
 }

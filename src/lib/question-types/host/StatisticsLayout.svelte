@@ -4,6 +4,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Media } from '$lib/types';
 	import StatedIconButton from '$lib/ui/StatedIconButton.svelte';
+	import { shrinkToFit } from '$lib/ui/shrinkToFit';
 	import BarChart from '~icons/material-symbols/bar-chart';
 	import ImageOutline from '~icons/material-symbols/image-outline';
 	import HostLayout from './HostLayout.svelte';
@@ -32,7 +33,7 @@
 	let showMedia = $state(false);
 </script>
 
-<HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext} {responses}>
+<HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext} {responses} scrolls>
 	{#snippet extraControls()}
 		{#if media}
 			<StatedIconButton
@@ -44,19 +45,31 @@
 			/>
 		{/if}
 	{/snippet}
-	<TextBar {onnext} text={questionText} showNext={true} />
-	<div class="body">
-		{#if showMedia && media}
-			<div class="media-area">
-				<MediaContainer {media} fit="contain" />
-			</div>
-		{:else}
-			{@render children()}
-		{/if}
+	<div class="fit" {@attach shrinkToFit()}>
+		<TextBar {onnext} text={questionText} showNext={true} />
+		<div class="body">
+			{#if showMedia && media}
+				<div class="media-area">
+					<MediaContainer {media} fit="contain" />
+				</div>
+			{:else}
+				{@render children()}
+			{/if}
+		</div>
 	</div>
 </HostLayout>
 
 <style>
+	/* The room has to see all the answers, so a long slide gets smaller text rather than
+	   running past the bottom of the screen. */
+	.fit {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		font-size: calc(1em * var(--fit, 1));
+	}
+
 	.body {
 		flex: 1;
 		min-height: 0;

@@ -34,6 +34,7 @@ export function lintIssueMessage(issue: LintIssue | undefined): string | undefin
  * places that see the whole fuiz at once; undefined when nothing is
  */
 export function lintProblemMessages<T>(config: GenericFuizConfig<T>): string[] | undefined {
+	if (config.slides.length === 0) return [m.no_slides()];
 	const problems = lintProblems(config);
 	if (problems.length === 0) return undefined;
 	return problems.map(({ issue, slide }) =>

@@ -18,7 +18,7 @@
 	"max_players_desc": "De la place pour toute une classe, un amphithéâtre ou un événement, le tout dans une seule partie.",
 	"create_title": "Créez votre propre Fuiz",
 	"create_desc": "Créez votre propre Fuiz avec de magnifiques images pour jouer avec les autres",
-	"missing_fuiz": "Oh non ! Impossible de trouver ce Fuiz !",
+	"missing_fuiz": "Ce Fuiz n'est pas sur cet appareil",
 	"untitled": "Sans titre",
 	"start_blank": "Nouveau projet",
 	"open_file": "Ouvrir un fichier",
@@ -521,5 +521,13 @@
 	"publish_failed": "Impossible de publier votre quiz. Réessayez.",
 	"publish_signed_out": "Vous êtes déconnecté de GitLab. Actualisez la page pour vous reconnecter.",
 	"publish_unavailable": "La publication n'est pas disponible pour le moment. Réessayez plus tard.",
-	"publish_bad_cover": "Cette image de couverture ne peut pas être utilisée. Choisissez-en une autre."
+	"publish_bad_cover": "Cette image de couverture ne peut pas être utilisée. Choisissez-en une autre.",
+	"missing_fuiz_detail": "Les Fuizz sont enregistrés dans le navigateur où ils ont été créés.",
+	"missing_report": "Ce rapport n'est pas sur cet appareil",
+	"missing_report_detail": "Les rapports sont enregistrés dans le navigateur qui a animé la partie.",
+	"page_not_found": "Cette page n'existe pas",
+	"something_went_wrong": "Une erreur est survenue",
+	"go_home": "Aller à l'accueil",
+	"your_quizzes": "Vos Fuizz",
+	"error_code": "Erreur {code}"
 }

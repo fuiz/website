@@ -43,5 +43,6 @@ describe('lintProblems', () => {
 		);
 		expect(lines).toEqual(['Slide 2 (Multiple Choice): Missing a correct answer']);
 		expect(lintProblemMessages(config([mcq([{ text: 'A', correct: true }])]))).toBeUndefined();
+		expect(lintProblemMessages(config([]))).toHaveLength(1);
 	});
 });

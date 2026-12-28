@@ -1,30 +1,80 @@
 <script lang="ts">
-	import { backOut } from 'svelte/easing';
-	import { scale } from 'svelte/transition';
+	import { resolve } from '$app/paths';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
-	import ErrorMessage from './ErrorMessage.svelte';
+	import * as m from '$lib/paraglide/messages.js';
+	import { localizeHref } from '$lib/paraglide/runtime';
+	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
+	import GhostIcon from '~icons/custom/ghost';
 
-	let { errorMessage }: { errorMessage: string } = $props();
+	let {
+		title,
+		detail = undefined,
+		action = undefined
+	}: {
+		title: string;
+		detail?: string | undefined;
+		/** Where to go from here, the home page unless something is closer. */
+		action?: { label: string; href: string } | undefined;
+	} = $props();
+
+	let way = $derived(action ?? { label: m.go_home(), href: resolve(localizeHref('/')) });
 </script>
 
 <TypicalPage>
-	<div class="root" transition:scale={{ delay: 500, duration: 150, easing: backOut }}>
-		<div class="inner">
-			<ErrorMessage {errorMessage} />
+	<div class="root">
+		<div class="ghost" aria-hidden="true"><GhostIcon height="1em" width="1em" /></div>
+		<h1>{title}</h1>
+		{#if detail}
+			<p>{detail}</p>
+		{/if}
+		<div class="action">
+			<FancyAnchorButton href={way.href}>
+				<div class="label">{way.label}</div>
+			</FancyAnchorButton>
 		</div>
 	</div>
 </TypicalPage>
 
 <style>
 	.root {
-		height: 100%;
-		display: flex;
-		align-items: center;
+		min-height: 100%;
+		box-sizing: border-box;
 		max-width: 26em;
 		margin: auto;
+		padding: 2em 1em;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5em;
+		text-align: center;
 	}
 
-	.inner {
-		margin: auto;
+	.ghost {
+		display: flex;
+		font-size: 5em;
+		opacity: 0.25;
+	}
+
+	h1 {
+		margin: 0;
+		font-family: var(--alternative-font);
+		font-size: 1.6em;
+		line-height: 1.2;
+		text-wrap: balance;
+	}
+
+	p {
+		margin: 0;
+		opacity: 0.7;
+		text-wrap: balance;
+	}
+
+	.action {
+		margin-top: 0.7em;
+	}
+
+	.label {
+		padding: 0.1em 0.8em;
 	}
 </style>

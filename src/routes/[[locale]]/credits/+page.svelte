@@ -255,6 +255,7 @@
 	}
 
 	.contrib-name {
+		overflow-wrap: anywhere;
 		font-family: var(--alternative-font);
 		font-weight: 600;
 		line-height: 1.3;

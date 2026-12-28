@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { nativeLanguageName } from '$lib/contentLanguages';
 	import { chooseLocale } from '$lib/localeStrategies';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, type Locale, locales } from '$lib/paraglide/runtime.js';
@@ -13,14 +14,6 @@
 		chooseLocale(lang);
 		popoverElement?.hidePopover();
 	}
-
-	function nativeName(loc: string) {
-		try {
-			return new Intl.DisplayNames([loc], { type: 'language' }).of(loc) ?? loc;
-		} catch {
-			return loc;
-		}
-	}
 </script>
 
 <div>
@@ -34,7 +27,7 @@
 				{@const current = getLocale() === lang}
 				<li>
 					<button class:current onclick={() => handleLanguageSelect(lang)}>
-						{nativeName(lang)}
+						{nativeLanguageName(lang)}
 					</button>
 				</li>
 			{/each}

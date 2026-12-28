@@ -2,8 +2,8 @@
 	import { resolve } from '$app/paths';
 	import { addIds, playIdlessConfig, type StartProgress } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
-	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
+	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime.js';
@@ -155,7 +155,7 @@
 	<Loading />
 {:then fuiz}
 	{#if !fuiz}
-		<ErrorPage errorMessage={m.missing_fuiz()} />
+		<MissingQuiz />
 	{:else}
 		{@const { config, uniqueId, versionId } = fuiz}
 		{@const lintMessage = lintProblemMessages(addIds(config))}

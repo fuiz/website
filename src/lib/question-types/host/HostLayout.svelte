@@ -11,6 +11,7 @@
 		responses = undefined,
 		extraControls,
 		long = false,
+		scrolls = long,
 		children
 	}: {
 		bindableGameInfo: BindableGameInfo;
@@ -22,6 +23,8 @@
 		/** Whether the slide runs on past the bottom of the screen. The whole screen then
 		 *  scrolls like any page, the top bar with it. */
 		long?: boolean;
+		/** Whether the screen may scroll, should the slide turn out too long for it. */
+		scrolls?: boolean;
 		children: import('svelte').Snippet;
 	} = $props();
 
@@ -39,7 +42,7 @@
 	<!-- The background sits behind the top bar too, so it shows around the floating pill.
 	     Not pinned to the screen, as the home page shows a slide inside a card. -->
 	<NiceBackground pinned={false}>
-		<div class="column" class:long {@attach revealBelow}>
+		<div class="column" class:scrolls {@attach revealBelow}>
 			<Topbar
 				bind:bindableGameInfo
 				{gameInfo}
@@ -68,7 +71,7 @@
 		flex-direction: column;
 	}
 
-	.column.long {
+	.column.scrolls {
 		overflow: hidden auto;
 	}
 
