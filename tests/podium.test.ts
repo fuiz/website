@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { finalStandings, hasWinner, podiumReveal } from '../src/lib/game/podium';
+import {
+	finalStandings,
+	hasWinner,
+	NAME_DELAY,
+	placeShownAt,
+	podiumReveal
+} from '../src/lib/game/podium';
 
 describe('podiumReveal', () => {
 	it('goes from third place up to the winner, then everyone else', () => {
@@ -15,6 +21,18 @@ describe('podiumReveal', () => {
 		expect(podiumReveal(2).blocks).toHaveLength(2);
 		expect(podiumReveal(2).blocks[1]).toBe(opening);
 		expect(podiumReveal(1).blocks).toEqual([opening]);
+	});
+});
+
+describe('placeShownAt', () => {
+	it('never tells a phone before the podium does, however many played', () => {
+		for (const entrants of [1, 2, 3, 12]) {
+			const { blocks, rest } = podiumReveal(entrants);
+			for (let place = 0; place < entrants; place++) {
+				const onScreen = place < blocks.length ? blocks[place] + NAME_DELAY : rest;
+				expect(placeShownAt(place)).toBeGreaterThanOrEqual(onScreen);
+			}
+		}
 	});
 });
 

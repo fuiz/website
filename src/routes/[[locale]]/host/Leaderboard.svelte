@@ -3,6 +3,7 @@
 	import { flip } from 'svelte/animate';
 	import { fly } from 'svelte/transition';
 	import LeaderboardRecord from '$lib/game/LeaderboardRecord.svelte';
+	import MorePlaces from '$lib/game/MorePlaces.svelte';
 	import TextBar from '$lib/game/TextBar.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
@@ -61,7 +62,7 @@
 				{/each}
 			</div>
 			{#if more > 0}
-				<div class="more">{m.and_more({ count: more })}</div>
+				<div class="more"><MorePlaces standings={current} shown={rows} /></div>
 			{/if}
 		</div>
 	</div>
@@ -80,7 +81,7 @@
 	.board {
 		--row: 2.3em;
 		--gap: 0.4em;
-		font-size: min(2em, 5cqw, calc(100cqh / (var(--rows) * 2.7 + 2.5)));
+		font-size: min(2em, 5cqw, calc(100cqh / (var(--rows) * 2.7 + 3)));
 		width: min(100%, 32em);
 		padding: 0.5em;
 		box-sizing: border-box;
@@ -105,7 +106,6 @@
 		grid-column: 2;
 		text-align: center;
 		font-size: 0.7em;
-		color: var(--on-surface-variant);
 	}
 
 	.place {

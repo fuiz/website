@@ -23,9 +23,10 @@
 	import ScaleAnswers from '$lib/question-types/scale/player/Answers.svelte';
 	import SliderAnswers from '$lib/question-types/slider/player/Answers.svelte';
 	import TypeAnswerQuestion from '$lib/question-types/type-answer/player/Question.svelte';
-	import type { PinPoint } from '$lib/types';
+	import { getPointsAwarded, type PinPoint } from '$lib/types';
 	import { bring, zip } from '$lib/util';
 	import type { IncomingMessage, State } from '.';
+	import AwaitPodium from './AwaitPodium.svelte';
 	import ChooseName from './ChooseName.svelte';
 	import ChooseTeammates from './ChooseTeammates.svelte';
 	import FindTeam from './FindTeam.svelte';
@@ -142,6 +143,25 @@
 
 	let sendEvent = $state<(data: string) => void>(() => {});
 
+	// Whether the summary has to wait for a podium, which the host's screen shows
+	// ahead of its own when the quiz ends on a slide without scores, like a poll.
+	let podiumFirst = $state(false);
+
+	function endsOnPodium(next: State): boolean {
+		if (!('Game' in next && 'Summary' in next.Game)) return false;
+		if (currentState === undefined || !('Slide' in currentState)) return false;
+		if ('Score' in currentState.Slide) return false;
+		const { score, config } = next.Game.Summary;
+		return hasPodium(score) && config.slides.some((slide) => getPointsAwarded(slide) > 0);
+	}
+
+	/** Nobody gets a podium for nothing, which a leader without points gives away. */
+	function hasPodium(
+		score: { points: number; position?: number } | undefined
+	): score is { points: number; position: number } {
+		return score?.position !== undefined && (score.position > 0 || score.points > 0);
+	}
+
 	/** Adopts a handler's new state, if it produced one. */
 	function apply(result: { newState?: State }) {
 		if (result.newState !== undefined) {
@@ -178,6 +198,7 @@
 				});
 
 				if (result.newState !== undefined) {
+					podiumFirst = endsOnPodium(result.newState);
 					currentState = result.newState;
 				}
 				if (result.newWatcherId !== undefined) {
@@ -556,7 +577,16 @@
 		<WaitingMobile {name} />
 	{:else if 'Summary' in game}
 		{@const { score, points, config } = game.Summary}
-		<Summary {score} recap={recapEntries} {points} {config} />
+		{#snippet summary()}
+			<Summary {score} recap={recapEntries} {points} {config} />
+		{/snippet}
+		{#if podiumFirst && score}
+			<AwaitPodium place={score.position} {name} score={score.points}>
+				{@render summary()}
+			</AwaitPodium>
+		{:else}
+			{@render summary()}
+		{/if}
 	{:else if 'FindTeam' in game}
 		<FindTeam {name} teamName={game.FindTeam} />
 	{:else if 'TeammatePicker' in game}
@@ -624,7 +654,17 @@
 		{/if}
 	{:else if 'Score' in slide}
 		{@const { points, position } = slide.Score}
-		<Leaderboard {name} score={points} {position} final={index + 1 === count} />
+		{@const final = index + 1 === count}
+		{#snippet leaderboard()}
+			<Leaderboard {name} score={points} {position} {final} />
+		{/snippet}
+		{#if final && hasPodium(slide.Score)}
+			<AwaitPodium place={slide.Score.position} {name} score={points}>
+				{@render leaderboard()}
+			</AwaitPodium>
+		{:else}
+			{@render leaderboard()}
+		{/if}
 	{:else if 'TypeAnswer' in slide}
 		{@const {
 			TypeAnswer: kind,

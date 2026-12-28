@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { podiumReveal, type Standings } from '$lib/game/podium';
+	import MorePlaces from '$lib/game/MorePlaces.svelte';
+	import { NAME_DELAY, podiumReveal, type Standings } from '$lib/game/podium';
 	import TextBar from '$lib/game/TextBar.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
@@ -40,7 +41,7 @@
 		<div class="stage">
 			<ol class="podium" aria-label={m.scores()}>
 				{#each blocks as [name, score], place (place)}
-					<li class="place place-{place + 1}" style:--at="{reveal.blocks[place]}ms">
+					<li class="place place-{place + 1}" style:--at="{reveal.blocks[place]}ms" style:--name-at="{reveal.blocks[place] + NAME_DELAY}ms">
 						<div class="who">
 							{#if place === 0}
 								<div class="crown"><Crown height="1em" width="1em" aria-hidden="true" /></div>
@@ -65,7 +66,7 @@
 					</div>
 				{/each}
 				{#if more > 0}
-					<div class="more">{m.and_more({ count: more })}</div>
+					<MorePlaces {standings} shown={standings.length - more} />
 				{/if}
 			</div>
 		{/if}
@@ -176,7 +177,7 @@
 		align-items: center;
 		text-align: center;
 		padding-bottom: min(0.4em, 2cqh);
-		animation: appear 0.4s var(--ease-pop) calc(var(--at) + 0.55s) backwards;
+		animation: appear 0.4s var(--ease-pop) var(--name-at) backwards;
 	}
 
 	.name {
@@ -203,7 +204,7 @@
 		font-size: min(3.8em, 14cqh, 16cqw);
 		line-height: 0;
 		color: var(--reward);
-		animation: crown 0.6s var(--ease-pop) calc(var(--at) + 0.8s) backwards;
+		animation: crown 0.6s var(--ease-pop) calc(var(--name-at) + 0.25s) backwards;
 	}
 
 	/* The edge keeps gold readable on a light background. */
@@ -242,8 +243,7 @@
 		font-weight: 700;
 	}
 
-	.rank,
-	.more {
+	.rank {
 		color: var(--on-surface-variant);
 	}
 
@@ -252,10 +252,6 @@
 		overflow: hidden;
 		white-space: nowrap;
 		text-overflow: ellipsis;
-	}
-
-	.more {
-		padding: 0 0.5em;
 	}
 
 	@keyframes rise {

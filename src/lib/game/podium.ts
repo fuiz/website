@@ -9,6 +9,12 @@ const BLOCKS = 3;
 const FIRST_BEAT = 300;
 const BEAT = 1000;
 
+/** From a block starting to rise to the name appearing on it. */
+export const NAME_DELAY = 550;
+
+/** Keeps a phone from getting ahead of a host's screen that is slower to start. */
+const PHONE_MARGIN = 350;
+
 /** A podium needs someone to have earned a place on it. */
 export function hasWinner(standings: Standings): boolean {
 	return standings.length > 0 && standings[0][1] > 0;
@@ -26,6 +32,16 @@ export function podiumReveal(entrants: number): { blocks: number[]; rest: number
 		blocks: Array.from({ length: count }, (_, place) => FIRST_BEAT + (count - 1 - place) * BEAT),
 		rest: FIRST_BEAT + count * BEAT
 	};
+}
+
+/**
+ * When the podium gives away who took `place`, counted from 0. Players' phones
+ * are not told how many people played, so this assumes a full podium: in a
+ * smaller game they run a beat or two late, never early.
+ */
+export function placeShownAt(place: number): number {
+	const { blocks, rest } = podiumReveal(BLOCKS);
+	return (place < BLOCKS ? blocks[place] + NAME_DELAY : rest) + PHONE_MARGIN;
 }
 
 /**

@@ -400,7 +400,8 @@
 
 	onMount(() => {
 		const handleKeydown = (e: KeyboardEvent) => {
-			if (e.key === 'PageDown') {
+			// In an open dialog, the key scrolls its list.
+			if (e.key === 'PageDown' && !document.querySelector('dialog[open]')) {
 				onnext();
 			}
 		};

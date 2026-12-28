@@ -19,7 +19,7 @@
 </script>
 
 <PlayerLayout {name} {score} centered>
-	<div class="stack">
+	<div class="stack" class:final>
 		{#if position !== undefined}
 			<div
 				class="card-wrap"
@@ -63,6 +63,24 @@
 		flex-direction: column;
 		align-items: center;
 		font-family: var(--alternative-font);
+	}
+
+	/* The final place has been waited for, so it arrives with a pop. */
+	.stack.final {
+		animation: pop 0.4s var(--ease-pop) backwards;
+	}
+
+	@keyframes pop {
+		from {
+			opacity: 0;
+			transform: scale(0.8);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.stack.final {
+			animation: none;
+		}
 	}
 
 	.card-wrap {
