@@ -32,6 +32,7 @@
 		<header>
 			<Header />
 		</header>
+		<main>
 		<form
 			onsubmit={(event) => {
 				event.preventDefault();
@@ -52,7 +53,8 @@
 				</div>
 			</FancyButton>
 		</form>
-		<Footer />
+		</main>
+		<footer><Footer /></footer>
 	</div>
 </NiceBackground>
 
@@ -72,8 +74,14 @@
 		margin: 0.5em 0;
 	}
 
-	form {
+	main {
 		flex: 1 0 auto;
+		width: 100%;
+		display: flex;
+		justify-content: center;
+	}
+
+	form {
 		display: flex;
 		flex-direction: column;
 		justify-content: center;

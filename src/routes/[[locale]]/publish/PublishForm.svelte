@@ -2,8 +2,8 @@
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import { GRADE_ORDER, gradeLabel } from '$lib/gradeLabels';
 	import * as m from '$lib/paraglide/messages.js';
+	import { subjectLabel, subjectsByLabel } from '$lib/subjectStyle';
 	import type { Base64Media } from '$lib/types';
-	import { subjects as allSubjects } from '$lib/types';
 	import Chip from '$lib/ui/Chip.svelte';
 	import ContentLanguageSelect from '$lib/ui/ContentLanguageSelect.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
@@ -98,7 +98,7 @@
 				image={cover ? { src: cover.Image.Base64.data, alt: cover.Image.Base64.alt } : undefined}
 				{slidesCount}
 				community
-				subject={subjects[0]}
+				details={subjects[0] && subjectLabel(subjects[0])}
 			/>
 		</div>
 		<CoverPicker {images} alt={title} bind:cover />
@@ -108,13 +108,13 @@
 		<section>
 			<SectionLabel as="h2">{m.subject()}</SectionLabel>
 			<div class="chips" id="publish-subject" tabindex="-1">
-				{#each allSubjects as subject (subject)}
+				{#each subjectsByLabel() as subject (subject)}
 					<Chip
 						size="sm"
 						selected={subjects.includes(subject)}
 						onclick={() => (subjects = toggle(subjects, subject))}
 					>
-						{subject}
+						{subjectLabel(subject)}
 					</Chip>
 				{/each}
 			</div>

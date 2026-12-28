@@ -23,7 +23,8 @@
 	let editableElement = $state<HTMLTextAreaElement>();
 
 	$effect(() => {
-		if (!editableElement) return;
+		// `field-sizing` in the styles does this wherever it exists.
+		if (!editableElement || CSS.supports('field-sizing', 'content')) return;
 		editableElement.style.height = '0';
 		editableElement.style.height = (editableElement.scrollHeight + 4).toString() + 'px';
 	});
@@ -56,7 +57,8 @@
 		display: flex;
 		font: inherit;
 		width: 100%;
-		height: 100%;
+		/* As tall as its text, also once the font has loaded or the width has changed. */
+		field-sizing: content;
 		padding: var(--pad);
 		box-sizing: border-box;
 		word-wrap: anywhere;
@@ -64,6 +66,12 @@
 		resize: none;
 		margin: 0;
 		outline: none;
+	}
+
+	/* What it's written on has the colour, so the ring takes the text's. */
+	.root:focus-visible {
+		border-radius: 0.3em;
+		box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 65%, transparent);
 	}
 
 	.centered {

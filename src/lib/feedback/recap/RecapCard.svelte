@@ -143,7 +143,13 @@
 
 	.value {
 		font-weight: 600;
+		line-height: 1.3;
 		overflow-wrap: anywhere;
+	}
+
+	/* Several accepted answers, one under the other. */
+	.value > :global(div + div) {
+		margin-block-start: 0.2em;
 	}
 
 	.value :global(ol) {

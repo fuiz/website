@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { paletteClass } from '$lib/clientOnly';
 	import * as m from '$lib/paraglide/messages.js';
+	import { longestWord } from '$lib/ui/FitText.svelte';
 	import Check from '~icons/custom/check';
 
 	export type ResultBar = {
@@ -44,11 +45,17 @@
 {:else}
 	<div class="grid">
 		{#each bars as bar, index (index)}
-			<div class="label" class:faded={bar.correct === false}>
-				{#if bar.correct === true}
-					<Check height="0.9em" title={m.correct()} />
-				{/if}
-				<span class="label-text" dir="auto">{bar.label}</span>
+			<div
+				class="label"
+				class:faded={bar.correct === false}
+				style:--longest={longestWord(bar.label)}
+			>
+				<span class="label-text">
+					{#if bar.correct === true}
+						<Check height="0.9em" title={m.correct()} />
+					{/if}
+					<bdi>{bar.label}</bdi>
+				</span>
 			</div>
 			<div class={['bar-row', paletteClass(bar.palette ?? index)]} class:faded={bar.correct === false}>
 				<div class="bar" style:--width="{(bar.count / maxCount) * 100}%">
@@ -65,7 +72,8 @@
 <style>
 	.grid {
 		display: grid;
-		grid-template-columns: minmax(4ch, auto) 1fr;
+		/* Long answers wrap at half the width, as the bars are what the screen is for. */
+		grid-template-columns: fit-content(50%) minmax(0, 1fr);
 		align-items: center;
 		gap: 0.4em 0.6em;
 		width: min(46em, 92%);
@@ -75,17 +83,21 @@
 	}
 
 	.label {
-		display: inline-flex;
-		align-items: center;
-		justify-content: flex-end;
-		gap: 0.3em;
 		text-align: end;
+		text-wrap: balance;
+		line-height: 1.25;
 		font-family: var(--alternative-font);
 		min-width: 0;
 	}
 
 	.label-text {
+		/* The longest word stays whole in half the width. */
+		font-size: min(1em, 32em / var(--longest));
 		overflow-wrap: anywhere;
+	}
+
+	.label-text :global(svg) {
+		vertical-align: -0.08em;
 	}
 
 	.label.faded,

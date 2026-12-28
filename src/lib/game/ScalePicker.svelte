@@ -141,7 +141,11 @@
 				     can be read off the row it came from. -->
 				<div class="bands">
 					{#each bandSpans as band (band.palette)}
-						<span class={['band', `palette-${band.palette}`]} style:--span={band.span}>
+						<span
+							class={['band', `palette-${band.palette}`]}
+							style:--span={band.span}
+							style:--length={band.label().length}
+						>
 							{band.label()}
 						</span>
 					{/each}
@@ -274,6 +278,10 @@
 		--point-gap: 0.4em;
 	}
 
+	.bands {
+		container-type: inline-size;
+	}
+
 	.columns > *,
 	.points > *,
 	.bands > * {
@@ -390,7 +398,11 @@
 		grid-column: span var(--span);
 		box-sizing: border-box;
 		text-align: center;
-		font-size: 0.7em;
+		/* The name shrinks to stay whole over the points it covers. */
+		font-size: min(
+			0.7em,
+			100cqw * var(--span) / var(--n) / (0.68 * var(--length) + 1.2)
+		);
 		font-family: var(--alternative-font);
 		font-weight: 700;
 		padding: 0.15em 0.3em;

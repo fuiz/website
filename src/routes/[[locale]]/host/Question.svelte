@@ -47,7 +47,7 @@
 	responses={answeredCount === undefined ? undefined : { count: answeredCount }}
 >
 	<div class="content" class:alone={!media}>
-		<QuestionHeader {questionText} {timeLeft} {timeStarted} />
+		<QuestionHeader {questionText} {timeLeft} {timeStarted} {onnext} />
 		{#if timeStarted !== null && timeLeft === null}
 			<div class="progress" style:--duration="{timeStarted}ms">
 				<div class="progress-value"></div>

@@ -4,6 +4,7 @@
 	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import type { Media } from '$lib/types';
+	import { longestWord } from '$lib/ui/FitText.svelte';
 	import { toSorted } from '$lib/util';
 	import Check from '~icons/custom/check';
 
@@ -79,7 +80,7 @@
 			<div class="answers-grid">
 				{#each allAnswers as [text, count] (text)}
 					{@const correct = isCorrect(text)}
-					<div class="label" class:faded={!correct}>
+					<div class="label" class:faded={!correct} style:--longest={longestWord(text)}>
 						{#if correct}
 							<Check height="1em" title={m.correct()} />
 						{/if}
@@ -113,7 +114,7 @@
 
 	.answers-grid {
 		display: grid;
-		grid-template-columns: auto 1fr;
+		grid-template-columns: fit-content(55%) minmax(0, 1fr);
 		padding: 0.5em;
 		align-items: center;
 		gap: 0.5em;
@@ -124,10 +125,15 @@
 	.label {
 		text-align: end;
 		font-family: var(--alternative-font);
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3em;
-		justify-content: flex-end;
+		/* The longest word stays whole in its half. */
+		font-size: min(1em, 32em / var(--longest));
+		text-wrap: balance;
+		line-height: 1.25;
+		overflow-wrap: anywhere;
+	}
+
+	.label :global(svg) {
+		vertical-align: -0.12em;
 	}
 
 	.label.faded {

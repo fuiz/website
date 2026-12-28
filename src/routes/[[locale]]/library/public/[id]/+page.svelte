@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { embedLinkedMedia } from '$lib/clientOnly';
 	import TextBar from '$lib/game/TextBar.svelte';
+	import { namedGrades } from '$lib/gradeLabels';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import { licenseUrl } from '$lib/licenses';
@@ -13,6 +14,7 @@
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import AnswersPreview from '$lib/question-types/preview/AnswersPreview.svelte';
 	import { addCreation, generateUuid, loadDatabase } from '$lib/storage';
+	import { subjectLabel } from '$lib/subjectStyle';
 	import { getMedia, getTitle, type Source } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
@@ -211,7 +213,7 @@
 					</ul>
 					{#if fuiz.subjects.length || fuiz.grades.length}
 						<ul class="tags">
-							{#each [...fuiz.subjects, ...fuiz.grades] as tag (tag)}
+							{#each [...fuiz.subjects.map(subjectLabel), ...namedGrades(fuiz.grades)] as tag (tag)}
 								<li>{tag}</li>
 							{/each}
 						</ul>

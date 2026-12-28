@@ -222,6 +222,12 @@
 			grid-template-columns: minmax(0, 1fr);
 			gap: 2em;
 		}
+
+		/* The buttons stay in sight below it on a short screen. */
+		.panel-thumb {
+			max-height: 40vh;
+			width: 100%;
+		}
 	}
 
 	/* The quiz's tile on the create page glides into these; see $lib/tileTransition */

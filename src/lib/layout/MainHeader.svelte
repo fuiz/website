@@ -81,8 +81,11 @@
 		gap: 0.3em;
 	}
 
-	nav > div {
-		flex: 1;
+	/* Buttons share a phone's width evenly; a lone one on a second row stays its own size. */
+	@media (max-width: 600px) {
+		nav > div {
+			flex: 1;
+		}
 	}
 
 	.a {

@@ -12,7 +12,7 @@
 		image,
 		slidesCount,
 		community,
-		subject,
+		details,
 		language
 	}: {
 		title: string;
@@ -20,7 +20,8 @@
 		slidesCount: number;
 		/** Made by a person rather than generated */
 		community: boolean;
-		subject?: string;
+		/** Its subject, or its grade where the subject goes without saying */
+		details?: string;
 		/** Shown when the listing mixes languages */
 		language?: string;
 	} = $props();
@@ -44,7 +45,7 @@
 	<div class="info" {title}>
 		<div class="title" dir="auto" data-transition="title">{title}</div>
 		<div class="meta">
-			{#if subject}<span>{subject}</span>{/if}
+			{#if details}<span>{details}</span>{/if}
 			{#if language}<span>{localizedLanguageName(language, getLocale())}</span>{/if}
 		</div>
 	</div>

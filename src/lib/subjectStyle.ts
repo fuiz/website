@@ -1,4 +1,6 @@
 import type { Component } from 'svelte';
+import * as m from '$lib/paraglide/messages.js';
+import { getLocale } from '$lib/paraglide/runtime';
 import BusinessCenter from '~icons/material-symbols/business-center';
 import Calculate from '~icons/material-symbols/calculate';
 import Celebration from '~icons/material-symbols/celebration';
@@ -17,10 +19,12 @@ import Quiz from '~icons/material-symbols/quiz';
 import Science from '~icons/material-symbols/science';
 import TheaterComedy from '~icons/material-symbols/theater-comedy';
 import Translate from '~icons/material-symbols/translate';
-import type { subjects } from './types';
+import { subjects } from './types';
+
+type Subject = (typeof subjects)[number];
 
 /** An icon per subject, for the library's subject rows */
-const ICONS: Record<(typeof subjects)[number], Component> = {
+const ICONS: Record<Subject, Component> = {
 	Art: Palette,
 	Business: BusinessCenter,
 	'Computer Science': Computer,
@@ -43,3 +47,31 @@ const ICONS: Record<(typeof subjects)[number], Component> = {
 
 export const subjectIcon = (subject: string | undefined): Component =>
 	(subject && ICONS[subject as keyof typeof ICONS]) || Quiz;
+
+const LABELS: Record<Subject, () => string> = {
+	Art: m.subject_art,
+	Business: m.subject_business,
+	'Computer Science': m.subject_computer_science,
+	'Culture and Traditions': m.subject_culture,
+	'English Language Arts': m.subject_english_arts,
+	Finance: m.subject_finance,
+	'General Knowledge': m.subject_general_knowledge,
+	Geography: m.subject_geography,
+	History: m.subject_history,
+	Languages: m.subject_languages,
+	Law: m.subject_law,
+	Math: m.subject_math,
+	Music: m.subject_music,
+	Science: m.subject_science,
+	Seasonal: m.subject_seasonal,
+	'Social Emotional Learning': m.subject_social_emotional,
+	'Social Studies': m.subject_social_studies,
+	Trivia: m.subject_trivia
+};
+
+/** A subject's name in the site language; subjects are stored by their English names */
+export const subjectLabel = (subject: string): string => LABELS[subject as Subject]?.() ?? subject;
+
+/** The subjects in the site language's alphabetical order, to pick from */
+export const subjectsByLabel = (): Subject[] =>
+	subjects.toSorted((a, b) => subjectLabel(a).localeCompare(subjectLabel(b), getLocale()));

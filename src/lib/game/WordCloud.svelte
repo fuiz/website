@@ -2,6 +2,7 @@
 	import { paletteClass } from '$lib/clientOnly';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { FreeTextEntry } from '$lib/types';
+	import { longestWord } from '$lib/ui/FitText.svelte';
 
 	/**
 	 * The collected words, sized by how often they were said.
@@ -48,6 +49,7 @@
 			<span
 				class={['word', paletteClass(index)]}
 				style:--size="{scale(entry.count)}em"
+				style:--longest={longestWord(entry.text)}
 				style:order={index % 2 === 0 ? index : -index}
 				title="{entry.text} — {entry.count}"
 			>
@@ -78,17 +80,18 @@
 
 	.word {
 		/* However large, a word still has to fit across a narrow screen. */
-		font-size: min(var(--size), 12cqw);
+		font-size: min(var(--size), 12cqw, 120cqw / var(--longest));
 		font-family: var(--alternative-font);
 		font-weight: 800;
 		line-height: 1.15;
 		color: var(--btn-ink);
+		text-align: center;
 		overflow-wrap: anywhere;
 		animation: pop 400ms cubic-bezier(0.2, 1.4, 0.3, 1) both;
 	}
 
 	.count {
-		font-size: 0.45em;
+		font-size: max(0.45em, 1rem);
 		font-weight: 700;
 		opacity: 0.7;
 		vertical-align: super;

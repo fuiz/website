@@ -3,6 +3,7 @@
 	import Audio from '$lib/media/Audio.svelte';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import type { Media } from '$lib/types';
+	import { shrinkToFit } from '$lib/ui/shrinkToFit';
 	import HostLayout from './HostLayout.svelte';
 	import QuestionHeader from './QuestionHeader.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from './types';
@@ -41,29 +42,40 @@
 	responses={{ count: answeredCount }}
 	scrolls
 >
-	<QuestionHeader {questionText} {timeLeft} {timeStarted} />
-	<div class="body">
-		{#if media}
-			<div class="media-area">
-				<MediaContainer {media} showFallback={false} />
-			</div>
-		{/if}
-		{@render children()}
+	<div class="fit" {@attach shrinkToFit()}>
+		<QuestionHeader {questionText} {timeLeft} {timeStarted} {onnext} />
+		<div class="body">
+			{#if media}
+				<div class="media-area">
+					<MediaContainer {media} showFallback={false} />
+				</div>
+			{/if}
+			{@render children()}
+		</div>
 	</div>
 </HostLayout>
 
 <style>
-	.body {
+	/* The room has to see the question and all the answers, so when they are long they get
+	   smaller text rather than running over each other. */
+	.fit {
 		flex: 1;
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
-		justify-content: flex-end;
+		font-size: calc(1em * var(--fit, 1));
 	}
 
+	.body {
+		flex: 1 0 auto;
+		display: flex;
+		flex-direction: column;
+		justify-content: safe flex-end;
+	}
+
+	/* Text gives way before the picture gets too small to make out. */
 	.media-area {
-		flex: 1;
-		min-height: 0;
+		flex: 1 0 26cqh;
 		display: flex;
 		align-items: center;
 		justify-content: center;

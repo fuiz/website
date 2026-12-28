@@ -96,6 +96,12 @@
 		overflow: clip;
 	}
 
+	/* Nor pass over the button under the list, on their way in or out. */
+	.settling .list {
+		overflow: clip;
+		overflow-clip-margin: 0.15em;
+	}
+
 	/* As large as lets every row fit, each taking its height and the gap after it. */
 	.board {
 		--row: 2.3em;

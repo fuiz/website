@@ -3,7 +3,7 @@
 	import { getLook } from '$lib/presentation.svelte';
 	import { symbolFor } from '$lib/symbols';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
-	import FitText, { type FitMetrics } from '$lib/ui/FitText.svelte';
+	import FitText, { type FitMetrics, longestWord } from '$lib/ui/FitText.svelte';
 	import Check from '~icons/custom/check';
 	import Close from '~icons/custom/close';
 
@@ -36,7 +36,11 @@
 				{#if fit}
 					<FitText text={answerText} metrics={fit} />
 				{:else}
-					{answerText}
+					<span
+						class="plain"
+						style:--longest={longestWord(answerText)}
+						>{answerText}</span
+					>
 				{/if}
 			</div>
 			{#if correct === false}
@@ -76,5 +80,11 @@
 		justify-content: center;
 		align-items: center;
 		word-break: break-word;
+		container-type: inline-size;
+	}
+
+	/* Small enough for the longest word to stay whole, down to about half. */
+	.plain {
+		font-size: clamp(0.55em, 160cqw / var(--longest), 1em);
 	}
 </style>

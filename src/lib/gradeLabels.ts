@@ -20,3 +20,7 @@ const LABELS: Record<Grade, () => string> = {
 
 /** A grade's name in the site language; grades are stored by their English ids */
 export const gradeLabel = (grade: string): string => LABELS[grade as Grade]?.() ?? grade;
+
+/** The names of the grades that say something about who a fuiz is for: "Other" doesn't */
+export const namedGrades = (grades: string[]): string[] =>
+	grades.filter((grade) => grade !== 'Other').map(gradeLabel);

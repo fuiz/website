@@ -25,7 +25,6 @@
 			id="question_title"
 			required={false}
 			disabled={false}
-			maxHeight="4em"
 			maxLength={limits.fuiz.infoSlide.maxTitleLength}
 		/>
 	{/snippet}
@@ -71,6 +70,9 @@
 		border: 1px solid var(--outline);
 		border-radius: 0.7em;
 		padding: 0.5em 0.6em;
+		/* As tall as its text, from the five lines it starts with. */
+		field-sizing: content;
+		min-height: 5lh;
 		resize: vertical;
 		width: 100%;
 		box-sizing: border-box;

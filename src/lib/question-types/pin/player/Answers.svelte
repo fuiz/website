@@ -25,7 +25,7 @@
 
 <PlayerLayout {name} {score}>
 	<div class="stack">
-		<div class="question"><TextBar text={questionText} /></div>
+		<div class="question"><TextBar text={questionText} fit /></div>
 		<div class="board">
 			<div class="fill">
 				<PinBoard {media} myPin={pin} interactive onpick={(point) => (pin = point)} />
@@ -45,6 +45,8 @@
 		height: 100%;
 		display: grid;
 		grid-template-rows: auto minmax(0, 1fr) auto;
+		container-type: size;
+		--text-bar-height: 25cqh;
 	}
 
 	.board {
@@ -81,6 +83,8 @@
 	@media (max-height: 30rem) and (min-width: 40rem) {
 		.stack {
 			grid-template: 1fr auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr);
+			--text-bar-width: 48cqw;
+			--text-bar-height: 50cqh;
 		}
 
 		.board {

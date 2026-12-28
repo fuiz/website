@@ -30,7 +30,7 @@
 
 <PlayerLayout {name} {score}>
 	<div class="stage" class:has-media={media}>
-		<div class="question"><TextBar text={questionText} /></div>
+		<div class="question"><TextBar text={questionText} fit /></div>
 		{#if media}
 			<div class="media">
 				<ZoomableImage {media} />
@@ -53,13 +53,23 @@
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		justify-content: center;
+		/* Safe, so what doesn't fit even with the question shrunk is scrolled to. */
+		justify-content: safe center;
+		overflow-y: auto;
 		gap: 1.2em;
 		padding: 0.5em 0 1.2em;
+		/* A long question shrinks to a share of this, so the controls stay in sight. */
+		container-type: size;
 	}
 
+	.stage.has-media {
+		--text-bar-height: 25cqh;
+	}
+
+	/* Gives up height before the controls leave the screen. */
 	.media {
-		height: 32dvh;
+		flex: 0 1 32dvh;
+		min-height: 18dvh;
 	}
 
 	/* The text is 18px here: big enough to use, and past the 16px under which iPhones
@@ -81,16 +91,28 @@
 		.stage {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-			align-content: center;
+			align-content: safe center;
 			align-items: center;
+			--text-bar-width: 48cqw;
+			--text-bar-height: 85cqh;
 			gap: 0.5em 1em;
 			padding-block: 0.4em;
+		}
+
+		/* Stays whole beside controls that scroll, like a long list to put in order. */
+		.stage:not(.has-media) .question {
+			position: sticky;
+			inset-block: 0;
 		}
 
 		/* Still at the 16px that keeps iPhones from zooming in. */
 		form {
 			gap: 0.5em;
 			font-size: 1.07em;
+		}
+
+		.stage.has-media {
+			--text-bar-height: 35cqh;
 		}
 
 		.has-media .question {

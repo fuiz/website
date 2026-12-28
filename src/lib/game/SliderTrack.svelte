@@ -147,7 +147,7 @@
 			     Ahead of the ticks, so it passes behind them and the answer's label. -->
 			<span
 				class="average"
-				style:--x="{(tickIndex(average) / (tickCount - 1)) * 100}%"
+				style:--along="{(tickIndex(average) / (tickCount - 1)) * 100}%"
 				title="{m.average_guess()}: {format(average)}"
 			></span>
 		{/if}
@@ -166,7 +166,11 @@
 					{#if showBubble && index === bubbleIndex && bubbleValue !== undefined}
 						<!-- Rides its own tick rather than a row of its own, so it points at
 						     the bar it names however tall that bar happens to be. -->
-						<span class="bubble" class:correct={correct !== undefined}>
+						<span
+							class="bubble"
+							class:correct={correct !== undefined}
+							style:--along="{(index / (tickCount - 1)) * 100}%"
+						>
 							{#if correct !== undefined}
 								<Check height="0.85em" title={m.correct()} />
 							{/if}
@@ -203,7 +207,7 @@
 		<div class="average-row">
 			<span
 				class="bubble average-bubble"
-				style:--x="{(tickIndex(average) / (tickCount - 1)) * 100}%"
+				style:--along="{(tickIndex(average) / (tickCount - 1)) * 100}%"
 			>
 				<span class="bubble-value">{format(average)}</span>
 				<span class="bubble-label">{m.average_guess()}</span>
@@ -224,11 +228,24 @@
 		flex-direction: column;
 	}
 
+	/* How far along the scale a mark is, from the left whichever way the page runs. */
+	.average,
+	.bubble {
+		--x: var(--along);
+	}
+
+	.average:dir(rtl),
+	.bubble:dir(rtl) {
+		--x: calc(100% - var(--along));
+	}
+
+	/* A label reaches as far to either side of its mark as the mark is along the scale, so
+	   one at an end stays on the screen. */
 	.bubble {
 		position: absolute;
 		left: 50%;
 		bottom: calc(100% + 0.4em);
-		translate: -50%;
+		translate: calc(-1 * var(--x));
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25em;
@@ -251,7 +268,7 @@
 		content: '';
 		position: absolute;
 		top: 100%;
-		left: 50%;
+		left: clamp(0.7em, var(--x), 100% - 0.7em);
 		translate: -50%;
 		border-inline: 0.35em solid transparent;
 		border-top: 0.38em solid var(--primary);
@@ -382,7 +399,6 @@
 		left: var(--x);
 		top: 0.45em;
 		bottom: auto;
-		translate: -50%;
 		/* Solid grey rather than an outline: it should read as a second marker,
 		   not as a disabled version of the answer. */
 		background: color-mix(in srgb, var(--on-surface) 16%, var(--surface));
@@ -417,10 +433,15 @@
 	.ends {
 		display: flex;
 		justify-content: space-between;
+		gap: 1em;
 		font-family: var(--alternative-font);
 		font-weight: 700;
 		opacity: 0.7;
 		font-size: 0.9em;
 		margin-top: 0.3em;
+	}
+
+	.ends > :last-child {
+		text-align: end;
 	}
 </style>

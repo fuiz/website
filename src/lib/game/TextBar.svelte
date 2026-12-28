@@ -15,8 +15,8 @@
 		showNext?: boolean;
 		heading?: boolean;
 		/**
-		 * Shrink long text to fit a share of the nearest size container: its full width and
-		 * `--text-bar-height` of its height (default 35cqh). Short text stays at full size.
+		 * Shrink long text to fit a share of the nearest size container: `--text-bar-width`
+		 * (default all of it) by `--text-bar-height` (default 35cqh). Short text stays at full size.
 		 */
 		fit?: boolean;
 		onnext?: () => void;
@@ -81,7 +81,7 @@
 	.text.fit {
 		--fit-advance: 0.5;
 		--fit-slack: 0.5;
-		--fit-width: calc(100cqw - 1em);
+		--fit-width: calc(var(--text-bar-width, 100cqw) - 1em);
 		--fit-height: var(--text-bar-height, 35cqh);
 		--fit-min: 0.55em;
 		--fit-max: 1em;

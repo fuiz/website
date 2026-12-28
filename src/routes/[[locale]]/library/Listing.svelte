@@ -14,9 +14,8 @@
 	} from '$lib/libraryQuery';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
-	import { subjectIcon } from '$lib/subjectStyle';
+	import { subjectIcon, subjectLabel, subjectsByLabel } from '$lib/subjectStyle';
 	import type { PublishedFuiz } from '$lib/types';
-	import { subjects } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import Chip from '$lib/ui/Chip.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
@@ -177,7 +176,7 @@
 				<Community height="1em" width="1em" />
 			{/if}
 		</span>
-		{row.subject ?? m.community()}
+		{row.subject ? subjectLabel(row.subject) : m.community()}
 	</h2>
 {/snippet}
 
@@ -188,7 +187,7 @@
 	>
 		<span class="see-all-arrow"><ChevronRight height="1.6em" width="1.6em" /></span>
 		<span class="see-all-label">{m.see_all({ count: formatCount(row.total) })}</span>
-		<span class="see-all-name">{row.subject ?? m.community()}</span>
+		<span class="see-all-name">{row.subject ? subjectLabel(row.subject) : m.community()}</span>
 	</Card>
 {/snippet}
 
@@ -251,17 +250,17 @@
 			</FilterMenu>
 			<FilterMenu
 				id="filter-subject"
-				label={pillLabel(m.subject(), query.subjects)}
+				label={pillLabel(m.subject(), query.subjects, subjectLabel)}
 				active={query.subjects.length > 0}
 			>
 				<div class="chips">
-					{#each subjects as subject (subject)}
+					{#each subjectsByLabel() as subject (subject)}
 						<Chip
 							size="sm"
 							selected={query.subjects.includes(subject)}
 							onclick={() => navigate({ subjects: toggle(query.subjects, subject) })}
 						>
-							{subject}
+							{subjectLabel(subject)}
 						</Chip>
 					{/each}
 				</div>
@@ -315,7 +314,7 @@
 					{@render rowHeading(row)}
 					<div class="row">
 						{#each row.fuizzes as fuiz (fuiz.storage_id)}
-							<OnlinePublised data={fuiz} {showLanguage} subject={row.subject ?? undefined} showCommunity={row.subject !== null} />
+							<OnlinePublised data={fuiz} {showLanguage} subject={row.subject ? null : undefined} showCommunity={row.subject !== null} />
 						{/each}
 						{@render seeAll(row)}
 					</div>
@@ -608,9 +607,10 @@
 		margin: 0 0 0.6em;
 	}
 
+	/* Two to a line even on a phone, like the rows. */
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(12em, 100%), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(12em, 100% / 2 - 0.7em), 1fr));
 		gap: 0.7em;
 	}
 

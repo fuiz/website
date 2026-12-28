@@ -25,6 +25,13 @@ export function snapSliderValue(value: number, range: SliderRange): number {
 	return Number(snapped.toFixed(decimalsFor(range.step)));
 }
 
+/**
+ * Keeps a value in one piece within text of either direction: in Arabic, "-40 km" would
+ * otherwise come out as "km 40-". The characters are invisible: the whole follows the
+ * unit's direction, and the number always runs left to right.
+ */
+const isolate = (number: string, rest: string) => `\u2068\u2066${number}\u2069${rest}\u2069`;
+
 /** Formats a value on `range`, appending the slide's unit when it has one. */
 export function formatSliderValue(
 	value: number,
@@ -32,5 +39,7 @@ export function formatSliderValue(
 	unit?: string | undefined
 ): string {
 	const rounded = value.toFixed(decimalsFor(range.step));
-	return unit ? `${rounded}${unit}` : rounded;
+	if (!unit) return isolate(rounded, '');
+	// "20 km" but "20%" and "20°C": a unit in letters needs a space to be told from the number.
+	return /^\p{L}/u.test(unit) ? isolate(rounded, `\u00a0${unit}`) : isolate(rounded, unit);
 }

@@ -35,7 +35,7 @@
 				<ZoomableImage {media} />
 			</div>
 		{/if}
-		<TextBar text={questionText} />
+		<TextBar text={questionText} fit />
 	</div>
 </PlayerLayout>
 
@@ -47,6 +47,8 @@
 		overflow-y: auto;
 		/* Safe, so a long question scrolls instead of running off the top. */
 		justify-content: safe center;
+		container-type: size;
+		--text-bar-height: 90cqh;
 		/* Enters after the slide announcement has flown out. */
 		animation: question-reveal 0.45s cubic-bezier(0.2, 1.1, 0.3, 1) 0.56s backwards;
 	}
@@ -69,6 +71,10 @@
 		}
 	}
 
+	.content.has-media {
+		--text-bar-height: 45cqh;
+	}
+
 	/* Up to 40vh; gives up height before the rest is squeezed, down to 20dvh. */
 	.media {
 		flex: 0 1 40vh;
@@ -83,7 +89,9 @@
 		.content.has-media {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-			align-content: center;
+			align-content: safe center;
+			--text-bar-width: 48cqw;
+			--text-bar-height: 90cqh;
 			align-items: center;
 		}
 

@@ -66,6 +66,8 @@
 		font-family: inherit;
 		font-size: inherit;
 		font-weight: bold;
+		/* The same height whatever the script, as some fonts stand taller. */
+		line-height: 1.25;
 		word-break: break-word;
 		color: inherit;
 		cursor: default;

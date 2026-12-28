@@ -1,9 +1,12 @@
 <script lang="ts">
 	import TimeLeft from '$lib/game/TimeLeft.svelte';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
+	import * as m from '$lib/paraglide/messages.js';
 	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import type { Media } from '$lib/types';
+	import FancyButton from '$lib/ui/FancyButton.svelte';
+	import { shrinkToFit } from '$lib/ui/shrinkToFit';
 
 	// An info slide asks nothing, so it drops the question header and answer grid
 	// entirely and gives the whole screen to the content.
@@ -30,10 +33,22 @@
 	} = $props();
 </script>
 
-<HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext}>
-	<div class="slide" class:with-media={media !== undefined}>
+<HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext} scrolls>
+	<div
+		class="slide"
+		class:with-media={media !== undefined}
+		class:long={(body?.length ?? 0) > 400}
+		{@attach shrinkToFit()}
+	>
 		{#if timeLeft !== null && timeStarted !== null}
 			<div class="timer"><TimeLeft {timeLeft} {timeStarted} /></div>
+		{:else if onnext}
+			<!-- Nothing moves this slide on but the host. -->
+			<div class="next">
+				<FancyButton onclick={onnext}>
+					<div class="next-padding">{m.next()}</div>
+				</FancyButton>
+			</div>
 		{/if}
 		<div class="text">
 			<h1 dir="auto">{title}</h1>
@@ -57,7 +72,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		justify-content: center;
+		justify-content: safe center;
 		gap: 1em;
 		padding: 1.5em clamp(1em, 6vw, 5em);
 		box-sizing: border-box;
@@ -70,13 +85,25 @@
 		inset-inline-start: 0.5em;
 	}
 
+	.next {
+		position: absolute;
+		top: 0.4em;
+		inset-inline-end: 0.6em;
+		font-size: 1.2em;
+		font-family: var(--alternative-font);
+	}
+
+	.next-padding {
+		padding: 0.2em 0.4em;
+	}
+
 	.text {
 		max-width: 100%;
 	}
 
 	h1 {
 		font-family: var(--alternative-font);
-		font-size: clamp(1.8em, 5vw, 3.2em);
+		font-size: calc(clamp(1.8em, 5vw, 3.2em) * var(--fit, 1));
 		line-height: 1.15;
 		margin: 0 0 0.3em;
 		text-wrap: balance;
@@ -87,11 +114,17 @@
 	p {
 		margin: 0 auto;
 		max-width: 40ch;
-		font-size: clamp(1em, 2.6vw, 1.7em);
+		font-size: calc(clamp(1em, 2.6vw, 1.7em) * var(--fit, 1));
 		text-wrap: pretty;
 		line-height: 1.5;
 		opacity: 0.85;
 		white-space: pre-wrap;
+	}
+
+	/* A page of text takes the width there is, so it can stay larger. */
+	.long p {
+		max-width: 80ch;
+		line-height: 1.35;
 	}
 
 	.media {

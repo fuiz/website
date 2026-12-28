@@ -15,15 +15,19 @@ const MIN_TEXT = 11;
 export function shrinkToFit(): Attachment<HTMLElement> {
 	return (box) => {
 		const set = (scale: number) => box.style.setProperty('--fit', scale.toFixed(2));
-		const fits = () => box.scrollHeight <= box.clientHeight + 1;
+		const fits = (slack = 0) => box.scrollHeight <= box.clientHeight + slack;
 
 		function fit() {
 			set(1);
 			if (box.clientHeight === 0 || fits()) return;
 			const floor = Math.max(MIN_SCALE, MIN_TEXT / parseFloat(getComputedStyle(box).fontSize));
-			for (let scale = 1 - STEP; scale >= floor; scale -= STEP) {
-				set(scale);
-				if (fits()) return;
+			// A pixel over can be mere rounding, but it does bring up a scroll bar, so it's only
+			// let through when no size fits exactly.
+			for (const slack of [0, 1]) {
+				for (let scale = 1; scale >= floor; scale -= STEP) {
+					set(scale);
+					if (fits(slack)) return;
+				}
 			}
 			set(1);
 		}

@@ -7,7 +7,6 @@
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
-	import Textfield from '$lib/ui/Textfield.svelte';
 	import Add from '~icons/material-symbols/add';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
 
@@ -29,17 +28,16 @@
 			id="question_title"
 			required={false}
 			disabled={false}
-			maxHeight="4em"
 			maxLength={limits.fuiz.typeAnswer.maxTitleLength}
 		/>
 	{/snippet}
 	<div class="answers">
 		{#each slide.answers as answer (answer.id)}
 			<div class="answer-row">
-				<Textfield
+				<Textarea
 					bind:value={answer.text}
 					placeholder={m.answer_text()}
-					id="answer_text"
+					id="answer-{answer.id}"
 					required={false}
 					disabled={false}
 					maxLength={limits.fuiz.maxAnswerTextLength}
@@ -68,13 +66,19 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.4em;
-		width: 20ch;
+		width: min(100%, 24em);
+		--field-weight: normal;
 	}
 
 	.answer-row {
 		display: flex;
 		gap: 0.2em;
 		align-items: center;
-		justify-content: center;
+
+		& > :global(:first-child) {
+			flex: 1;
+			/* A long word breaks rather than widening the page. */
+			min-width: 0;
+		}
 	}
 </style>

@@ -5,7 +5,7 @@
 		required,
 		disabled,
 		value = $bindable(),
-		maxHeight = '4em',
+		maxHeight = 'none',
 		maxLength = undefined,
 		submitOnEnter = false
 	}: {
@@ -14,6 +14,7 @@
 		required: boolean;
 		disabled: boolean;
 		value?: string;
+		/** Past this it scrolls; otherwise it grows with its text. */
 		maxHeight?: string;
 		maxLength?: number;
 		/** Whether Enter sends the form, as it does in a one-line field. */
@@ -112,6 +113,7 @@
 		text-align: center;
 		padding: 8px 5px;
 		resize: none;
+		overflow-wrap: anywhere;
 		/* As tall as its text, also once the font has loaded or the width has changed. */
 		field-sizing: content;
 		transition: border-color 100ms linear;

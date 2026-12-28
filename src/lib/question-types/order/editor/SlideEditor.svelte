@@ -37,7 +37,6 @@
 			id="question_title"
 			required={false}
 			disabled={false}
-			maxHeight="4em"
 			maxLength={limits.fuiz.typeAnswer.maxTitleLength}
 		/>
 	{/snippet}
