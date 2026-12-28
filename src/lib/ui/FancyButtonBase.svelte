@@ -101,4 +101,15 @@
 	.root:where(:global(:hover, :focus)) .front {
 		transform: translateY(-0.3em);
 	}
+
+	.root:focus-visible {
+		border-radius: 0.8em;
+		outline: 3px solid var(--on-surface);
+		outline-offset: 2px;
+	}
+
+	.root.disabled .front,
+	div.root .front {
+		transform: translateY(-0.15em);
+	}
 </style>

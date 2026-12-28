@@ -47,7 +47,6 @@
 		align-items: center;
 		padding: 0.15em 0.3em;
 		gap: 0.3em;
-		color: var(--palette-light);
 	}
 
 	.check-cell {

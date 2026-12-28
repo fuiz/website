@@ -3,7 +3,6 @@
 	import { scale } from 'svelte/transition';
 	import * as m from '$lib/paraglide/messages.js';
 	import Check from '~icons/custom/check';
-	import Close from '~icons/custom/close';
 
 	let {
 		value = $bindable(),
@@ -22,26 +21,19 @@
 	class="root"
 	role="checkbox"
 	aria-checked={value}
+	type="button"
+	title={value ? m.marked_as_correct() : m.marked_as_wrong()}
 	style:--fill={color ?? 'var(--btn-bg, var(--primary))'}
 	onclick={() => (value = !value)}
 >
-	<div class="box">
+	<div class="box" class:on={value} class:attention={attention && !value}>
 		{#if value}
 			<div
 				class="fill"
 				in:scale={{ easing: backOut, duration: duration, delay: duration }}
 				out:scale={{ easing: backOut, duration: duration }}
 			>
-				<Check height="100%" title={m.marked_as_correct()} />
-			</div>
-		{:else}
-			<div
-				class="fill"
-				class:attention
-				in:scale={{ easing: backOut, duration: duration, delay: duration }}
-				out:scale={{ easing: backOut, duration: duration }}
-			>
-				<Close height="100%" title={m.marked_as_wrong()} />
+				<Check height="100%" />
 			</div>
 		{/if}
 	</div>
@@ -56,7 +48,7 @@
 		width: auto;
 		box-sizing: border-box;
 		font: inherit;
-		color: var(--palette-light);
+		color: inherit;
 		border: none;
 	}
 
@@ -66,13 +58,21 @@
 		aspect-ratio: 1 / 1;
 		background: var(--fill);
 		transition: background 300ms linear;
-		border: 0.2em solid currentcolor;
-		border-radius: 0.5em;
+		border: 0.12em solid currentcolor;
+		border-radius: 50%;
+		overflow: hidden;
 		box-sizing: border-box;
+	}
+
+	.box.on {
+		background: currentcolor;
 	}
 
 	.fill {
 		height: 100%;
+		padding: 0.1em;
+		box-sizing: border-box;
+		color: var(--fill);
 	}
 
 	.attention {
@@ -85,7 +85,7 @@
 		}
 
 		to {
-			transform: scale(0.5);
+			transform: scale(0.8);
 		}
 	}
 </style>

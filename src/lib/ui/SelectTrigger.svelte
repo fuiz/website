@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import ExpandMore from '~icons/material-symbols/expand-more';
 
 	let {
 		value,
@@ -34,7 +35,7 @@
 		<span class="leading">{@render leading()}</span>
 	{/if}
 	<span class="value">{value}</span>
-	<span class="chev"></span>
+	<span class="chev"><ExpandMore height="1.1em" width="1.1em" /></span>
 </button>
 
 <style>
@@ -75,13 +76,7 @@
 	}
 
 	.chev {
-		width: 0.45em;
-		height: 0.45em;
-		border-right: 2px solid currentColor;
-		border-bottom: 2px solid currentColor;
-		transform: translateY(-25%) rotate(45deg);
-		opacity: 0.6;
+		display: flex;
 		margin-inline-start: auto;
-		margin-inline-end: 0.3em;
 	}
 </style>

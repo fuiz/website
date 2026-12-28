@@ -41,9 +41,9 @@
 		align-items: center;
 		gap: 0.2em;
 		max-width: 16em;
-		padding: 0.3em 0.45em 0.3em 0.75em;
+		padding: 0.35em 0.5em 0.35em 0.8em;
 		border: 1px solid var(--outline);
-		border-radius: 0.6em;
+		border-radius: 0.7em;
 		background: none;
 		cursor: pointer;
 		transition: background 100ms ease-out;

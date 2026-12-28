@@ -179,6 +179,11 @@
 			--on-raised-fill: #4a4852;
 			--raised-hover: color-mix(in srgb, var(--on-surface) 8%, transparent);
 			--shadow-color: #000;
+			/* The darkest answers get an edge lighter than their face: a darker one is lost on the page. */
+			--btn-deep-1: hsl(205, 70%, 44%);
+			--btn-deep-2: hsl(120, 55%, 30%);
+			--btn-deep-4: hsl(318, 55%, 40%);
+			--btn-deep-7: hsl(0, 0%, 38%);
 			--danger: #ffb4ab;
 			--danger-container: #8c1d18;
 			--on-danger-container: #f9dedc;
@@ -249,6 +254,11 @@
 		--on-raised-fill: #4a4852;
 		--raised-hover: color-mix(in srgb, var(--on-surface) 8%, transparent);
 		--shadow-color: #000;
+		/* The darkest answers get an edge lighter than their face: a darker one is lost on the page. */
+		--btn-deep-1: hsl(205, 70%, 44%);
+		--btn-deep-2: hsl(120, 55%, 30%);
+		--btn-deep-4: hsl(318, 55%, 40%);
+		--btn-deep-7: hsl(0, 0%, 38%);
 		--danger: #ffb4ab;
 		--danger-container: #8c1d18;
 		--on-danger-container: #f9dedc;

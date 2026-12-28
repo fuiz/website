@@ -23,7 +23,9 @@
 		type ReportId
 	} from '$lib/storage';
 	import { type Creation, getMedia, type Media } from '$lib/types';
+	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
+	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import { isNotUndefined, toSorted } from '$lib/util';
 	import BackupOutline from '~icons/material-symbols/backup-outline';
 	import Close from '~icons/material-symbols/close';
@@ -300,12 +302,6 @@
 						     deleted or that were joined by code. -->
 						<a class="all-reports" href={resolve(localizeHref('/reports'))}>{m.all_reports()}</a>
 					{/if}
-					<IconButton alt={m.start_blank()} onclick={newCreation}>
-						<NoteAddOutline />
-					</IconButton>
-					<IconButton alt={m.open_file()} onclick={() => fileInput?.click()}>
-						<FolderOpenOutline />
-					</IconButton>
 					{#if pendingCreations}
 						<IconButton alt={m.refresh_creations()} onclick={applyPending}>
 							<Refresh />
@@ -331,6 +327,20 @@
 							</IconButton>
 						{/if}
 					{/each}
+					<div class="action">
+						<QuietButton onclick={() => fileInput?.click()}>
+							<FolderOpenOutline height="1.2em" width="1.2em" />
+							{m.open_file()}
+						</QuietButton>
+					</div>
+					<div class="action">
+						<FancyButton onclick={newCreation}>
+							<div class="new">
+								<NoteAddOutline height="1.2em" width="1.2em" />
+								{m.start_blank()}
+							</div>
+						</FancyButton>
+					</div>
 				</div>
 			</div>
 			{#if sortedCreations.length}
@@ -428,6 +438,7 @@
 
 	.selbar {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.6em;
 		background: var(--primary);
@@ -540,6 +551,37 @@
 		display: flex;
 		gap: 0.4em;
 		flex-wrap: wrap;
+	}
+
+	.action {
+		display: flex;
+		width: max-content;
+		margin-inline-start: 0.4em;
+		font-size: 0.9em;
+	}
+
+	.new {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.35em;
+		padding: 0 0.5em;
+	}
+
+	@media (max-width: 30em) {
+		.recent-header,
+		.actions {
+			flex-wrap: wrap;
+		}
+
+		.actions {
+			width: 100%;
+		}
+
+		.action {
+			flex: 1;
+			margin: 0;
+		}
 	}
 
 	.syncing-icon {

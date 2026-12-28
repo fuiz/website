@@ -5,7 +5,7 @@
 	import { limits } from '$lib/clientOnly';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { MultipleChoiceAnswer } from '$lib/types';
-	import FancyButton from '$lib/ui/FancyButton.svelte';
+	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import VariableAddOutline from '~icons/material-symbols/variable-add-outline';
 	import Answer from './Answer.svelte';
 
@@ -33,8 +33,7 @@
 	{/each}
 	{#if answers.length < limits.fuiz.multipleChoice.maxAnswerCount}
 		<div class="add-cell" transition:scale={{ easing: backOut, duration: 300 }}>
-			<FancyButton
-				palette={answers.length}
+			<QuietButton
 				onclick={() => {
 					answers.push({
 						correct: false,
@@ -50,7 +49,7 @@
 					<VariableAddOutline height="1.25em" title={m.add_answer()} />
 					<div>{m.add_answer()}</div>
 				</div>
-			</FancyButton>
+			</QuietButton>
 		</div>
 	{/if}
 </div>
@@ -65,6 +64,7 @@
 
 	.add-cell {
 		grid-column: 1 / -1;
+		margin-top: 0.3em;
 	}
 
 	.add-label {

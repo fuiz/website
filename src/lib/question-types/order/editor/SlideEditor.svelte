@@ -6,12 +6,13 @@
 	import type { OrderSlide } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
+	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
 	import Textbox from '$lib/ui/Textbox.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
-	import Add from '~icons/material-symbols/add';
 	import ArrowDownward from '~icons/material-symbols/arrow-downward';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
+	import VariableAddOutline from '~icons/material-symbols/variable-add-outline';
 
 	let {
 		slide = $bindable()
@@ -58,15 +59,9 @@
 					>
 						<ArrowDownward height="1.25em" />
 					</IconButton>
-				{:else if slide.answers.length < limits.fuiz.order.maxAnswerCount}
-					<IconButton
-						alt={m.add_answer()}
-						onclick={() => {
-							slide.answers = [...slide.answers, { text: '', id: Date.now() }];
-						}}
-					>
-						<Add height="1.25em" />
-					</IconButton>
+				{:else}
+					<!-- Nothing below to swap with; keeps the row in line with the others. -->
+					<div class="no-move"></div>
 				{/if}
 				<FancyButton palette={index} active={false}>
 					<Textbox
@@ -87,14 +82,15 @@
 				</IconButton>
 			</div>
 		{/each}
-		{#if slide.answers.length === 0}
-			<FancyButton
+		{#if slide.answers.length < limits.fuiz.order.maxAnswerCount}
+			<QuietButton
 				onclick={() => {
 					slide.answers = [...slide.answers, { text: '', id: Date.now() }];
 				}}
 			>
-				<div class="add-label">{m.add_answer()}</div>
-			</FancyButton>
+				<VariableAddOutline height="1.25em" />
+				{m.add_answer()}
+			</QuietButton>
 		{/if}
 
 		<Textfield
@@ -123,7 +119,8 @@
 		align-items: center;
 	}
 
-	.add-label {
-		padding: 0.2em 0.6em;
+	.no-move {
+		flex: none;
+		width: 1.25em;
 	}
 </style>

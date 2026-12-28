@@ -123,6 +123,13 @@
 		transition: border-color 100ms linear;
 	}
 
+	input:disabled {
+		border-style: dashed;
+		background: var(--surface-container-low);
+		color: var(--on-surface-variant);
+		cursor: not-allowed;
+	}
+
 	input:focus {
 		outline: none;
 		border-color: var(--primary);

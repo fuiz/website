@@ -6,9 +6,11 @@
 	import type { PollSlide } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
+	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
 	import Textbox from '$lib/ui/Textbox.svelte';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
+	import VariableAddOutline from '~icons/material-symbols/variable-add-outline';
 
 	let {
 		slide = $bindable()
@@ -61,9 +63,10 @@
 		{/each}
 
 		{#if slide.answers.length < limits.fuiz.poll.maxAnswerCount}
-			<FancyButton onclick={addOption}>
-				<div class="add-label">{m.add_answer()}</div>
-			</FancyButton>
+			<QuietButton onclick={addOption}>
+				<VariableAddOutline height="1.25em" />
+				{m.add_answer()}
+			</QuietButton>
 		{/if}
 
 		<p class="note">{m.opinion_no_correct()}</p>
@@ -84,10 +87,6 @@
 		display: flex;
 		gap: 0.5em;
 		align-items: center;
-	}
-
-	.add-label {
-		padding: 0.2em 0.6em;
 	}
 
 	.note {

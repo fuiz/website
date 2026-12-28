@@ -90,7 +90,7 @@
 		font: inherit;
 		font-weight: bold;
 		border: 1px solid var(--outline);
-		border-radius: 10px;
+		border-radius: 0.7em;
 		width: 100%;
 		max-height: var(--max-h);
 		color: inherit;
@@ -104,5 +104,12 @@
 	textarea:focus {
 		outline: none;
 		border-color: var(--primary);
+	}
+
+	textarea:disabled {
+		border-style: dashed;
+		background: var(--surface-container-low);
+		color: var(--on-surface-variant);
+		cursor: not-allowed;
 	}
 </style>

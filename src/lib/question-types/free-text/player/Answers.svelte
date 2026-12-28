@@ -6,6 +6,7 @@
 	import type { FreeTextMode, Media } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
+	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import Add from '~icons/material-symbols/add';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
@@ -83,10 +84,10 @@
 			{/each}
 
 			{#if entries.length < maxEntries}
-				<button type="button" class="add" onclick={() => (entries = [...entries, ''])}>
+				<QuietButton onclick={() => (entries = [...entries, ''])}>
 					<Add height="1em" />
 					{m.add_another()}
-				</button>
+				</QuietButton>
 			{/if}
 
 			<FancyButton disabled={filled.length === 0} onclick={submit}>
@@ -129,28 +130,6 @@
 	.entry-row > :global(div) {
 		flex: 1;
 		min-width: 0;
-	}
-
-	.add {
-		appearance: none;
-		background: none;
-		border: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
-		border-radius: 0.5em;
-		color: inherit;
-		font: inherit;
-		font-size: 0.9em;
-		padding: 0.4em;
-		cursor: pointer;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.3em;
-	}
-
-	.add:where(:hover, :focus-visible) {
-		border-color: var(--primary);
-		color: var(--primary);
-		outline: none;
 	}
 
 	.submit {

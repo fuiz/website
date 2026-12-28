@@ -4,11 +4,12 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import type { TypeAnswer } from '$lib/types';
-	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
+	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
+	import VariableAddOutline from '~icons/material-symbols/variable-add-outline';
 
 	let {
 		slide = $bindable()
@@ -52,11 +53,12 @@
 			</div>
 		{/each}
 		{#if slide.answers.length < limits.fuiz.typeAnswer.maxAnswerCount}
-			<FancyButton
+			<QuietButton
 				onclick={() => (slide.answers = [...slide.answers, { text: '', id: Date.now() }])}
 			>
+				<VariableAddOutline height="1.25em" />
 				{m.add_answer()}
-			</FancyButton>
+			</QuietButton>
 		{/if}
 	</div>
 </SlideEditorLayout>

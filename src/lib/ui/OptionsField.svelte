@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
+	import ExpandMore from '~icons/material-symbols/expand-more';
 	import SectionLabel from './SectionLabel.svelte';
 
 	let {
@@ -26,6 +27,7 @@
 	<div class="value">
 		{@render leading?.()}
 		<span>{selected === undefined ? '' : map(selected)}</span>
+		<span class="chev"><ExpandMore height="1.1em" width="1.1em" /></span>
 	</div>
 </button>
 
@@ -57,20 +59,32 @@
 		font: inherit;
 		color: inherit;
 		text-align: start;
-		/* Only visible in forced-colors mode, where the fill is dropped. */
-		border: 1px solid transparent;
-		border-radius: 0.5em;
-		padding: 0.4em 0.55em;
+		border: none;
+		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0.15em;
-		background: var(--surface-container-high);
+		gap: 0.2em;
+		background: none;
 		cursor: pointer;
 		transition: background 100ms ease-out;
 		box-sizing: border-box;
 	}
 
-	.trigger:hover {
+	.trigger:focus-visible {
+		outline: none;
+	}
+
+	.trigger:focus-visible .value {
+		outline: 3px solid var(--on-surface);
+		outline-offset: 2px;
+	}
+
+	.chev {
+		display: flex;
+		margin-inline-start: auto;
+	}
+
+	.trigger:hover .value {
 		background-image: linear-gradient(var(--hover), var(--hover));
 	}
 
@@ -78,8 +92,10 @@
 		display: flex;
 		align-items: center;
 		gap: 0.3em;
-		font-size: 1em;
-		font-weight: 600;
+		border: 1px solid var(--outline);
+		border-radius: 0.7em;
+		padding: 0.35em 0.5em 0.35em 0.6em;
+		background: var(--surface);
 	}
 
 	.dropdown {

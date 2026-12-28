@@ -2,11 +2,20 @@
 	import type { Snippet } from 'svelte';
 	import { resolveIfInternal } from './resolveIfInternal';
 
-	let { href, children }: { href: string; children?: Snippet } = $props();
+	let {
+		href,
+		plain = false,
+		children
+	}: {
+		href: string;
+		/** Without the highlight, for navigation rather than a link in running text */
+		plain?: boolean;
+		children?: Snippet;
+	} = $props();
 </script>
 
 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-<a href={resolveIfInternal(href)} target="_blank">
+<a href={resolveIfInternal(href)} target="_blank" class:plain>
 	{@render children?.()}
 </a>
 
@@ -28,5 +37,20 @@
 	a:hover {
 		outline: 0.15em solid var(--highlight);
 		text-decoration: underline solid;
+	}
+
+	a.plain {
+		background: none;
+		padding: 0.2em;
+		font-weight: 400;
+		color: var(--on-surface-variant);
+	}
+
+	a.plain:focus-visible {
+		outline: 2px solid var(--on-surface);
+	}
+
+	a.plain:hover:not(:focus-visible) {
+		outline: none;
 	}
 </style>

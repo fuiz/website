@@ -11,26 +11,26 @@
 </script>
 
 <div class="footer">
-	<Anchor href={localizeHref('/credits')}>
+	<Anchor plain href={localizeHref('/credits')}>
 		<div class="link">
 			<Diversity1 height="1em" title={m.community()} />
 			<div>{m.community()}</div>
 		</div>
 	</Anchor>
-	<Anchor href="https://gitlab.com/fuiz/website">
+	<Anchor plain href="https://gitlab.com/fuiz/website">
 		<div class="link">
 			<Balance height="1em" title={m.open_source()} />
 			<!-- i18n-ignore -->
 			<div>GNU AGPLv3</div>
 		</div>
 	</Anchor>
-	<Anchor href={localizeHref('/privacy')}>
+	<Anchor plain href={localizeHref('/privacy')}>
 		<div class="link">
 			<Policy height="1em" title={m.privacy_policy()} />
 			<div>{m.privacy_policy()}</div>
 		</div>
 	</Anchor>
-	<Anchor href={localizeHref('/terms')}>
+	<Anchor plain href={localizeHref('/terms')}>
 		<div class="link">
 			<Description height="1em" title={m.terms_of_service()} />
 			<div>{m.terms_of_service()}</div>
@@ -48,12 +48,13 @@
 		padding: 8px;
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: 0.3em 0.9em;
 		justify-content: center;
 		flex-wrap: wrap;
 	}
 
 	.link {
+		font-size: 0.8em;
 		display: inline-flex;
 		align-items: center;
 		gap: 0.2em;

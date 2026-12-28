@@ -7,8 +7,8 @@
 	import Modal from '$lib/feedback/Modal.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Slide } from '$lib/types';
-	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
+	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import ChevronLeft from '~icons/material-symbols/chevron-left';
 	import ChevronRight from '~icons/material-symbols/chevron-right';
@@ -140,7 +140,7 @@
 			</section>
 		</div>
 		<div id="add-button">
-			<FancyButton
+			<QuietButton
 				disabled={slides.length >= limits.fuiz.maxSlidesCount}
 				onclick={() => addModal?.open()}
 			>
@@ -148,7 +148,7 @@
 					<MagnifyDocked height="1em" title={m.add_slide()} />
 					<div class="would-be-hidden">{m.add_slide()}</div>
 				</div>
-			</FancyButton>
+			</QuietButton>
 		</div>
 	</div>
 	<div id="controls">
