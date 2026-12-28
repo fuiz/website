@@ -31,6 +31,9 @@
 
 	let settled = $state(false);
 	let open = $state(false);
+	const setOpen = (value: boolean) => {
+		open = value;
+	};
 
 	let rows = $derived(Math.min(SHOWN, Math.max(1, current.length)));
 	let more = $derived(current.length - rows);
@@ -40,24 +43,17 @@
 	let duration = $derived(open ? 0 : 3000);
 	let delay = $derived(open ? 0 : 1000);
 
-	// The list opens on the places it adds, as the ones before them were already up.
-	function showAdded(list: HTMLElement) {
-		const added = list.querySelector(`.place:nth-child(${rows + 1})`);
-		if (!open || !added) return;
-		list.scrollTop = added.getBoundingClientRect().top - list.getBoundingClientRect().top;
-	}
-
 	onMount(async () => {
 		await new Promise((r) => requestAnimationFrame(r));
 		settled = true;
 	});
 </script>
 
-<HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext}>
+<HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext} long={open}>
 	<TextBar {onnext} text={m.scores()} showNext={true} heading={true} />
 	<div class="stage">
 		<div class="board" style:--rows={rows}>
-			<div class="list places-scroll" class:open {@attach showAdded}>
+			<div class="list">
 				<!-- The places stay put while the names move between them. -->
 				<div class="column">
 					{#each { length: open ? current.length : rows }, index (index)}
@@ -71,9 +67,14 @@
 						</div>
 					{/each}
 				</div>
+				{#if open}
+					<div class="more"><MorePlaces count={more} bind:open /></div>
+				{/if}
 			</div>
 			{#if more > 0}
-				<div class="more"><MorePlaces count={more} bind:open /></div>
+				<div class="more" class:held={open}>
+					<MorePlaces count={more} bind:open={() => false, setOpen} />
+				</div>
 			{/if}
 		</div>
 	</div>
@@ -100,24 +101,13 @@
 		flex-direction: column;
 	}
 
+	/* Holds the height of the first rows, so the rest run on below without moving them. */
 	.list {
 		height: calc(var(--rows) * (var(--row) + var(--gap)) - var(--gap));
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
+		align-content: start;
 		gap: 0.7em;
-	}
-
-	.list.open {
-		overflow-y: auto;
-		/* Comes to rest on whole rows. */
-		scroll-snap-type: y mandatory;
-		padding-inline-end: 0.4em;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.list.open {
-			scroll-behavior: smooth;
-		}
 	}
 
 	.column {
@@ -134,8 +124,17 @@
 		font-size: 0.7em;
 	}
 
+	.list .more {
+		grid-column: 1 / -1;
+		margin: 0;
+		padding-bottom: 1.5em;
+	}
+
+	.held {
+		visibility: hidden;
+	}
+
 	.place {
-		scroll-snap-align: start;
 		display: grid;
 		place-items: center end;
 		font-family: var(--alternative-font);

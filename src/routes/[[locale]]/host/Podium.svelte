@@ -33,11 +33,24 @@
 	let more = $derived(below.length - NAMED);
 
 	let open = $state(false);
+	const setOpen = (value: boolean) => {
+		open = value;
+	};
 
 	const points = (score: number) => score.toLocaleString(getLocale());
 </script>
 
-<HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext}>
+{#snippet chips(places: Standings)}
+	{#each places as [name, score], index (index)}
+		<div class="chip">
+			<span class="rank">{blocks.length + index + 1}</span>
+			<bdi class="chip-name">{name}</bdi>
+			<span class="chip-score">{points(score)}</span>
+		</div>
+	{/each}
+{/snippet}
+
+<HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext} long={open}>
 	<div class="screen">
 		<div class="next"><TextBar {onnext} text="" showNext={true} /></div>
 		<div class="stage">
@@ -60,17 +73,17 @@
 		</div>
 		{#if below.length > 0}
 			<div class="rest" style:--at="{reveal.rest}ms">
-				<div class="chips places-scroll" class:open>
-					{#each open ? below : below.slice(0, NAMED) as [name, score], index (index)}
-						<div class="chip">
-							<span class="rank">{blocks.length + index + 1}</span>
-							<bdi class="chip-name">{name}</bdi>
-							<span class="chip-score">{points(score)}</span>
-						</div>
-					{/each}
+				<div class="chips" class:held={open}>
+					{@render chips(below.slice(0, NAMED))}
+					{#if more > 0}
+						<MorePlaces count={more} bind:open={() => false, setOpen} />
+					{/if}
 				</div>
-				{#if more > 0}
-					<MorePlaces count={more} bind:open />
+				{#if open}
+					<div class="chips all">
+						{@render chips(below)}
+						<div class="close"><MorePlaces count={more} bind:open /></div>
+					</div>
 				{/if}
 			</div>
 		{/if}
@@ -219,8 +232,13 @@
 		stroke-linejoin: round;
 	}
 
-	.rest,
-	.chips.open {
+	.rest {
+		position: relative;
+		padding: 0.9em 0.8em 0;
+		animation: appear 0.4s var(--ease-out) var(--at) backwards;
+	}
+
+	.chips {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
@@ -228,35 +246,32 @@
 		gap: 0.5em;
 	}
 
-	.rest {
-		--chip: 2.3em;
-		padding: 0.9em 0.8em 0;
-		animation: appear 0.4s var(--ease-out) var(--at) backwards;
+	/* The short list keeps its room, so the podium stays put while the whole list runs
+	   on from there, off the bottom of the screen. */
+	.held {
+		visibility: hidden;
 	}
 
-	/* A short list runs on into the button after it. */
-	.chips {
-		display: contents;
+	.all {
+		position: absolute;
+		inset-block-start: 0;
+		inset-inline: 0;
+		padding: inherit;
+		padding-bottom: 1.5em;
 	}
 
-	/* The whole list takes its room from the podium, which shrinks to fit,
-	   up to four rows. */
-	.chips.open {
+	.close {
 		width: 100%;
-		max-height: calc(4 * var(--chip) + 3 * 0.5em);
-		overflow-y: auto;
-		scroll-snap-type: y mandatory;
+		text-align: center;
 	}
 
 	.chip {
-		height: var(--chip);
-		scroll-snap-align: start;
 		max-width: 14em;
 		box-sizing: border-box;
 		display: flex;
-		align-items: center;
+		align-items: baseline;
 		gap: 0.6em;
-		padding: 0 0.8em;
+		padding: 0.45em 0.8em;
 		border-radius: 0.6em;
 		background: var(--surface-container);
 		font-weight: 600;

@@ -10,6 +10,7 @@
 		onnext,
 		responses = undefined,
 		extraControls,
+		long = false,
 		children
 	}: {
 		bindableGameInfo: BindableGameInfo;
@@ -18,17 +19,27 @@
 		onnext?: () => void;
 		responses?: ResponseSummary;
 		extraControls?: import('svelte').Snippet;
+		/** Whether the slide runs on past the bottom of the screen. The whole screen then
+		 *  scrolls like any page, the top bar with it. */
+		long?: boolean;
 		children: import('svelte').Snippet;
 	} = $props();
 
 	let fullscreenElement = $state<HTMLElement>();
+
+	// What makes a slide long is below the screen, so scroll some of it into view.
+	function revealBelow(column: HTMLElement) {
+		if (!long) return;
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		column.scrollBy({ top: column.clientHeight / 2, behavior: still ? 'auto' : 'smooth' });
+	}
 </script>
 
 <div bind:this={fullscreenElement} class="root">
 	<!-- The background sits behind the top bar too, so it shows around the floating pill.
 	     Not pinned to the screen, as the home page shows a slide inside a card. -->
 	<NiceBackground pinned={false}>
-		<div class="column">
+		<div class="column" class:long {@attach revealBelow}>
 			<Topbar
 				bind:bindableGameInfo
 				{gameInfo}
@@ -55,6 +66,10 @@
 		height: 100%;
 		display: flex;
 		flex-direction: column;
+	}
+
+	.column.long {
+		overflow: hidden auto;
 	}
 
 	/* The slide grows with the screen, so a projector shows larger text and not just
