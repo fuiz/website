@@ -56,6 +56,11 @@
 		gap: 0.5em;
 	}
 
+	/* Only the words give way when the row is short of room. */
+	.label :global(svg) {
+		flex: none;
+	}
+
 	.stepper {
 		display: inline-flex;
 		align-items: center;

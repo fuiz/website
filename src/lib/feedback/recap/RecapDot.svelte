@@ -175,6 +175,7 @@
 	.current {
 		background: transparent;
 		border: 2px dashed var(--on-surface-variant);
+		box-shadow: none;
 	}
 
 	@media (forced-colors: active) {

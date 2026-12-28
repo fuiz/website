@@ -63,6 +63,11 @@
 		gap: 0.5em;
 	}
 
+	/* Only the words give way when the row is short of room. */
+	.text :global(svg) {
+		flex: none;
+	}
+
 	.group.disabled .text {
 		opacity: 0.5;
 	}

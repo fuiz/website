@@ -284,21 +284,22 @@
 		flex: 0 1 auto;
 		display: flex;
 		align-items: center;
-		gap: 0.35em;
+		/* With the room the dots keep around themselves, the label is as far from
+		   the first dot as the dots are from each other, and the last dot has as
+		   much room beside it as above and below. */
+		gap: 0.05em;
 		min-width: 0;
 		max-width: 100%;
 		padding-block: 0.15em;
-		padding-inline: 0.2em 0.5em;
+		padding-inline: 0.2em 0.15em;
 		border: 1px solid var(--outline);
 		border-radius: 999px;
 	}
 
 	/* Celebrated, the screen behind floods with colour, so the pill fills with
 	   the surface to keep its dots on their usual ground. Its outline fades
-	   into the fill, and its end leaves as much room round the dots as above
-	   and below them, so a streak's round band sits concentric in it. */
+	   into the fill. */
 	.pill.celebrate {
-		padding-inline-end: 0.15em;
 		background: var(--surface);
 		color: var(--on-surface);
 		animation: unline 240ms 60ms both;
@@ -323,6 +324,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.2em;
+		margin-inline: 0.4em 0.7em;
 		font-size: 0.7em;
 		font-weight: 700;
 	}
