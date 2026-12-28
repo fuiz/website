@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { buttonSymbols } from '$lib/clientOnly';
+	import { getLook } from '$lib/presentation.svelte';
+	import { symbolFor } from '$lib/symbols';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 
 	let {
@@ -10,14 +11,15 @@
 		onclick?: () => void;
 	} = $props();
 
-	let buttonSymbol = $derived(buttonSymbols[index % buttonSymbols.length]);
+	const look = getLook();
+	let symbol = $derived(symbolFor(look.symbols, index));
 </script>
 
 <div class="wrapper">
 	<FancyButton {onclick} palette={index} height="100%">
 		<div class="content">
 			<div class="icon">
-				<buttonSymbol.icon title={buttonSymbol.label} height="100%" width="100%" />
+				<symbol.icon title={symbol.label()} height="100%" width="100%" />
 			</div>
 		</div>
 	</FancyButton>

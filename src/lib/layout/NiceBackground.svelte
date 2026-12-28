@@ -1,9 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import blueberry from '$lib/assets/icons/blueberry.svg';
-	import kiwi from '$lib/assets/icons/kiwi.svg';
-	import orange from '$lib/assets/icons/orange.svg';
-	import strawberry from '$lib/assets/icons/strawberry.svg';
+	import { getLook } from '$lib/presentation.svelte';
 
 	let {
 		flood = undefined,
@@ -13,34 +10,27 @@
 		/**
 		 * Where to flood the background with the correct colour from, as a CSS
 		 * position, for a right answer. The colour spreads out from there and
-		 * stays, the fruit showing through it light.
+		 * stays, the symbols showing through it light.
 		 */
 		flood?: string;
 		/**
-		 * Fixed to the screen, so the fruit stay the same size and in the same place
+		 * Fixed to the screen, so the symbols stay the same size and in the same place
 		 * however long the page is and as it scrolls. Off where the background only
 		 * covers part of the screen, and the flood is placed within that part.
 		 */
 		pinned?: boolean;
 		children?: Snippet;
 	} = $props();
+
+	const look = getLook();
 </script>
 
 {#snippet pattern()}
 	<!-- Decoration only, so screen readers skip it -->
 	<div class="pattern" aria-hidden="true">
-		<div class="card-container strawberry">
-			<img src={strawberry} alt="" />
-		</div>
-		<div class="card-container blueberry">
-			<img src={blueberry} alt="" />
-		</div>
-		<div class="card-container kiwi">
-			<img src={kiwi} alt="" />
-		</div>
-		<div class="card-container orange">
-			<img src={orange} alt="" />
-		</div>
+		{#each look.symbols.symbols.slice(0, 4) as { icon: Icon }, corner (corner)}
+			<div class="card-container"><Icon /></div>
+		{/each}
 	</div>
 {/snippet}
 
@@ -72,7 +62,7 @@
 		z-index: -1;
 	}
 
-	/* The large viewport, not inset: 0, so the fruit don't resize as a phone's address
+	/* The large viewport, not inset: 0, so the symbols don't resize as a phone's address
 	   bar slides away on scrolling */
 	.backdrop.pinned {
 		position: fixed;
@@ -84,6 +74,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		opacity: 4%;
+		color: #000000;
 		height: 100%;
 		width: 100%;
 	}
@@ -99,10 +90,10 @@
 		animation: flood 600ms var(--ease-out) both;
 	}
 
-	/* On the colour the fruit go light. */
+	/* On the colour the symbols go light. */
 	.flood .pattern {
 		opacity: 12%;
-		filter: brightness(0) invert(1);
+		color: #ffffff;
 	}
 
 	@keyframes flood {
@@ -125,24 +116,24 @@
 		width: 50%;
 	}
 
-	.card-container img {
+	.card-container :global(svg) {
 		height: 100%;
 		width: 100%;
 	}
 
-	.strawberry {
+	.card-container:nth-child(1) {
 		transform: scale(1) translate(0%, 0%) rotate(0.0625turn);
 	}
 
-	.blueberry {
+	.card-container:nth-child(2) {
 		transform: scale(1) translate(0%, -25%) rotate(-0.0625turn);
 	}
 
-	.kiwi {
+	.card-container:nth-child(3) {
 		transform: scale(1) translate(-25%, 12.5%) rotate(-0.0625turn);
 	}
 
-	.orange {
+	.card-container:nth-child(4) {
 		transform: scale(1) translate(12.5%, -25%) rotate(0.0625turn);
 	}
 </style>

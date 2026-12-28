@@ -4,16 +4,7 @@ import { resolve } from '$app/paths';
 import { env } from '$env/dynamic/public';
 import { stringifyToml, urlifyBase64 } from '$lib';
 import { prepareImage } from '$lib/media/convertImage';
-import * as m from '$lib/paraglide/messages.js';
 import { localizeHref } from '$lib/paraglide/runtime';
-import BlueberryIcon from '~icons/custom/blueberry';
-import GrapeIcon from '~icons/custom/grape';
-import KiwiIcon from '~icons/custom/kiwi';
-import LemonIcon from '~icons/custom/lemon';
-import OliveIcon from '~icons/custom/olive';
-import OrangeIcon from '~icons/custom/orange';
-import StrawberryIcon from '~icons/custom/strawberry';
-import WatermelonIcon from '~icons/custom/watermelon';
 import {
 	type Base64Media,
 	type CorkboardMedia,
@@ -527,38 +518,3 @@ export function paletteClass(palette: Palette | undefined): string | undefined {
 }
 
 export const medalColors = ['#C8A200', '#A0A0A0', '#B07D3B'] as const;
-
-export const buttonSymbols = [
-	{
-		icon: StrawberryIcon,
-		label: m.strawberry()
-	},
-	{
-		icon: BlueberryIcon,
-		label: m.blueberries()
-	},
-	{
-		icon: KiwiIcon,
-		label: m.kiwi()
-	},
-	{
-		icon: OrangeIcon,
-		label: m.orange()
-	},
-	{
-		icon: GrapeIcon,
-		label: m.grape()
-	},
-	{
-		icon: OliveIcon,
-		label: m.olives()
-	},
-	{
-		icon: LemonIcon,
-		label: m.lemon()
-	},
-	{
-		icon: WatermelonIcon,
-		label: m.watermelon()
-	}
-] as const;

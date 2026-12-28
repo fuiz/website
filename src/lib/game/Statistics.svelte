@@ -1,21 +1,24 @@
 <script lang="ts">
-	import { buttonSymbols, paletteClass } from '$lib/clientOnly';
+	import { paletteClass } from '$lib/clientOnly';
+	import { getLook } from '$lib/presentation.svelte';
+	import { symbolFor } from '$lib/symbols';
 
 	let { statistics = [] }: { statistics?: { count: number; correct: boolean }[] } = $props();
 
+	const look = getLook();
 	let maximum = $derived(statistics.reduce((a, b) => (a > b.count ? a : b.count), 0));
 </script>
 
 <div class="stats">
 	{#each statistics as { count, correct }, index (index)}
-		{@const buttonSymbol = buttonSymbols[index % buttonSymbols.length]}
+		{@const symbol = symbolFor(look.symbols, index)}
 		<div
 			class={['bar-stack', paletteClass(index)]}
 			class:faded={!correct}
 			style:--height-pct={maximum === 0 ? 0 : count / maximum}
 		>
 			<div class="symbol">
-				<buttonSymbol.icon title={buttonSymbol.label} height="1em" width="1em" />
+				<symbol.icon title={symbol.label()} height="1em" width="1em" />
 			</div>
 			<div class="bar-fill">
 				<div class="bar"></div>

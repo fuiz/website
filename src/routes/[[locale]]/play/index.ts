@@ -1,4 +1,5 @@
 import type { RecapEntry } from '$lib/feedback/recap/context';
+import type { Presentation } from '$lib/presentation.svelte';
 import type {
 	AnswerMode,
 	AnswerResult,
@@ -222,6 +223,8 @@ export type JoinError = 'MaximumPlayers' | 'Locked';
 
 export type GameIncomingMessage =
 	| { IdAssign: string }
+	/** How the host chose the game to look. First on every sync, before there is anything to show. */
+	| { Presentation: Presentation }
 	| { WaitingCount: number }
 	| {
 			FindTeam: string;

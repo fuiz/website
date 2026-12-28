@@ -9,6 +9,7 @@
 	import PinBoard from '$lib/game/PinBoard.svelte';
 	import { formatSliderValue } from '$lib/game/sliderFormat';
 	import * as m from '$lib/paraglide/messages.js';
+	import { type Presentation, setPresentation } from '$lib/presentation.svelte';
 	import BrainstormIdeas from '$lib/question-types/brainstorm/player/Ideas.svelte';
 	import BrainstormVoting from '$lib/question-types/brainstorm/player/Voting.svelte';
 	import FreeTextAnswers from '$lib/question-types/free-text/player/Answers.svelte';
@@ -132,6 +133,9 @@
 
 	let leaderboardName = $state('');
 
+	let presentation = $state<Presentation>();
+	setPresentation(() => presentation);
+
 	let showAnswers = $state(false);
 
 	let name = $derived((leaderboardName ? leaderboardName + ' - ' : '') + setName || m.you());
@@ -188,6 +192,9 @@
 				}
 				if (result.newPoints !== undefined) {
 					points = result.newPoints;
+				}
+				if (result.newPresentation !== undefined) {
+					presentation = result.newPresentation;
 				}
 				if (result.newShowAnswers !== undefined) {
 					showAnswers = result.newShowAnswers;

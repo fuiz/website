@@ -1,3 +1,4 @@
+import type { Presentation } from '$lib/presentation.svelte';
 import type { TeamRoster } from '$lib/question-types/host/types';
 import type {
 	AnswerMode,
@@ -218,6 +219,8 @@ export type GameIncomingMessage =
 	| {
 			IdAssign: string;
 	  }
+	/** How the host chose the game to look. First on every sync, before there is anything to show. */
+	| { Presentation: Presentation }
 	| {
 			// Sent only on host state sync, holding every player's name.
 			// Per-join/leave updates arrive as `PlayerJoined` / `PlayerLeft`

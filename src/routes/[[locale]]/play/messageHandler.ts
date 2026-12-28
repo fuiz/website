@@ -1,6 +1,7 @@
 import { addIds } from '$lib/clientOnly';
 import type { RecapEntry } from '$lib/feedback/recap/context';
 import * as m from '$lib/paraglide/messages.js';
+import type { Presentation } from '$lib/presentation.svelte';
 import type {
 	BrainstormIncomingMessage,
 	FreeTextIncomingMessage,
@@ -29,6 +30,8 @@ export interface GameMessageContext {
 }
 
 export interface GameMessageResult {
+	/** How the host chose the game to look. */
+	newPresentation?: Presentation;
 	newState?: State;
 	newWatcherId?: string;
 	shouldMarkFinished?: boolean;
@@ -172,6 +175,10 @@ export function handleGameMessage(
 				}
 			}
 		};
+	}
+
+	if ('Presentation' in game) {
+		return { newPresentation: game.Presentation };
 	}
 
 	if ('IdAssign' in game) {

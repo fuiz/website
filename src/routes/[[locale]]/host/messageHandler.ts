@@ -1,4 +1,5 @@
 import { addIds } from '$lib/clientOnly';
+import type { Presentation } from '$lib/presentation.svelte';
 import type {
 	AutoAdvanceStatus,
 	BrainstormIncomingMessage,
@@ -33,6 +34,8 @@ export interface GameMessageContext {
 }
 
 export interface GameMessageResult {
+	/** How the host chose the game to look. */
+	newPresentation?: Presentation;
 	/** Who answered the current slide, once the host has asked. */
 	newPlayerResponses?: { name: string; answer: string }[];
 	/** Who is on each team, once the host has asked. */
@@ -143,6 +146,10 @@ export function handleGameMessage(
 				}
 			}
 		};
+	}
+
+	if ('Presentation' in game) {
+		return { newPresentation: game.Presentation };
 	}
 
 	if ('IdAssign' in game) {

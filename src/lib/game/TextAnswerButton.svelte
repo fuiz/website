@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { buttonSymbols } from '$lib/clientOnly';
 	import * as m from '$lib/paraglide/messages.js';
+	import { getLook } from '$lib/presentation.svelte';
+	import { symbolFor } from '$lib/symbols';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import FitText, { type FitMetrics } from '$lib/ui/FitText.svelte';
 	import Check from '~icons/custom/check';
@@ -20,7 +21,8 @@
 		onclick?: () => void;
 	} = $props();
 
-	let buttonSymbol = $derived(buttonSymbols[index % buttonSymbols.length]);
+	const look = getLook();
+	let symbol = $derived(symbolFor(look.symbols, index));
 	let opacity = $derived(correct === false ? '50%' : '100%');
 </script>
 
@@ -28,7 +30,7 @@
 	<FancyButton {onclick} palette={index} height="100%">
 		<div class="row">
 			<div id="icon" class="icon">
-				<buttonSymbol.icon title={buttonSymbol.label} height="1em" width="1em" />
+				<symbol.icon title={symbol.label()} height="1em" width="1em" />
 			</div>
 			<div id="text" class="text">
 				{#if fit}

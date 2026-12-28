@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
 	import { fly } from 'svelte/transition';
-	import { buttonSymbols } from '$lib/clientOnly';
 	import * as m from '$lib/paraglide/messages.js';
+	import { getLook } from '$lib/presentation.svelte';
+	import { symbolFor } from '$lib/symbols';
 	import type { TextOrMedia } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import FitText, { fitMetrics } from '$lib/ui/FitText.svelte';
@@ -17,6 +18,8 @@
 		showAnswers: boolean;
 		onsubmit?: (answers: number[]) => void;
 	} = $props();
+
+	const look = getLook();
 
 	let selectedIndices = new SvelteSet<number>();
 	let count = $derived(selectedIndices.size);
@@ -36,7 +39,7 @@
 	<div class="grid-wrap">
 		<div class="grid" class:icon-grid={!showAnswers}>
 			{#each answers as answer, index (index)}
-				{@const symbol = buttonSymbols[index % buttonSymbols.length]}
+				{@const symbol = symbolFor(look.symbols, index)}
 				<FancyButton palette={index} height="100%" onclick={() => toggleIndex(index)}>
 					{#if showAnswers}
 						<div class="row">
@@ -47,7 +50,7 @@
 							</div>
 							<div class="text"><FitText text={answer?.Text ?? ''} metrics={fit} /></div>
 							<div class="icon">
-								<symbol.icon title={symbol.label} height="1em" width="1em" />
+								<symbol.icon title={symbol.label()} height="1em" width="1em" />
 							</div>
 						</div>
 					{:else}
@@ -58,7 +61,7 @@
 								{/if}
 							</div>
 							<div class="tile-icon">
-								<symbol.icon title={symbol.label} height="100%" width="100%" />
+								<symbol.icon title={symbol.label()} height="100%" width="100%" />
 							</div>
 						</div>
 					{/if}

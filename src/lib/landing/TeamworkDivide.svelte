@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { buttonSymbols } from '$lib/clientOnly';
 	import * as m from '$lib/paraglide/messages.js';
+	import { symbolSets } from '$lib/symbols';
 	import { inView } from './inView';
 	import ShowcaseText from './ShowcaseText.svelte';
 
 	// The whole question first, all six answers in one outline. When it comes
 	// into view the outline divides: its three columns pull apart into three
 	// phones, each teammate holding their share.
-	const fruits = buttonSymbols.slice(0, 6);
+	const symbols = symbolSets.garden.symbols.slice(0, 6);
 	const hands = [
 		[0, 3],
 		[1, 4],
@@ -39,9 +39,9 @@
 		<span class="outline"></span>
 		{#each hands as hand, p (p)}
 			<div class="phone" style:--shift={1 - p}>
-				{#each hand as fruit (fruit)}
-					{@const Icon = fruits[fruit].icon}
-					<span class="tile palette-{fruit}"><Icon /></span>
+				{#each hand as answer (answer)}
+					{@const Icon = symbols[answer].icon}
+					<span class="tile palette-{answer}"><Icon /></span>
 				{/each}
 			</div>
 		{/each}

@@ -5,6 +5,7 @@
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import { type Presentation, setPresentation } from '$lib/presentation.svelte';
 	import BrainstormIdeas from '$lib/question-types/brainstorm/host/Ideas.svelte';
 	import BrainstormStatistics from '$lib/question-types/brainstorm/host/Statistics.svelte';
 	import BrainstormVoting from '$lib/question-types/brainstorm/host/Voting.svelte';
@@ -72,6 +73,9 @@
 	// so it survives an advance; it is re-fetched rather than patched, because
 	// a member dropping raises no event the host could key an update off.
 	let teamRosters = $state<TeamRoster[]>();
+	let presentation = $state<Presentation>();
+	setPresentation(() => presentation);
+
 	let teamMode = $state(false);
 	let teamsFormed = $state(false);
 	let autoAdvance = $state<AutoAdvanceStatus>({ running: false, next: null });
@@ -153,6 +157,9 @@
 				}
 				if (result.newLockStatus !== undefined) {
 					bindableGameInfo.locked = result.newLockStatus;
+				}
+				if (result.newPresentation !== undefined) {
+					presentation = result.newPresentation;
 				}
 				if (result.newTeamMode !== undefined) {
 					teamMode = result.newTeamMode;

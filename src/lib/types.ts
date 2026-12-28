@@ -1,3 +1,4 @@
+import type { Presentation } from './presentation.svelte';
 export type Base64Media = {
 	Image: {
 		Base64: {
@@ -588,6 +589,8 @@ export type FuizOptions = {
 		/** Only info slides without a duration of their own. */
 		info_slide?: number | null;
 	};
+	/** How the game looks, on the host's screen and every player's. */
+	presentation?: Presentation;
 };
 
 export type ServerPossiblyHidden<T> =

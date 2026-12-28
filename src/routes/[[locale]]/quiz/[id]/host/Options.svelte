@@ -9,6 +9,8 @@
 	import { localizeHref } from '$lib/paraglide/runtime.js';
 	import { lintProblemMessages, onlyProblemSlide } from '$lib/question-types/lintMessages';
 	import { type CreationId, getCreation, loadDatabase } from '$lib/storage';
+	import { DEFAULT_SYMBOL_SET, type SymbolSetName } from '$lib/symbols';
+	import SymbolSetSelect from '$lib/symbols/SymbolSetSelect.svelte';
 	import {
 		type GenericIdlessFuizConfig,
 		type GenericIdlessSlide,
@@ -52,7 +54,8 @@
 		assignRandom = $state(false),
 		censorNames = $state(true),
 		hostPaced = $state(false),
-		autoAdvance = $state(false);
+		autoAdvance = $state(false),
+		symbols = $state<SymbolSetName>(DEFAULT_SYMBOL_SET);
 
 	type StyleKey = 'Pet' | 'Roman';
 	const styleKinds: StyleKey[] = ['Pet', 'Roman'];
@@ -174,7 +177,8 @@
 							profanity: censorNames ? 'Censor' : 'Allow',
 							...(teams && { teams: { size: teamSize, assign_random: assignRandom } }),
 							// The server picks the delays; the host can switch it during the game.
-							auto_advance: { enabled: autoAdvance }
+							auto_advance: { enabled: autoAdvance },
+							presentation: { symbols }
 						},
 						{ uniqueId, versionId },
 						(p) => (progress = p)
@@ -286,6 +290,7 @@
 							<MotionPlayOutline height="1.2em" width="1.2em" />
 							{m.auto_advance()}
 						</Switch>
+						<SymbolSetSelect id="symbols" bind:value={symbols} />
 					</Card>
 				</div>
 

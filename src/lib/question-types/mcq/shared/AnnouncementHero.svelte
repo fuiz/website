@@ -1,13 +1,11 @@
 <script lang="ts">
 	import { flyIn, flyOut } from '$lib/animation/flyAway';
-	import Blueberry from '~icons/custom/blueberry';
-	import Kiwi from '~icons/custom/kiwi';
-	import Orange from '~icons/custom/orange';
-	import Strawberry from '~icons/custom/strawberry';
+	import { getLook } from '$lib/presentation.svelte';
 
 	// The announcement glyph for Multiple Choice: the 2x2 answer grid. Sized in
 	// `em` so the parent scene controls the scale.
-	const icons = [Strawberry, Blueberry, Kiwi, Orange];
+	const look = getLook();
+	let symbols = $derived(look.symbols.symbols.slice(0, 4));
 
 	// Each tile flies from / to its own corner of the grid.
 	function corner(i: number) {
@@ -18,7 +16,7 @@
 </script>
 
 <div class="mcq">
-	{#each icons as Icon, i (i)}
+	{#each symbols as { icon: Icon }, i (i)}
 		<div
 			class="cell palette-{i}"
 			in:flyIn|global={{ ...corner(i), duration: 460, delay: i * 70 }}
