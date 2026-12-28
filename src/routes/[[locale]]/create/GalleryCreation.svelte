@@ -132,7 +132,8 @@
 			<a class="foot-text" href={quizHref} tabindex="-1" use:longPress={{ onlongpress: ontoggle }}>
 				<span class="name" dir="auto" title={title} data-transition="title">{title}</span>
 				<span class="desc">
-					{dateToString(new Date(lastEdited))} • {m.slides_count({ count: slidesCount })}
+					<span>{dateToString(new Date(lastEdited))}</span> •
+					<span>{m.slides_count({ count: slidesCount })}</span>
 				</span>
 			</a>
 			<div class="menu-slot" bind:this={menuWrap}>
@@ -195,19 +196,15 @@
 		outline: none;
 	}
 
-	/* `flex-start` is what puts the menu at the top of the strip rather than the bottom. */
 	.foot {
-		display: flex;
-		align-items: flex-start;
-		gap: 0.2em;
+		position: relative;
 		padding-block: 0.3em;
-		padding-inline: 0.4em 0.15em;
+		padding-inline: 0.4em;
 		min-width: 0;
 	}
 
 	.foot-text {
-		flex: 1;
-		min-width: 0;
+		display: block;
 		font-size: 0.75em;
 		color: inherit;
 		text-decoration: inherit;
@@ -222,6 +219,9 @@
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
 		overflow: hidden;
+		/* Clear of the menu, which the line below runs under. */
+		margin-inline-end: 2.1em;
+		min-height: 1.6em;
 	}
 
 	.desc {
@@ -229,9 +229,15 @@
 		opacity: 0.7;
 	}
 
+	/* The line breaks between the date and the count, never inside them. */
+	.desc span {
+		white-space: nowrap;
+	}
+
 	.menu-slot {
-		position: relative;
-		flex: 0 0 auto;
+		position: absolute;
+		top: 0.3em;
+		inset-inline-end: 0.15em;
 	}
 
 	.report-chip {

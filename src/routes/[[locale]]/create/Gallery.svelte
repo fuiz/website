@@ -519,10 +519,12 @@
 		font-size: clamp(2em, 5vw, 2.75em);
 		line-height: 1.1;
 		letter-spacing: -0.01em;
+		text-wrap: balance;
 	}
 
 	.tagline {
 		margin: 0;
+		text-wrap: balance;
 		max-width: 50ch;
 		opacity: 0.75;
 		line-height: 1.4;

@@ -118,7 +118,7 @@
 	"keep_it_up": "Keep it up!",
 	"not_bad": "Not bad!",
 	"catch_up": "You can catch up!",
-	"not_there": "You are not there!",
+	"not_there": "You're not on the board yet!",
 	"in_use": "Name taken",
 	"have_name": "Already joined",
 	"cannot_empty": "Enter name",
@@ -137,8 +137,6 @@
 	"look_at_screen": "Look at the big screen!",
 	"waiting_players": "Waiting for responses",
 	"waiting_for_players": "Waiting for players",
-	"congrats": "Quiz complete",
-	"list_won": "{winners} won!",
 	"answered_count": "Responses",
 	"qr_code": "QR code to the game",
 	"next": "Next",
@@ -166,7 +164,7 @@
 	"switch_dark": "Switch to Dark Mode",
 	"switch_light": "Switch to Light Mode",
 	"library": "Library",
-	"fallback": "Fallback",
+	"fallback": "Image not available",
 	"import_fuiz": "Import",
 	"teams": "Teams",
 	"optimal_team_size": "Team Size",
@@ -445,7 +443,16 @@
 	"recap_answer_first": "Answer first",
 	"this_question": "This question",
 	"recap_score": "{correct} of {total} correct",
-	"points_earned": "{count} pts",
+	"points_earned": [
+		{
+			"declarations": ["input count", "input shown", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{shown} pt",
+				"countPlural=other": "{shown} pts"
+			}
+		}
+	],
 	"add_another": "Add another",
 	"word_cloud_preview": [
 		{
@@ -625,7 +632,21 @@
 	"whats_your_name": "What's your name?",
 	"find_your_team": "Find your team!",
 	"your_teammates": "Your teammates",
-	"points_behind_place": "{count} pts behind #{place}",
+	"points_behind_place": [
+		{
+			"declarations": [
+				"input count",
+				"input shown",
+				"input place",
+				"local countPlural = count: plural"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{shown} pt behind #{place}",
+				"countPlural=other": "{shown} pts behind #{place}"
+			}
+		}
+	],
 	"level_with_place": "Level with #{place}",
 	"and_more_players": "and {count} more",
 	"publish_failed": "Couldn't publish your quiz. Try again.",

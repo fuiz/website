@@ -23,7 +23,10 @@
 
 	let selectedIndices = new SvelteSet<number>();
 	let count = $derived(selectedIndices.size);
-	let fit = $derived(fitMetrics(answers.map((a) => a?.Text ?? '')));
+	let texts = $derived(answers.map((a) => (showAnswers ? a?.Text : undefined)));
+	let fit = $derived(fitMetrics(texts.filter((text) => text !== undefined)));
+	// In a team, a player reads only some of the answers and knows the rest by their symbols.
+	let mixed = $derived(texts.some(Boolean) && !texts.every(Boolean));
 
 	function toggleIndex(index: number) {
 		if (selectedIndices.has(index)) selectedIndices.delete(index);
@@ -37,18 +40,18 @@
 
 <div class="root" class:icons={!showAnswers}>
 	<div class="grid-wrap">
-		<div class="grid" class:icon-grid={!showAnswers}>
-			{#each answers as answer, index (index)}
+		<div class="grid" class:icon-grid={!showAnswers} class:mixed>
+			{#each texts as text, index (index)}
 				{@const symbol = symbolFor(look.symbols, index)}
 				<FancyButton palette={index} height="100%" onclick={() => toggleIndex(index)}>
-					{#if showAnswers}
+					{#if text}
 						<div class="row">
 							<div class="checkbox" class:checked={selectedIndices.has(index)}>
 								{#if selectedIndices.has(index)}
 									<Check height="1em" width="1em" />
 								{/if}
 							</div>
-							<div class="text"><FitText text={answer?.Text ?? ''} metrics={fit} /></div>
+							<div class="text"><FitText {text} metrics={fit} /></div>
 							<div class="icon">
 								<symbol.icon title={symbol.label()} height="1em" width="1em" />
 							</div>
@@ -109,13 +112,26 @@
 		grid-auto-rows: minmax(2.5em, 1fr);
 	}
 
+	/* A symbol fits a tile of any size, so with some of those the tiles share the screen and
+	   never run past it. */
+	.grid.mixed {
+		height: 100%;
+		min-height: 0;
+		grid-auto-rows: minmax(0, 1fr);
+	}
+
+	.grid-wrap:has(.mixed) {
+		container-type: size;
+		min-height: 7em;
+	}
+
 	/* An odd one out takes the whole row rather than leaving a hole beside it. */
 	.grid > :global(:last-child:nth-child(odd)) {
 		grid-column: 1 / -1;
 	}
 
 	@container (width <= 40ch) {
-		.grid {
+		.grid:not(.mixed) {
 			grid-template-columns: 1fr;
 		}
 

@@ -30,7 +30,7 @@
 	let teams = $derived(teamRosters?.list);
 </script>
 
-<Modal bind:this={modal} width="min(52ch, calc(100vw - 2em))" {onclose}>
+<Modal bind:this={modal} width="min({(teams?.length ?? 0) > 4 ? 90 : 52}ch, calc(100vw - 2em))" {onclose}>
 	<h2 class="modal-title">{m.team_rosters()}</h2>
 	{#if !teams}
 		<div class="empty">{m.loading_teams()}</div>
@@ -77,21 +77,25 @@
 	}
 
 	.teams-list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.9em;
-		max-height: min(60vh, 30em);
-		overflow-y: auto;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(15em, 100%), 1fr));
+		gap: 0.9em 1.6em;
+	}
+
+	.team {
+		min-width: 0;
 	}
 
 	.team-header {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: baseline;
 		justify-content: space-between;
-		gap: 0.8em;
+		gap: 0 0.8em;
 	}
 
 	.team-name {
+		overflow-wrap: anywhere;
 		font-family: var(--alternative-font);
 		font-size: 1em;
 		margin: 0 0 0.3em;
@@ -122,6 +126,9 @@
 		border: 1px solid transparent;
 		background: var(--surface-container-high);
 		font-family: var(--alternative-font);
+		/* The same height whatever script the name is in. */
+		line-height: 1.25;
+		overflow-wrap: anywhere;
 	}
 
 	/* Struck through rather than merely faded, so it reads as absent on a

@@ -23,7 +23,7 @@
 			{#if team.members.length > 0}
 				<div class="members">
 					{#each team.members as member (member.name)}
-						<span class="member" class:offline={!member.connected}>{member.name}</span>
+						<span class="member" class:offline={!member.connected}><bdi>{member.name}</bdi></span>
 					{/each}
 				</div>
 			{/if}
@@ -41,7 +41,7 @@
 	}
 
 	.teams.compact {
-		grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr));
 		gap: 0.5em;
 	}
 
@@ -75,7 +75,9 @@
 		border-radius: 0.6em;
 		font-weight: bold;
 		font-size: 0.8em;
-		word-break: break-word;
+		/* The same height whatever script the name is in. */
+		line-height: 1.25;
+		overflow-wrap: anywhere;
 	}
 
 	.compact .member {

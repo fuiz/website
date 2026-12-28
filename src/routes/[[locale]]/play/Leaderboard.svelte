@@ -66,7 +66,11 @@
 					{#if behind === 0}
 						{m.level_with_place({ place: position })}
 					{:else}
-						{m.points_behind_place({ count: behind.toLocaleString(getLocale()), place: position })}
+						{m.points_behind_place({
+							count: behind,
+							shown: behind.toLocaleString(getLocale()),
+							place: position
+						})}
 					{/if}
 				</div>
 			{/if}

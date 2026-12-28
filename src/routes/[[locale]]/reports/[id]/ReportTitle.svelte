@@ -44,7 +44,7 @@
 <style>
 	.title-row {
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		gap: 0.3em;
 		font-family: var(--alternative-font);
 		font-weight: 800;
@@ -54,5 +54,7 @@
 
 	.title-row :global(svg) {
 		flex: none;
+		/* Centred on the title's first line. */
+		margin-top: 0.3em;
 	}
 </style>

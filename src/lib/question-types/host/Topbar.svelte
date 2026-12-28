@@ -364,13 +364,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.35em;
-		max-height: min(60vh, 30em);
-		overflow-y: auto;
 	}
-
-
-
-
 
 	.player-row {
 		display: grid;
@@ -413,7 +407,9 @@
 
 		/* Spread across the row, but down to a small gap before anything is cut off. */
 		.controls {
-			gap: 0.15em;
+			/* A team game has two more of them, which only fit a size down. */
+			font-size: min(1em, 4.4vw);
+			gap: 0.1em;
 			max-width: 100%;
 			box-sizing: border-box;
 		}

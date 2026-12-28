@@ -18,7 +18,10 @@
 		if (pointsAwarded === STANDARD / 2) return { kind: 'half', text: m.points_half() };
 		return {
 			kind: 'custom',
-			text: m.points_earned({ count: pointsAwarded.toLocaleString(getLocale()) })
+			text: m.points_earned({
+				count: pointsAwarded,
+				shown: pointsAwarded.toLocaleString(getLocale())
+			})
 		};
 	});
 </script>

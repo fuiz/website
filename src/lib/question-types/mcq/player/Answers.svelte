@@ -87,4 +87,9 @@
 		flex: 1;
 		font-size: 1.1em;
 	}
+
+	/* With symbols for some of the answers, as in a team, all of them fit any height. */
+	.answers:has(:global(.mixed)) {
+		min-height: 7em;
+	}
 </style>

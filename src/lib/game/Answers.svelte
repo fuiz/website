@@ -58,7 +58,7 @@
 </script>
 
 <div id="container">
-	<div id="inner" class:fill>
+	<div id="inner" class:fill class:mixed={fill && answersFiltered.unknownAnswers.length > 0}>
 		{#each answersFiltered.knownAnswers as answer (answer.index)}
 			<TextAnswerButton
 				index={answer.index}
@@ -111,8 +111,17 @@
 	}
 
 	@container (width <= 40ch) {
-		#inner {
+		#inner:not(.mixed) {
 			grid-template-columns: 1fr;
 		}
+	}
+
+	/* In a team, a player reads only some of the answers and knows the rest by their symbols.
+	   A symbol fits a tile of any size, so they share the screen and never run past it. */
+	#inner.mixed {
+		height: 100%;
+		min-height: 0;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-auto-rows: minmax(0, 1fr);
 	}
 </style>

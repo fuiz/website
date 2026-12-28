@@ -154,8 +154,10 @@
 				onclick={() => addModal?.open()}
 			>
 				<div class="add-label">
-					<Add height="1.2em" title={m.add_slide()} />
-					<div class="would-be-hidden">{m.add_slide()}</div>
+					<span>
+						<Add height="1.2em" title={m.add_slide()} />
+						<span class="would-be-hidden">{m.add_slide()}</span>
+					</span>
 				</div>
 			</QuietButton>
 		</div>
@@ -307,10 +309,16 @@
 		padding: 0.2em 0.4em;
 		height: 100%;
 		box-sizing: border-box;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.2em;
+		display: grid;
+		place-items: center;
+		text-align: center;
+		text-wrap: balance;
+		line-height: 1.25;
+	}
+
+	/* In the line of the words, so when they wrap it stays beside the first. */
+	.add-label > span > :global(svg) {
+		vertical-align: -0.25em;
 	}
 
 	.modal-title {

@@ -5,6 +5,7 @@
 	import { fly } from 'svelte/transition';
 	import { env } from '$env/dynamic/public';
 	import bee3 from '$lib/assets/music/bee3.mp3';
+	import MorePlaces from '$lib/game/MorePlaces.svelte';
 	import PlayersList from '$lib/game/PlayersList.svelte';
 	import QrCode from '$lib/game/QRCode.svelte';
 	import TeamsList from '$lib/game/TeamsList.svelte';
@@ -20,6 +21,7 @@
 	} from '$lib/question-types/host/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import StatedIconButton from '$lib/ui/StatedIconButton.svelte';
+	import { shrinkToFit } from '$lib/ui/shrinkToFit';
 	import Groups3Outline from '~icons/material-symbols/groups-3-outline';
 	import LockOpenRightOutline from '~icons/material-symbols/lock-open-right-outline';
 	import LockOutline from '~icons/material-symbols/lock-outline';
@@ -76,7 +78,7 @@
 	 * take the stage, large. A group still fills the middle of the screen, a
 	 * size down. With a crowd it is about the crowd: the count leads, and the
 	 * names pack into a dense wall, the newest along the top; past what fits,
-	 * the wall scrolls, fading at the bottom while there are more below. Once
+	 * a button says how many more there are and brings them onto the page. Once
 	 * teams form, the same screen shows their rosters.
 	 */
 	type Stage = 'empty' | 'few' | 'group' | 'many' | 'rosters';
@@ -85,7 +87,8 @@
 	const FEW = 12;
 	/** Up to this many, the names still fill the middle of the screen, a size down. */
 	const GROUP = 30;
-	/** In a crowd, no more names than this are drawn; far fewer ever fit. */
+	/** In a crowd, no more names than this are drawn until the host asks for all of
+	 *  them; far fewer ever fit. */
 	const DRAWN = 150;
 
 	const nextStage: Stage = $derived(
@@ -182,16 +185,20 @@
 		};
 	}
 
-	const shownPlayers = $derived(stage === 'many' ? lobbyNames.slice(-DRAWN) : lobbyNames);
+	/** Whether the host has asked for the whole crowd. */
+	let open = $state(false);
+	const setOpen = (value: boolean) => {
+		open = value;
+	};
+
+	const shownPlayers = $derived(stage === 'many' && !open ? lobbyNames.slice(-DRAWN) : lobbyNames);
 
 	let names = $state<HTMLElement>();
 
-	/** Whether the crowd's wall has names scrolled out of view below. */
-	let moreBelow = $state(false);
+	/** How many of a crowd's names are in rows that fit, and how tall those rows are. */
+	let wall = $state<{ names: number; height: number }>();
 
-	function measureMore(node: HTMLElement) {
-		moreBelow = node.scrollTop + node.clientHeight < node.scrollHeight - 2;
-	}
+	const more = $derived(stage === 'many' && wall ? lobbyNames.length - wall.names : 0);
 
 	// Where each name sat just before the players changed, and in which stage,
 	// taken before the screen updates.
@@ -259,14 +266,18 @@
 		}
 	}
 
-	// No one can scroll a projector. Until the crowd, when the names outgrow
-	// the space under the header, which differs from screen to screen, they
-	// step down in size until they fit, as they join and as the screen resizes.
+	/** The height the button under a crowd takes, in ems. */
+	const BUTTON_ROOM = 3;
+
+	// No one can scroll a projector. When the names outgrow the space under the
+	// header, which differs from screen to screen, they step down in size until
+	// they fit, as they join and as the screen resizes. A crowd's names stay big
+	// enough to read, and the rows that don't fit wait behind the button.
 	function fitNames(node: HTMLElement) {
 		void shownPlayers.length;
+		void open;
 		const area = node.parentElement;
 		if (!area) return;
-		// A crowd doesn't fit; it fades out at the bottom. It still glides.
 		const crowd = stage === 'many';
 		// Measured from the names' places on the page, which their animations
 		// don't move, unlike the scroll height a popping or gliding name stretches.
@@ -281,10 +292,34 @@
 		};
 		const fit = () => {
 			// In steps of a twentieth, down to half size.
-			for (let steps = 20; steps >= 10; steps--) {
+			const smallest = crowd ? 14 : 10;
+			let whole = false;
+			for (let steps = 20; steps >= smallest && !whole; steps--) {
 				node.style.setProperty('--fit', String(steps / 20));
-				if (fits()) break;
+				whole = fits();
 			}
+			if (crowd) fitRows(whole);
+		};
+		// Keeps the rows that fit above the button, and hides the rest.
+		const fitRows = (whole: boolean) => {
+			const tags = [...node.querySelectorAll<HTMLElement>('[data-name]')].filter(
+				(tag) => tag.style.position !== 'absolute'
+			);
+			const room =
+				whole || open
+					? Infinity
+					: area.clientHeight - BUTTON_ROOM * parseFloat(getComputedStyle(area).fontSize);
+			let names = 0;
+			let height = 0;
+			for (const tag of tags) {
+				const bottom = tag.offsetTop + tag.offsetHeight;
+				const shown = bottom <= room;
+				tag.style.visibility = shown ? '' : 'hidden';
+				if (!shown) continue;
+				names++;
+				height = Math.max(height, bottom);
+			}
+			wall = whole ? undefined : { names: open ? 0 : names, height };
 		};
 		// Once the joining name is on the page, and any leaving one is out of
 		// the rows: fit, then glide to where the names end up. A resize only
@@ -293,16 +328,14 @@
 		tick().then(() => {
 			if (!current) return;
 			liftLeaving(node);
-			if (crowd) node.style.removeProperty('--fit');
-			else fit();
+			fit();
 			glide(node);
-			measureMore(node);
 		});
-		const observer = crowd ? undefined : new ResizeObserver(fit);
-		observer?.observe(area);
+		const observer = new ResizeObserver(fit);
+		observer.observe(area);
 		return () => {
 			current = false;
-			observer?.disconnect();
+			observer.disconnect();
 		};
 	}
 
@@ -340,7 +373,7 @@
 <div class="container" bind:this={fullscreenElement}>
 	<!-- The background sits behind the header too, so the waiting room reads as one surface. -->
 	<NiceBackground>
-		<div class="lobby {stage}">
+		<div class={['lobby', stage, { open: open && more > 0 }]}>
 			<div class="join-info">
 				{m.join_at()}
 				<span class="join-url">
@@ -404,7 +437,7 @@
 			</div>
 			<div class="players-area">
 				{#if stage === 'rosters'}
-					<div class="players">
+					<div class="players" {@attach shrinkToFit()}>
 						<div class="names">
 							<TeamsList teams={displayedTeams} />
 						</div>
@@ -414,9 +447,8 @@
 				{:else}
 					<div
 						class="players"
-						class:more-below={moreBelow}
+						style:height={more > 0 && !open ? `${wall?.height}px` : undefined}
 						bind:this={names}
-						onscroll={(event) => measureMore(event.currentTarget)}
 						{@attach fitNames}
 					>
 						<div class="names">
@@ -427,6 +459,9 @@
 							/>
 						</div>
 					</div>
+					{#if more > 0}
+						<div class="more"><MorePlaces count={more} bind:open={() => open, setOpen} /></div>
+					{/if}
 				{/if}
 			</div>
 		</div>
@@ -437,6 +472,8 @@
 	/* Grows with the screen, as the slides do. */
 	.container {
 		height: 100%;
+		/* Stays the screen's height however many players there are. */
+		container-type: size;
 		font-size: clamp(1em, min(1.5625vw, 2.78vh), 2.4em);
 	}
 
@@ -451,6 +488,8 @@
 		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 		gap: 0.4em 1em;
 		padding: 0.6em 0.8em;
+		/* What doesn't fit scrolls with the whole screen, like any page. */
+		overflow: hidden auto;
 	}
 
 	.lobby.few,
@@ -576,7 +615,8 @@
 	}
 
 	/* The more have come, the more how many is the news. */
-	.group .player-count {
+	.group .player-count,
+	.rosters .player-count {
 		font-size: 1.5em;
 	}
 
@@ -598,8 +638,9 @@
 		grid-area: players;
 		min-height: 0;
 		display: flex;
+		flex-direction: column;
 		align-items: center;
-		justify-content: center;
+		justify-content: safe center;
 		view-transition-name: lobby-players;
 	}
 
@@ -609,19 +650,16 @@
 		color: var(--on-surface-variant);
 	}
 
-	/* What scrolls the names when they outgrow their space. Positioned, so
-	   the fit measures the names from its own top. Centred only while they
-	   fit: names centred past the top would be out of reach of the scroll. */
+	/* Positioned, so the fit measures the names from its own top. */
 	.players {
 		position: relative;
+		flex: none;
 		display: flex;
 		justify-content: center;
-		align-items: safe center;
+		align-items: center;
 		width: 100%;
-		max-height: 100%;
 		box-sizing: border-box;
 		padding: 0.2em;
-		overflow: auto;
 		font-size: 1.5em;
 	}
 
@@ -654,25 +692,47 @@
 		gap: 0.35em;
 	}
 
-	/* Teams: their cards side by side across the screen, at the size they
-	   were drawn for. */
+	/* Teams: their cards side by side across the screen, a size down when
+	   there are too many for the room under the header. */
 	.rosters .players {
 		max-width: 94%;
+		height: 100%;
+		align-items: safe center;
+		font-size: calc(1.5em * var(--fit, 1));
 	}
 
 	.rosters .names {
 		width: 100%;
 	}
 
-	/* A crowd: a dense wall across the screen. Past what fits it scrolls, for
-	   a host at a laptop; on a projector the fade at the bottom says there are
-	   more. */
+	/* A crowd: a dense wall across the screen, as many rows of it as fit. */
+	.many .players-area {
+		justify-content: flex-start;
+		/* On a phone the parts above can take the whole screen. */
+		min-height: 9em;
+	}
+
 	.many .players {
-		align-self: stretch;
 		align-items: flex-start;
-		overflow-y: auto;
-		scrollbar-width: thin;
-		font-size: 1.15em;
+		font-size: calc(1.15em * var(--fit, 1));
+	}
+
+	/* The rows behind the button take no room; ones on their way in or out still show. */
+	.many:not(.open) .players {
+		overflow: clip;
+		overflow-clip-margin: 0.4em;
+	}
+
+	/* As tall as the room the fit leaves for it. */
+	.more {
+		flex: none;
+		height: 3em;
+		display: grid;
+		place-items: center;
+	}
+
+	.open .more {
+		padding-bottom: 1em;
 	}
 
 	/* Its rows stack from the bottom up, so the row still filling is the top
@@ -684,10 +744,6 @@
 		flex-direction: row-reverse;
 		flex-wrap: wrap-reverse;
 		gap: 0.25em;
-	}
-
-	.many .players.more-below {
-		mask-image: linear-gradient(to bottom, #000 calc(100% - 3em), transparent);
 	}
 
 	:global(
@@ -790,7 +846,7 @@
 		}
 
 		.many .players {
-			font-size: 1em;
+			font-size: calc(1em * var(--fit, 1));
 		}
 	}
 </style>

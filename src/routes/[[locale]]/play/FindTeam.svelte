@@ -23,7 +23,7 @@
 		{#if teammates.length > 0}
 			<ul aria-label={m.your_teammates()}>
 				{#each teammates as teammate, index (index)}
-					<li dir="auto">{teammate}</li>
+					<li><bdi>{teammate}</bdi></li>
 				{/each}
 			</ul>
 		{/if}
@@ -81,6 +81,8 @@
 		background: var(--surface-container-high);
 		font-size: 1.2em;
 		font-weight: 600;
+		/* The same height whatever script the name is in. */
+		line-height: 1.25;
 		overflow-wrap: anywhere;
 	}
 </style>

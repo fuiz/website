@@ -189,8 +189,8 @@
 		}
 	}
 
-	/* Keeps the buttons beside the logo on the narrowest phones. */
-	@media (max-width: 22em) {
+	/* Keeps the buttons beside the logo on the narrower phones. */
+	@media (max-width: 25em) {
 		.host-label {
 			padding: 0;
 		}

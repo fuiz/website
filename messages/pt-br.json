@@ -137,8 +137,6 @@
 	"look_at_screen": "Olhe para o telão!",
 	"waiting_players": "Aguardando respostas",
 	"waiting_for_players": "Aguardando jogadores",
-	"congrats": "Quiz concluído",
-	"list_won": "Quem venceu: {winners}!",
 	"answered_count": "Respostas",
 	"qr_code": "Código QR da partida",
 	"next": "Avançar",
@@ -451,11 +449,11 @@
 	"recap_score": "Acertos: {correct} de {total}",
 	"points_earned": [
 		{
-			"declarations": ["input count"],
-			"selectors": ["count"],
+			"declarations": ["input count", "input shown", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
-				"count=1": "{count} ponto",
-				"count=*": "{count} pontos"
+				"countPlural=one": "{shown} ponto",
+				"countPlural=other": "{shown} pontos"
 			}
 		}
 	],
@@ -631,7 +629,21 @@
 	"whats_your_name": "Qual é o seu nome?",
 	"find_your_team": "Encontre sua equipe!",
 	"your_teammates": "Sua equipe",
-	"points_behind_place": "A {count} pts do #{place}",
+	"points_behind_place": [
+		{
+			"declarations": [
+				"input count",
+				"input shown",
+				"input place",
+				"local countPlural = count: plural"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "A {shown} pt do #{place}",
+				"countPlural=other": "A {shown} pts do #{place}"
+			}
+		}
+	],
 	"level_with_place": "Empate com o #{place}",
 	"and_more_players": "e mais {count}",
 	"publish_failed": "Não foi possível publicar seu quiz. Tente novamente.",

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MorePlaces from '$lib/game/MorePlaces.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { type PlayerRow, scoreLevel } from '$lib/reports';
@@ -19,19 +20,33 @@
 	let width = $state(0);
 	let box = $state<HTMLElement>();
 
-	// A square and its gap for each question, beside room for a name and the totals. With more
-	// questions than fit, the squares get lines of their own below the name.
-	let stacked = $derived.by(() => {
-		if (!box || width === 0) return false;
-		const em = parseFloat(getComputedStyle(box).fontSize);
-		return width < (13.5 + 1.25 * questionTitles.length) * em;
-	});
+	/** The box's width in its own ems. */
+	let room = $derived(
+		!box || width === 0 ? undefined : width / parseFloat(getComputedStyle(box).fontSize)
+	);
+
+	// Beside room for a name and the totals, each question gets a square, narrower the more
+	// questions there are. With too many even for that, the squares go below the name.
+	let count = $derived(questionTitles.length);
+	let stacked = $derived(room !== undefined && room < 13.5 + 0.8 * count);
+
+	/** How wide a question's column comes out, in ems. */
+	let column = $derived(room === undefined ? 1.25 : (stacked ? room : room - 13.5) / count);
+
+	// Numbers of two digits need some room; without it, only every fifth is written.
+	const numbered = (index: number) => column >= 0.75 || index === 0 || (index + 1) % 5 === 0;
+
+	/** Past this many players, the rest wait behind a button. */
+	const SHOWN = 20;
+	let open = $state(false);
+	let more = $derived(rows.length > SHOWN + 2 ? rows.length - SHOWN : 0);
+	let shown = $derived(more > 0 && !open ? rows.slice(0, SHOWN) : rows);
 </script>
 
 {#snippet who(row: PlayerRow, rank: number)}
 	<span class="who">
 		<span class="rank">{rank + 1}</span>
-		<span class="name" title={row.name}>{row.name}</span>
+		<span class="name" dir="auto" title={row.name}>{row.name}</span>
 	</span>
 {/snippet}
 
@@ -49,6 +64,12 @@
 	{/each}
 {/snippet}
 
+{#snippet heads()}
+	{#each questionTitles as title, index (index)}
+		<span class="head" title="{index + 1}. {title}">{numbered(index) ? index + 1 : ''}</span>
+	{/each}
+{/snippet}
+
 {#snippet results(row: PlayerRow)}
 	<span class="fraction" title={m.correct()}>
 		{row.correctCount}/{scored.filter(Boolean).length}
@@ -56,10 +77,17 @@
 	<span class="total" title={m.points()}>{row.total.toLocaleString(getLocale())}</span>
 {/snippet}
 
-<div class="results" bind:clientWidth={width} bind:this={box}>
+<div
+	class="results"
+	bind:clientWidth={width}
+	bind:this={box}
+	style:--columns={count}
+	style:--gap={column < 0.75 ? '0.08em' : '0.15em'}
+>
 	{#if stacked}
+		<div class="cells" aria-hidden="true">{@render heads()}</div>
 		<ol class="stack">
-			{#each rows as row, rank (row.name)}
+			{#each shown as row, rank (row.name)}
 				<li>
 					<div class="line">
 						{@render who(row, rank)}
@@ -70,20 +98,21 @@
 			{/each}
 		</ol>
 	{:else}
-		<div class="grid" style:--columns={questionTitles.length}>
+		<div class="grid">
 			<span class="corner"></span>
-			{#each questionTitles as title, index (index)}
-				<span class="head" title="{index + 1}. {title}">{index + 1}</span>
-			{/each}
+			{@render heads()}
 			<span class="head"></span>
 			<span class="head"></span>
 
-			{#each rows as row, rank (row.name)}
+			{#each shown as row, rank (row.name)}
 				{@render who(row, rank)}
 				{@render cells(row)}
 				{@render results(row)}
 			{/each}
 		</div>
+	{/if}
+	{#if more > 0}
+		<div class="more"><MorePlaces count={more} bind:open /></div>
 	{/if}
 </div>
 
@@ -102,6 +131,11 @@
 		gap: 0.7em;
 	}
 
+	/* The question numbers, over the first player's squares and clear of their name. */
+	.cells:has(> .head) {
+		margin-bottom: 0.3em;
+	}
+
 	.line {
 		display: flex;
 		align-items: baseline;
@@ -114,18 +148,18 @@
 
 	.cells {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, 1.1em);
-		gap: 0.15em;
+		grid-template-columns: repeat(var(--columns), minmax(0, 1.1em));
+		gap: var(--gap);
 	}
 
 	.grid {
 		display: grid;
 		grid-template-columns:
 			minmax(6em, max-content)
-			repeat(var(--columns), 1.1em)
+			repeat(var(--columns), minmax(0.6em, 1.1em))
 			auto
 			auto;
-		gap: 0.15em;
+		gap: 0.15em var(--gap);
 		align-items: center;
 		/* Content width only. Stretching to 100% makes the trailing `auto` columns soak up
 		   the slack, stranding the totals at the far edge with a gap of nothing. */
@@ -158,11 +192,21 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+		/* The same height whatever script the name is in. */
+		line-height: 1.4;
+	}
+
+	.more {
+		margin-top: 0.7em;
+		font-size: 0.85em;
 	}
 
 	.head {
 		font-size: 0.6em;
-		text-align: center;
+		display: flex;
+		justify-content: center;
+		white-space: nowrap;
+		min-width: 0;
 		opacity: 0.6;
 		font-variant-numeric: tabular-nums;
 	}

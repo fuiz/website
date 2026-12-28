@@ -34,16 +34,16 @@
 			"declarations": ["input count", "local countPlural = count: plural"],
 			"selectors": ["countPlural"],
 			"match": {
-				"countPlural=zero": "{count} شريحة",
-				"countPlural=one": "شريحة واحدة",
-				"countPlural=two": "شريحتان",
-				"countPlural=few": "{count} شرائح",
-				"countPlural=many": "{count} شريحة",
-				"countPlural=other": "{count} شريحة"
+				"countPlural=zero": "{count} سؤال",
+				"countPlural=one": "سؤال واحد",
+				"countPlural=two": "سؤالان",
+				"countPlural=few": "{count} أسئلة",
+				"countPlural=many": "{count} سؤالًا",
+				"countPlural=other": "{count} سؤال"
 			}
 		}
 	],
-	"host": "استضافة",
+	"host": "ابدأ",
 	"download": "تحميل",
 	"open_image": "فتح صورة",
 	"remove": "إزالة",
@@ -51,12 +51,12 @@
 	"image_format_unsupported": "لا يمكن لهذا المتصفح فتح صور {format}. حوّل الصورة إلى JPEG أو PNG، أو أضفها من Safari.",
 	"question_text": "نص السؤال",
 	"time_limit": "الوقت المحدد",
-	"add_slide": "إضافة شريحة",
-	"first_slide": "الشريحة الأولى",
-	"prev_slide": "الشريحة السابقة",
-	"next_slide": "الشريحة التالية",
-	"last_slide": "الشريحة الأخيرة",
-	"no_slides": "لا توجد شرائح",
+	"add_slide": "إضافة سؤال",
+	"first_slide": "الأول",
+	"prev_slide": "السابق",
+	"next_slide": "التالي",
+	"last_slide": "الأخير",
+	"no_slides": "لا توجد أسئلة",
 	"duplicate": "نسخ",
 	"fuiz_title": "عنوان الفويز",
 	"credits_title": "فويز من صنع المجتمع",
@@ -74,7 +74,7 @@
 	"randomized_names": "استخدام أسماء عشوائية",
 	"questions_on_players_devices": "عرض الأسئلة والإجابات على أجهزة اللاعبين",
 	"unlimited_time": "وقت غير محدود",
-	"shuffle_slides": "ترتيب عشوائي للشرائح",
+	"shuffle_slides": "ترتيب عشوائي للأسئلة",
 	"shuffle_answers": "ترتيب عشوائي للإجابات",
 	"censor_names": "تنقية الأسماء غير اللائقة",
 	"section_players": "اللاعبون",
@@ -141,8 +141,6 @@
 	"look_at_screen": "انظر إلى الشاشة الكبيرة!",
 	"waiting_players": "في انتظار لاعبين آخرين",
 	"waiting_for_players": "في انتظار اللاعبين",
-	"congrats": "تهانينا!",
-	"list_won": "فاز {winners}!",
 	"answered_count": "عدد الإجابات",
 	"qr_code": "رمز QR للعبة",
 	"next": "التالي",
@@ -170,10 +168,10 @@
 	"switch_dark": "التبديل إلى الوضع الداكن",
 	"switch_light": "التبديل إلى الوضع الفاتح",
 	"library": "المكتبة",
-	"fallback": "احتياطي",
+	"fallback": "الصورة غير متوفرة",
 	"import_fuiz": "استيراد",
-	"teams": "وضع التعاون",
-	"optimal_team_size": "حجم الفريق المثالي",
+	"teams": "الفرق",
+	"optimal_team_size": "حجم الفريق",
 	"leaderboard": "المتصدرون",
 	"number_of_players": "عدد اللاعبين",
 	"collab_over_comp_desc": "يحصل كل عضو في الفريق على بعض الإجابات فقط، لذا على الفريق أن يتحاور ليجد الإجابة الصحيحة.",
@@ -315,7 +313,7 @@
 	"reports_count": "التقارير: {count}",
 	"edit": "تعديل",
 	"all_reports": "كل التقارير",
-	"not_hosted_yet": "لم تتم استضافته بعد",
+	"not_hosted_yet": "لم تُلعب بعد",
 	"not_hosted_yet_detail": "بمجرد استضافة هذا الفويز وحفظ النتائج، ستظهر هنا.",
 	"edited_on": "عُدّل في {date}",
 	"publish": "نشر",
@@ -415,7 +413,16 @@
 	"recap_answer_first": "أجب أولًا",
 	"this_question": "هذا السؤال",
 	"recap_score": "{correct} من {total} صحيحة",
-	"points_earned": "{count} نقطة",
+	"points_earned": [
+		{
+			"declarations": ["input count", "input shown", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=few": "{shown} نقاط",
+				"countPlural=other": "{shown} نقطة"
+			}
+		}
+	],
 	"add_another": "أضف أخرى",
 	"word_cloud_preview": "سحابة كلمات · حتى {count} كلمات لكل شخص",
 	"open_ended_preview": "إجابات مفتوحة",
@@ -517,7 +524,21 @@
 	"whats_your_name": "ما اسمك؟",
 	"find_your_team": "ابحث عن فريقك!",
 	"your_teammates": "زملاؤك في الفريق",
-	"points_behind_place": "بفارق {count} نقطة عن المركز {place}",
+	"points_behind_place": [
+		{
+			"declarations": [
+				"input count",
+				"input shown",
+				"input place",
+				"local countPlural = count: plural"
+			],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=few": "بفارق {shown} نقاط عن المركز {place}",
+				"countPlural=other": "بفارق {shown} نقطة عن المركز {place}"
+			}
+		}
+	],
 	"level_with_place": "متعادل مع المركز {place}",
 	"and_more_players": "و{count} آخرون",
 	"publish_failed": "تعذّر نشر اختبارك. حاول مرة أخرى.",

@@ -91,7 +91,7 @@
 		<div class={['footer', verdict.toLowerCase()]}>
 			<span class="verdict">{verdictLabel(verdict)}</span>
 			{#if shownPoints !== undefined}
-				<span class="points">{m.points_earned({ count: shownPoints.toLocaleString(getLocale()) })}</span>
+				<span class="points">{m.points_earned({ count: shownPoints, shown: shownPoints.toLocaleString(getLocale()) })}</span>
 			{/if}
 		</div>
 	{/if}
