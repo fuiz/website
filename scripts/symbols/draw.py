@@ -8,8 +8,10 @@
     uv run scripts/symbols/draw.py --check  # only check the drawings
 """
 
+import json
 import math
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 from shapely.affinity import rotate, scale, translate
@@ -18,6 +20,7 @@ from shapely.ops import unary_union as union
 from svgelements import Path as SvgPath
 
 ICONS = Path(__file__).parents[2] / "src/lib/assets/icons"
+ART = Path(__file__).parents[2] / "src/lib/question-types/announcement/slideArt.json"
 
 CUT = 1.5  # every gap and every mark
 BIG, SMALL = 1.5, 0.75  # corner radii: parts 8 or more both ways, and the rest
@@ -361,6 +364,147 @@ def joker():
     return center(above(mirror(union([horn, circle(3.9, 12.9, 1.9)]))).union(BAND))
 
 
+# ---------------------------------------------------------------- slide types
+
+# Each is a list of parts, front to back. The splash colours them one by one; the small
+# icon is all of them together, with the marks cut out.
+
+
+@dataclass
+class Part:
+    shape: object
+    colour: int | str  # an answer colour, or "quiet" for what isn't the point
+    marks: object = None
+
+
+def tile(x0, y0, x1, y1):
+    """A box with the corners its size calls for."""
+    return soft(box(x0, y0, x1, y1), BIG if min(x1 - x0, y1 - y0) >= 8 else SMALL)
+
+
+def pill(x0, y0, x1, y1):
+    r = (y1 - y0) / 2
+    return bar((x0 + r, y0 + r), (x1 - r, y0 + r), w=2 * r)
+
+
+def behind(g, *front):
+    return soft(g.difference(union(front).buffer(CUT + 0.01, Q)))
+
+
+def tick(x, y, k=1):
+    return bar((x - 2.3 * k, y + 0.2 * k), (x - 0.6 * k, y + 1.9 * k), (x + 2.4 * k, y - 1.6 * k))
+
+
+def cross(x, y, r=1.9):
+    return union([bar((x - r, y - r), (x + r, y + r)), bar((x - r, y + r), (x + r, y - r))])
+
+
+def marker(x, y, r, colour):
+    """A map pin with its point at (x, y)."""
+    head = y - 2.2 * r
+    body = union([
+        circle(x, head, r),
+        poly((x - 0.9 * r, head + 0.44 * r), (x, y + 0.9), (x + 0.9 * r, head + 0.44 * r)),
+    ])
+    body = body.buffer(-SMALL, Q).buffer(SMALL + 0.01, Q)
+    return Part(body, colour, circle(x, head, max(0.36 * r, 0.8)))
+
+
+def slide_multiple_choice():
+    corners = ((2.5, 2.5), (12.75, 2.5), (2.5, 12.75), (12.75, 12.75))
+    parts = [Part(tile(x, y, x + 8.75, y + 8.75), i) for i, (x, y) in enumerate(corners)]
+    parts[0].marks = tick(6.85, 6.75, 0.88)
+    return parts
+
+
+def slide_true_false():
+    return [Part(tile(2, 5, 11.25, 19), 0, tick(6.6, 11.9)), Part(tile(12.75, 5, 22, 19), 1, cross(17.4, 12))]
+
+
+def slide_short_answer():
+    field = Part(tile(2, 4, 22, 13), "quiet", bar((6, 6.8), (6, 10.2)))
+    return [field] + [Part(tile(x, 14.5, x + 5.67, 20), i) for i, x in enumerate((2, 9.17, 16.33))]
+
+
+def slide_slider():
+    thumb = circle(12.6, 16.9, 3.3)
+    bubble = soft(union([tile(6.6, 3.4, 18.6, 9.8), poly((10.4, 9), (14.8, 9), (12.6, 11.7))]))
+    track = pill(2, 14.9, 22, 18.9)
+    left, right = track.intersection(box(0, 0, 12.6, 24)), track.intersection(box(12.6, 0, 24, 24))
+    return [Part(thumb, 0), Part(bubble, 0, bar((10.4, 6.6), (14.8, 6.6))), Part(behind(left, thumb), 0), Part(behind(right, thumb), "quiet")]
+
+
+def slide_pin_answer():
+    pin = marker(12, 16.1, 4.4, 0)
+    ring = lambda r, k: scale(circle(12, 16.5, r), 1, k, origin=(12, 16.5))
+    return [pin, Part(behind(ring(10, 0.55).difference(ring(7.2, 0.42)), pin.shape), 1)]
+
+
+def slide_ranking():
+    rows = [Part(tile(2, y, 14, y + 5.67), i) for i, y in enumerate((2, 9.17, 16.33))]
+    head = poly((15.5, 8), (18.75, 2.2), (22, 8))
+    arrow = union([head, scale(head, 1, -1, origin=(12, 12)), box(17.75, 7, 19.75, 17)])
+    return [*rows, Part(soft(arrow), "quiet")]
+
+
+def slide_poll():
+    return [Part(tile(2, y, x, y + 5.67), i) for i, (y, x) in enumerate(((2, 22), (9.17, 11), (16.33, 16)))]
+
+
+def slide_scale():
+    parts = []
+    for i, top in enumerate((12, 8, 2, 6, 10.5)):
+        x = 2 + 4.3 * i
+        parts += [Part(tile(x, top, x + 2.8, 17.7), i), Part(tile(x, 19.2, x + 2.8, 22), 2 if i == 2 else "quiet")]
+    return parts
+
+
+def slide_nps():
+    x, y = 12, 16
+    ray = lambda a, r: (x + r * math.cos(math.radians(a)), y - r * math.sin(math.radians(a)))
+    needle = union([circle(x, y, 2.6), poly(ray(150, 1.9), ray(65, 9.4), ray(55, 9.4), ray(-30, 1.9))])
+    needle = soft(needle.buffer(SMALL, Q).buffer(-SMALL, Q))
+    dial = circle(x, y, 10).difference(circle(x, y, 4.6)).intersection(box(0, 0, 24, y + 2.6))
+    low = dial.intersection(poly((x, y), ray(120, 40), ray(180, 40), ray(225, 40)))
+    middle = dial.intersection(poly((x, y), ray(60, 40), ray(90, 40), ray(120, 40)))
+    high = dial.intersection(poly((x, y), ray(-45, 40), ray(0, 40), ray(60, 40)))
+    return [
+        Part(needle, "quiet"),
+        Part(behind(middle, needle), 3),
+        Part(behind(low, needle, middle), 0),
+        Part(behind(high, needle), 5),
+    ]
+
+
+def slide_drop_pin():
+    return [marker(7.6, 18.9, 5.2, 0), marker(18.8, 10.6, 2.7, 1), marker(17.3, 22.1, 3.1, 3)]
+
+
+def slide_word_cloud():
+    pills = ((2, 8.9, 22, 15.1), (4, 3.4, 12, 7.4), (13.5, 3.4, 19, 7.4), (12, 16.6, 20, 20.6), (6, 16.6, 10.5, 20.6))
+    return [Part(pill(*at), i) for i, at in enumerate(pills)]
+
+
+def slide_open_ended():
+    bubble = soft(union([tile(2, 3, 22, 17.5), poly((5.5, 16), (12.5, 16), (5.5, 22))]))
+    return [Part(bubble, 1, union([bar((6.2, 8), (17.8, 8)), bar((6.2, 12.4), (13.6, 12.4))]))]
+
+
+def slide_brainstorm():
+    base = tile(8.6, 18.6, 15.4, 22)
+    bulb = union([circle(12, 9, 7), shape("M6.4 13L9 17.1H15L17.6 13Z")])
+    return [Part(soft(bulb).buffer(1, Q).buffer(-1, Q), 3), Part(base, "quiet")]
+
+
+def slide_info():
+    lines = union([bar((6, 7.4), (13, 7.4)), bar((6, 12.4), (18, 12.4))])
+    return [Part(tile(2, 3, 22, 17.3), 5, lines), Part(tile(7.5, 18.8, 16.5, 21.3), "quiet")]
+
+
+def whole(parts):
+    return cut(union([part.shape for part in parts]), *[part.marks for part in parts if part.marks])
+
+
 # ---------------------------------------------------------------- the sets
 
 # In answer order. `src/lib/symbols/index.ts` puts them together; the heart is in two sets.
@@ -398,8 +542,26 @@ SYMBOLS = {
     "cards-joker": joker,
 }
 
+# One for each kind of slide in the picker: `slideTemplates.ts` in the create page.
+SLIDES = {
+    "slide-multiple-choice": slide_multiple_choice,
+    "slide-true-false": slide_true_false,
+    "slide-short-answer": slide_short_answer,
+    "slide-slider": slide_slider,
+    "slide-pin-answer": slide_pin_answer,
+    "slide-ranking": slide_ranking,
+    "slide-poll": slide_poll,
+    "slide-scale": slide_scale,
+    "slide-nps": slide_nps,
+    "slide-drop-pin": slide_drop_pin,
+    "slide-word-cloud": slide_word_cloud,
+    "slide-open-ended": slide_open_ended,
+    "slide-brainstorm": slide_brainstorm,
+    "slide-info": slide_info,
+}
 
-def problems(g):
+
+def problems(g, weights=(38, 70)):
     """What in a drawing breaks the rules."""
     a, b, c, d = g.bounds
     found = []
@@ -420,7 +582,7 @@ def problems(g):
     if abs((a + c) / 2 - 12) > 0.35 or abs((b + d) / 2 - 12) > 0.6:
         found.append(f"off centre: {(a + c) / 2:.2f} {(b + d) / 2:.2f}")
     weight = g.area / 4
-    if not 38 <= weight <= 70:
+    if not weights[0] <= weight <= weights[1]:
         found.append(f"covers {weight:.0f}% of the area")
     return found
 
@@ -433,7 +595,7 @@ def number(hundredths):
     return f"-{text}" if hundredths < 0 else text
 
 
-def svg(g):
+def path(g):
     g = g.simplify(0.012)
     d = ""
     for part in getattr(g, "geoms", [g]):
@@ -443,24 +605,49 @@ def svg(g):
             d += f"M{number(points[0][0])} {number(points[0][1])}l"
             steps = [(x1 - x0, y1 - y0) for (x0, y0), (x1, y1) in zip(points, points[1:]) if (x0, y0) != (x1, y1)]
             d += " ".join(f"{number(x)} {number(y)}" for x, y in steps).replace(" -", "-") + "z"
+    return d
+
+
+def svg(g):
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
-        f'<path fill="currentColor" fill-rule="evenodd" d="{d}"/></svg>\n'
+        f'<path fill="currentColor" fill-rule="evenodd" d="{path(g)}"/></svg>\n'
     )
+
+
+def art():
+    """The parts of every slide drawing, for the splash to colour and move one by one."""
+    drawings = {}
+    for name, draw in SLIDES.items():
+        if name in ("slide-multiple-choice", "slide-true-false"):
+            continue  # their splash shows the answer symbols the host picked
+        drawings[name.removeprefix("slide-")] = [
+            {
+                "d": path(part.shape),
+                "colour": part.colour,
+                "at": [round(part.shape.centroid.x - 12, 1), round(part.shape.centroid.y - 12, 1)],
+            }
+            | ({"marks": path(part.marks)} if part.marks else {})
+            for part in draw()
+        ]
+    return json.dumps(drawings, separators=(",", ":")) + "\n"
 
 
 def main():
     failed = False
-    for name, draw in SYMBOLS.items():
-        drawing = draw()
-        for problem in problems(drawing):
+    drawings = {name: (draw(), (38, 70)) for name, draw in SYMBOLS.items()}
+    drawings |= {name: (whole(draw()), (35, 72)) for name, draw in SLIDES.items()}
+    for name, (drawing, weights) in drawings.items():
+        for problem in problems(drawing, weights):
             failed = True
             print(f"{name}: {problem}")
         if "--check" not in sys.argv:
             (ICONS / f"{name}.svg").write_text(svg(drawing))
+    if "--check" not in sys.argv:
+        ART.write_text(art())
     if failed:
         sys.exit(1)
-    print(f"All {len(SYMBOLS)} symbols follow the rules.")
+    print(f"All {len(drawings)} symbols follow the rules.")
 
 
 if __name__ == "__main__":

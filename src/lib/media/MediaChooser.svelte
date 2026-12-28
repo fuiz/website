@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Media } from '$lib/types';
 	import AddPhotoAlternateOutline from '~icons/material-symbols/add-photo-alternate-outline';
@@ -7,9 +8,12 @@
 	import { prepareImage } from './convertImage';
 
 	let {
-		media = $bindable()
+		media = $bindable(),
+		picture
 	}: {
 		media: Media | null | undefined;
+		/** Shows the picture itself, for a slide whose picture is worked on in place. */
+		picture?: Snippet<[remove: () => void]>;
 	} = $props();
 
 	let dragOver = $state(false);
@@ -58,6 +62,11 @@
 				}
 			};
 		});
+	}
+
+	function remove() {
+		media = undefined;
+		editingAlt = false;
 	}
 
 	function startEditAlt(currentAlt: string) {
@@ -122,21 +131,22 @@
 {:else if 'Image' in media}
 	{#if 'Base64' in media.Image}
 		{@const currentAlt = media.Image.Base64.alt}
-		<div class="image-card">
+		<div class="image-card" class:wide={picture}>
+			{#if picture}
+				{@render picture(remove)}
+			{:else}
 			<div class="image-frame">
 				<img class="image" src={media.Image.Base64.data} alt={currentAlt} />
 				<button
 					type="button"
 					class="remove-btn"
 					aria-label={m.remove()}
-					onclick={() => {
-						media = undefined;
-						editingAlt = false;
-					}}
+					onclick={remove}
 				>
 					<DeleteOutline height="1em" />
 				</button>
 			</div>
+			{/if}
 			{#if editingAlt}
 				<input
 					bind:this={altInput}
@@ -229,6 +239,11 @@
 		max-width: 40ch;
 		min-width: 8ch;
 		margin: auto;
+	}
+
+	.image-card.wide {
+		width: 100%;
+		max-width: none;
 	}
 
 	.image-frame {

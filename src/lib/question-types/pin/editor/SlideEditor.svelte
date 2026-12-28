@@ -8,6 +8,7 @@
 	import { type PinShape, type PinSlide, type PinTool, pinTools } from '$lib/types';
 	import Switch from '$lib/ui/Switch.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
+	import DeleteOutline from '~icons/material-symbols/delete-outline';
 	import Gesture from '~icons/material-symbols/gesture';
 	import RadioButtonUnchecked from '~icons/material-symbols/radio-button-unchecked';
 	import Refresh from '~icons/material-symbols/refresh';
@@ -59,7 +60,9 @@
 
 <SlideEditorLayout>
 	{#snippet media()}
-		<MediaChooser bind:media={slide.media} />
+		{#if !slide.media}
+			<MediaChooser bind:media={slide.media} />
+		{/if}
 	{/snippet}
 	{#snippet title()}
 		<Textarea
@@ -75,11 +78,15 @@
 
 	<div class="editor">
 		{#if slide.media}
+			<!-- The one picture on the page: it is both what players see and what the target is
+			     drawn on. -->
+			<MediaChooser bind:media={slide.media}>
+				{#snippet picture(remove)}
 			<div class="canvas">
+				<div class="tools">
 				{#if scored}
 					<!-- The tool rail sits beside the picture, as in the reference
 					     editors: pick a shape, then drag it out over the image. -->
-					<div class="tools">
 						<div class="tool-group" role="radiogroup" aria-label={m.correct_area()}>
 							{#each pinTools as name (name)}
 								{@const Icon = TOOL_ICONS[name]}
@@ -96,9 +103,11 @@
 								</button>
 							{/each}
 						</div>
-						<!-- Reset isn't a fourth way to draw, it's an action, so it sits
-						     outside the radio group and is styled as one. -->
-						<div class="actions">
+				{/if}
+						<!-- Actions rather than more ways to draw, so they sit outside the
+						     radio group and are styled as such. -->
+						<div class="actions" class:divided={scored}>
+							{#if scored}
 							<button
 								type="button"
 								class="reset"
@@ -107,9 +116,12 @@
 							>
 								<Refresh height="1.1em" />
 							</button>
+							{/if}
+							<button type="button" class="reset" title={m.remove()} onclick={remove}>
+								<DeleteOutline height="1.1em" />
+							</button>
 						</div>
 					</div>
-				{/if}
 				<div class="board">
 					<PinBoard
 						media={slide.media}
@@ -123,6 +135,8 @@
 					/>
 				</div>
 			</div>
+				{/snippet}
+			</MediaChooser>
 		{:else}
 			<p class="warn">{m.no_media()}</p>
 		{/if}
@@ -146,7 +160,7 @@
 <style>
 	.editor {
 		width: 100%;
-		max-width: 34em;
+		max-width: 40em;
 		display: flex;
 		flex-direction: column;
 		gap: 0.7em;
@@ -157,8 +171,39 @@
 		display: flex;
 		gap: 0.5em;
 		align-items: stretch;
-		height: 15em;
-		max-height: 42vh;
+		height: 22em;
+		max-height: 55vh;
+	}
+
+	/* Tools above the picture on a phone, which then gets the full width. */
+	@media (max-width: 36em) {
+		.canvas {
+			flex-direction: column;
+			height: auto;
+			max-height: none;
+		}
+
+		.canvas .tools,
+		.canvas .tool-group {
+			flex-direction: row;
+		}
+
+		.canvas .actions {
+			flex: 1;
+			flex-direction: row;
+			justify-content: flex-end;
+		}
+
+		.canvas .actions.divided {
+			border: none;
+			margin: 0;
+			padding: 0;
+		}
+
+		.canvas .board {
+			flex: none;
+			height: min(68vw, 55vh);
+		}
 	}
 
 	.tools {
@@ -177,7 +222,12 @@
 
 	.actions {
 		display: flex;
-		justify-content: center;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.2em;
+	}
+
+	.actions.divided {
 		border-top: 1px solid var(--outline);
 		margin-top: 0.15em;
 		padding-top: 0.4em;

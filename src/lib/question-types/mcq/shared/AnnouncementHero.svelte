@@ -31,8 +31,9 @@
 	.mcq {
 		display: grid;
 		grid-template-columns: repeat(2, 1fr);
-		gap: 0.55em;
-		width: 7.6em;
+		gap: 0.75em;
+		width: 9.8em;
+		margin: 1em 0;
 	}
 
 	.cell {

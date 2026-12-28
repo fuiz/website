@@ -3,8 +3,7 @@
 
 	/**
 	 * The per-slide settings rail. It sits beside the editor on a desktop and
-	 * turns into a horizontally scrolling strip above it on a phone, so a slide
-	 * with many options never squeezes the editing area.
+	 * turns into a grid above it on a phone, so every option stays in view.
 	 */
 	let { children }: { children: Snippet } = $props();
 </script>
@@ -29,19 +28,10 @@
 
 	@media only screen and (max-width: 900px) {
 		.options {
-			overflow-x: auto;
 			width: auto;
-			flex-direction: row;
-		}
-
-		.options > :global(*) {
-			min-width: max-content;
-			flex-shrink: 0;
-		}
-
-		.options-container {
-			min-width: 100%;
-			width: 0px;
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(min(11em, 50% - 0.2em), 1fr));
+			align-items: end;
 		}
 	}
 </style>

@@ -41,7 +41,8 @@
 
 	// Rows brought in by the host opening the list are simply there.
 	let duration = $derived(open ? 0 : 3000);
-	let delay = $derived(open ? 0 : 1000);
+	// After the first question there is no earlier order to look at first.
+	let delay = $derived(open || prior.length === 0 ? 0 : 1000);
 
 	onMount(async () => {
 		await new Promise((r) => requestAnimationFrame(r));
@@ -51,7 +52,7 @@
 
 <HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext} long={open}>
 	<TextBar {onnext} text={m.scores()} showNext={true} heading={true} />
-	<div class="stage">
+	<div class="stage" class:settling={!open}>
 		<div class="board" style:--rows={rows}>
 			<div class="list">
 				<!-- The places stay put while the names move between them. -->
@@ -87,6 +88,11 @@
 		container-type: size;
 		display: grid;
 		place-items: center;
+	}
+
+	/* Names come in from below, which mustn't make the page scroll. */
+	.settling {
+		overflow: clip;
 	}
 
 	/* As large as lets every row fit, each taking its height and the gap after it. */

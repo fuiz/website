@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { flyOut } from '$lib/animation/flyAway';
-	import type { QuestionType } from '$lib/types';
+	import type { FreeTextMode, QuestionType, ScaleStyle } from '$lib/types';
 	import AnnouncementHero from '../AnnouncementHero.svelte';
 	import PointsBadge from '../PointsBadge.svelte';
 
@@ -9,6 +9,8 @@
 		label,
 		subtext,
 		scored = true,
+		scaleStyle,
+		freeTextMode,
 		pointsAwarded
 	}: {
 		questionType: QuestionType;
@@ -17,6 +19,8 @@
 		subtext?: string;
 		// For pin slides: whether there is a target to aim at.
 		scored?: boolean;
+		scaleStyle?: ScaleStyle;
+		freeTextMode?: FreeTextMode;
 		pointsAwarded: number;
 	} = $props();
 </script>
@@ -25,7 +29,7 @@
      hero glyph handles that), the type rides in on a ribbon from the left, the
      points badge from the right. On exit each flies back out. -->
 <div class="scene">
-	<AnnouncementHero {questionType} {scored} />
+	<AnnouncementHero {questionType} {scored} {scaleStyle} {freeTextMode} />
 
 	<div class="caption">
 		<div class="exit-piece label-group" out:flyOut|global={{ x: -125, y: 30, rotate: -16 }}>

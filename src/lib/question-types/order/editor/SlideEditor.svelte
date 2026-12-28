@@ -10,15 +10,20 @@
 	import Textarea from '$lib/ui/Textarea.svelte';
 	import Textbox from '$lib/ui/Textbox.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
+	import Add from '~icons/material-symbols/add';
 	import ArrowDownward from '~icons/material-symbols/arrow-downward';
+	import ArrowUpward from '~icons/material-symbols/arrow-upward';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
-	import VariableAddOutline from '~icons/material-symbols/variable-add-outline';
 
 	let {
 		slide = $bindable()
 	}: {
 		slide: OrderSlide;
 	} = $props();
+
+	function swap(a: number, b: number) {
+		[slide.answers[a], slide.answers[b]] = [slide.answers[b], slide.answers[a]];
+	}
 </script>
 
 <SlideEditorLayout>
@@ -49,18 +54,16 @@
 				{#if index < slide.answers.length - 1}
 					<IconButton
 						alt={m.move_down()}
-						onclick={() => {
-							if (index < slide.answers.length - 1) {
-								const temp = slide.answers[index];
-								slide.answers[index] = slide.answers[index + 1];
-								slide.answers[index + 1] = temp;
-							}
-						}}
+						onclick={() => swap(index, index + 1)}
 					>
 						<ArrowDownward height="1.25em" />
 					</IconButton>
+				{:else if index > 0}
+					<IconButton alt={m.move_up()} onclick={() => swap(index, index - 1)}>
+						<ArrowUpward height="1.25em" />
+					</IconButton>
 				{:else}
-					<!-- Nothing below to swap with; keeps the row in line with the others. -->
+					<!-- Nothing to swap with; keeps the row in line with the others. -->
 					<div class="no-move"></div>
 				{/if}
 				<FancyButton palette={index} active={false}>
@@ -88,7 +91,7 @@
 					slide.answers = [...slide.answers, { text: '', id: Date.now() }];
 				}}
 			>
-				<VariableAddOutline height="1.25em" />
+				<Add height="1.25em" />
 				{m.add_answer()}
 			</QuietButton>
 		{/if}

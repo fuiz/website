@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { type DndEvent, dndzone } from 'svelte-dnd-action';
 	import { limits } from '$lib/clientOnly';
@@ -10,11 +10,11 @@
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
+	import Add from '~icons/material-symbols/add';
 	import ChevronLeft from '~icons/material-symbols/chevron-left';
 	import ChevronRight from '~icons/material-symbols/chevron-right';
 	import FirstPage from '~icons/material-symbols/first-page';
 	import LastPage from '~icons/material-symbols/last-page';
-	import MagnifyDocked from '~icons/material-symbols/magnify-docked';
 	import { slideGroups, slideTemplates } from './slideTemplates';
 	import Thumbnail from './Thumbnail.svelte';
 
@@ -76,6 +76,9 @@
 				clamp(selectedRect.right - parentRect.right, 0, selectedRect.x - parentRect.x)
 		});
 	}
+
+	// A slide opened by its number may be far down the list.
+	onMount(() => changeSelected(selectedSlideIndex));
 
 	let addModal = $state<Modal>();
 	let deleteDialog = $state<ConfirmationDialog>();
@@ -145,7 +148,7 @@
 				onclick={() => addModal?.open()}
 			>
 				<div class="add-label">
-					<MagnifyDocked height="1em" title={m.add_slide()} />
+					<Add height="1.2em" title={m.add_slide()} />
 					<div class="would-be-hidden">{m.add_slide()}</div>
 				</div>
 			</QuietButton>
@@ -188,7 +191,7 @@
 	</div>
 </div>
 
-<Modal bind:this={addModal} width="min(62ch, calc(100vw - 2em))">
+<Modal bind:this={addModal} width="min(72em, calc(100vw - 2em))">
 	<h2 class="modal-title">{m.add_slide()}</h2>
 	{#each slideGroups as { group, label } (group)}
 		{@const templates = slideTemplates.filter((template) => template.group === group)}
@@ -201,7 +204,7 @@
 						class="slide-type"
 						onclick={() => addSlide(template.create)}
 					>
-						<div class="slide-type-icon"><template.icon height="1.4em" /></div>
+						<div class="slide-type-icon"><template.icon height="2em" width="2em" /></div>
 						<div class="slide-type-body">
 							<div class="slide-type-title">{template.label()}</div>
 							<div class="slide-type-desc">{template.description()}</div>
@@ -235,6 +238,10 @@
 		align-items: stretch;
 		justify-content: space-between;
 		box-sizing: border-box;
+		/* Stays beside a slide longer than the window. 5em is the bar above. */
+		position: sticky;
+		top: 0;
+		max-height: calc(100dvh - 5em);
 	}
 
 	.slides-wrap {
@@ -312,8 +319,7 @@
 
 	.slide-types {
 		display: grid;
-		/* Two across where there's room, one on a narrow phone. */
-		grid-template-columns: repeat(auto-fit, minmax(min(13em, 100%), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(16em, 100%), 1fr));
 		gap: 0.4em;
 	}
 
@@ -329,8 +335,8 @@
 		padding: 0.6em 0.7em;
 		cursor: pointer;
 		display: grid;
-		grid-template-columns: 1.8em 1fr;
-		gap: 0.6em;
+		grid-template-columns: 2em 1fr;
+		gap: 0.8em;
 		align-items: center;
 		transition: background 100ms ease-out;
 	}
@@ -372,7 +378,38 @@
 		opacity: 0.85;
 	}
 
+	/* On a phone the drawings say enough for every type to be in view at once. */
+	@media (max-width: 36em) {
+		.slide-types {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.group + .group {
+			margin-top: 0.7em;
+		}
+
+		.slide-type {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0.15em;
+			align-content: center;
+			padding: 0.4em 0.15em;
+			font-size: 0.8em;
+			line-height: 1.15;
+			text-align: center;
+			overflow-wrap: break-word;
+		}
+
+		.slide-type-desc {
+			display: none;
+		}
+	}
+
 	@media only screen and (max-width: 900px) {
+		.sidebar-body {
+			position: static;
+			max-height: none;
+		}
+
 		.slides {
 			height: unset;
 		}

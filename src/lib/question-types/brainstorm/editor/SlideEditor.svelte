@@ -59,16 +59,17 @@
 	}
 
 	.phases {
-		margin: 0;
+		width: fit-content;
+		margin: 0 auto;
 		padding-inline-start: 1.4em;
 		display: flex;
 		flex-direction: column;
 		gap: 0.5em;
 	}
 
-	.phases li {
-		display: flex;
-		flex-direction: column;
+	.phases li::marker {
+		font-family: var(--alternative-font);
+		font-weight: 700;
 	}
 
 	.phases strong {
@@ -76,6 +77,7 @@
 	}
 
 	.phases span {
+		display: block;
 		font-size: 0.85em;
 		opacity: 0.7;
 	}

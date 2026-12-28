@@ -2,20 +2,20 @@ import type { Component } from 'svelte';
 import { limits } from '$lib/clientOnly';
 import * as m from '$lib/paraglide/messages.js';
 import type { Slide } from '$lib/types';
-import ArticleOutline from '~icons/material-symbols/article-outline';
-import ChatBubbleOutline from '~icons/material-symbols/chat-bubble-outline';
-import CheckBoxOutline from '~icons/material-symbols/check-box-outline';
-import CloudOutline from '~icons/material-symbols/cloud-outline';
-import KeyboardOutline from '~icons/material-symbols/keyboard-outline';
-import LightbulbOutline from '~icons/material-symbols/lightbulb-outline';
-import LinearScale from '~icons/material-symbols/linear-scale';
-import LocationOnOutline from '~icons/material-symbols/location-on-outline';
-import PieChartOutline from '~icons/material-symbols/pie-chart-outline';
-import PinDropOutline from '~icons/material-symbols/pin-drop-outline';
-import Rule from '~icons/material-symbols/rule';
-import SentimentSatisfiedOutline from '~icons/material-symbols/sentiment-satisfied-outline';
-import SwapVert from '~icons/material-symbols/swap-vert';
-import Tune from '~icons/material-symbols/tune';
+import Brainstorm from '~icons/custom/slide-brainstorm';
+import DropPin from '~icons/custom/slide-drop-pin';
+import Info from '~icons/custom/slide-info';
+import MultipleChoice from '~icons/custom/slide-multiple-choice';
+import Nps from '~icons/custom/slide-nps';
+import OpenEnded from '~icons/custom/slide-open-ended';
+import PinAnswer from '~icons/custom/slide-pin-answer';
+import Poll from '~icons/custom/slide-poll';
+import Ranking from '~icons/custom/slide-ranking';
+import Scale from '~icons/custom/slide-scale';
+import ShortAnswer from '~icons/custom/slide-short-answer';
+import Slider from '~icons/custom/slide-slider';
+import TrueFalse from '~icons/custom/slide-true-false';
+import WordCloud from '~icons/custom/slide-word-cloud';
 
 /**
  * The three families the add-slide picker groups by: questions that have a right
@@ -53,7 +53,7 @@ export const slideTemplates: SlideTemplate[] = [
 	{
 		key: 'quiz',
 		group: 'test',
-		icon: CheckBoxOutline,
+		icon: MultipleChoice,
 		label: m.multiple_choice,
 		description: m.multiple_choice_desc,
 		create: (id) => ({
@@ -71,7 +71,7 @@ export const slideTemplates: SlideTemplate[] = [
 	{
 		key: 'true-false',
 		group: 'test',
-		icon: Rule,
+		icon: TrueFalse,
 		label: m.true_or_false,
 		description: m.true_or_false_desc,
 		// A true/false question is a two-option quiz; pre-filling the options is
@@ -94,7 +94,7 @@ export const slideTemplates: SlideTemplate[] = [
 	{
 		key: 'type-answer',
 		group: 'test',
-		icon: KeyboardOutline,
+		icon: ShortAnswer,
 		label: m.short_answer,
 		description: m.short_answer_desc,
 		create: (id) => ({
@@ -112,7 +112,7 @@ export const slideTemplates: SlideTemplate[] = [
 	{
 		key: 'slider',
 		group: 'test',
-		icon: Tune,
+		icon: Slider,
 		label: m.slider,
 		description: m.slider_desc,
 		create: (id) => ({
@@ -131,7 +131,7 @@ export const slideTemplates: SlideTemplate[] = [
 	{
 		key: 'pin-answer',
 		group: 'test',
-		icon: LocationOnOutline,
+		icon: PinAnswer,
 		label: m.pin_answer,
 		description: m.pin_answer_desc,
 		create: (id) => ({
@@ -150,7 +150,7 @@ export const slideTemplates: SlideTemplate[] = [
 	{
 		key: 'puzzle',
 		group: 'test',
-		icon: SwapVert,
+		icon: Ranking,
 		label: m.puzzle,
 		description: m.puzzle_desc,
 		create: (id) => ({
@@ -170,7 +170,7 @@ export const slideTemplates: SlideTemplate[] = [
 	{
 		key: 'poll',
 		group: 'opinion',
-		icon: PieChartOutline,
+		icon: Poll,
 		label: m.poll,
 		description: m.poll_desc,
 		create: (id) => ({
@@ -187,7 +187,7 @@ export const slideTemplates: SlideTemplate[] = [
 	{
 		key: 'scale',
 		group: 'opinion',
-		icon: LinearScale,
+		icon: Scale,
 		label: m.scale,
 		description: m.scale_desc,
 		create: (id) => ({
@@ -207,7 +207,7 @@ export const slideTemplates: SlideTemplate[] = [
 	{
 		key: 'nps',
 		group: 'opinion',
-		icon: SentimentSatisfiedOutline,
+		icon: Nps,
 		label: m.nps_scale,
 		description: m.nps_scale_desc,
 		// NPS is a scale with a fixed 0-10 range and its own reporting.
@@ -228,7 +228,7 @@ export const slideTemplates: SlideTemplate[] = [
 	{
 		key: 'drop-pin',
 		group: 'opinion',
-		icon: PinDropOutline,
+		icon: DropPin,
 		label: m.drop_pin,
 		description: m.drop_pin_desc,
 		// The same board as a pin answer, minus the target: nothing is right.
@@ -246,7 +246,7 @@ export const slideTemplates: SlideTemplate[] = [
 	{
 		key: 'word-cloud',
 		group: 'opinion',
-		icon: CloudOutline,
+		icon: WordCloud,
 		label: m.word_cloud,
 		description: m.word_cloud_desc,
 		create: (id) => ({
@@ -265,7 +265,7 @@ export const slideTemplates: SlideTemplate[] = [
 	{
 		key: 'open-ended',
 		group: 'opinion',
-		icon: ChatBubbleOutline,
+		icon: OpenEnded,
 		label: m.open_ended,
 		description: m.open_ended_desc,
 		create: (id) => ({
@@ -284,7 +284,7 @@ export const slideTemplates: SlideTemplate[] = [
 	{
 		key: 'brainstorm',
 		group: 'opinion',
-		icon: LightbulbOutline,
+		icon: Brainstorm,
 		label: m.brainstorm,
 		description: m.brainstorm_desc,
 		create: (id) => ({
@@ -306,7 +306,7 @@ export const slideTemplates: SlideTemplate[] = [
 	{
 		key: 'info-slide',
 		group: 'present',
-		icon: ArticleOutline,
+		icon: Info,
 		label: m.info_slide,
 		description: m.info_slide_desc,
 		create: (id) => ({

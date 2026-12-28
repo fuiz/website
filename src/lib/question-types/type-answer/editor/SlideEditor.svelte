@@ -8,8 +8,8 @@
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
+	import Add from '~icons/material-symbols/add';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
-	import VariableAddOutline from '~icons/material-symbols/variable-add-outline';
 
 	let {
 		slide = $bindable()
@@ -56,7 +56,7 @@
 			<QuietButton
 				onclick={() => (slide.answers = [...slide.answers, { text: '', id: Date.now() }])}
 			>
-				<VariableAddOutline height="1.25em" />
+				<Add height="1.25em" />
 				{m.add_answer()}
 			</QuietButton>
 		{/if}

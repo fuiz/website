@@ -71,7 +71,15 @@
 </script>
 
 <div class="announcement">
-	<Spotlight {questionType} {label} {subtext} {scored} {pointsAwarded} />
+	<Spotlight
+		{questionType}
+		{label}
+		{subtext}
+		{scored}
+		{scaleStyle}
+		{freeTextMode}
+		{pointsAwarded}
+	/>
 </div>
 
 <style>

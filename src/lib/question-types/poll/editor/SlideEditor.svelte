@@ -9,8 +9,8 @@
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
 	import Textbox from '$lib/ui/Textbox.svelte';
+	import Add from '~icons/material-symbols/add';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
-	import VariableAddOutline from '~icons/material-symbols/variable-add-outline';
 
 	let {
 		slide = $bindable()
@@ -64,7 +64,7 @@
 
 		{#if slide.answers.length < limits.fuiz.poll.maxAnswerCount}
 			<QuietButton onclick={addOption}>
-				<VariableAddOutline height="1.25em" />
+				<Add height="1.25em" />
 				{m.add_answer()}
 			</QuietButton>
 		{/if}

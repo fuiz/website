@@ -6,7 +6,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import type { MultipleChoiceAnswer } from '$lib/types';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
-	import VariableAddOutline from '~icons/material-symbols/variable-add-outline';
+	import Add from '~icons/material-symbols/add';
 	import Answer from './Answer.svelte';
 
 	let {
@@ -46,7 +46,7 @@
 				}}
 			>
 				<div class="add-label">
-					<VariableAddOutline height="1.25em" title={m.add_answer()} />
+					<Add height="1.25em" title={m.add_answer()} />
 					<div>{m.add_answer()}</div>
 				</div>
 			</QuietButton>
