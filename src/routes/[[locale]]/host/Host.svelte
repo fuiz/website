@@ -4,6 +4,7 @@
 	import { getFuizOrigin } from '$lib/clientOnly';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
+	import { finalStandings, hasWinner, type Standings } from '$lib/game/podium';
 	import * as m from '$lib/paraglide/messages.js';
 	import { type Presentation, setPresentation } from '$lib/presentation.svelte';
 	import BrainstormIdeas from '$lib/question-types/brainstorm/host/Ideas.svelte';
@@ -58,12 +59,18 @@
 		handleTypeAnswerMessage,
 		type QuestionMessageResult
 	} from './messageHandler';
+	import Podium from './Podium.svelte';
 	import Question from './Question.svelte';
 	import SlideAnnouncement from './SlideAnnouncement.svelte';
 	import Summary from './Summary.svelte';
 	import Waiting from './Waiting.svelte';
 
 	let currentState = $state<State>();
+
+	// The scores as last shown, and the podium still to be shown over the summary
+	// when the quiz ends on a slide with no scores screen of its own, like a poll.
+	let lastStandings: Standings = [];
+	let closingPodium = $state<{ standings: Standings; index: number; count: number }>();
 
 	// Who answered the current slide. Dropped whenever the slide changes so it
 	// can never show stale names.
@@ -123,6 +130,25 @@
 		}
 	}
 
+	/**
+	 * The podium to show ahead of `next`, if the game is ending without the host
+	 * having seen the final scores. Coming back to a finished game shows none.
+	 */
+	function podiumBefore(next: State): typeof closingPodium {
+		if ('Slide' in next) {
+			if ('Leaderboard' in next.Slide) lastStandings = next.Slide.Leaderboard.current;
+			return undefined;
+		}
+		if (!('Game' in next && 'Summary' in next.Game)) return undefined;
+		if (currentState === undefined || !('Slide' in currentState)) return undefined;
+		if ('Leaderboard' in currentState.Slide) return undefined;
+
+		const { options, results } = next.Game.Summary;
+		const standings = finalStandings(results, lastStandings);
+		if (options.no_leaderboard || !hasWinner(standings)) return undefined;
+		return { standings, index: currentState.index, count: currentState.count };
+	}
+
 	let sendEvent = $state<(data: string) => void>(() => {});
 	let closeEvent = $state<() => void>(() => {});
 
@@ -149,6 +175,7 @@
 					bindableGameInfo
 				});
 				if (result.newState !== undefined) {
+					closingPodium = podiumBefore(result.newState);
 					currentState = result.newState;
 				}
 				if (result.newWatcherId !== undefined) {
@@ -298,6 +325,10 @@
 	);
 
 	function onnext() {
+		if (closingPodium) {
+			closingPodium = undefined;
+			return;
+		}
 		if (nextDisabled || currentScreen === undefined) return;
 		sendEvent(JSON.stringify({ Host: { Next: currentScreen } }));
 		lastSentScreen = JSON.stringify(currentScreen);
@@ -404,6 +435,19 @@
 			players={currentState.Game.WaitingScreen}
 			bind:bindableGameInfo
 		/>
+	{:else if closingPodium}
+		<Podium
+			{onnext}
+			{onlock}
+			bind:bindableGameInfo
+			gameInfo={{
+				gameCode: code,
+				questionIndex: closingPodium.index,
+				questionTotalCount: closingPodium.count,
+				nextDisabled: false
+			}}
+			standings={closingPodium.standings}
+		/>
 	{:else if 'Summary' in currentState.Game}
 		{@const { stats, player_count, config, options, results, team_mapping } =
 			currentState.Game.Summary}
@@ -427,7 +471,15 @@
 		questionTotalCount: count,
 		nextDisabled
 	}}
-	{#if 'Leaderboard' in slide}
+	{#if 'Leaderboard' in slide && index + 1 === count && hasWinner(slide.Leaderboard.current)}
+		<Podium
+			{onnext}
+			{onlock}
+			bind:bindableGameInfo
+			{gameInfo}
+			standings={slide.Leaderboard.current}
+		/>
+	{:else if 'Leaderboard' in slide}
 		<Leaderboard
 			{onnext}
 			{onlock}
@@ -435,7 +487,6 @@
 			{gameInfo}
 			current={slide.Leaderboard.current}
 			prior={slide.Leaderboard.prior}
-			final={index + 1 === count}
 		/>
 	{:else if 'MultipleChoice' in slide}
 		{@const {

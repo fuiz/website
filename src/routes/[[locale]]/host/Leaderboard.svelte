@@ -11,7 +11,6 @@
 	let {
 		bindableGameInfo = $bindable(),
 		gameInfo,
-		final,
 		prior,
 		current,
 		onlock,
@@ -19,7 +18,6 @@
 	}: {
 		bindableGameInfo: BindableGameInfo;
 		gameInfo: SharedGameInfo;
-		final: boolean;
 		prior: [string, number][];
 		current: [string, number][];
 		onlock?: (locked: boolean) => void;
@@ -36,16 +34,12 @@
 	let rows = $derived(Math.min(SHOWN, Math.max(1, current.length)));
 	let more = $derived(current.length - rows);
 
-	let displayed_final = $state(false);
-
 	const duration = 3000,
 		delay = 1000;
 
 	onMount(async () => {
 		await new Promise((r) => requestAnimationFrame(r));
 		displayed = current.slice(0, SHOWN);
-		await new Promise((r) => requestAnimationFrame(r));
-		displayed_final = final;
 	});
 </script>
 
@@ -60,9 +54,9 @@
 				{/each}
 			</div>
 			<div class="column entries">
-				{#each displayed as [name, score], index (name)}
+				{#each displayed as [name, score] (name)}
 					<div animate:flip={{ duration, delay }} transition:fly={{ duration, delay, y: '200%' }}>
-						<LeaderboardRecord {name} {score} {index} final={displayed_final} {duration} {delay} />
+						<LeaderboardRecord {name} {score} {duration} {delay} />
 					</div>
 				{/each}
 			</div>
