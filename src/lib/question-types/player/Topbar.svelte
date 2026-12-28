@@ -112,7 +112,6 @@
 <style>
 	.topbar {
 		display: flex;
-		background: var(--surface-container-low);
 		padding: 0.2em 0.4em;
 		align-items: center;
 		gap: 0.4em;

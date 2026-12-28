@@ -63,12 +63,14 @@
 </script>
 
 <div class="page">
-	<Topbar {name} {score} {celebrate} />
 	<!-- A past slide open from the recap sits on the plain background, so the
 	     flood steps aside while it is. -->
 	<div class="below" class:flooded={celebrate && !viewing} {@attach measureSign}>
 		<NiceBackground pinned={false} flood={celebrate && !viewing ? floodFrom : undefined}>
 			<div class="stack">
+				<!-- On the page's own background, so with the recap below it the header
+				     reads as one, and a right answer colours the whole screen. -->
+				<Topbar {name} {score} {celebrate} />
 				{#if recap}
 					<RecapStrip {recap} pending={pendingVerdict} {celebrate} />
 				{/if}

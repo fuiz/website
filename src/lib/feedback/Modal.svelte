@@ -51,7 +51,8 @@
 		overflow-y: auto;
 		box-sizing: border-box;
 		background: var(--surface-container);
-		color: inherit;
+		/* Not inherited: a right answer turns the text around it white. */
+		color: var(--on-surface);
 		box-shadow:
 			0 1px 3px color-mix(in srgb, var(--shadow-color) 12%, transparent),
 			0 8px 24px color-mix(in srgb, var(--shadow-color) 24%, transparent);

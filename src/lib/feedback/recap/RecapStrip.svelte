@@ -275,8 +275,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5em;
-		/* Clear of the top bar, which it would otherwise look stuck to. */
-		padding: 0.5em 0.5em 0.35em;
+		padding: 0.2em 0.5em 0.35em;
 		min-width: 0;
 		contain: inline-size;
 	}
