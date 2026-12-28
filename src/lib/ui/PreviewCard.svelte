@@ -21,7 +21,7 @@
 		<MediaContainer {media} fit="cover" />
 	</div>
 	<div class="info">
-		<div class="title">{title}</div>
+		<div class="title" dir="auto">{title}</div>
 		{#if subtitle}
 			<div class="subtitle">{subtitle}</div>
 		{/if}

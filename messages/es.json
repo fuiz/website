@@ -60,13 +60,13 @@
 	"developer": "Desarrollador",
 	"designer": "Diseñador",
 	"music": "Música",
-	"choose_local": "Seleccionar de Fuizzes Locales:",
+	"choose_local": "Seleccionar de Fuizzes Locales",
 	"connection_closed": "Conexión ha terminado",
 	"game_ended": "Juego Terminado",
 	"code_not_exist": "Código de Juego No Existe",
 	"scores": "Puntajes",
 	"more": "{count} más...",
-	"options": "Opciones:",
+	"options": "Opciones",
 	"randomized_names": "Usar nombres aleatorios",
 	"questions_on_players_devices": "Mostrar preguntas y respuestas en dispositivos de jugadores",
 	"unlimited_time": "Tiempo ilimitado",
@@ -650,5 +650,7 @@
 	"no_points_yet": "Aún sin puntos",
 	"no_limit": "Sin límite",
 	"no_quizzes_found": "No se encontraron cuestionarios",
-	"no_quizzes_found_detail": "Prueba con otras palabras o menos filtros."
+	"no_quizzes_found_detail": "Prueba con otras palabras o menos filtros.",
+	"question_number": "Pregunta {number}",
+	"reconnecting": "Reconectando…"
 }

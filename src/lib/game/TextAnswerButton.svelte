@@ -32,7 +32,7 @@
 			<div id="icon" class="icon">
 				<symbol.icon title={symbol.label()} height="1em" width="1em" />
 			</div>
-			<div id="text" class="text">
+			<div id="text" class="text" dir="auto">
 				{#if fit}
 					<FitText text={answerText} metrics={fit} />
 				{:else}

@@ -51,13 +51,13 @@
 	"developer": "开发商",
 	"designer": "设计师",
 	"music": "音乐",
-	"choose_local": "从本地协习问答中选择：",
+	"choose_local": "从本地协习问答中选择",
 	"connection_closed": "连接已关闭",
 	"game_ended": "问答结束",
 	"code_not_exist": "问答不存在",
 	"scores": "分数",
 	"more": "还有{count}个...",
-	"options": "选项:",
+	"options": "选项",
 	"randomized_names": "使用随机名称",
 	"questions_on_players_devices": "在玩家设备上显示问题和答案",
 	"unlimited_time": "无限时间",
@@ -524,5 +524,7 @@
 	"no_points_yet": "还没有得分",
 	"no_limit": "不限时",
 	"no_quizzes_found": "未找到测验",
-	"no_quizzes_found_detail": "试试其他关键词或减少筛选条件。"
+	"no_quizzes_found_detail": "试试其他关键词或减少筛选条件。",
+	"question_number": "问题 {number}",
+	"reconnecting": "正在重新连接…"
 }

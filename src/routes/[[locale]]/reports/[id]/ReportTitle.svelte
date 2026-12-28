@@ -35,7 +35,7 @@
 	<Textbox
 		bind:value={title}
 		placeholder={m.report_name()}
-		textAlign="start"
+		centered={false}
 		padding="0.1em 0.2em"
 		maxLength={100}
 	/>

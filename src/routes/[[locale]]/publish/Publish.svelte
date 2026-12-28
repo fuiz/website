@@ -257,7 +257,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35em;
-		padding: 0.3em 0.6em 0.3em 0.4em;
+		padding-block: 0.3em;
+		padding-inline: 0.4em 0.6em;
 		margin-inline-start: -0.4em;
 		border-radius: 0.5em;
 		color: inherit;

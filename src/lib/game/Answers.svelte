@@ -97,6 +97,11 @@
 		align-content: end;
 	}
 
+	/* An odd one out takes the whole row rather than leaving a hole beside it. */
+	#inner > :global(:last-child:nth-child(odd)) {
+		grid-column: 1 / -1;
+	}
+
 	/* Rows share the height equally; when the longest answer needs more than its share,
 	   all rows grow to match and the grid runs past its box rather than squeezing it. */
 	#inner.fill {

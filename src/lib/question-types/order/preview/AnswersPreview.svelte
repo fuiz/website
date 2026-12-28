@@ -19,7 +19,7 @@
 		<div class={['bar', paletteClass(answerIndex)]}>
 			<span class="bar-num">{answerIndex + 1}</span>
 			{#if showAnswers}
-				<span class="bar-text">{answer}</span>
+				<span class="bar-text" dir="auto">{answer}</span>
 			{/if}
 		</div>
 	{/each}

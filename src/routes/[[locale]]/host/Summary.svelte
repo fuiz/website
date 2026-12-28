@@ -179,7 +179,7 @@
 				{@const responded = capturedResponses[index]?.length}
 				<div class="line">
 					<div class="label">
-						<SectionLabel as="span">{m.question_text()} {index + 1}</SectionLabel>
+						<SectionLabel as="span">{m.question_number({ number: index + 1 })}</SectionLabel>
 						{#if scored}
 							<span
 								class="score"

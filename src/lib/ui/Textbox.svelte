@@ -2,14 +2,15 @@
 	let {
 		value = $bindable(),
 		placeholder,
-		textAlign = 'center',
+		centered = true,
 		lightText = false,
 		padding = '5px',
 		maxLength = undefined
 	}: {
 		value: string;
 		placeholder: string;
-		textAlign?: string;
+		/** Otherwise it starts on the same side as the page around it. */
+		centered?: boolean;
 		lightText?: boolean;
 		padding?: string;
 		maxLength?: number;
@@ -39,9 +40,9 @@
 	bind:this={editableElement}
 	{value}
 	oninput={onInput}
-	class="root"
+	class={['root', { centered }]}
+	dir="auto"
 	style:--pad={padding}
-	style:--text-align={textAlign}
 	style:--placeholder-color={placeholderColor}
 	{placeholder}
 	rows="1"
@@ -57,13 +58,16 @@
 		width: 100%;
 		height: 100%;
 		padding: var(--pad);
-		text-align: var(--text-align);
 		box-sizing: border-box;
 		word-wrap: anywhere;
 		border: none;
 		resize: none;
 		margin: 0;
 		outline: none;
+	}
+
+	.centered {
+		text-align: center;
 	}
 
 	.root::placeholder {

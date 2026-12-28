@@ -51,7 +51,7 @@
 	"developer": "Pengembang",
 	"designer": "Desainer",
 	"music": "Musik",
-	"choose_local": "Pilih dari Kuis Lokal:",
+	"choose_local": "Pilih dari Kuis Lokal",
 	"connection_closed": "Koneksi terputus. Segarkan untuk menyambung kembali.",
 	"game_ended": "Kuis berakhir",
 	"code_not_exist": "Kode permainan tidak valid",
@@ -524,5 +524,7 @@
 	"no_points_yet": "Belum ada poin",
 	"no_limit": "Tanpa batas",
 	"no_quizzes_found": "Kuis tidak ditemukan",
-	"no_quizzes_found_detail": "Coba kata lain atau kurangi filter."
+	"no_quizzes_found_detail": "Coba kata lain atau kurangi filter.",
+	"question_number": "Pertanyaan {number}",
+	"reconnecting": "Menghubungkan kembali…"
 }

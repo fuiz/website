@@ -60,7 +60,7 @@
 	"developer": "Developer",
 	"designer": "Designer",
 	"music": "Music",
-	"choose_local": "Choose from Local Fuizzes:",
+	"choose_local": "Choose from Local Fuizzes",
 	"connection_closed": "Connection lost. Refresh to reconnect.",
 	"game_ended": "Quiz ended",
 	"code_not_exist": "Invalid game code",
@@ -122,7 +122,7 @@
 	"in_use": "Name taken",
 	"have_name": "Already joined",
 	"cannot_empty": "Enter name",
-	"inappropriate": "Choose appropriate name",
+	"inappropriate": "Choose an appropriate name",
 	"too_long": "Name too long",
 	"you": "You",
 	"thats_correct": "Correct",
@@ -645,5 +645,7 @@
 	"no_points_yet": "No points yet",
 	"no_limit": "No limit",
 	"no_quizzes_found": "No quizzes found",
-	"no_quizzes_found_detail": "Try other words or fewer filters."
+	"no_quizzes_found_detail": "Try other words or fewer filters.",
+	"question_number": "Question {number}",
+	"reconnecting": "Reconnecting…"
 }

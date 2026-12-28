@@ -60,13 +60,13 @@
 	"developer": "Ontwikkelaar",
 	"designer": "Ontwerper",
 	"music": "Muziek",
-	"choose_local": "Kies uit Lokale Fuizzen:",
+	"choose_local": "Kies uit Lokale Fuizzen",
 	"connection_closed": "Verbinding Gesloten",
 	"game_ended": "Spel Beëindigd",
 	"code_not_exist": "Spelcode Bestaat Niet",
 	"scores": "Scores",
 	"more": "{count} meer...",
-	"options": "Opties:",
+	"options": "Opties",
 	"randomized_names": "Gebruik willekeurige namen",
 	"questions_on_players_devices": "Toon vraag en antwoorden op apparaten van spelers",
 	"unlimited_time": "Onbeperkte tijd",
@@ -650,5 +650,7 @@
 	"no_points_yet": "Nog geen punten",
 	"no_limit": "Geen limiet",
 	"no_quizzes_found": "Geen quizzen gevonden",
-	"no_quizzes_found_detail": "Probeer andere woorden of minder filters."
+	"no_quizzes_found_detail": "Probeer andere woorden of minder filters.",
+	"question_number": "Vraag {number}",
+	"reconnecting": "Opnieuw verbinden…"
 }

@@ -5,6 +5,7 @@
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
+	import Textarea from '$lib/ui/Textarea.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import Add from '~icons/material-symbols/add';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
@@ -50,14 +51,28 @@
 >
 	{#each entries as _entry, index (index)}
 		<div class="entry-row">
-			<Textfield
-				id="entry_{index}"
-				placeholder={mode === 'WordCloud' ? m.one_word() : m.your_answer()}
-				required={false}
-				disabled={false}
-				maxLength={maxEntryLength}
-				bind:value={entries[index]}
-			/>
+			{#if mode === 'WordCloud'}
+				<Textfield
+					id="entry_{index}"
+					placeholder={m.one_word()}
+					required={false}
+					disabled={false}
+					maxLength={maxEntryLength}
+					bind:value={entries[index]}
+				/>
+			{:else}
+				<!-- Grows with what is written, so a longer answer can be read back whole. -->
+				<Textarea
+					id="entry_{index}"
+					placeholder={m.your_answer()}
+					required={false}
+					disabled={false}
+					maxHeight="8em"
+					maxLength={maxEntryLength}
+					submitOnEnter
+					bind:value={entries[index]}
+				/>
+			{/if}
 			{#if entries.length > 1}
 				<IconButton
 					alt={m.delete_answer()}
@@ -83,6 +98,7 @@
 
 <style>
 	.entry-row {
+		--field-weight: normal;
 		display: flex;
 		align-items: center;
 		gap: 0.4em;

@@ -71,7 +71,7 @@
 					<Textbox
 						bind:value={slide.answers[index].text}
 						placeholder={m.answer_text()}
-						textAlign="start"
+						centered={false}
 						lightText
 						maxLength={limits.fuiz.maxAnswerTextLength}
 					/>

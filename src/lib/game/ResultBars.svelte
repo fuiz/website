@@ -48,7 +48,7 @@
 				{#if bar.correct === true}
 					<Check height="0.9em" title={m.correct()} />
 				{/if}
-				<span class="label-text">{bar.label}</span>
+				<span class="label-text" dir="auto">{bar.label}</span>
 			</div>
 			<div class={['bar-row', paletteClass(bar.palette ?? index)]} class:faded={bar.correct === false}>
 				<div class="bar" style:--width="{(bar.count / maxCount) * 100}%">

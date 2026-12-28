@@ -71,7 +71,18 @@
 {/if}
 
 <style>
+	/* Text people wrote, in whatever language, reads in its own direction, so its question
+	   mark isn't at the wrong end; it still lines up with the page around it. */
+	:global(:where([dir='auto'])) {
+		/* Chrome and Safari know it by the prefixed name */
+		text-align: -webkit-match-parent;
+		text-align: match-parent;
+	}
+
 	:root {
+		/* The browser's own parts, like scrollbars, go dark with the device too. */
+		color-scheme: light dark;
+
 		/* surface */
 		--surface: #fffbf5;
 		--on-surface: #241f31;

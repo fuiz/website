@@ -98,7 +98,7 @@
 		display: flex;
 		align-items: center;
 		width: 100%;
-		text-align: left;
+		text-align: start;
 		font: inherit;
 		color: inherit;
 		background: none;

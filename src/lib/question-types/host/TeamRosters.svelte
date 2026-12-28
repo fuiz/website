@@ -42,7 +42,7 @@
 				{@const online = team.members.filter((member) => member.connected).length}
 				<section class="team">
 					<div class="team-header">
-						<h3 class="team-name">{team.name}</h3>
+						<h3 class="team-name" dir="auto">{team.name}</h3>
 						<span class="team-count" class:short={online < team.members.length}>
 							{m.team_connected_count({ online, total: team.members.length })}
 						</span>
@@ -54,7 +54,7 @@
 								class:offline={!member.connected}
 								title={member.connected ? m.member_online() : m.member_offline()}
 							>
-								{member.name}
+								<bdi>{member.name}</bdi>
 							</span>
 						{/each}
 					</div>

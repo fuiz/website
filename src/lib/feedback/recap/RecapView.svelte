@@ -46,7 +46,7 @@
 		>
 			<ChevronLeft height="1.4em" width="1.4em" />
 		</IconButton>
-		<div class="eyebrow">{m.question_text()} {entry.number}</div>
+		<div class="eyebrow">{m.question_number({ number: entry.number })}</div>
 		<IconButton
 			alt={m.next_slide()}
 			disabled={next === undefined}

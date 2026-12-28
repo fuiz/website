@@ -19,7 +19,7 @@
 <div class="teams" class:compact>
 	{#each teams as team (team.name)}
 		<div class="team" transition:scale={{ duration: 300, easing: backOut }}>
-			<div class="name">{team.name}</div>
+			<div class="name" dir="auto">{team.name}</div>
 			{#if team.members.length > 0}
 				<div class="members">
 					{#each team.members as member (member.name)}

@@ -60,7 +60,7 @@
 	"developer": "Desenvolvedor",
 	"designer": "Design",
 	"music": "Música",
-	"choose_local": "Escolha entre os fuizzes locais:",
+	"choose_local": "Escolha entre os fuizzes locais",
 	"connection_closed": "Conexão perdida. Atualize a página para reconectar.",
 	"game_ended": "Quiz encerrado",
 	"code_not_exist": "Código da partida inválido",
@@ -651,5 +651,7 @@
 	"no_points_yet": "Ainda sem pontos",
 	"no_limit": "Sem limite",
 	"no_quizzes_found": "Nenhum quiz encontrado",
-	"no_quizzes_found_detail": "Tente outras palavras ou menos filtros."
+	"no_quizzes_found_detail": "Tente outras palavras ou menos filtros.",
+	"question_number": "Pergunta {number}",
+	"reconnecting": "Reconectando…"
 }

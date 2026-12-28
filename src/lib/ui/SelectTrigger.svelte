@@ -49,7 +49,8 @@
 		background: none;
 		border: 1px solid var(--outline);
 		border-radius: 0.7em;
-		padding: 0.35em 0.5em 0.35em 0.8em;
+		padding-block: 0.35em;
+		padding-inline: 0.8em 0.5em;
 		cursor: pointer;
 		transition:
 			border-color 100ms cubic-bezier(0.2, 0, 0, 1),

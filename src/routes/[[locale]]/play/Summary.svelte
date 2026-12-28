@@ -126,7 +126,7 @@
 					<RecapDot
 						verdict={entry.verdict}
 						number={entry.number}
-						label={`${m.question_text()} ${entry.number}: ${verdictLabel(entry.verdict)}`}
+						label={`${m.question_number({ number: entry.number })}: ${verdictLabel(entry.verdict)}`}
 						selected={selected?.index === entry.index}
 						onclick={() => (chosen = entry.index)}
 					/>
@@ -141,7 +141,7 @@
 					{/snippet}
 					<RecapCard
 						verdict={selected.verdict}
-						eyebrow={`${m.question_text()} ${selected.number}`}
+						eyebrow={m.question_number({ number: selected.number })}
 						question={selected.question}
 						answer={selected.answer}
 						correctAnswer={selected.correct_answer ??

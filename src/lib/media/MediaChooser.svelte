@@ -236,7 +236,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.3em;
-		max-width: 40ch;
+		max-width: max(40ch, 100%);
 		min-width: 8ch;
 		margin: auto;
 	}
@@ -264,7 +264,7 @@
 	.image {
 		display: block;
 		max-width: 100%;
-		max-height: 14em;
+		max-height: var(--image-max-height, 14em);
 		width: auto;
 		height: auto;
 	}

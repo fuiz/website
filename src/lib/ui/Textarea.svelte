@@ -6,7 +6,8 @@
 		disabled,
 		value = $bindable(),
 		maxHeight = '4em',
-		maxLength = undefined
+		maxLength = undefined,
+		submitOnEnter = false
 	}: {
 		id: string;
 		placeholder: string;
@@ -15,6 +16,8 @@
 		value?: string;
 		maxHeight?: string;
 		maxLength?: number;
+		/** Whether Enter sends the form, as it does in a one-line field. */
+		submitOnEnter?: boolean;
 	} = $props();
 
 	let editableElement = $state<HTMLTextAreaElement>();
@@ -32,6 +35,13 @@
 		const inputtedValue = target?.value;
 		value = inputtedValue?.replaceAll('\n', '').replaceAll('\r', '') ?? value;
 	};
+
+	function onKeydown(event: KeyboardEvent) {
+		// Enter also accepts a word being composed, as in Chinese, which isn't sending it.
+		if (!submitOnEnter || event.key !== 'Enter' || event.isComposing) return;
+		event.preventDefault();
+		editableElement?.form?.requestSubmit();
+	}
 </script>
 
 <div>
@@ -40,9 +50,12 @@
 		bind:this={editableElement}
 		{id}
 		name={id}
+		dir="auto"
 		{required}
 		{disabled}
 		oninput={onInput}
+		onkeydown={onKeydown}
+		enterkeyhint={submitOnEnter ? 'send' : undefined}
 		{value}
 		placeholder=""
 		maxlength={maxLength}
@@ -89,7 +102,7 @@
 	textarea {
 		background: none;
 		font: inherit;
-		font-weight: bold;
+		font-weight: var(--field-weight, bold);
 		border: 1px solid var(--outline);
 		border-radius: 0.7em;
 		width: 100%;

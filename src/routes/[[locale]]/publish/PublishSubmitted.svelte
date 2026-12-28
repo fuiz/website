@@ -11,7 +11,7 @@
 <div class="card">
 	<CheckCircle height="2.5em" width="2.5em" class="icon" />
 	<h1>{m.submitted_title()}</h1>
-	<p class="quiz">{title}</p>
+	<p class="quiz" dir="auto">{title}</p>
 	<p class="desc">{m.submitted_desc()}</p>
 	<div class="cta">
 		<FancyAnchorButton href={prUrl} palette="gitlab">

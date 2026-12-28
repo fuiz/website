@@ -42,6 +42,7 @@
 		name={id}
 		{autocomplete}
 		type="text"
+		dir="auto"
 		style:--tt={textTransform}
 		{required}
 		{disabled}
@@ -101,7 +102,7 @@
 	}
 
 	input.show-invalid:invalid {
-		padding-right: 1.8em;
+		padding-inline-end: 1.8em;
 
 		& ~ #error {
 			color: var(--primary-ink);
@@ -111,7 +112,7 @@
 			position: absolute;
 			bottom: 0;
 			top: 0;
-			right: 0.4em;
+			inset-inline-end: 0.4em;
 		}
 	}
 

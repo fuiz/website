@@ -4,7 +4,9 @@
 	import { env } from '$env/dynamic/public';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import MultipleAnswersResult from '$lib/feedback/MultipleAnswersResult.svelte';
+	import Reconnecting from '$lib/feedback/Reconnecting.svelte';
 	import { type RecapEntry, setRecap } from '$lib/feedback/recap/context';
+	import { CONNECT_ATTEMPTS, gameStatus, RECONNECT_ATTEMPTS } from '$lib/game/connection';
 	import PinBoard from '$lib/game/PinBoard.svelte';
 	import { formatSliderValue } from '$lib/game/sliderFormat';
 	import * as m from '$lib/paraglide/messages.js';
@@ -23,7 +25,7 @@
 	import SliderAnswers from '$lib/question-types/slider/player/Answers.svelte';
 	import TypeAnswerQuestion from '$lib/question-types/type-answer/player/Question.svelte';
 	import { getPointsAwarded, type PinPoint } from '$lib/types';
-	import { bring, zip } from '$lib/util';
+	import { zip } from '$lib/util';
 	import type { IncomingMessage, State } from '.';
 	import AwaitPodium from './AwaitPodium.svelte';
 	import ChooseName from './ChooseName.svelte';
@@ -151,7 +153,7 @@
 
 	let showAnswers = $state(false);
 
-	let name = $derived((leaderboardName ? leaderboardName + ' - ' : '') + setName || m.you());
+	let name = $derived((leaderboardName ? leaderboardName + ' - ' : '') + (setName ?? m.you()));
 
 	let sendEvent = $state<(data: string) => void>(() => {});
 
@@ -181,31 +183,43 @@
 		}
 	}
 
-	function connectServer(code: string) {
+	let reconnecting = $state(false);
+	let disconnect = () => {};
+
+	/** `attempt` is above zero when coming back to a game whose connection dropped. */
+	function connectServer(code: string, attempt = 0) {
 		let watcherId = (browser && localStorage.getItem(code + '_play')) || undefined;
 		const socket = new WebSocket(
 			env.PUBLIC_WS_URL + '/watch/' + code + '/' + (watcherId ?? 'none')
 		);
 		let finished = false;
-		setName = undefined;
-		// Coming from another game that didn't work out, there is nothing left to show.
-		currentState = undefined;
-		hasPoints = false;
+		let opened = false;
+		// Until the server has said where the game is now, what is on screen is from before
+		// the drop: an answer in it may never have arrived.
+		let stale = attempt > 0;
+		if (!stale) {
+			setName = undefined;
+			// Coming from another game that didn't work out, there is nothing left to show.
+			currentState = undefined;
+			hasPoints = false;
+		}
 
 		// Listen for messages
 		socket.addEventListener('message', (event) => {
 			let newMessage: IncomingMessage = JSON.parse(event.data);
+			const shown = currentState;
+			const known = stale ? undefined : currentState;
 
 			let {
 				index: previousIndex = 0,
 				count: previousCount = 1,
 				score: previousScore = points || 0
-			} = currentState && 'Slide' in currentState ? currentState : {};
+			} = known && 'Slide' in known ? known : {};
 
 			if ('Game' in newMessage) {
 				const result = handleGameMessage(newMessage.Game, {
 					code,
-					currentState,
+					currentState: known,
 					watcherId,
 					previousIndex,
 					previousCount,
@@ -256,7 +270,7 @@
 				}
 			} else if ('MultipleChoice' in newMessage) {
 				const result = handleMultipleChoiceMessage(newMessage.MultipleChoice, {
-					currentState,
+					currentState: known,
 					previousIndex,
 					previousCount,
 					previousScore
@@ -266,7 +280,7 @@
 				}
 			} else if ('TypeAnswer' in newMessage) {
 				const result = handleTypeAnswerMessage(newMessage.TypeAnswer, {
-					currentState,
+					currentState: known,
 					previousIndex,
 					previousCount,
 					previousScore
@@ -277,7 +291,7 @@
 			} else if ('Order' in newMessage) {
 				apply(
 					handleOrderMessage(newMessage.Order, {
-						currentState,
+						currentState: known,
 						previousIndex,
 						previousCount,
 						previousScore
@@ -286,7 +300,7 @@
 			} else if ('Slider' in newMessage) {
 				apply(
 					handleSliderMessage(newMessage.Slider, {
-						currentState,
+						currentState: known,
 						previousIndex,
 						previousCount,
 						previousScore
@@ -295,7 +309,7 @@
 			} else if ('Scale' in newMessage) {
 				apply(
 					handleScaleMessage(newMessage.Scale, {
-						currentState,
+						currentState: known,
 						previousIndex,
 						previousCount,
 						previousScore
@@ -304,7 +318,7 @@
 			} else if ('Poll' in newMessage) {
 				apply(
 					handlePollMessage(newMessage.Poll, {
-						currentState,
+						currentState: known,
 						previousIndex,
 						previousCount,
 						previousScore
@@ -313,7 +327,7 @@
 			} else if ('Pin' in newMessage) {
 				apply(
 					handlePinMessage(newMessage.Pin, {
-						currentState,
+						currentState: known,
 						previousIndex,
 						previousCount,
 						previousScore
@@ -322,7 +336,7 @@
 			} else if ('FreeText' in newMessage) {
 				apply(
 					handleFreeTextMessage(newMessage.FreeText, {
-						currentState,
+						currentState: known,
 						previousIndex,
 						previousCount,
 						previousScore
@@ -331,7 +345,7 @@
 			} else if ('Brainstorm' in newMessage) {
 				apply(
 					handleBrainstormMessage(newMessage.Brainstorm, {
-						currentState,
+						currentState: known,
 						previousIndex,
 						previousCount,
 						previousScore
@@ -340,13 +354,15 @@
 			} else if ('InfoSlide' in newMessage) {
 				apply(
 					handleInfoSlideMessage(newMessage.InfoSlide, {
-						currentState,
+						currentState: known,
 						previousIndex,
 						previousCount,
 						previousScore
 					})
 				);
 			}
+
+			if (currentState !== shown) stale = false;
 		});
 
 		let intentionallyClosed = false;
@@ -356,30 +372,36 @@
 
 			if (closeEvent.code === 4141) {
 				location.assign('/');
+				return;
 			}
-			if (!(currentState && 'Error' in currentState) && !finished) {
-				const res = await bring(env.PUBLIC_BACKEND_URL + '/alive/' + code, {
-					method: 'GET',
-					mode: 'cors'
-				});
-				if (res === undefined) {
-					currentState = {
-						Error: m.connection_closed()
-					};
-				} else {
-					let text = await res.text();
-					if (text === 'true') {
-						location.reload();
-					} else {
-						currentState = {
-							Error: m.game_ended()
-						};
-					}
-				}
+			if (finished || (currentState && 'Error' in currentState)) return;
+
+			const joined = opened || attempt > 0;
+			const attempts = joined ? RECONNECT_ATTEMPTS : CONNECT_ATTEMPTS;
+			reconnecting = joined;
+
+			let tried = opened ? 0 : attempt;
+			let status: Awaited<ReturnType<typeof gameStatus>>;
+			do {
+				status = await gameStatus(code, tried++);
+				if (intentionallyClosed) return;
+			} while (status === 'unreachable' && tried < attempts);
+
+			if (status === 'on' && tried < attempts) {
+				connectServer(code, tried);
+				return;
+			}
+			reconnecting = false;
+			if (status === 'over') {
+				currentState = { Error: joined ? m.game_ended() : m.code_not_exist() };
+			} else {
+				currentState = { Error: joined ? m.connection_closed() : m.cannot_connect() };
 			}
 		});
 
 		socket.addEventListener('open', () => {
+			opened = true;
+			reconnecting = false;
 			if (watcherId === undefined) {
 				socket.send(JSON.stringify({ Ghost: 'DemandId' }));
 			} else {
@@ -387,18 +409,13 @@
 			}
 		});
 
-		socket.addEventListener('error', () => {
-			currentState = {
-				Error: m.code_not_exist()
-			};
-		});
-
 		sendEvent = (data: string) => {
-			socket.send(data);
+			if (socket.readyState === WebSocket.OPEN) socket.send(data);
 		};
 
-		return () => {
+		disconnect = () => {
 			intentionallyClosed = true;
+			reconnecting = false;
 			socket.close();
 		};
 	}
@@ -406,7 +423,8 @@
 	$effect(() => {
 		const gameCode = code;
 
-		return untrack(() => connectServer(gameCode));
+		untrack(() => connectServer(gameCode));
+		return () => disconnect();
 	});
 
 	function requestName(name: string) {
@@ -581,7 +599,11 @@
 	Chrome) would otherwise translate questions and answers, which ruins a language quiz. The
 	game's own interface is already in the player's language.
 -->
-<div class="notranslate" translate="no">
+{#if reconnecting}
+	<Reconnecting />
+{/if}
+<!-- Nothing tapped while the connection is down would arrive, so nothing can be. -->
+<div class="notranslate" translate="no" inert={reconnecting}>
 {#if currentState === undefined}
 	<Loading />
 {:else if 'Error' in currentState}

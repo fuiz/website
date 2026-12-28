@@ -30,7 +30,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.4em;
-		padding: 0.35em 1.1em;
+		padding: 0.35em min(1.1em, 4vw);
 		font-family: var(--alternative-font);
 		white-space: nowrap;
 	}

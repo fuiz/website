@@ -56,7 +56,7 @@
 	<div class="metric">
 		<span class="metric-label"><TrendingDown height="1em" width="1em" />{m.hardest_question()}</span>
 		<span class="metric-value">
-			{hardest ? `${m.question_text()} ${hardest.index + 1}` : '—'}
+			{hardest ? m.question_number({ number: hardest.index + 1 }) : '—'}
 		</span>
 	</div>
 </div>
@@ -74,7 +74,7 @@
 	{#each ordered as question (question.index)}
 		<div class="question">
 			<span class="q-num">{question.index + 1}</span>
-			<span class="q-title">{question.title}</span>
+			<span class="q-title" dir="auto">{question.title}</span>
 			{#if question.scored}
 				<span class="q-bar">
 					<OutcomeBar
@@ -142,6 +142,8 @@
 		font-family: var(--alternative-font);
 		font-weight: 800;
 		font-size: 1.2em;
+		line-height: 1.3;
+		overflow-wrap: anywhere;
 		font-variant-numeric: tabular-nums;
 	}
 

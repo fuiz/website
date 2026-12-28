@@ -51,7 +51,7 @@
 	"developer": "Garatzailea",
 	"designer": "Diseinatzailea",
 	"music": "Musika",
-	"choose_local": "Aukeratu Tokiko Fuiz-ak:",
+	"choose_local": "Aukeratu Tokiko Fuiz-ak",
 	"connection_closed": "Konexioa galdu da. Eguneratu berriro konexioa egiteko.",
 	"game_ended": "Quiz-a amaitu da",
 	"code_not_exist": "Joko kodea baliogabea da",
@@ -524,5 +524,7 @@
 	"no_points_yet": "Oraindik punturik ez",
 	"no_limit": "Mugarik gabe",
 	"no_quizzes_found": "Ez da galdetegirik aurkitu",
-	"no_quizzes_found_detail": "Saiatu beste hitz batzuekin edo iragazki gutxiagorekin."
+	"no_quizzes_found_detail": "Saiatu beste hitz batzuekin edo iragazki gutxiagorekin.",
+	"question_number": "{number}. galdera",
+	"reconnecting": "Berriro konektatzen…"
 }

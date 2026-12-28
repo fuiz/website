@@ -95,7 +95,7 @@
 >
 	<div class="row">
 		{#if labels.low}
-			<span class="end">{labels.low}</span>
+			<span class="end"><bdi>{labels.low}</bdi></span>
 		{/if}
 
 		<div class="chart">
@@ -150,7 +150,7 @@
 		</div>
 
 		{#if labels.high}
-			<span class="end end-high">{labels.high}</span>
+			<span class="end end-high"><bdi>{labels.high}</bdi></span>
 		{/if}
 	</div>
 

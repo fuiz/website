@@ -64,13 +64,13 @@
 	"developer": "مطور",
 	"designer": "مصمم",
 	"music": "موسيقى",
-	"choose_local": "اختر من ملفاتك المحلية:",
+	"choose_local": "اختر من ملفاتك المحلية",
 	"connection_closed": "تم قطع الاتصال",
 	"game_ended": "انتهت اللعبة",
 	"code_not_exist": "رمز اللعبة غير موجود",
 	"scores": "النقاط",
 	"more": "{count} المزيد...",
-	"options": "خيارات:",
+	"options": "خيارات",
 	"randomized_names": "استخدام أسماء عشوائية",
 	"questions_on_players_devices": "عرض الأسئلة والإجابات على أجهزة اللاعبين",
 	"unlimited_time": "وقت غير محدود",
@@ -537,5 +537,7 @@
 	"no_points_yet": "لا نقاط بعد",
 	"no_limit": "بلا حد",
 	"no_quizzes_found": "لم يُعثر على أي اختبار",
-	"no_quizzes_found_detail": "جرّب كلمات أخرى أو مرشّحات أقل."
+	"no_quizzes_found_detail": "جرّب كلمات أخرى أو مرشّحات أقل.",
+	"question_number": "السؤال {number}",
+	"reconnecting": "جارٍ إعادة الاتصال…"
 }

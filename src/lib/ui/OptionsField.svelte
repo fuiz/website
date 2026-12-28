@@ -95,7 +95,8 @@
 		gap: 0.3em;
 		border: 1px solid var(--outline);
 		border-radius: 0.7em;
-		padding: 0.35em 0.5em 0.35em 0.6em;
+		padding-block: 0.35em;
+		padding-inline: 0.6em 0.5em;
 		background: var(--surface);
 	}
 

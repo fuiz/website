@@ -26,7 +26,7 @@
 				</span>
 			{/if}
 			{#if showAnswers}
-				<span class="bar-text">{answer.content.Text}</span>
+				<span class="bar-text" dir="auto">{answer.content.Text}</span>
 			{/if}
 		</div>
 	{/each}
@@ -44,6 +44,11 @@
 
 	.answers.revealed {
 		grid-template-columns: 1fr;
+	}
+
+	/* An odd one out takes the whole row rather than leaving a hole beside it. */
+	.bar:last-child:nth-child(odd) {
+		grid-column: 1 / -1;
 	}
 
 	.bar {

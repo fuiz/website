@@ -230,7 +230,7 @@
 	.hero-title {
 		font-family: var(--alternative-font);
 		/* a long word has to fit the smallest phones */
-		font-size: clamp(min(2.25em, 10vw), 5.5vw, 3.5em);
+		font-size: clamp(min(2.25em, 8.6vw), 5.5vw, 3.5em);
 		overflow-wrap: break-word;
 		font-weight: 800;
 		line-height: 1.15;

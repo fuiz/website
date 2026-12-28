@@ -15,7 +15,7 @@
 	{#each slide.answers as answer, index (index)}
 		<div class={['bar', paletteClass(index)]}>
 			{#if showAnswers}
-				{answer.Text}
+				<bdi>{answer.Text}</bdi>
 			{/if}
 		</div>
 	{/each}
@@ -29,6 +29,11 @@
 		gap: 0.3em;
 		padding: 0.4em;
 		font-size: 0.85em;
+	}
+
+	/* An odd one out takes the whole row rather than leaving a hole beside it. */
+	.bar:last-child:nth-child(odd) {
+		grid-column: 1 / -1;
 	}
 
 	.bar {

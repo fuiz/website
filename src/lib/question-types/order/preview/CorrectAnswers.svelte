@@ -9,7 +9,7 @@
 {/if}
 <ol>
 	{#each slide.answers as answer (answer.id)}
-		<li>{answer.text}</li>
+		<li><bdi>{answer.text}</bdi></li>
 	{/each}
 </ol>
 {#if slide.axis_labels.to}

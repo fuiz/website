@@ -29,7 +29,7 @@
 </svelte:head>
 
 <PlayerLayout {name} {score}>
-	<div class="content">
+	<div class="content" class:has-media={media}>
 		{#if media}
 			<div class="media">
 				<ZoomableImage {media} />
@@ -75,5 +75,20 @@
 		min-height: 20dvh;
 		padding: 0.5em;
 		box-sizing: border-box;
+	}
+
+	/* On its side, a phone has room for the picture next to the question, as on the
+	   screen for answering that follows. */
+	@media (max-height: 30rem) and (min-width: 40rem) {
+		.content.has-media {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			align-content: center;
+			align-items: center;
+		}
+
+		.has-media .media {
+			height: 75dvh;
+		}
 	}
 </style>

@@ -157,7 +157,7 @@
 	}
 
 	function label(number: number, verdict: RecapVerdict) {
-		return `${m.question_text()} ${number}: ${verdictLabel(verdict)}`;
+		return `${m.question_number({ number })}: ${verdictLabel(verdict)}`;
 	}
 </script>
 
@@ -439,7 +439,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.15em;
-		padding: 0.2em 0.6em 0.2em 0.4em;
+		padding-block: 0.2em;
+		padding-inline: 0.4em 0.6em;
 		border-radius: 999em;
 		background: var(--reward);
 		color: var(--on-reward);

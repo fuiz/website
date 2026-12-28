@@ -109,6 +109,11 @@
 		grid-auto-rows: minmax(2.5em, 1fr);
 	}
 
+	/* An odd one out takes the whole row rather than leaving a hole beside it. */
+	.grid > :global(:last-child:nth-child(odd)) {
+		grid-column: 1 / -1;
+	}
+
 	@container (width <= 40ch) {
 		.grid {
 			grid-template-columns: 1fr;
@@ -124,6 +129,21 @@
 		grid-auto-rows: minmax(0, 1fr);
 		gap: 0.8em;
 		padding: 0.8em;
+	}
+
+	/* Three share the screen evenly, so none looks like the one to pick. */
+	.grid.icon-grid:has(> :global(:nth-child(3):last-child)) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.grid.icon-grid > :global(:nth-child(3):last-child) {
+		grid-column: auto;
+	}
+
+	@media (orientation: landscape) {
+		.grid.icon-grid:has(> :global(:nth-child(3):last-child)) {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
 	}
 
 	.row {

@@ -50,7 +50,7 @@
 						disabled={!chosen && picked.length >= maxVotes}
 						onclick={() => toggle(index)}
 					>
-						<span class="text">{idea}</span>
+						<span class="text" dir="auto">{idea}</span>
 						{#if chosen}
 							<Check height="1.1em" title={m.selected()} />
 						{/if}

@@ -63,7 +63,7 @@
 
 <div class="topbar">
 	<div class="name">
-		{name}
+		<bdi>{name}</bdi>
 	</div>
 	{#if score !== undefined && showScore}
 		<div class="score" class:celebrate style:--land="{celebration.land}ms">

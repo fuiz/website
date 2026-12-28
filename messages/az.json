@@ -51,7 +51,7 @@
 	"developer": "Tərtibatçı",
 	"designer": "Dizayner",
 	"music": "Musiqi",
-	"choose_local": "Yerli Fuizlərdən seçin:",
+	"choose_local": "Yerli Fuizlərdən seçin",
 	"connection_closed": "Bağlantı kəsildi. Yenidən qoşulmaq üçün səhifəni yeniləyin.",
 	"game_ended": "Viktorina bitdi",
 	"code_not_exist": "Yanlış oyun kodu",
@@ -94,7 +94,7 @@
 	"show_statistics": "Statistikanı göstər",
 	"copy_clipboard": "Kodu kopyala",
 	"copied": "Kopyalandı",
-	"join_at": "Buradan qoşul:",
+	"join_at": "Buradan qoşul",
 	"game_code": "Oyun kodu",
 	"play_title": "Viktorinaya qoşul",
 	"play_desc": "Qoşulmaq üçün oyun kodunu daxil edin",
@@ -524,5 +524,7 @@
 	"no_points_yet": "Hələ bal yoxdur",
 	"no_limit": "Limitsiz",
 	"no_quizzes_found": "Heç bir viktorina tapılmadı",
-	"no_quizzes_found_detail": "Başqa sözlər və ya daha az filtr yoxlayın."
+	"no_quizzes_found_detail": "Başqa sözlər və ya daha az filtr yoxlayın.",
+	"question_number": "Sual {number}",
+	"reconnecting": "Yenidən qoşulur…"
 }

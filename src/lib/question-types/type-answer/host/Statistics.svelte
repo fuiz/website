@@ -83,7 +83,7 @@
 						{#if correct}
 							<Check height="1em" title={m.correct()} />
 						{/if}
-						{text}
+						<bdi>{text}</bdi>
 					</div>
 					<div class="bar-row palette-0" class:faded={!correct}>
 						<div class="track">

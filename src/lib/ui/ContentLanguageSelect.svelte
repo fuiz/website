@@ -172,7 +172,7 @@
 		align-items: baseline;
 		gap: 0.5em;
 		width: 100%;
-		text-align: left;
+		text-align: start;
 		font: inherit;
 		color: inherit;
 		background: none;

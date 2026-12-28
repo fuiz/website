@@ -41,7 +41,8 @@
 		align-items: center;
 		gap: 0.2em;
 		max-width: 16em;
-		padding: 0.35em 0.5em 0.35em 0.8em;
+		padding-block: 0.35em;
+		padding-inline: 0.8em 0.5em;
 		border: 1px solid var(--outline);
 		border-radius: 0.7em;
 		background: none;

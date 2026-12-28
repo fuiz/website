@@ -42,7 +42,7 @@
 		<span class="count">{m.slides_count({ count: slidesCount })}</span>
 	</div>
 	<div class="info" {title}>
-		<div class="title" data-transition="title">{title}</div>
+		<div class="title" dir="auto" data-transition="title">{title}</div>
 		<div class="meta">
 			{#if subject}<span>{subject}</span>{/if}
 			{#if language}<span>{localizedLanguageName(language, getLocale())}</span>{/if}

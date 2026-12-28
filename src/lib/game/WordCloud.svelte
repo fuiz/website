@@ -51,7 +51,7 @@
 				style:order={index % 2 === 0 ? index : -index}
 				title="{entry.text} — {entry.count}"
 			>
-				{entry.text}
+				<bdi>{entry.text}</bdi>
 				{#if entry.count > 1}
 					<span class="count">×{entry.count}</span>
 				{/if}

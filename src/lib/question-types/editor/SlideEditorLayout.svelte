@@ -39,6 +39,19 @@
 		max-width: 32ch;
 	}
 
+	/* A large screen has the height for a picture worth looking at. */
+	@media (min-width: 900px) and (min-height: 850px) {
+		.header {
+			max-width: 60dvh;
+			--image-max-height: 36dvh;
+		}
+
+		.title-cell {
+			max-width: 32ch;
+			margin-inline: auto;
+		}
+	}
+
 	.title-cell {
 		width: 100%;
 		text-align: center;

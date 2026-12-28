@@ -18,7 +18,7 @@
 </script>
 
 <Card href={resolve(localizeHref(`/reports/${id}`))} gap="0.15em">
-	<span class="title">{report.title}</span>
+	<span class="title" dir="auto">{report.title}</span>
 	<span class="when">{m.played_on({ date: dateFormat.format(report.playedAt) })}</span>
 	<span class="stats">
 		<span class="stat" title={m.number_of_players()}>

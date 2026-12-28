@@ -60,13 +60,13 @@
 	"developer": "Sviluppatore",
 	"designer": "Progettista",
 	"music": "Musica",
-	"choose_local": "Scegli tra i Fuiz locali:",
+	"choose_local": "Scegli tra i Fuiz locali",
 	"connection_closed": "Connessione chiusa",
 	"game_ended": "Gioco terminato",
 	"code_not_exist": "Il codice di gioco non esiste",
 	"scores": "Punteggi",
 	"more": "{count} altro...",
-	"options": "Opzioni:",
+	"options": "Opzioni",
 	"randomized_names": "Usa nomi casuali",
 	"questions_on_players_devices": "Mostra domande e risposte sui dispositivi dei giocatori",
 	"unlimited_time": "Tempo illimitato",
@@ -632,5 +632,7 @@
 	"no_points_yet": "Ancora nessun punto",
 	"no_limit": "Nessun limite",
 	"no_quizzes_found": "Nessun quiz trovato",
-	"no_quizzes_found_detail": "Prova altre parole o meno filtri."
+	"no_quizzes_found_detail": "Prova altre parole o meno filtri.",
+	"question_number": "Domanda {number}",
+	"reconnecting": "Riconnessione…"
 }

@@ -190,7 +190,7 @@
 					{/if}
 				</div>
 				<div class="info">
-					<h1 class="title">{fuiz.title}</h1>
+					<h1 class="title" dir="auto">{fuiz.title}</h1>
 					<ul class="meta">
 						<li title={m.author()}>
 							{#if fuiz.generated}
@@ -659,9 +659,10 @@
 	}
 
 	.slides-toolbar {
+		flex-wrap: wrap;
 		display: flex;
 		align-items: center;
-		gap: 1em;
+		gap: 0 0.4em;
 		justify-content: space-between;
 	}
 
@@ -678,6 +679,8 @@
 		align-items: center;
 		gap: 0.4em;
 		opacity: 0.8;
+		white-space: nowrap;
+		margin-inline: auto -0.6em;
 		transition:
 			background 120ms ease-out,
 			opacity 120ms ease-out;
@@ -693,7 +696,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35em;
-		padding: 0.3em 0.6em 0.3em 0.4em;
+		padding-block: 0.3em;
+		padding-inline: 0.4em 0.6em;
 		margin-inline-start: -0.4em;
 		border-radius: 0.5em;
 		color: inherit;

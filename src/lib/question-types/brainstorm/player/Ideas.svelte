@@ -4,7 +4,7 @@
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
-	import Textfield from '$lib/ui/Textfield.svelte';
+	import Textarea from '$lib/ui/Textarea.svelte';
 	import Add from '~icons/material-symbols/add';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
 
@@ -41,12 +41,14 @@
 
 	{#each ideas as _idea, index (index)}
 		<div class="entry-row">
-			<Textfield
+			<Textarea
 				id="idea_{index}"
 				placeholder={m.your_idea()}
 				required={false}
 				disabled={false}
+				maxHeight="6em"
 				maxLength={maxIdeaLength}
+				submitOnEnter
 				bind:value={ideas[index]}
 			/>
 			{#if ideas.length > 1}
@@ -81,6 +83,7 @@
 	}
 
 	.entry-row {
+		--field-weight: normal;
 		display: flex;
 		align-items: center;
 		gap: 0.4em;

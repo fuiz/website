@@ -331,7 +331,8 @@
 		align-items: center;
 		gap: 0.6em;
 		margin-inline-start: -0.5em;
-		padding: 0.35em 0.6em 0.35em 0.5em;
+		padding-block: 0.35em;
+		padding-inline: 0.5em 0.6em;
 		border: none;
 		border-radius: 0.5em;
 		background: none;

@@ -187,8 +187,8 @@
 		<div class="responses-list">
 			{#each players as player, index (index)}
 				<div class="player-row">
-					<span class="player-name">{player.name}</span>
-					<span class="player-answer">{player.answer}</span>
+					<span class="player-name"><bdi>{player.name}</bdi></span>
+					<span class="player-answer"><bdi>{player.answer}</bdi></span>
 				</div>
 			{/each}
 		</div>

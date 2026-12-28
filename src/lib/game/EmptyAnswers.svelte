@@ -35,4 +35,25 @@
 		gap: 0.8em;
 		padding: 0.8em;
 	}
+
+	/* Three share the screen evenly, so none looks like the one to pick. */
+	.grid:has(> :global(:nth-child(3):last-child)) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	@media (orientation: landscape) {
+		.grid:has(> :global(:nth-child(3):last-child)) {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	/* Of five or seven, the last takes a row of its own rather than leaving a hole beside it. */
+	.grid > :global(:last-child:nth-child(odd):not(:nth-child(3))) {
+		grid-column: 1 / -1;
+
+		/* Its symbol stays the size of the others. */
+		& :global(.icon) {
+			max-width: 32%;
+		}
+	}
 </style>

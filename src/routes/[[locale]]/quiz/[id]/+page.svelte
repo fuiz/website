@@ -116,7 +116,7 @@
 						<MediaContainer {media} fit="cover" />
 					</div>
 					<div class="panel-head">
-						<h1 class="panel-title">{fuiz.config.title}</h1>
+						<h1 class="panel-title" dir="auto">{fuiz.config.title}</h1>
 						<div class="menu-wrap" bind:this={menuWrap}>
 							<OverflowMenu
 								id="quiz-options"

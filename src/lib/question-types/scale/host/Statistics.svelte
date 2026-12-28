@@ -45,7 +45,7 @@
 			<div class="stats">
 				{#if nps}
 					<div class="stat headline">
-						<span class="value">{Math.round(nps.score)}</span>
+						<span class="value" dir="ltr">{Math.round(nps.score)}</span>
 						<span class="caption">{m.nps_score()}</span>
 					</div>
 				{:else if results.average !== null}

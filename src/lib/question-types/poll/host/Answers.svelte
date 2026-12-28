@@ -56,6 +56,11 @@
 		font-size: 1.4em;
 	}
 
+	/* An odd one out takes the whole row rather than leaving a hole beside it. */
+	.answers > :global(:last-child:nth-child(odd)) {
+		grid-column: 1 / -1;
+	}
+
 	@media (max-width: 700px) {
 		.answers {
 			grid-template-columns: 1fr;

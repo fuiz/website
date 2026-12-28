@@ -142,7 +142,7 @@
 		display: flex;
 		align-items: baseline;
 		gap: 0.4em;
-		padding-right: 0.5em;
+		padding-inline-end: 0.5em;
 		font-size: 0.75em;
 		min-width: 0;
 	}
@@ -200,12 +200,12 @@
 	}
 
 	.fraction {
-		padding-left: 0.6em;
+		padding-inline-start: 0.6em;
 		opacity: 0.7;
 	}
 
 	.total {
-		padding-left: 0.5em;
+		padding-inline-start: 0.5em;
 		font-weight: 700;
 	}
 </style>

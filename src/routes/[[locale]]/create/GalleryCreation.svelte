@@ -130,7 +130,7 @@
 		-->
 		<div class="foot">
 			<a class="foot-text" href={quizHref} tabindex="-1" use:longPress={{ onlongpress: ontoggle }}>
-				<span class="name" title={title} data-transition="title">{title}</span>
+				<span class="name" dir="auto" title={title} data-transition="title">{title}</span>
 				<span class="desc">
 					{dateToString(new Date(lastEdited))} • {m.slides_count({ count: slidesCount })}
 				</span>
@@ -200,7 +200,8 @@
 		display: flex;
 		align-items: flex-start;
 		gap: 0.2em;
-		padding: 0.3em 0.15em 0.3em 0.4em;
+		padding-block: 0.3em;
+		padding-inline: 0.4em 0.15em;
 		min-width: 0;
 	}
 
@@ -236,7 +237,7 @@
 	.report-chip {
 		position: absolute;
 		top: 0.35em;
-		left: 0.35em;
+		inset-inline-start: 0.35em;
 		z-index: 2;
 		display: flex;
 		align-items: center;
@@ -253,7 +254,7 @@
 	.select {
 		position: absolute;
 		top: 0.35em;
-		right: 0.35em;
+		inset-inline-end: 0.35em;
 		z-index: 3;
 		display: flex;
 		padding: 0.2em;

@@ -4,6 +4,8 @@
 	import { getFuizOrigin } from '$lib/clientOnly';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
+	import Reconnecting from '$lib/feedback/Reconnecting.svelte';
+	import { CONNECT_ATTEMPTS, gameStatus, RECONNECT_ATTEMPTS } from '$lib/game/connection';
 	import { finalStandings, hasWinner, type Standings } from '$lib/game/podium';
 	import * as m from '$lib/paraglide/messages.js';
 	import { type Presentation, setPresentation } from '$lib/presentation.svelte';
@@ -36,7 +38,7 @@
 	import SliderAnswers from '$lib/question-types/slider/host/Answers.svelte';
 	import SliderStatistics from '$lib/question-types/slider/host/Statistics.svelte';
 	import TypeAnswerStatistics from '$lib/question-types/type-answer/host/Statistics.svelte';
-	import { bring, zip } from '$lib/util';
+	import { zip } from '$lib/util';
 	import {
 		type AutoAdvanceStatus,
 		hostScreenFromState,
@@ -152,16 +154,26 @@
 	let sendEvent = $state<(data: string) => void>(() => {});
 	let closeEvent = $state<() => void>(() => {});
 
-	function connectServer(code: string) {
+	let reconnecting = $state(false);
+	let disconnect = () => {};
+
+	/** `attempt` is above zero when coming back to a game whose connection dropped. */
+	function connectServer(code: string, attempt = 0) {
 		let watcherId = localStorage.getItem(code + '_host') || undefined;
 		let socket = new WebSocket(env.PUBLIC_WS_URL + '/watch/' + code + '/' + (watcherId ?? ''));
 
-		currentState = undefined;
-		bindableGameInfo = {
-			volumeOn: bindableGameInfo.volumeOn,
-			locked: false
-		};
 		let finished = false;
+		let opened = false;
+		if (attempt === 0) {
+			currentState = undefined;
+			bindableGameInfo = {
+				volumeOn: bindableGameInfo.volumeOn,
+				locked: false
+			};
+		} else {
+			// The last "Next" may never have arrived, so it can be pressed again.
+			lastSentScreen = null;
+		}
 
 		// Listen for messages
 		socket.addEventListener('message', (event) => {
@@ -248,32 +260,39 @@
 
 		socket.addEventListener('close', async (closeEvent) => {
 			if (intentionallyClosed) return;
+
 			if (closeEvent.code === 4141) {
 				location.assign('/');
+				return;
 			}
-			if (!(currentState && 'Error' in currentState) && !finished) {
-				const res = await bring(env.PUBLIC_BACKEND_URL + '/alive/' + code, {
-					method: 'GET',
-					mode: 'cors'
-				});
-				if (res === undefined) {
-					currentState = {
-						Error: m.connection_closed()
-					};
-				} else {
-					let text = await res.text();
-					if (text === 'true') {
-						location.reload();
-					} else {
-						currentState = {
-							Error: m.game_ended()
-						};
-					}
-				}
+			if (finished || (currentState && 'Error' in currentState)) return;
+
+			const joined = opened || attempt > 0;
+			const attempts = joined ? RECONNECT_ATTEMPTS : CONNECT_ATTEMPTS;
+			reconnecting = joined;
+
+			let tried = opened ? 0 : attempt;
+			let status: Awaited<ReturnType<typeof gameStatus>>;
+			do {
+				status = await gameStatus(code, tried++);
+				if (intentionallyClosed) return;
+			} while (status === 'unreachable' && tried < attempts);
+
+			if (status === 'on' && tried < attempts) {
+				connectServer(code, tried);
+				return;
+			}
+			reconnecting = false;
+			if (status === 'over') {
+				currentState = { Error: joined ? m.game_ended() : m.code_not_exist() };
+			} else {
+				currentState = { Error: joined ? m.connection_closed() : m.cannot_connect() };
 			}
 		});
 
 		socket.addEventListener('open', () => {
+			opened = true;
+			reconnecting = false;
 			if (watcherId === undefined) {
 				socket.send(JSON.stringify({ Ghost: 'DemandId' }));
 			} else {
@@ -281,27 +300,23 @@
 			}
 		});
 
-		socket.addEventListener('error', () => {
-			currentState = {
-				Error: m.code_not_exist()
-			};
-		});
-
 		sendEvent = (data: string) => {
-			socket.send(data);
+			if (socket.readyState === WebSocket.OPEN) socket.send(data);
 		};
 
 		closeEvent = () => {
 			intentionallyClosed = true;
+			reconnecting = false;
 			socket.close();
 		};
 
-		return closeEvent;
+		disconnect = closeEvent;
 	}
 
 	$effect(() => {
 		const gameCode = code;
-		return untrack(() => connectServer(gameCode));
+		untrack(() => connectServer(gameCode));
+		return () => disconnect();
 	});
 
 	// The screen the host is currently viewing, sent with each "Next" so the
@@ -420,7 +435,11 @@
 	Chrome) would otherwise translate questions and answers, which ruins a language quiz. The
 	game's own interface is already in the player's language.
 -->
-<div class="notranslate" translate="no">
+{#if reconnecting}
+	<Reconnecting />
+{/if}
+<!-- Nothing pressed while the connection is down would arrive, so nothing can be. -->
+<div class="notranslate" translate="no" inert={reconnecting}>
 {#if currentState === undefined}
 	<Loading />
 {:else if 'Error' in currentState}

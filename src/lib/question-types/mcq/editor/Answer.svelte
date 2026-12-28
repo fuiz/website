@@ -31,7 +31,7 @@
 		<Textbox
 			bind:value={content.Text}
 			placeholder={m.answer_text()}
-			textAlign="start"
+			centered={false}
 			lightText
 			maxLength={limits.fuiz.maxAnswerTextLength}
 		/>

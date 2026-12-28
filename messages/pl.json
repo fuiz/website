@@ -62,13 +62,13 @@
 	"developer": "Developer",
 	"designer": "Designer",
 	"music": "Muzyka",
-	"choose_local": "Wybierz z lokalnych Fuizów:",
+	"choose_local": "Wybierz z lokalnych Fuizów",
 	"connection_closed": "Utracono połączenie. Odśwież stronę, aby połączyć się ponownie.",
 	"game_ended": "Gra zakończona",
 	"code_not_exist": "Ta gra nie istnieje lub została zakończona",
 	"scores": "Wyniki",
 	"more": "{count} więcej...",
-	"options": "Opcje:",
+	"options": "Opcje",
 	"randomized_names": "Użyj losowych nicków",
 	"questions_on_players_devices": "Pokaż pytania i odpowiedzi na urządzeniach graczy",
 	"unlimited_time": "Nieograniczony czas",
@@ -571,5 +571,7 @@
 	"no_points_yet": "Jeszcze bez punktów",
 	"no_limit": "Bez limitu",
 	"no_quizzes_found": "Nie znaleziono quizów",
-	"no_quizzes_found_detail": "Spróbuj innych słów lub mniejszej liczby filtrów."
+	"no_quizzes_found_detail": "Spróbuj innych słów lub mniejszej liczby filtrów.",
+	"question_number": "Pytanie {number}",
+	"reconnecting": "Ponowne łączenie…"
 }
