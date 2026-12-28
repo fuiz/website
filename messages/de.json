@@ -266,9 +266,9 @@
 	"choose_teammates_desc": "und sage ihnen, dass sie dich wählen sollen!",
 	"type_teammate_name": "Namen eines Teammitglieds eingeben",
 	"remove_teammate": "{name} entfernen",
-	"find_team": "Finde {team}!",
 	"medal": "Medaille",
 	"move_down": "Nach unten verschieben",
+	"move_up": "Nach oben",
 	"from": "Von",
 	"to": "Bis",
 	"search": "Suchen",
@@ -511,5 +511,15 @@
 	"submitted_desc": "Ein Maintainer prüft es auf GitLab. Nach dem Zusammenführen erscheint es in der Bibliothek.",
 	"browse_library": "Bibliothek durchsuchen",
 	"connect_gitlab_title": "GitLab verbinden, um zu veröffentlichen",
-	"connect_gitlab_desc": "Bibliotheksquizze liegen in einem offenen GitLab-Repository. Beim Veröffentlichen wird dort ein Merge Request unter deinem Konto erstellt. Ein kostenloses Konto genügt."
+	"connect_gitlab_desc": "Bibliotheksquizze liegen in einem offenen GitLab-Repository. Beim Veröffentlichen wird dort ein Merge Request unter deinem Konto erstellt. Ein kostenloses Konto genügt.",
+	"whats_your_name": "Wie heißt du?",
+	"find_your_team": "Finde dein Team!",
+	"your_teammates": "Dein Team",
+	"points_behind_place": "{count} Pkt. hinter #{place}",
+	"level_with_place": "Gleichauf mit #{place}",
+	"and_more_players": "und {count} weitere",
+	"publish_failed": "Dein Quiz konnte nicht veröffentlicht werden. Versuche es noch einmal.",
+	"publish_signed_out": "Du bist bei GitLab abgemeldet. Lade die Seite neu, um dich wieder anzumelden.",
+	"publish_unavailable": "Veröffentlichen ist gerade nicht möglich. Versuche es später noch einmal.",
+	"publish_bad_cover": "Dieses Titelbild kann nicht verwendet werden. Wähle ein anderes."
 }

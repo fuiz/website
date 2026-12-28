@@ -38,6 +38,7 @@ export interface GameMessageResult {
 	shouldCloseSocket?: boolean;
 	newSetName?: string;
 	newLeaderboardName?: string;
+	newTeammates?: string[];
 	newPoints?: number;
 	newShowAnswers?: boolean;
 	/** The whole recap, replacing what the player had. */
@@ -157,7 +158,8 @@ export function handleGameMessage(
 				Slide: {
 					Score: {
 						points: score?.points ?? context.previousScore,
-						position: score?.position ?? undefined
+						position: score?.position ?? undefined,
+						behind: score?.behind
 					}
 				}
 			}
@@ -221,6 +223,10 @@ export function handleGameMessage(
 			shouldMarkFinished: true,
 			shouldCloseSocket: true
 		};
+	}
+
+	if ('Teammates' in game) {
+		return { newTeammates: game.Teammates };
 	}
 
 	if ('FindTeam' in game) {

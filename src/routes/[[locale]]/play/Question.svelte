@@ -29,7 +29,7 @@
 </svelte:head>
 
 <PlayerLayout {name} {score}>
-	<div class="content" class:has-media={media !== undefined}>
+	<div class="content">
 		{#if media}
 			<div class="media">
 				<ZoomableImage {media} />
@@ -67,10 +67,6 @@
 		.content {
 			animation: none;
 		}
-	}
-
-	.content.has-media {
-		justify-content: start;
 	}
 
 	/* Up to 40vh; gives up height before the rest is squeezed, down to 20dvh. */

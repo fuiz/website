@@ -4,8 +4,16 @@
 	import HourglassBottom from '~icons/material-symbols/hourglass-bottom';
 	import HourglassTop from '~icons/material-symbols/hourglass-top';
 	import MoreHoriz from '~icons/material-symbols/more-horiz';
+	import TvOutline from '~icons/material-symbols/tv-outline';
 
-	type Variant = 'correct' | 'wrong' | 'time-up' | 'waiting-others' | 'waiting-host';
+	type Variant =
+		| 'correct'
+		| 'wrong'
+		| 'recorded'
+		| 'time-up'
+		| 'waiting-others'
+		| 'waiting-host'
+		| 'look';
 
 	let {
 		variant,
@@ -27,10 +35,13 @@
 	const signs: Record<Variant, { color: string }> = {
 		correct: { color: 'var(--correct)' },
 		wrong: { color: 'var(--incorrect)' },
+		// Taken in rather than marked, so a tick without the colour of a right answer.
+		recorded: { color: 'var(--secondary)' },
 		// Not a wrong answer, so not the wrong colour: the time simply ran out.
 		'time-up': { color: 'var(--tertiary)' },
 		'waiting-others': { color: 'var(--tertiary)' },
-		'waiting-host': { color: 'var(--secondary)' }
+		'waiting-host': { color: 'var(--secondary)' },
+		look: { color: 'var(--secondary)' }
 	};
 </script>
 
@@ -41,7 +52,7 @@
 		style:--sign-color={signs[variant].color}
 		aria-hidden="true"
 	>
-		{#if variant === 'correct'}
+		{#if variant === 'correct' || variant === 'recorded'}
 			<Check />
 		{:else if variant === 'wrong'}
 			<Close />
@@ -49,6 +60,8 @@
 			<HourglassBottom />
 		{:else if variant === 'waiting-others'}
 			<MoreHoriz />
+		{:else if variant === 'look'}
+			<TvOutline />
 		{:else}
 			<HourglassTop />
 		{/if}

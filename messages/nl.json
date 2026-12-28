@@ -266,9 +266,9 @@
 	"choose_teammates_desc": "en zeg hen om jou te kiezen!",
 	"type_teammate_name": "Typ de naam van een teamgenoot",
 	"remove_teammate": "{name} verwijderen",
-	"find_team": "Vind {team}!",
 	"medal": "medaille",
 	"move_down": "Naar beneden verplaatsen",
+	"move_up": "Omhoog verplaatsen",
 	"from": "Van",
 	"to": "Naar",
 	"search": "Zoeken",
@@ -511,5 +511,15 @@
 	"submitted_desc": "Een beheerder bekijkt het op GitLab. Na het samenvoegen verschijnt het in de bibliotheek.",
 	"browse_library": "Bibliotheek bekijken",
 	"connect_gitlab_title": "Verbind GitLab om te publiceren",
-	"connect_gitlab_desc": "Bibliotheekquizzen staan in een open GitLab-repository. Publiceren opent daar een merge request onder jouw account. Een gratis account volstaat."
+	"connect_gitlab_desc": "Bibliotheekquizzen staan in een open GitLab-repository. Publiceren opent daar een merge request onder jouw account. Een gratis account volstaat.",
+	"whats_your_name": "Hoe heet je?",
+	"find_your_team": "Vind je team!",
+	"your_teammates": "Je teamgenoten",
+	"points_behind_place": "{count} ptn achter #{place}",
+	"level_with_place": "Gelijk met #{place}",
+	"and_more_players": "en nog {count}",
+	"publish_failed": "Je quiz kon niet worden gepubliceerd. Probeer het opnieuw.",
+	"publish_signed_out": "Je bent uitgelogd bij GitLab. Vernieuw de pagina om weer in te loggen.",
+	"publish_unavailable": "Publiceren kan nu niet. Probeer het later opnieuw.",
+	"publish_bad_cover": "Die omslagafbeelding kan niet worden gebruikt. Kies een andere."
 }

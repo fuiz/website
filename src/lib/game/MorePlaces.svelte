@@ -19,7 +19,7 @@
 		{m.close()}
 		<ExpandLess height="1.2em" width="1.2em" aria-hidden="true" />
 	{:else}
-		{m.and_more({ count })}
+		{m.and_more_players({ count })}
 		<ExpandMore height="1.2em" width="1.2em" aria-hidden="true" />
 	{/if}
 </button>

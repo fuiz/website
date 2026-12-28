@@ -11,14 +11,12 @@
 		name,
 		score,
 		media,
-		showAnswers,
 		onanswer
 	}: {
 		questionText: string;
 		name: string;
 		score: number;
 		media: Media | undefined;
-		showAnswers: boolean;
 		onanswer: (point: PinPoint) => void;
 	} = $props();
 
@@ -26,14 +24,12 @@
 </script>
 
 <PlayerLayout {name} {score}>
-	{#snippet belowTopbar()}
-		{#if showAnswers}
-			<TextBar text={questionText} />
-		{/if}
-	{/snippet}
 	<div class="stack">
+		<div class="question"><TextBar text={questionText} /></div>
 		<div class="board">
-			<PinBoard {media} myPin={pin} interactive onpick={(point) => (pin = point)} />
+			<div class="fill">
+				<PinBoard {media} myPin={pin} interactive onpick={(point) => (pin = point)} />
+			</div>
 		</div>
 		<div class="actions">
 			<p class="hint">{pin ? m.pin_move_hint() : m.pin_place_hint()}</p>
@@ -47,32 +43,59 @@
 <style>
 	.stack {
 		height: 100%;
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-rows: auto minmax(0, 1fr) auto;
 	}
 
 	.board {
-		flex: 1;
-		min-height: 0;
-		padding: 0.5em;
-		box-sizing: border-box;
+		position: relative;
+	}
+
+	/* Out of flow, so the picture fits the room there is instead of making more, which
+	   would push the button off a phone on its side. */
+	.fill {
+		position: absolute;
+		inset: 0.5em;
 	}
 
 	.actions {
 		display: flex;
 		flex-direction: column;
-		gap: 0.4em;
+		gap: 0.6em;
 		padding: 0.6em 1em 1em;
+		font-size: 1.2em;
 	}
 
 	.hint {
 		margin: 0;
 		text-align: center;
-		font-size: 0.9em;
+		font-size: 0.85em;
 		opacity: 0.75;
 	}
 
 	.submit {
 		padding: 0.2em 0.6em;
+	}
+
+	/* On its side, a phone has the room next to the picture, not above and below it. */
+	@media (max-height: 30rem) and (min-width: 40rem) {
+		.stack {
+			grid-template: 1fr auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr);
+		}
+
+		.board {
+			grid-column: 1;
+			grid-row: 1 / -1;
+		}
+
+		.question {
+			grid-column: 2;
+			grid-row: 2;
+		}
+
+		.actions {
+			grid-column: 2;
+			grid-row: 3;
+		}
 	}
 </style>

@@ -11,7 +11,7 @@
 </script>
 
 <PlayerLayout {name} centered>
-	<FeedbackSign variant="waiting-host">
+	<FeedbackSign variant="waiting-host" captionMaxWidth="16ch">
 		{m.waiting_host()}
 	</FeedbackSign>
 </PlayerLayout>

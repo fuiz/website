@@ -86,10 +86,12 @@
 <div
 	class="scale"
 	class:dense
+	class:odd={points.length % 2 === 1}
 	class:fill
 	class:has-counts={counts !== undefined}
 	class:has-ends={labels.low || labels.high}
 	style:--n={points.length}
+	style:--half={Math.ceil(points.length / 2)}
 >
 	<div class="row">
 		{#if labels.low}
@@ -451,13 +453,19 @@
 		   too small to hit. Without a bar chart to stay aligned to, a long scale
 		   wraps into two comfortable rows instead. */
 		.dense:not(.has-counts) .points {
-			grid-template-columns: repeat(6, minmax(0, 1fr));
-			--cols: 6;
+			grid-template-columns: repeat(var(--half), minmax(0, 1fr));
+			--cols: var(--half);
 		}
 
 		.dense:not(.has-counts) .point {
+			--point-size: 1.2em;
 			aspect-ratio: auto;
-			min-height: 2.4em;
+			min-height: 2.8em;
+		}
+
+		/* With one too many for two even rows, the first stands beside both. */
+		.dense.odd:not(.has-counts) .point:first-child {
+			grid-row: span 2;
 		}
 
 		/* With counts the rows must line up, so the scale stays on one line and

@@ -36,7 +36,7 @@
 	{@render children()}
 {:else}
 	<PlayerLayout {name} {score} centered>
-		<FeedbackSign variant="waiting-host" captionMaxWidth="16ch">
+		<FeedbackSign variant="look" captionMaxWidth="24ch">
 			{m.look_at_screen()}
 		</FeedbackSign>
 	</PlayerLayout>

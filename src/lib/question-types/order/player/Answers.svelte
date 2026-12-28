@@ -2,14 +2,13 @@
 	import { type DragDropState, draggable, droppable } from '@thisux/sveltednd';
 	import { flip } from 'svelte/animate';
 	import TextAnswerButton from '$lib/game/TextAnswerButton.svelte';
-	import TextBar from '$lib/game/TextBar.svelte';
-	import ZoomableImage from '$lib/media/ZoomableImage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
+	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
 	import type { Media } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import ArrowDownward from '~icons/material-symbols/arrow-downward';
+	import ArrowUpward from '~icons/material-symbols/arrow-upward';
 
 	type Item = { answer: string; id: number };
 
@@ -69,101 +68,86 @@
 	}
 </script>
 
-<PlayerLayout {name} {score}>
-	{#snippet belowTopbar()}
-		{#if showAnswers}
-			<TextBar text={questionText} />
+<AnswerStage
+	{name}
+	{score}
+	{questionText}
+	media={showAnswers ? media : undefined}
+	onsubmit={() => onanswer(answersIndexed.map(({ answer }) => answer))}
+>
+	<div class="content">
+		{#if axisLabels.from?.length}
+			<div>{axisLabels.from}</div>
 		{/if}
-	{/snippet}
-	<div class="stack">
-		{#if media && showAnswers}
-			<div class="media">
-				<ZoomableImage {media} />
+		<div class="row">
+			<div class="arrow">
+				<div class="arrow-body"></div>
+				<div class="arrow-head"></div>
 			</div>
-		{/if}
-		<div class="content">
-			{#if axisLabels.from?.length}
-				<div>{axisLabels.from}</div>
-			{/if}
-			<div class="row">
-				<div class="arrow">
-					<div class="arrow-body"></div>
-					<div class="arrow-head"></div>
-				</div>
-				<ol class="list">
-					{#each answersIndexed as item, actualIndex (item.id)}
-						<li
-							class="item"
-							animate:flip={{ duration: 200 }}
-							use:draggable={{
-								container: actualIndex.toString(),
-								dragData: item,
-								handle: '.item'
-							}}
-							use:droppable={{
-								container: actualIndex.toString(),
-								direction: 'vertical',
-								callbacks: {
-									onDrop: handleDrop,
-									onDragEnter: handleDragEnter
-								}
-							}}
-						>
-							<div class="item-answer">
-								<TextAnswerButton
-									answerText={item.answer}
-									index={item.id}
-									correct={undefined}
-								/>
-							</div>
-							{#if actualIndex < answersIndexed.length - 1}
-								<IconButton
-									alt={m.move_down()}
-									onclick={() => swap(actualIndex, actualIndex + 1)}
-								>
-									<ArrowDownward height="1.5em" />
-								</IconButton>
-							{/if}
-						</li>
-					{/each}
-				</ol>
-			</div>
-			{#if axisLabels.to?.length}
-				<div>{axisLabels.to}</div>
-			{/if}
-			<FancyButton
-				onclick={() => {
-					onanswer(answersIndexed.map(({ answer }) => answer));
-				}}
-			>
-				{m.submit()}
-			</FancyButton>
+			<ol class="list">
+				{#each answersIndexed as item, actualIndex (item.id)}
+					<li
+						class="item"
+						animate:flip={{ duration: 200 }}
+						use:draggable={{
+							container: actualIndex.toString(),
+							dragData: item,
+							handle: '.item'
+						}}
+						use:droppable={{
+							container: actualIndex.toString(),
+							direction: 'vertical',
+							callbacks: {
+								onDrop: handleDrop,
+								onDragEnter: handleDragEnter
+							}
+						}}
+					>
+						<div class="item-answer">
+							<TextAnswerButton
+								answerText={item.answer}
+								index={item.id}
+								correct={undefined}
+							/>
+						</div>
+						{#if actualIndex < answersIndexed.length - 1}
+							<IconButton
+								alt={m.move_down()}
+								onclick={() => swap(actualIndex, actualIndex + 1)}
+							>
+								<ArrowDownward height="1.5em" />
+							</IconButton>
+						{:else if actualIndex > 0}
+							<!-- So every row ends the same way. -->
+							<IconButton
+								alt={m.move_up()}
+								onclick={() => swap(actualIndex, actualIndex - 1)}
+							>
+								<ArrowUpward height="1.5em" />
+							</IconButton>
+						{/if}
+					</li>
+				{/each}
+			</ol>
 		</div>
+		{#if axisLabels.to?.length}
+			<div>{axisLabels.to}</div>
+		{/if}
 	</div>
-</PlayerLayout>
+	<FancyButton>
+		<div class="submit">{m.submit()}</div>
+	</FancyButton>
+</AnswerStage>
 
 <style>
-	/* Scrolls only when the image at its smallest and the answers can't both fit. */
-	.stack {
-		height: 100%;
-		display: flex;
-		flex-direction: column;
-		overflow-y: auto;
-	}
-
-	/* Up to 40dvh; gives up height before the answers are squeezed, down to 20dvh. */
-	.media {
-		flex: 0 1 40dvh;
-		min-height: 20dvh;
-	}
-
 	.content {
-		flex: 1;
 		display: flex;
 		flex-direction: column;
-		justify-content: end;
 		gap: 0.4em;
-		padding: 1em;
+	}
+
+	.submit {
+		padding: 0.2em 0.6em;
 	}
 
 	.row {

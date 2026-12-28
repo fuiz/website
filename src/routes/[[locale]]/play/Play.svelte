@@ -2,7 +2,6 @@
 	import { setContext, untrack } from 'svelte';
 	import { browser } from '$app/environment';
 	import { env } from '$env/dynamic/public';
-	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import MultipleAnswersResult from '$lib/feedback/MultipleAnswersResult.svelte';
 	import { type RecapEntry, setRecap } from '$lib/feedback/recap/context';
@@ -30,6 +29,7 @@
 	import ChooseName from './ChooseName.svelte';
 	import ChooseTeammates from './ChooseTeammates.svelte';
 	import FindTeam from './FindTeam.svelte';
+	import Join from './Join.svelte';
 	import Leaderboard from './Leaderboard.svelte';
 	import {
 		handleBrainstormMessage,
@@ -134,6 +134,8 @@
 
 	let leaderboardName = $state('');
 
+	let teammates = $state<string[]>([]);
+
 	let presentation = $state<Presentation>();
 	setPresentation(() => presentation);
 
@@ -176,6 +178,8 @@
 		);
 		let finished = false;
 		setName = undefined;
+		// Coming from another game that didn't work out, there is nothing left to show.
+		currentState = undefined;
 
 		// Listen for messages
 		socket.addEventListener('message', (event) => {
@@ -210,6 +214,9 @@
 				}
 				if (result.newLeaderboardName !== undefined) {
 					leaderboardName = result.newLeaderboardName;
+				}
+				if (result.newTeammates !== undefined) {
+					teammates = result.newTeammates;
 				}
 				if (result.newPoints !== undefined) {
 					points = result.newPoints;
@@ -567,7 +574,8 @@
 {#if currentState === undefined}
 	<Loading />
 {:else if 'Error' in currentState}
-	<ErrorPage errorMessage={currentState.Error} />
+	<!-- Whatever went wrong, the way back is a code: another one, or this one again. -->
+	<Join {code} problem={currentState.Error} />
 {:else if 'Game' in currentState}
 	{@const game = currentState.Game}
 	{#if 'NameChoose' in game}
@@ -588,7 +596,7 @@
 			{@render summary()}
 		{/if}
 	{:else if 'FindTeam' in game}
-		<FindTeam {name} teamName={game.FindTeam} />
+		<FindTeam {name} teamName={game.FindTeam} {teammates} />
 	{:else if 'TeammatePicker' in game}
 		<ChooseTeammates
 			{name}
@@ -653,10 +661,10 @@
 				{/if}
 		{/if}
 	{:else if 'Score' in slide}
-		{@const { points, position } = slide.Score}
+		{@const { points, position, behind } = slide.Score}
 		{@const final = index + 1 === count}
 		{#snippet leaderboard()}
-			<Leaderboard {name} score={points} {position} {final} />
+			<Leaderboard {name} score={points} {position} {behind} {final} />
 		{/snippet}
 		{#if final && hasPodium(slide.Score)}
 			<AwaitPodium place={slide.Score.position} {name} score={points}>
@@ -832,7 +840,13 @@
 				<WaitingOthers {name} {score} />
 			{/if}
 		{:else if kind === 'AnswersResults'}
-			<Recorded {name} {score} />
+			<Recorded
+				{name}
+				{score}
+				questionText={question || ''}
+				answered={answered !== undefined}
+				answer={answered?.toString()}
+			/>
 		{/if}
 	{:else if 'Poll' in slide}
 		{@const { Poll: kind, question, media, answers, answered } = slide}
@@ -855,7 +869,13 @@
 				<WaitingOthers {name} {score} />
 			{/if}
 		{:else if kind === 'AnswersResults'}
-			<Recorded {name} {score} />
+			<Recorded
+				{name}
+				{score}
+				questionText={question || ''}
+				answered={answered !== undefined}
+				answer={answered === undefined ? undefined : answers?.[answered]?.Text}
+			/>
 		{/if}
 	{:else if 'Pin' in slide}
 		{@const { Pin: kind, question, media, answered, scored, correct_area } = slide}
@@ -877,7 +897,6 @@
 					{media}
 					{name}
 					{score}
-					{showAnswers}
 				/>
 			{:else}
 				<WaitingOthers {name} {score} />
@@ -909,7 +928,18 @@
 					</div>
 				</Result>
 			{:else}
-				<Recorded {name} {score} />
+				{#snippet droppedPin()}
+					<div class="pin-answer">
+						<PinBoard {media} myPin={answered} />
+					</div>
+				{/snippet}
+				<Recorded
+					{name}
+					{score}
+					questionText={question || ''}
+					answered={answered !== undefined}
+					answer={droppedPin}
+				/>
 			{/if}
 		{/if}
 	{:else if 'FreeText' in slide}
@@ -941,7 +971,13 @@
 				<WaitingOthers {name} {score} />
 			{/if}
 		{:else if kind === 'AnswersResults'}
-			<Recorded {name} {score} />
+			<Recorded
+				{name}
+				{score}
+				questionText={question || ''}
+				answered={answered !== undefined}
+				answer={answered?.join(' · ')}
+			/>
 		{/if}
 	{:else if 'Brainstorm' in slide}
 		{@const { Brainstorm: kind, question, media, ideas, answered, contributed } = slide}
@@ -956,7 +992,6 @@
 					questionText={question || ''}
 					{name}
 					{score}
-					{showAnswers}
 					maxIdeas={slide.max_ideas ?? 1}
 					maxIdeaLength={slide.max_idea_length ?? 200}
 				/>
@@ -970,7 +1005,6 @@
 					questionText={question || ''}
 					{name}
 					{score}
-					{showAnswers}
 					ideas={ideas ?? []}
 					maxVotes={slide.max_votes ?? 1}
 				/>
@@ -978,7 +1012,13 @@
 				<WaitingOthers {name} {score} />
 			{/if}
 		{:else if kind === 'AnswersResults'}
-			<Recorded {name} {score} />
+			<Recorded
+				{name}
+				{score}
+				questionText={question || ''}
+				answered={contributed !== undefined || answered !== undefined}
+				answer={(contributed ?? answered?.map((picked) => ideas?.[picked]))?.join(' · ')}
+			/>
 		{/if}
 	{:else if 'InfoSlide' in slide}
 		<InfoSlideContent

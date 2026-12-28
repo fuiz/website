@@ -35,7 +35,7 @@
 	}
 </script>
 
-<div class="root">
+<div class="root" class:icons={!showAnswers}>
 	<div class="grid-wrap">
 		<div class="grid" class:icon-grid={!showAnswers}>
 			{#each answers as answer, index (index)}
@@ -120,6 +120,8 @@
 	}
 
 	.grid.icon-grid {
+		height: 100%;
+		grid-auto-rows: minmax(0, 1fr);
 		gap: 0.8em;
 		padding: 0.8em;
 	}
@@ -130,6 +132,11 @@
 		display: flex;
 		align-items: center;
 		gap: 0.1em;
+	}
+
+	/* The icons fill the screen but never add to its height. */
+	.icons .grid-wrap {
+		container-type: size;
 	}
 
 	.checkbox {
@@ -176,12 +183,9 @@
 	}
 
 	.tile-icon {
-		aspect-ratio: 1;
-		max-height: 60%;
-		max-width: 60%;
 		display: flex;
-		align-items: center;
-		height: 100%;
+		width: 60%;
+		height: 60%;
 	}
 
 	.checkbox.corner {
@@ -198,6 +202,10 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
+	}
+
+	.icons .dock {
+		padding: 0 0.88em 0.6em;
 	}
 
 	.hint {

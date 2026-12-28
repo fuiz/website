@@ -257,9 +257,9 @@
 	"choose_teammates_desc": "və onlara sizi seçmələrini deyin!",
 	"type_teammate_name": "Komanda yoldaşının adını yazın",
 	"remove_teammate": "{name} silin",
-	"find_team": "{team}-ı tap!",
 	"medal": "medal",
 	"move_down": "Aşağı köçür",
+	"move_up": "Yuxarı köçür",
 	"from": "Haradan",
 	"to": "Haraya",
 	"search": "Axtar",
@@ -502,5 +502,15 @@
 	"submitted_desc": "Bir baxıcı onu GitLab-da yoxlayacaq. Birləşdirildikdən sonra kitabxanada görünəcək.",
 	"browse_library": "Kitabxanaya bax",
 	"connect_gitlab_title": "Dərc etmək üçün GitLab-ı qoşun",
-	"connect_gitlab_desc": "Kitabxana quizləri açıq GitLab repozitoriyasında saxlanılır. Dərc etmək orada sizin hesabınızla birləşmə sorğusu açır. Pulsuz hesab kifayətdir."
+	"connect_gitlab_desc": "Kitabxana quizləri açıq GitLab repozitoriyasında saxlanılır. Dərc etmək orada sizin hesabınızla birləşmə sorğusu açır. Pulsuz hesab kifayətdir.",
+	"whats_your_name": "Adın nədir?",
+	"find_your_team": "Komandanı tap!",
+	"your_teammates": "Komanda yoldaşların",
+	"points_behind_place": "#{place} yerdən {count} xal geridə",
+	"level_with_place": "#{place} ilə bərabər",
+	"and_more_players": "və daha {count} nəfər",
+	"publish_failed": "Viktorinanı dərc etmək alınmadı. Yenidən cəhd edin.",
+	"publish_signed_out": "GitLab hesabından çıxmısınız. Yenidən daxil olmaq üçün səhifəni yeniləyin.",
+	"publish_unavailable": "Dərc etmək hazırda mümkün deyil. Sonra yenidən cəhd edin.",
+	"publish_bad_cover": "Bu üz qabığı şəklindən istifadə etmək olmur. Başqasını seçin."
 }

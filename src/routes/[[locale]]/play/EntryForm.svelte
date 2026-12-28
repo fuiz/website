@@ -1,0 +1,107 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
+	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
+	import Footer from '$lib/layout/Footer.svelte';
+	import Header from '$lib/layout/Header.svelte';
+	import NiceBackground from '$lib/layout/NiceBackground.svelte';
+	import FancyButton from '$lib/ui/FancyButton.svelte';
+
+	/** One question on the way into a game, the code or the name, with the field that answers it. */
+	let {
+		title,
+		action,
+		sending,
+		errorMessage = '',
+		onsubmit,
+		children
+	}: {
+		title: string;
+		/** What the button says. */
+		action: string;
+		sending: boolean;
+		errorMessage?: string;
+		onsubmit: () => void;
+		/** The field. */
+		children: Snippet;
+	} = $props();
+</script>
+
+<NiceBackground>
+	<div class="page">
+		<header>
+			<Header />
+		</header>
+		<form
+			onsubmit={(event) => {
+				event.preventDefault();
+				onsubmit();
+			}}
+		>
+			<h1>{title}</h1>
+			<ErrorMessage {errorMessage} />
+			{@render children()}
+			<FancyButton disabled={sending}>
+				<div class="action">
+					{#if sending}
+						<div class="spinner">
+							<LoadingCircle borderWidth={3} />
+						</div>
+					{/if}
+					{action}
+				</div>
+			</FancyButton>
+		</form>
+		<Footer />
+	</div>
+</NiceBackground>
+
+<style>
+	/* The same size on the way in as in the game, where the text is smaller. A field
+	   under 16px also makes iPhones zoom in on it. */
+	.page {
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		overflow-y: auto;
+		font-size: 20px;
+	}
+
+	header {
+		margin: 0.5em 0;
+	}
+
+	form {
+		flex: 1 0 auto;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: stretch;
+		gap: 0.6em;
+		width: min(300px, 100% - 2em);
+		padding-block: 0.5em;
+	}
+
+	h1 {
+		margin: 0 0 0.3em;
+		font-family: var(--alternative-font);
+		font-size: 1.4em;
+		line-height: 1.2;
+		text-align: center;
+		text-wrap: balance;
+	}
+
+	.action {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-family: var(--alternative-font);
+	}
+
+	.spinner {
+		height: 0.8em;
+		aspect-ratio: 1;
+		margin: 0 5px;
+	}
+</style>

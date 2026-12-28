@@ -110,7 +110,10 @@
 		text-align: center;
 		gap: 1em;
 		padding: 1em;
+		box-sizing: border-box;
 		max-width: 24em;
+		max-height: 100%;
+		overflow-y: auto;
 		width: 100%;
 	}
 
@@ -118,8 +121,8 @@
 		font-weight: bold;
 		font-family: var(--alternative-font);
 		font-size: 1.5em;
-		max-width: 10ch;
-		text-align: center;
+		line-height: 1.2;
+		text-wrap: balance;
 	}
 
 	.chips {
@@ -133,7 +136,8 @@
 		display: flex;
 		flex-direction: column;
 		width: 100%;
-		gap: 0.5em;
+		gap: 0.6em;
+		font-size: 1.2em;
 	}
 
 	.suggestions {
@@ -146,12 +150,12 @@
 	.suggestion {
 		background: var(--surface-container-high);
 		border: none;
-		padding: 0.4em 0.6em;
+		padding: 0.6em 0.8em;
 		border-radius: 0.6em;
 		font-family: inherit;
-		font-size: inherit;
+		font-size: 1.2em;
 		color: inherit;
-		text-align: left;
+		text-align: start;
 		cursor: pointer;
 	}
 </style>

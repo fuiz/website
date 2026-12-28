@@ -270,9 +270,9 @@
 	"choose_teammates_desc": "وأخبرهم أن يختاروك!",
 	"type_teammate_name": "اكتب اسم زميل في الفريق",
 	"remove_teammate": "إزالة {name}",
-	"find_team": "ابحث عن {team}!",
 	"medal": "ميدالية",
 	"move_down": "تحريك لأسفل",
+	"move_up": "انقل لأعلى",
 	"from": "من",
 	"to": "إلى",
 	"search": "بحث",
@@ -515,5 +515,15 @@
 	"submitted_desc": "سيراجعه أحد المشرفين على GitLab، وسيظهر في المكتبة بعد دمجه.",
 	"browse_library": "تصفح المكتبة",
 	"connect_gitlab_title": "اربط GitLab للنشر",
-	"connect_gitlab_desc": "توجد اختبارات المكتبة في مستودع GitLab مفتوح. يفتح النشر طلب دمج هناك باسم حسابك. يكفي حساب مجاني."
+	"connect_gitlab_desc": "توجد اختبارات المكتبة في مستودع GitLab مفتوح. يفتح النشر طلب دمج هناك باسم حسابك. يكفي حساب مجاني.",
+	"whats_your_name": "ما اسمك؟",
+	"find_your_team": "ابحث عن فريقك!",
+	"your_teammates": "زملاؤك في الفريق",
+	"points_behind_place": "بفارق {count} نقطة عن المركز {place}",
+	"level_with_place": "متعادل مع المركز {place}",
+	"and_more_players": "و{count} آخرون",
+	"publish_failed": "تعذّر نشر اختبارك. حاول مرة أخرى.",
+	"publish_signed_out": "انتهت جلستك في GitLab. حدّث الصفحة لتسجيل الدخول من جديد.",
+	"publish_unavailable": "النشر غير متاح حاليًا. حاول لاحقًا.",
+	"publish_bad_cover": "لا يمكن استخدام صورة الغلاف هذه. اختر صورة أخرى."
 }

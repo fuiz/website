@@ -266,9 +266,9 @@
 	"choose_teammates_desc": "and tell them to choose you!",
 	"type_teammate_name": "Type a teammate's name",
 	"remove_teammate": "Remove {name}",
-	"find_team": "Find {team}!",
 	"medal": "medal",
 	"move_down": "Move down",
+	"move_up": "Move up",
 	"from": "From",
 	"to": "To",
 	"search": "Search",
@@ -511,5 +511,15 @@
 	"submitted_desc": "A maintainer will review it on GitLab. It appears in the library once it's merged.",
 	"browse_library": "Browse the library",
 	"connect_gitlab_title": "Connect GitLab to publish",
-	"connect_gitlab_desc": "Library quizzes live in an open GitLab repository. Publishing opens a merge request there under your account. A free account works."
+	"connect_gitlab_desc": "Library quizzes live in an open GitLab repository. Publishing opens a merge request there under your account. A free account works.",
+	"whats_your_name": "What's your name?",
+	"find_your_team": "Find your team!",
+	"your_teammates": "Your teammates",
+	"points_behind_place": "{count} pts behind #{place}",
+	"level_with_place": "Level with #{place}",
+	"and_more_players": "and {count} more",
+	"publish_failed": "Couldn't publish your quiz. Try again.",
+	"publish_signed_out": "You're signed out of GitLab. Refresh the page to sign in again.",
+	"publish_unavailable": "Publishing isn't available right now. Try again later.",
+	"publish_bad_cover": "That cover image can't be used. Pick another one."
 }

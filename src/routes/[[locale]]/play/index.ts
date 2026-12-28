@@ -200,6 +200,7 @@ type SlideState =
 			Score: {
 				points: number;
 				position: number | undefined;
+				behind: number | undefined;
 			};
 	  };
 
@@ -229,6 +230,8 @@ export type GameIncomingMessage =
 	| {
 			FindTeam: string;
 	  }
+	/** Everyone else on the player's team, ahead of FindTeam. */
+	| { Teammates: string[] }
 	| {
 			TeammatePicker: {
 				max_selection: number;
@@ -257,6 +260,8 @@ export type GameIncomingMessage =
 				score?: {
 					points: number;
 					position: number;
+					/** Points to the place above. */
+					behind?: number;
 				} | null;
 			};
 	  }

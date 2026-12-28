@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { medalColors } from '$lib/clientOnly';
 	import * as m from '$lib/paraglide/messages.js';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
 	import Card from '$lib/ui/Card.svelte';
 	import WorkspacePremiumOutline from '~icons/material-symbols/workspace-premium-outline';
@@ -9,11 +10,14 @@
 		name,
 		score,
 		position,
+		behind,
 		final
 	}: {
 		name: string;
 		score: number;
 		position: number | undefined;
+		/** Points to the place above. Absent for the leader, and from older servers. */
+		behind: number | undefined;
 		final: boolean;
 	} = $props();
 </script>
@@ -28,7 +32,7 @@
 				{#if position < 3}
 					<Card padding="0.8em 1.2em" gap="0.2em" class="medal">
 						<div class="medal-icon">
-							<WorkspacePremiumOutline height="200px" width="200px" title={m.medal()} />
+							<WorkspacePremiumOutline height="100%" width="100%" title={m.medal()} />
 						</div>
 						<div class="medal-label">
 							{#if position === 0}
@@ -41,7 +45,7 @@
 						</div>
 					</Card>
 				{:else}
-					<Card padding="0.4em 0.8em" class="rank">#{position + 1}</Card>
+					<Card padding="0.3em 0.6em" class="rank">#{position + 1}</Card>
 				{/if}
 				<div class="sticker" class:under={position >= 3}>
 					{#if position < 3}
@@ -51,6 +55,15 @@
 					{/if}
 				</div>
 			</div>
+			{#if !final && position > 0 && behind !== undefined}
+				<div class="behind">
+					{#if behind === 0}
+						{m.level_with_place({ place: position })}
+					{:else}
+						{m.points_behind_place({ count: behind.toLocaleString(getLocale()), place: position })}
+					{/if}
+				</div>
+			{/if}
 		{:else}
 			{m.not_there()}
 		{/if}
@@ -99,7 +112,10 @@
 		justify-content: center;
 	}
 
+	/* Smaller on a phone on its side, to leave room for the words around it. */
 	.medal-icon {
+		width: min(200px, 42dvh);
+		height: min(200px, 42dvh);
 		color: var(--medal-ink);
 	}
 
@@ -110,9 +126,10 @@
 	}
 
 	.card-wrap :global(.rank) {
+		--card-radius: 0.25em;
 		align-items: center;
 		justify-content: center;
-		font-size: 3em;
+		font-size: 5em;
 		font-weight: 800;
 		line-height: 1;
 	}
@@ -132,10 +149,19 @@
 		white-space: nowrap;
 	}
 
+	.behind {
+		margin-top: 1.4em;
+		padding-inline: 1em;
+		font-size: 1.2em;
+		font-weight: 600;
+		text-align: center;
+	}
+
 	/* A rank is a small card: over its corner, the sticker would hide the number. */
 	.sticker.under {
 		position: static;
-		margin-top: 0.6em;
+		margin-top: -0.4em;
+		font-size: 1.2em;
 		transform: rotate(-3deg);
 	}
 </style>

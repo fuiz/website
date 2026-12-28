@@ -266,9 +266,9 @@
 	"choose_teammates_desc": "e peça para eles escolherem você!",
 	"type_teammate_name": "Digite o nome de um colega de equipe",
 	"remove_teammate": "Remover {name}",
-	"find_team": "Encontre a equipe {team}!",
 	"medal": "medalha",
 	"move_down": "Mover para baixo",
+	"move_up": "Mover para cima",
 	"from": "De",
 	"to": "Para",
 	"search": "Buscar",
@@ -629,5 +629,15 @@
 	"submitted_desc": "Um mantenedor vai analisar o seu quiz no GitLab. Ele aparecerá na biblioteca assim que for aprovado.",
 	"browse_library": "Explorar a biblioteca",
 	"connect_gitlab_title": "Conecte o GitLab para publicar",
-	"connect_gitlab_desc": "Os quizzes da biblioteca ficam em um repositório aberto no GitLab. Ao publicar, você abre um merge request na sua conta. Uma conta gratuita é suficiente."
+	"connect_gitlab_desc": "Os quizzes da biblioteca ficam em um repositório aberto no GitLab. Ao publicar, você abre um merge request na sua conta. Uma conta gratuita é suficiente.",
+	"whats_your_name": "Qual é o seu nome?",
+	"find_your_team": "Encontre sua equipe!",
+	"your_teammates": "Sua equipe",
+	"points_behind_place": "A {count} pts do #{place}",
+	"level_with_place": "Empate com o #{place}",
+	"and_more_players": "e mais {count}",
+	"publish_failed": "Não foi possível publicar seu quiz. Tente novamente.",
+	"publish_signed_out": "Sua sessão do GitLab terminou. Atualize a página para entrar novamente.",
+	"publish_unavailable": "A publicação não está disponível no momento. Tente mais tarde.",
+	"publish_bad_cover": "Essa imagem de capa não pode ser usada. Escolha outra."
 }

@@ -13,7 +13,7 @@
 </script>
 
 <PlayerLayout {name} {score} centered>
-	<FeedbackSign variant="waiting-others">
+	<FeedbackSign variant="waiting-others" captionMaxWidth="16ch">
 		{m.waiting_players()}
 	</FeedbackSign>
 </PlayerLayout>

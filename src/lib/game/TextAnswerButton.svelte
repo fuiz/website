@@ -27,7 +27,7 @@
 </script>
 
 <div class="root" style:--opacity={opacity}>
-	<FancyButton {onclick} palette={index} height="100%">
+	<FancyButton type="button" {onclick} palette={index} height="100%">
 		<div class="row">
 			<div id="icon" class="icon">
 				<symbol.icon title={symbol.label()} height="1em" width="1em" />

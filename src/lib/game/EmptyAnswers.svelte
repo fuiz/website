@@ -25,6 +25,8 @@
 	.grid {
 		display: grid;
 		height: 100%;
+		/* Fills the screen but never adds to its height. */
+		contain: size;
 		box-sizing: border-box;
 		/* The icons are as wide as they are tall, so on a phone's tall tiles a plain 1fr
 		   grows to fit them and pushes the second column off the screen. */

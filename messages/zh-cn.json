@@ -257,9 +257,9 @@
 	"choose_teammates_desc": "并告诉他们选择你！",
 	"type_teammate_name": "输入队友的名字",
 	"remove_teammate": "移除{name}",
-	"find_team": "找到{team}！",
 	"medal": "奖牌",
 	"move_down": "向下移动",
+	"move_up": "上移",
 	"from": "来自",
 	"to": "到",
 	"search": "搜索",
@@ -502,5 +502,15 @@
 	"submitted_desc": "维护者会在 GitLab 上审核，合并后它就会出现在图书馆中。",
 	"browse_library": "浏览图书馆",
 	"connect_gitlab_title": "连接 GitLab 以发布",
-	"connect_gitlab_desc": "图书馆中的测验存放在一个开放的 GitLab 仓库中。发布会以你的账户在那里创建合并请求。免费账户即可。"
+	"connect_gitlab_desc": "图书馆中的测验存放在一个开放的 GitLab 仓库中。发布会以你的账户在那里创建合并请求。免费账户即可。",
+	"whats_your_name": "你叫什么名字？",
+	"find_your_team": "找到你的队伍！",
+	"your_teammates": "你的队友",
+	"points_behind_place": "落后第 {place} 名 {count} 分",
+	"level_with_place": "与第 {place} 名同分",
+	"and_more_players": "还有 {count} 人",
+	"publish_failed": "无法发布你的问答，请重试。",
+	"publish_signed_out": "你已退出 GitLab 登录，请刷新页面重新登录。",
+	"publish_unavailable": "目前无法发布，请稍后再试。",
+	"publish_bad_cover": "无法使用这张封面图片，请另选一张。"
 }

@@ -109,6 +109,20 @@
 	let chosenCover = $state.raw<Base64Media | null>();
 	let cover = $derived(chosenCover === undefined ? images[0] : chosenCover);
 
+	/** What to tell the author about the server's reason for not starting. */
+	function publishProblem(code: string | undefined): string {
+		switch (code) {
+			case 'git_auth_required':
+				return m.publish_signed_out();
+			case 'publish_not_configured':
+				return m.publish_unavailable();
+			case 'invalid_cover':
+				return m.publish_bad_cover();
+			default:
+				return m.publish_failed();
+		}
+	}
+
 	async function publish() {
 		publishError = undefined;
 		publishing = true;
@@ -132,9 +146,9 @@
 			});
 
 			if (!initResponse.ok) {
-				const error = await initResponse.json();
+				const { error } = await initResponse.json().catch(() => ({ error: undefined }));
 				publishing = false;
-				publishError = error.error || 'Failed to start publish';
+				publishError = publishProblem(error);
 				return;
 			}
 
@@ -157,12 +171,10 @@
 				eventSource.close();
 			});
 
-			eventSource.addEventListener('error', (e) => {
-				// @ts-expect-error SSE error event may have data property
-				const data = e.data ? JSON.parse(e.data) : {};
+			eventSource.addEventListener('error', () => {
 				publishing = false;
 				publishingState = null;
-				publishError = data.message || 'Failed to publish';
+				publishError = m.publish_failed();
 				eventSource.close();
 			});
 
@@ -171,14 +183,14 @@
 					if (publishingState !== null) {
 						publishing = false;
 						publishingState = null;
-						publishError = 'Connection closed unexpectedly';
+						publishError = m.publish_failed();
 					}
 				}
 			};
 		} catch (err) {
 			publishing = false;
 			publishingState = null;
-			publishError = 'An unexpected error occurred';
+			publishError = m.publish_failed();
 			console.error('Publish error:', err);
 		}
 	}

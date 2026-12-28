@@ -11,7 +11,6 @@
 		score,
 		ideas,
 		maxVotes,
-		showAnswers,
 		onanswer
 	}: {
 		questionText: string;
@@ -19,7 +18,6 @@
 		score: number;
 		ideas: string[];
 		maxVotes: number;
-		showAnswers: boolean;
 		onanswer: (indices: number[]) => void;
 	} = $props();
 
@@ -36,9 +34,7 @@
 
 <PlayerLayout {name} {score}>
 	{#snippet belowTopbar()}
-		{#if showAnswers}
-			<TextBar text={questionText} />
-		{/if}
+		<TextBar text={questionText} />
 	{/snippet}
 	<div class="content">
 		<p class="hint">{m.brainstorm_vote_hint({ count: maxVotes })}</p>
@@ -75,6 +71,7 @@
 		flex-direction: column;
 		gap: 0.6em;
 		padding: 1em;
+		font-size: 1.2em;
 		box-sizing: border-box;
 		min-height: 0;
 	}
@@ -82,7 +79,7 @@
 	.hint {
 		margin: 0;
 		text-align: center;
-		font-size: 0.9em;
+		font-size: 0.85em;
 		opacity: 0.75;
 	}
 
