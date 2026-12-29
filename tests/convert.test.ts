@@ -6,7 +6,9 @@ import {
 	convertSlide,
 	type Forms,
 	followsAll,
-	slideKind
+	isDragged,
+	slideKind,
+	slideVariant
 } from '../src/routes/[[locale]]/create/convert';
 
 const base = { title: 'Q', introduce_question: 3000, time_limit: 20000, points_awarded: 500 };
@@ -36,6 +38,18 @@ const tf = [
 	['True', 'False'],
 	['Wahr', 'Falsch']
 ] as const;
+
+describe('slideVariant', () => {
+	it('names the type, also of a stand-in for a dragged question', () => {
+		expect(slideVariant(quiz())).toBe('MultipleChoice');
+		const standIn = { ...info(), isDndShadowItem: true } as unknown as Slide;
+		expect(slideVariant(standIn)).toBe('InfoSlide');
+	});
+	it('tells such a stand-in by its id', () => {
+		expect(isDragged(quiz())).toBe(false);
+		expect(isDragged({ ...quiz(), id: 'id:dnd-shadow-placeholder-0000' } as never)).toBe(true);
+	});
+});
 
 describe('convertSlide', () => {
 	it('keeps the question, its times and points', () => {

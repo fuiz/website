@@ -1,4 +1,11 @@
+<script module lang="ts">
+	/** The game whose screens this page has shown. */
+	let shownGame: string | undefined;
+</script>
+
 <script lang="ts">
+	import { getContext } from 'svelte';
+	import { leave } from '$lib/animation/leave';
 	import { getRecap, type RecapVerdict } from '$lib/feedback/recap/context';
 	import RecapStrip from '$lib/feedback/recap/RecapStrip.svelte';
 	import RecapView from '$lib/feedback/recap/RecapView.svelte';
@@ -11,6 +18,7 @@
 		centered = false,
 		pendingVerdict,
 		celebrate = false,
+		leaves = pendingVerdict !== undefined,
 		belowTopbar,
 		children
 	}: {
@@ -25,11 +33,20 @@
 		 * the streak.
 		 */
 		celebrate?: boolean;
+		/** Whether it fades off the next screen, as it does after an answer. */
+		leaves?: boolean;
 		belowTopbar?: import('svelte').Snippet;
 		children: import('svelte').Snippet;
 	} = $props();
 
 	const recap = getRecap();
+
+	// The first screen after a refresh is there as it was left, without its entrance.
+	const gameCode = getContext<(() => string) | undefined>('gameCode')?.();
+	const settled = gameCode !== undefined && gameCode !== shownGame;
+	$effect(() => {
+		shownGame = gameCode;
+	});
 
 	// Where the colour floods from: the middle of the sign.
 	let floodFrom = $state<string>();
@@ -52,7 +69,7 @@
 	let viewing = $derived(viewingAt === -1 ? undefined : recap?.entries[viewingAt]);
 </script>
 
-<div class="page">
+<div class="page" class:settled out:leave|global={{ when: () => leaves && !recap?.locked }}>
 	<!-- A past slide open from the recap sits on the plain background, so the
 	     flood steps aside while it is. -->
 	<div class="below" class:flooded={celebrate && !viewing} {@attach measureSign}>
@@ -95,6 +112,20 @@
 		height: 100%;
 		display: flex;
 		flex-direction: column;
+	}
+
+	/* On its way out, over the next screen. By the attribute and not a style set for it: when
+	   messages come in a burst, the same screen may be wanted again before it is gone. */
+	.page:global([inert]) {
+		position: fixed;
+		inset: 0;
+		z-index: 5;
+	}
+
+	/* What plays once is over; pulses and dialogs are left alone. */
+	.settled :global(:not(svg *, dialog *)) {
+		animation-duration: 0s !important;
+		animation-delay: 0s !important;
 	}
 
 	.below {

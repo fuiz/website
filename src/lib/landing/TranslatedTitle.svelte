@@ -41,9 +41,8 @@
 		opacity: 0;
 		translate: 0 0.3em;
 		transition:
-			opacity 300ms ease-out,
-			translate 300ms ease-out,
-			visibility 0s 300ms;
+			opacity var(--leave) var(--ease-out),
+			visibility 0s var(--leave);
 	}
 
 	.title.shown {
@@ -51,8 +50,8 @@
 		opacity: 1;
 		translate: 0 0;
 		transition:
-			opacity 350ms ease-out 120ms,
-			translate 450ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms,
+			opacity var(--appear) var(--ease-out) var(--leave),
+			translate var(--appear) var(--ease-out) var(--leave),
 			visibility 0s;
 	}
 

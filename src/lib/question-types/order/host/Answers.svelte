@@ -45,10 +45,10 @@
 >
 	<div class="answer-area">
 		{#if axis_labels.from.length}
-			<div class="axis-label"><bdi>{axis_labels.from}</bdi></div>
+			<div class="axis-label" data-keep="from" data-appear><bdi>{axis_labels.from}</bdi></div>
 		{/if}
 		<div class="answer-row">
-			<div class="arrow">
+			<div class="arrow" data-keep="arrow" data-appear>
 				<div class="arrow-body"></div>
 				<div class="arrow-head"></div>
 			</div>
@@ -59,7 +59,7 @@
 			</div>
 		</div>
 		{#if axis_labels.to.length}
-			<div class="axis-label"><bdi>{axis_labels.to}</bdi></div>
+			<div class="axis-label" data-keep="to" data-appear><bdi>{axis_labels.to}</bdi></div>
 		{/if}
 	</div>
 </AnswersLayout>

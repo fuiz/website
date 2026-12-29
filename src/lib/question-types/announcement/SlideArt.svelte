@@ -34,7 +34,7 @@
 		<g
 			class={part.colour === 'quiet' ? 'quiet' : `palette-${part.colour}`}
 			in:flyIn|global={{ ...from(part), duration: 460, delay: i * 60 }}
-			out:flyOut|global={{ ...from(part), duration: 420, delay: i * 35 }}
+			out:flyOut|global={from(part)}
 		>
 			<path class="deep" d={part.d} />
 			<path class="face" d={part.d} />

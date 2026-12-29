@@ -2,6 +2,7 @@
 	import { setContext, tick, untrack } from 'svelte';
 	import { browser } from '$app/environment';
 	import { env } from '$env/dynamic/public';
+	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import Reconnecting from '$lib/feedback/Reconnecting.svelte';
 	import { type RecapEntry, setRecap } from '$lib/feedback/recap/context';
@@ -24,7 +25,7 @@
 	import { isTypedAnswerCorrect } from '$lib/question-types/type-answer/shared';
 	import { remembered } from '$lib/remembered';
 	import type { PinPoint } from '$lib/types';
-	import { isolate, zip } from '$lib/util';
+	import { zip } from '$lib/util';
 	import type { IncomingMessage, State } from '.';
 	import ChooseName from './ChooseName.svelte';
 	import Join from './Join.svelte';
@@ -51,7 +52,7 @@
 		withOwnAnswer,
 		writeOwnAnswer
 	} from './ownAnswer';
-	import { endsOnPodium, hasPodium } from './podiumWait';
+	import { endsOnPodium, hasPodium, podiumWaits } from './podiumWait';
 	import { loadScreens, type Screens } from './screens';
 	import { wordDue } from './wordDue';
 
@@ -61,7 +62,14 @@
 	/** How long out of sight is enough for a phone to have cut the connection. */
 	const AWAY_MS = 5_000;
 
-	let { code }: { code: string } = $props();
+	let {
+		code,
+		typed = false
+	}: {
+		code: string;
+		/** Whether the player comes from the form for the code, rather than by a link. */
+		typed?: boolean;
+	} = $props();
 
 	let currentState = $state<State>();
 
@@ -159,6 +167,34 @@
 	}
 
 	let screen = $derived(screenKey(currentState));
+
+	/** Whether this question has the player's answer, which brings another screen as well. */
+	function hasAnswered(state: State | undefined): boolean {
+		if (state === undefined || !('Slide' in state)) return false;
+		const slide = state.Slide as Record<string, unknown>;
+		return Object.values(slide)[0] === 'IdeasAnnouncement'
+			? slide.contributed !== undefined
+			: slide.answered !== undefined;
+	}
+
+	carryOver(
+		() => `${screen}:${hasAnswered(currentState)}`,
+		() => sceneOf(currentState)
+	);
+
+	/** A question, the way into the game, or the last scores and the results after them. */
+	function sceneOf(state: State | undefined): number | string | undefined {
+		if (state === undefined || 'Error' in state) return undefined;
+		if ('Slide' in state) return state.index;
+		return 'Summary' in state.Game ? state.Game.Summary.config.slides.length - 1 : 'lobby';
+	}
+
+	// The form for the code stays while a code typed into it is being tried.
+	// svelte-ignore state_referenced_locally
+	let fromForm = $state(typed);
+	$effect(() => {
+		if (currentState && 'Error' in currentState) fromForm = true;
+	});
 
 	// A slide open from the recap gives way to the game's next screen, and to
 	// any screen still waiting on an answer, so nobody looking back misses a
@@ -407,7 +443,8 @@
 
 				if (result.newState !== undefined && !early) {
 					// Coming back to a game that is over, the podium has been and gone.
-					podiumFirst = endsOnPodium(known, result.newState);
+					podiumFirst =
+						endsOnPodium(known, result.newState) || (known === undefined && podiumWaits(code));
 					currentState = result.newState;
 				}
 				if (result.newWatcherId !== undefined) {
@@ -918,11 +955,11 @@
 <!-- Nothing tapped while the connection is down would arrive, so nothing can be. -->
 <div class="notranslate" translate="no" inert={reconnecting}>
 <Announcer prompt={owesAnswer(currentState) ? m.time_to_answer() : ''}>
-{#if currentState === undefined}
+{#if currentState === undefined && !fromForm}
 	<Loading />
-{:else if 'Error' in currentState}
+{:else if currentState === undefined || 'Error' in currentState}
 	<!-- Whatever went wrong, the way back is a code: another one, or this one again. -->
-	<Join {code} problem={currentState.Error} />
+	<Join {code} joining={currentState === undefined} problem={currentState?.Error} />
 {:else if 'Game' in currentState && 'NameChoose' in currentState.Game}
 	{@const { sending, error: errorMessage } = currentState.Game.NameChoose}
 	<ChooseName setName={requestName} {sending} {errorMessage} />
@@ -976,6 +1013,8 @@
 		TypeAnswerQuestion,
 		AwaitPodium,
 		Leaderboard,
+		OwnAnswer,
+		AnswerTile,
 		Question,
 		Recorded,
 		Result,
@@ -983,6 +1022,9 @@
 		WaitingOthers
 	} = screens}
 	{@const { Slide: slide, index, count, score } = currentState}
+	{#snippet ownAnswerShown()}
+		<OwnAnswer {slide} {showAnswers} />
+	{/snippet}
 	{#if 'MultipleChoice' in slide}
 		{@const { MultipleChoice: kind, question, answers, media, results, answered, answer_mode } = slide}
 		{#if kind === 'SlideAnnouncement'}
@@ -1003,7 +1045,7 @@
 					answers={answers || []}
 				/>
 			{:else}
-				<WaitingOthers {name} {score} />
+				<WaitingOthers {name} {score} questionText={question || ''} answer={ownAnswerShown} />
 			{/if}
 		{:else if kind === 'AnswersResults'}
 				{#if answer_mode === 'MultipleAnswers' && answered !== undefined}
@@ -1023,11 +1065,11 @@
 						answered={answered !== undefined}
 						correct={isMcqAnswerCorrect(answered, results, answer_mode)}
 					>
-						{#if typeof answered === 'number'}{answers?.[answered]?.Text}{/if}
+						{@render ownAnswerShown()}
 						{#snippet correctAnswer()}
 							{#each answers ?? [] as answer, i (i)}
 								{#if results?.[i]?.correct}
-									<p>{answer?.Text}</p>
+									<p><AnswerTile index={i} text={answer?.Text} /></p>
 								{/if}
 							{/each}
 						{/snippet}
@@ -1073,7 +1115,7 @@
 					<Question {name} {score} {media} questionText={question || ''} />
 				{/if}
 			{:else}
-				<WaitingOthers {name} {score} />
+				<WaitingOthers {name} {score} questionText={question || ''} answer={ownAnswerShown} />
 			{/if}
 		{:else if kind === 'AnswersResults'}
 			<Result
@@ -1083,7 +1125,7 @@
 				answered={answered !== undefined}
 				correct={isTypedAnswerCorrect(answered, answers, case_sensitive ?? false)}
 			>
-				{answered}
+				{@render ownAnswerShown()}
 				{#snippet correctAnswer()}
 					{#each answers ?? [] as answer, i (i)}
 						<p>{answer}</p>
@@ -1110,7 +1152,7 @@
 					axisLabels={axis_labels ?? {}}
 				/>
 			{:else}
-				<WaitingOthers {name} {score} />
+				<WaitingOthers {name} {score} questionText={question || ''} answer={ownAnswerShown} />
 			{/if}
 		{:else if kind === 'AnswersResults'}
 			<Result
@@ -1122,11 +1164,7 @@
 					? false
 					: answers.length === answered.length && zip(answers, answered).every(([a, b]) => a === b)}
 			>
-				<ol>
-					{#each answered ?? [] as item, i (i)}
-						<li>{item}</li>
-					{/each}
-				</ol>
+				{@render ownAnswerShown()}
 				{#snippet correctAnswer()}
 					<ol>
 						{#each answers ?? [] as item, i (i)}
@@ -1155,7 +1193,7 @@
 					{unit}
 				/>
 			{:else}
-				<WaitingOthers {name} {score} />
+				<WaitingOthers {name} {score} questionText={question || ''} answer={ownAnswerShown} />
 			{/if}
 		{:else if kind === 'AnswersResults'}
 			<Result
@@ -1167,9 +1205,7 @@
 					correct !== undefined &&
 					Math.abs(answered - correct) <= (tolerance ?? 0) + (range?.step ?? 1) * 1e-6}
 			>
-				{#if answered !== undefined}
-					{formatSliderValue(answered, range ?? { min: 0, max: 100, step: 1 }, unit)}
-				{/if}
+				{@render ownAnswerShown()}
 				{#snippet correctAnswer()}
 					{#if correct !== undefined}
 						{formatSliderValue(correct, range ?? { min: 0, max: 100, step: 1 }, unit)}
@@ -1206,7 +1242,7 @@
 					style={style ?? 'Agreement'}
 				/>
 			{:else}
-				<WaitingOthers {name} {score} />
+				<WaitingOthers {name} {score} questionText={question || ''} answer={ownAnswerShown} />
 			{/if}
 		{:else if kind === 'AnswersResults'}
 			<Recorded
@@ -1214,7 +1250,7 @@
 				{score}
 				questionText={question || ''}
 				answered={answered !== undefined}
-				answer={answered?.toString()}
+				answer={ownAnswerShown}
 			/>
 		{/if}
 	{:else if 'Poll' in slide}
@@ -1235,7 +1271,7 @@
 					answers={(answers ?? []).map((answer) => answer.Text)}
 				/>
 			{:else}
-				<WaitingOthers {name} {score} />
+				<WaitingOthers {name} {score} questionText={question || ''} answer={ownAnswerShown} />
 			{/if}
 		{:else if kind === 'AnswersResults'}
 			<Recorded
@@ -1243,7 +1279,7 @@
 				{score}
 				questionText={question || ''}
 				answered={answered !== undefined}
-				answer={answered === undefined ? undefined : answers?.[answered]?.Text}
+				answer={ownAnswerShown}
 			/>
 		{/if}
 	{:else if 'Pin' in slide}
@@ -1268,7 +1304,7 @@
 					{score}
 				/>
 			{:else}
-				<WaitingOthers {name} {score} />
+				<WaitingOthers {name} {score} questionText={question || ''} answer={ownAnswerShown} />
 			{/if}
 		{:else if kind === 'AnswersResults'}
 			{#if correct_area}
@@ -1287,28 +1323,15 @@
 					correct={isPinOnTarget(answered, correct_area)}
 					correctAnswer={answered === undefined ? pinTarget : undefined}
 				>
-					<div class="pin-answer">
-						<PinBoard
-							{media}
-							myPin={answered}
-							shape={correct_area}
-							showShape={!isPinOnTarget(answered, correct_area)}
-							hug
-						/>
-					</div>
+					{@render ownAnswerShown()}
 				</Result>
 			{:else}
-				{#snippet droppedPin()}
-					<div class="pin-answer">
-						<PinBoard {media} myPin={answered} hug />
-					</div>
-				{/snippet}
 				<Recorded
 					{name}
 					{score}
 					questionText={question || ''}
 					answered={answered !== undefined}
-					answer={droppedPin}
+					answer={ownAnswerShown}
 				/>
 			{/if}
 		{/if}
@@ -1338,7 +1361,7 @@
 					maxEntryLength={slide.max_entry_length ?? 200}
 				/>
 			{:else}
-				<WaitingOthers {name} {score} />
+				<WaitingOthers {name} {score} questionText={question || ''} answer={ownAnswerShown} />
 			{/if}
 		{:else if kind === 'AnswersResults'}
 			<Recorded
@@ -1346,7 +1369,7 @@
 				{score}
 				questionText={question || ''}
 				answered={answered !== undefined}
-				answer={answered?.map(isolate).join(' · ')}
+				answer={ownAnswerShown}
 			/>
 		{/if}
 	{:else if 'Brainstorm' in slide}
@@ -1367,7 +1390,7 @@
 					maxIdeaLength={slide.max_idea_length ?? 200}
 				/>
 			{:else}
-				<WaitingOthers {name} {score} />
+				<WaitingOthers {name} {score} questionText={question || ''} answer={ownAnswerShown} />
 			{/if}
 		{:else if kind === 'VotingAnnouncement'}
 			{#if answered === undefined}
@@ -1380,7 +1403,7 @@
 					maxVotes={slide.max_votes ?? 1}
 				/>
 			{:else}
-				<WaitingOthers {name} {score} />
+				<WaitingOthers {name} {score} questionText={question || ''} answer={ownAnswerShown} />
 			{/if}
 		{:else if kind === 'AnswersResults'}
 			<Recorded
@@ -1388,9 +1411,7 @@
 				{score}
 				questionText={question || ''}
 				answered={contributed !== undefined || answered !== undefined}
-				answer={(contributed ?? (ideas && answered?.map((picked) => ideas[picked] ?? '')))
-					?.map(isolate)
-					.join(' · ')}
+				answer={ownAnswerShown}
 			/>
 		{/if}
 	{:else if 'InfoSlide' in slide}

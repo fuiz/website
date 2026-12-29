@@ -21,14 +21,14 @@
 <div class="header">
 	<div class="control">
 		{#if timeLeft !== null && timeStarted !== null}
-			<TimeLeft {timeLeft} {timeStarted} />
+			<div data-keep="timer" data-appear><TimeLeft {timeLeft} {timeStarted} /></div>
 		{/if}
 	</div>
 	<div class="text-slot">
 		<TextBar text={questionText} />
 	</div>
 	{#if onnext && timeLeft === null && timeStarted === null}
-		<div class="next" data-next>
+		<div class="next" data-next data-keep="next" data-appear>
 			<FancyButton onclick={onnext}>
 				<div class="next-padding">{m.next()}</div>
 			</FancyButton>

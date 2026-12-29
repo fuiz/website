@@ -10,8 +10,10 @@
 	} = $props();
 </script>
 
-<PlayerLayout {name} centered>
+<PlayerLayout {name} centered leaves>
+	<div data-appear>
 	<FeedbackSign variant="waiting-host" captionMaxWidth="16ch">
 		{m.waiting_host()}
 	</FeedbackSign>
+	</div>
 </PlayerLayout>

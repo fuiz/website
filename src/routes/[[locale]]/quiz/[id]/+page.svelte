@@ -14,7 +14,6 @@
 	import { lintProblemMessages } from '$lib/question-types/lintMessages';
 	import { formatAccuracy, headcount, outcomeTotals, overallAccuracy } from '$lib/reports';
 	import { deleteCreation, type InternalReport, loadLocalOnly } from '$lib/storage';
-	import { glideTiles } from '$lib/tileTransition';
 	import type { IdlessFullFuizConfig } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import CopyOutcome from '$lib/ui/CopyOutcome.svelte';
@@ -34,8 +33,6 @@
 	import { galleryCache } from '../../create/galleryCache';
 
 	let { data } = $props();
-
-	glideTiles('/[[locale]]/create', '/[[locale]]/quiz/[id]');
 
 	let id = $derived(parseInt(page.params.id ?? '', 10));
 
@@ -135,11 +132,11 @@
 		<div class="wrapper">
 			<div class="split">
 				<aside class="panel">
-					<div class="panel-thumb">
+					<div class="panel-thumb" data-transition="cover">
 						<MediaContainer {media} fit="cover" />
 					</div>
 					<div class="panel-head">
-						<h1 class="panel-title" dir="auto">{pageTitle}</h1>
+						<h1 class="panel-title" dir="auto" data-transition="title">{pageTitle}</h1>
 						<div class="menu-wrap" bind:this={menuWrap}>
 							<OverflowMenu
 								id="quiz-options"
@@ -255,9 +252,7 @@
 		}
 	}
 
-	/* The quiz's tile on the create page glides into these; see $lib/tileTransition */
 	.panel-thumb {
-		view-transition-name: fuiz-cover;
 		/* MediaContainer is `position: absolute; inset: 0`, so it needs a positioned
 		   ancestor or it escapes and fills the viewport. */
 		position: relative;
@@ -281,7 +276,6 @@
 	}
 
 	.panel-title {
-		view-transition-name: fuiz-title;
 		flex: 1;
 		min-width: 0;
 		font-family: var(--alternative-font);

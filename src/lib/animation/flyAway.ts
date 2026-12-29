@@ -16,10 +16,10 @@ type FlyParams = {
 // so a piece flies in from, and back out to, the vector you give it. Distances
 // are viewport-relative so pieces clear small glyphs; clip with overflow on the
 // container. Honors prefers-reduced-motion.
-function fly(easing: (t: number) => number) {
+function fly(easing: (t: number) => number, usually: number) {
 	return (
-		_node: Element,
-		{ x = 0, y = 0, rotate = 0, duration = 440, delay = 0 }: FlyParams = {}
+		node: Element,
+		{ x = 0, y = 0, rotate = 0, duration = usually, delay = 0 }: FlyParams = {}
 	) => {
 		if (
 			typeof window !== 'undefined' &&
@@ -28,19 +28,21 @@ function fly(easing: (t: number) => number) {
 		) {
 			return { duration: 0 };
 		}
+		// In a drawing, a vw is as many of its own units, each of them several pixels
+		const size = (node instanceof SVGElement && node.ownerSVGElement?.getScreenCTM()?.a) || 1;
 		return {
 			duration,
 			delay,
 			easing,
 			css: (t: number) => {
 				const u = 1 - t;
-				return `transform: translate(${u * x}vw, ${u * y}vh) rotate(${u * rotate}deg); opacity: ${t};`;
+				return `transform: translate(${(u * x) / size}vw, ${(u * y) / size}vh) rotate(${u * rotate}deg); opacity: ${t};`;
 			}
 		};
 	};
 }
 
 /** Decelerating entrance. */
-export const flyIn = fly(cubicOut);
-/** Accelerating exit. */
-export const flyOut = fly(cubicIn);
+export const flyIn = fly(cubicOut, 460);
+/** Accelerating exit, soon out of the way of what comes next. */
+export const flyOut = fly(cubicIn, 200);

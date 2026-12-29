@@ -16,14 +16,10 @@
 		syncRemoteReports,
 		takeKept
 	} from '$lib/storage';
-	import { glideTiles } from '$lib/tileTransition';
-	import type { Creation } from '$lib/types';
 	import Gallery from './Gallery.svelte';
-	import { type GalleryStatus, galleryCache } from './galleryCache';
+	import { creationsEqual, FIRST_PICTURES, type GalleryStatus, galleryCache } from './galleryCache';
 
 	let { data } = $props();
-
-	glideTiles('/[[locale]]/create', '/[[locale]]/quiz/[id]');
 
 	let status = $state<'loading' | 'blocked' | GalleryStatus>(galleryCache.status ?? 'loading');
 
@@ -34,20 +30,6 @@
 	});
 
 	let pendingSync: { cancelled: boolean } | undefined;
-
-	function creationsEqual(a: Creation[], b: Creation[]): boolean {
-		if (a.length !== b.length) return false;
-		const byId = new Map(a.map((c) => [c.id, c]));
-		return b.every((c) => {
-			const o = byId.get(c.id);
-			return (
-				!!o &&
-				o.lastEdited === c.lastEdited &&
-				o.title === c.title &&
-				o.slidesCount === c.slidesCount
-			);
-		});
-	}
 
 	function isGallery(s: typeof status): s is GalleryStatus {
 		return typeof s !== 'string';
@@ -94,9 +76,6 @@
 			status.signedOut = error instanceof BackupSignedOut;
 		}
 	}
-
-	/** Enough to fill a tall screen: the pictures of more would hold up showing any. */
-	const FIRST_PICTURES = 24;
 
 	/** Fills in the pictures left out at first, which takes long when there are hundreds. */
 	async function addPictures(db: Database) {

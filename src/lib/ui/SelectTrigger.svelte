@@ -52,8 +52,8 @@
 		padding-inline: 0.8em 0.5em;
 		cursor: pointer;
 		transition:
-			border-color 100ms cubic-bezier(0.2, 0, 0, 1),
-			background 100ms cubic-bezier(0.2, 0, 0, 1);
+			border-color var(--quick) var(--ease-out),
+			background-color var(--quick) var(--ease-out);
 	}
 
 	.trigger:hover:not(:disabled) {

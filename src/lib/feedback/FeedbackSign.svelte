@@ -54,6 +54,9 @@
 <div class="container" class:compact>
 	<div
 		class="placard"
+		data-keep="sign"
+		data-keep-by="width"
+		data-appear
 		class:on-colour={onColour}
 		class:pale={variant === 'partial'}
 		style:--sign-color={signs[variant].color}
@@ -73,7 +76,7 @@
 			<HourglassTop />
 		{/if}
 	</div>
-	<div class="caption" style:--cap-max={captionMaxWidth} role="heading" aria-level="2" data-spoken>
+	<div class="caption" data-keep="caption" data-appear style:--cap-max={captionMaxWidth} role="heading" aria-level="2" data-spoken>
 		{@render children()}
 	</div>
 </div>

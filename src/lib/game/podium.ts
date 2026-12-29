@@ -9,7 +9,7 @@ const MOST_BLOCKS = 5;
 
 /** The reveal's beats, in milliseconds. It ends inside the five seconds that
  *  auto-advance leaves the scores up for. */
-const FIRST_BEAT = 300;
+const FIRST_BEAT = 120;
 const BEAT = 1000;
 
 /** From a block starting to rise to the name appearing on it. */

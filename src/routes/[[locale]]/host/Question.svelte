@@ -52,7 +52,7 @@
 		<!-- The question is in the middle of the screen, and the button where it always is. -->
 		<div class="next"><TextBar {onnext} text="" showNext={true} /></div>
 	{/if}
-	<div class="content" class:alone={!media} {@attach shrinkToFit()}>
+	<div class="content" data-appear="2" class:alone={!media} {@attach shrinkToFit()}>
 		<QuestionHeader {questionText} {timeLeft} {timeStarted} onnext={media ? onnext : undefined} />
 		{#if timeStarted !== null && timeLeft === null}
 			<div class="progress" style:--duration="{timeStarted}ms">
@@ -77,9 +77,6 @@
 		/* A long question gets smaller text rather than running off the screen. */
 		font-size: calc(var(--size) * var(--fit, 1));
 		--size: 1em;
-		/* Hold hidden while the slide announcement flies out, then enter, so the
-		   question reveals with motion instead of appearing already-settled. */
-		animation: question-reveal 0.45s cubic-bezier(0.2, 1.1, 0.3, 1) 0.56s backwards;
 	}
 
 	/* Nothing else is on screen yet, so the question takes the stage. */
@@ -89,24 +86,6 @@
 
 	.next {
 		z-index: 1;
-	}
-
-	@keyframes question-reveal {
-		from {
-			opacity: 0;
-			transform: translateY(0.6em) scale(0.97);
-		}
-
-		to {
-			opacity: 1;
-			transform: none;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.content {
-			animation: none;
-		}
 	}
 
 	.media {
@@ -122,16 +101,21 @@
 	.progress-value {
 		height: 100%;
 		background: currentColor;
+		transform-origin: left;
 		animation: timer var(--duration) linear;
+	}
+
+	.progress-value:dir(rtl) {
+		transform-origin: right;
 	}
 
 	@keyframes timer {
 		from {
-			width: 0%;
+			transform: scaleX(0);
 		}
 
 		to {
-			width: 100%;
+			transform: none;
 		}
 	}
 </style>

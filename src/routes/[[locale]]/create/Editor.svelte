@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick, untrack } from 'svelte';
 	import { beforeNavigate, replaceState } from '$app/navigation';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import { addIds, downloadFuiz, removeIds, shareAndCopyURL } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import { listNames } from '$lib/listNames';
@@ -161,14 +161,20 @@
 		const changed = step.slides.findIndex((slide, i) => !same(slide, now.slides[i]));
 		if (changed !== -1) selectedSlideIndex = changed;
 		else selectedSlideIndex = Math.max(0, Math.min(selectedSlideIndex, step.slides.length - 1));
-		config = step;
+		// The questions that stay the same are not put together anew
+		const current = new Map(now.slides.map((slide, i) => [slide.id, i]));
+		const slides = step.slides.map((slide) => {
+			const at = current.get(slide.id);
+			return at !== undefined && same(slide, now.slides[at]) ? config.slides[at] : slide;
+		});
+		config = { ...step, slides };
 		deleted = false;
 	}
 
 	const writable = 'input:not([type=checkbox], [type=file]), textarea';
 
 	/**
-	 * Goes back or forth from inside the question, which is put together anew by that, and keeps
+	 * Goes back or forth from inside the question, where fields can come and go by that, and keeps
 	 * the keyboard there: at what changed when that is text and `follow` is set, or else where it
 	 * was.
 	 */
@@ -295,6 +301,8 @@
 				if (!adopted) {
 					pending = true;
 					updateStorage();
+					// The next page is about to read it
+					if (navigating.to) updateStorage.flush();
 				}
 				recordStep();
 			}
@@ -312,9 +320,10 @@
 	$effect(() => {
 		const slide = String(selectedSlideIndex + 1);
 		untrack(() => {
-			const now = page.url.searchParams.get('slide') ?? '1';
+			// Not `page.url`, which stays as it was when the page was opened
+			const url = new URL(location.href);
+			const now = url.searchParams.get('slide') ?? '1';
 			if (now === slide || selectedSlideIndex < 0) return;
-			const url = new URL(page.url);
 			url.searchParams.set('slide', slide);
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- the page it is on
 			replaceState(url, page.state);
@@ -385,6 +394,13 @@
 </div>
 
 <style>
+	/* A question that grows past the window would push everything aside for the scroll bar */
+	:global(html:has(#editor)) {
+		scrollbar-gutter: stable;
+		/* The room kept for it goes on from the bar above and the settings beside it */
+		background: var(--surface-container-low);
+	}
+
 	.root {
 		min-height: 100dvh;
 		background: var(--surface);

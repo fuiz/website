@@ -1,3 +1,8 @@
+<script module lang="ts">
+	/** Seen once, it is simply there on coming back to the page */
+	let seen = false;
+</script>
+
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -22,12 +27,13 @@
 	let started = false;
 
 	onMount(() => {
-		if (!prefersReducedMotion.current) whole = true;
+		if (!prefersReducedMotion.current && !seen) whole = true;
 	});
 
 	function onVisible(visible: boolean) {
 		if (!visible || started || !whole) return;
 		started = true;
+		seen = true;
 		whole = false;
 	}
 </script>
@@ -112,12 +118,12 @@
 	   instant. */
 	.scene:not(.whole) .phone {
 		transition:
-			translate 1600ms cubic-bezier(0.6, 0, 0.2, 1) 500ms,
-			border-color 800ms ease 1300ms;
+			translate 700ms var(--ease-out) 200ms,
+			border-color 300ms var(--ease-out) 500ms;
 	}
 
 	.scene:not(.whole) .outline {
-		transition: opacity 700ms ease 500ms;
+		transition: opacity 300ms var(--ease-out) 200ms;
 	}
 
 	.tile {

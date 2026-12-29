@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { moveItems } from '$lib/animation/moveItems.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import PageHead from '$lib/layout/PageHead.svelte';
@@ -16,7 +18,11 @@
 	import ReportCard from '$lib/ui/ReportCard.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
 
-	let reports = $state.raw<[ReportId, InternalReport][]>();
+	let { data } = $props();
+
+	let reports = $state.raw<[ReportId, InternalReport][] | undefined>(
+		untrack(() => (data.reports.read instanceof Promise ? undefined : data.reports.read))
+	);
 	/** Until a backup had its say, having none here may not mean there are none. */
 	let syncing = $state(true);
 
@@ -26,6 +32,12 @@
 		searchable && term.trim()
 			? reports?.filter(([, { title }]) => matchesSearch(title.trim() || m.untitled(), term.trim()))
 			: reports
+	);
+
+	let list = $state<HTMLElement>();
+	moveItems(
+		() => shown,
+		() => list
 	);
 
 	async function load() {
@@ -90,7 +102,7 @@
 				<p class="none" class:sr-only={shown?.length} role="status">
 					{shown?.length ? '' : m.no_reports_found()}
 				</p>
-				<ul class="list">
+				<ul class="list" bind:this={list}>
 					{#each shown as [id, report] (id)}
 						<li><ReportCard {id} {report} /></li>
 					{/each}

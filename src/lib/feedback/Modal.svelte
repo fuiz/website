@@ -66,12 +66,12 @@
 <style>
 	dialog {
 		opacity: 0;
-		scale: 0.97;
-		transition:
-			opacity 0.15s ease,
-			scale 0.15s ease,
-			overlay 0.15s allow-discrete,
-			display 0.15s allow-discrete;
+		pointer-events: none;
+		/* Said here too, as only an open dialog is fixed in some browsers: one that is closing
+		   would jump. */
+		position: fixed;
+		inset: 0;
+		height: fit-content;
 		/* The fill and shadow set the dialog apart. The transparent border only shows up
 		   in forced-colors mode, which drops backgrounds and would otherwise leave the
 		   dialog without an edge. */
@@ -95,39 +95,59 @@
 
 	dialog[open] {
 		opacity: 1;
-		scale: 1;
-	}
-
-	@starting-style {
-		dialog[open] {
-			opacity: 0;
-			scale: 0.97;
-		}
+		pointer-events: auto;
+		transition:
+			/* Soon solid, or its words mix with those under it */
+			opacity 100ms linear,
+			scale var(--appear) var(--ease-out);
 	}
 
 	dialog::backdrop {
 		background-color: rgba(0, 0, 0, 0.5);
 		opacity: 0;
-		transition:
-			opacity 0.15s ease,
-			overlay 0.15s allow-discrete,
-			display 0.15s allow-discrete;
+		pointer-events: none;
 	}
 
 	dialog[open]::backdrop {
 		opacity: 1;
+		pointer-events: auto;
+		transition: opacity var(--appear) var(--ease-out);
 	}
 
 	@starting-style {
+		dialog[open],
 		dialog[open]::backdrop {
 			opacity: 0;
 		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		dialog,
-		dialog::backdrop {
-			transition-duration: 0.01ms;
+	/* Elsewhere it would fall behind the page while closing, so there it closes at once. */
+	@supports (overlay: auto) {
+		dialog:not([open]) {
+			transition:
+				opacity var(--leave) var(--ease-out),
+				scale var(--leave) var(--ease-out),
+				overlay var(--leave) allow-discrete,
+				display var(--leave) allow-discrete;
+		}
+
+		dialog:not([open])::backdrop {
+			transition:
+				opacity var(--leave) var(--ease-out),
+				overlay var(--leave) allow-discrete,
+				display var(--leave) allow-discrete;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		dialog:not([open]) {
+			scale: 0.97;
+		}
+
+		@starting-style {
+			dialog[open] {
+				scale: 0.95;
+			}
 		}
 	}
 </style>

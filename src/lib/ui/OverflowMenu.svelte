@@ -85,8 +85,8 @@
 		cursor: pointer;
 		opacity: 0.7;
 		transition:
-			opacity 100ms ease-out,
-			background 100ms ease-out;
+			opacity var(--quick) var(--ease-out),
+			background-color var(--quick) var(--ease-out);
 	}
 
 	.trigger:where(:hover, :focus-visible) {
@@ -100,6 +100,8 @@
 	 * cards, with inset rounded items.
 	 */
 	.dropdown {
+		flex-direction: column;
+		gap: 0.125em;
 		position: fixed;
 		position-area: bottom span-left;
 		/* On a narrow phone neither side of the button has room for it. */
@@ -121,10 +123,9 @@
 			0 8px 24px color-mix(in srgb, var(--shadow-color) 24%, transparent);
 	}
 
+	/* Only what shows it is said here: the rest holds while it closes too */
 	.dropdown:popover-open {
 		display: flex;
-		flex-direction: column;
-		gap: 0.125em;
 	}
 
 	.dropdown:dir(rtl) {

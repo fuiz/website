@@ -36,6 +36,8 @@
 		class="img"
 		class:broken
 		data-spoken
+		data-keep="picture"
+		data-appear
 		style:--fit={fit}
 		{alt}
 		{src}

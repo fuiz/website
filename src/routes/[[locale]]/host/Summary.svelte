@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import { addIds, type FuizOrigin, playBackendReadyIdConfig } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
@@ -106,6 +107,17 @@
 
 	let saved = $derived(saveState === 'saved' && savedId !== undefined);
 
+	// Saving takes a button away, and the ones under it move up to its place.
+	let actions = $state<HTMLElement>();
+	carryOver(
+		() => saved,
+		() => 'summary',
+		() => actions
+	);
+	/** For how long a press may still have been meant for the button that was there before. */
+	const MOVED_MS = 600;
+	let savedAt = Number.NEGATIVE_INFINITY;
+
 	async function save() {
 		saveState = 'saving';
 		saveError = '';
@@ -114,6 +126,7 @@
 			savedId = await addReport(report, database);
 			if (gameCode !== undefined) gameEnd.save(gameCode, { playedAt, savedId });
 			justSaved = true;
+			savedAt = performance.now();
 			saveState = 'saved';
 		} catch (error) {
 			console.error('Failed to save report', error);
@@ -126,6 +139,7 @@
 	let restartError = $state('');
 
 	async function playAgain() {
+		if (performance.now() - savedAt < MOVED_MS) return;
 		restarting = true;
 		const whole = code === undefined ? undefined : wholeQuiz.of(code, config.slides.length);
 		restartError =
@@ -147,7 +161,7 @@
 			collapse into one column, the host meets "save this" before scrolling a
 			long question list. On a wide screen they move to the right-hand pane.
 		-->
-		<aside id="actions">
+		<aside id="actions" bind:this={actions}>
 			{#if hasResults}
 				{#if saved}
 					<div class="notice">
@@ -184,6 +198,7 @@
 				{/if}
 			{/if}
 
+			<div data-keep="again">
 			<FancyButton
 				palette={hasResults && !saved ? 'secondary' : undefined}
 				onclick={playAgain}
@@ -194,11 +209,13 @@
 					{m.play_again()}
 				</div>
 			</FancyButton>
+			</div>
 			{#if restartError}
 				<div role="alert"><ErrorMessage errorMessage={restartError} /></div>
 			{/if}
 
 			{#if hasResults}
+				<div class="export" data-keep="export">
 				<SectionLabel --section-label-margin="0.5em 0 0" --section-label-padding="0 0.2em">
 					{m.export_title()}
 				</SectionLabel>
@@ -222,6 +239,7 @@
 						</div>
 					</FancyButton>
 				{/if}
+				</div>
 			{/if}
 		</aside>
 
@@ -272,6 +290,13 @@
 		max-width: min(50ch, 90vw);
 		padding: 0.4em;
 		box-sizing: border-box;
+		animation: appear var(--appear) var(--ease-out);
+	}
+
+	@keyframes appear {
+		from {
+			opacity: 0;
+		}
 	}
 
 	@media (width >= 52em) {
@@ -316,10 +341,14 @@
 		color: var(--on-surface-variant);
 	}
 
-	#actions {
+	#actions,
+	.export {
 		display: flex;
 		flex-direction: column;
 		gap: 0.4em;
+	}
+
+	#actions {
 		font-size: 0.9em;
 	}
 

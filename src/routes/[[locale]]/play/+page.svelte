@@ -21,6 +21,12 @@
 		if (code !== '') lastCode = code;
 	});
 
+	/** Whether a code was typed here, whose form stays until the game takes over. */
+	let typed = $state(false);
+	$effect(() => {
+		if (code === '') typed = true;
+	});
+
 	// While the code is being typed there is time to fetch the rest.
 	onMount(() => {
 		if (code !== '') return;
@@ -47,7 +53,7 @@
 
 {#if code !== ''}
 	<div class="play-shell">
-		<Play {code} />
+		<Play {code} {typed} />
 	</div>
 {:else}
 	<Join left={readSummary(lastCode) ? '' : lastCode} />

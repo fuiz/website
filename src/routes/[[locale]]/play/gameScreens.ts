@@ -15,10 +15,12 @@ export { default as PollAnswers } from '$lib/question-types/poll/player/Answers.
 export { default as ScaleAnswers } from '$lib/question-types/scale/player/Answers.svelte';
 export { default as SliderAnswers } from '$lib/question-types/slider/player/Answers.svelte';
 export { default as TypeAnswerQuestion } from '$lib/question-types/type-answer/player/Question.svelte';
+export { default as AnswerTile } from './AnswerTile.svelte';
 export { default as AwaitPodium } from './AwaitPodium.svelte';
 export { default as ChooseTeammates } from './ChooseTeammates.svelte';
 export { default as FindTeam } from './FindTeam.svelte';
 export { default as Leaderboard } from './Leaderboard.svelte';
+export { default as OwnAnswer } from './OwnAnswer.svelte';
 export { default as Question } from './Question.svelte';
 export { default as Recorded } from './Recorded.svelte';
 export { default as Result } from './Result.svelte';

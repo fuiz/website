@@ -15,7 +15,7 @@
 	let symbol = $derived(symbolFor(look.symbols, index));
 </script>
 
-<div class="wrapper">
+<div class="wrapper" data-keep="answer-{index}">
 	<FancyButton active={onclick !== undefined} {onclick} palette={index} height="100%">
 		<div class="content" data-spoken>
 			<div class="icon">

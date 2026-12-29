@@ -28,6 +28,7 @@
 		reportCount = 0,
 		selected = false,
 		selecting = false,
+		hidden = false,
 		ontoggle,
 		ondelete,
 		onplay,
@@ -44,6 +45,8 @@
 		selected?: boolean;
 		/** True once anything is selected, so every card keeps its checkbox visible. */
 		selecting?: boolean;
+		/** Left out by a search */
+		hidden?: boolean;
 		ontoggle: () => void;
 		ondelete: () => void;
 		onplay: () => void;
@@ -96,7 +99,7 @@
 	}
 </script>
 
-<Card padding="0" {selected} data-fuiz={id}>
+<Card padding="0" {selected} {hidden} data-fuiz={id}>
 	<div class="entry">
 		{#if reportCount > 0}
 			<span
@@ -173,6 +176,10 @@
 		touch-action: manipulation;
 		width: 100%;
 		position: relative;
+	}
+
+	:global(.card[hidden]):has(> .entry) {
+		display: none;
 	}
 
 	/* The card is a plain box, since its links and menu live inside it, so it takes the
@@ -291,7 +298,7 @@
 		font: inherit;
 		cursor: pointer;
 		opacity: 0;
-		transition: opacity 120ms ease-out;
+		transition: opacity var(--quick) var(--ease-out);
 	}
 
 	.select.shown,

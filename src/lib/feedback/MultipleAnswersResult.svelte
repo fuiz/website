@@ -62,7 +62,7 @@
 
 <PlayerLayout {name} {score} pendingVerdict={verdict} celebrate={verdict === 'Correct'}>
 	<div class="review" class:celebrate={verdict === 'Correct'}>
-		<div class="group">
+		<div class="group" data-keep="group" data-keep-by="top">
 			<FeedbackSign
 				variant={verdict === 'Correct'
 					? 'correct'
@@ -83,11 +83,13 @@
 			</FeedbackSign>
 
 			{#if questionText}
-				<div class="question" dir="auto">{questionText}</div>
+				<div class="question" data-keep="asked" data-appear dir="auto">{questionText}</div>
 			{/if}
 			<ul class="list" data-spoken>
+				<!-- In place, and not from the small answers before: a row as wide as the screen
+				     would come in from beside it. -->
 				{#each rows as row, index (index)}
-					<li class={['row', row.status]} style:--c={statusColor[row.status]}>
+					<li data-appear class={['row', row.status]} style:--c={statusColor[row.status]}>
 						<div class="badge">
 							{#if row.correct}<Check />{:else}<Close />{/if}
 						</div>

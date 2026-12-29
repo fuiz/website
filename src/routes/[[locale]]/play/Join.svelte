@@ -10,7 +10,8 @@
 	let {
 		code = undefined,
 		left = '',
-		problem = ''
+		problem = '',
+		joining = false
 	}: {
 		/** The game that was tried, for the player to correct or try again. */
 		code?: string;
@@ -18,11 +19,13 @@
 		left?: string;
 		/** Why they are not in it. */
 		problem?: string;
+		/** Whether the code was right, and the game is about to take over from this form. */
+		joining?: boolean;
 	} = $props();
 
-	let sending = $state(false);
-	// svelte-ignore state_referenced_locally
-	let gameCode = $state(code ?? left);
+	let sending = $derived(joining);
+	// Going back to an earlier code, the form stays, and the code in it is that one again.
+	let gameCode = $derived(code ?? left);
 	let errorMessage = $derived(problem);
 
 	async function submit() {
@@ -37,7 +40,10 @@
 			if (entered === code) {
 				location.reload();
 			} else {
-				await goto(resolve(localizeHref(`/play?code=${encodeURIComponent(entered)}`)));
+				// The form stays, and with the focus so does a phone's keyboard
+				await goto(resolve(localizeHref(`/play?code=${encodeURIComponent(entered)}`)), {
+					keepFocus: true
+				});
 			}
 			return;
 		} else {
@@ -48,12 +54,13 @@
 	}
 </script>
 
-<EntryForm title={m.play_title()} action={m.join()} {sending} {errorMessage} onsubmit={submit}>
+<EntryForm title={m.play_title()} action={m.join()} {sending} {errorMessage} focus={joining} leaves={code !== undefined} onsubmit={submit}>
 	<Textfield
 		id="code"
 		placeholder={m.game_code()}
 		required={true}
-		disabled={sending}
+		disabled={false}
+		readonly={sending}
 		showInvalid={false}
 		bind:value={gameCode}
 		textTransform="uppercase"

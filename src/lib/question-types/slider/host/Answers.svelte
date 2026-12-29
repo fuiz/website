@@ -43,7 +43,7 @@
 	{onlock}
 	{onnext}
 >
-	<div class="area">
+	<div class="area" data-appear="2">
 		<div class="hint">{m.slider_host_hint()}</div>
 		<SliderTrack {range} {unit} />
 	</div>

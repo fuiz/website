@@ -312,14 +312,21 @@
 		background: var(--surface);
 		cursor: pointer;
 		transition:
-			border-color 100ms ease-out,
-			background 100ms ease-out,
-			color 100ms ease-out;
+			border-color var(--quick) var(--ease-out),
+			background var(--quick) var(--ease-out),
+			color var(--quick) var(--ease-out);
 	}
 
-	.tool:where(:hover, :focus-visible) {
+	.tool:where(:focus-visible) {
 		border-color: var(--primary);
 		color: var(--primary-ink);
+	}
+
+	@media (hover: hover) {
+		.tool:where(:hover) {
+			border-color: var(--primary);
+			color: var(--primary-ink);
+		}
 	}
 
 	.tool:focus-visible,
@@ -351,15 +358,23 @@
 		opacity: 0.7;
 		cursor: pointer;
 		transition:
-			opacity 100ms ease-out,
-			background 100ms ease-out,
-			color 100ms ease-out;
+			opacity var(--quick) var(--ease-out),
+			background var(--quick) var(--ease-out),
+			color var(--quick) var(--ease-out);
 	}
 
-	.reset:where(:hover, :focus-visible) {
+	.reset:where(:focus-visible) {
 		opacity: 1;
 		color: var(--primary-ink);
 		background: color-mix(in srgb, var(--primary) 10%, transparent);
+	}
+
+	@media (hover: hover) {
+		.reset:where(:hover) {
+			opacity: 1;
+			color: var(--primary-ink);
+			background: color-mix(in srgb, var(--primary) 10%, transparent);
+		}
 	}
 
 	.board {

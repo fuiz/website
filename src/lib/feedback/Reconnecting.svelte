@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { fade } from 'svelte/transition';
 	import * as m from '$lib/paraglide/messages.js';
 	import LoadingCircle from './LoadingCircle.svelte';
 
@@ -18,7 +19,7 @@
 
 <!-- Over the game rather than in place of it: the screen everyone was on stays up, and
      picks up where it was once the connection is back. -->
-<div class={{ note: shown }} role="status">
+<div class={{ note: shown }} role="status" out:fade|global={{ duration: 120 }}>
 	{#if shown}
 		<span class="spinner"><LoadingCircle borderWidth={2} /></span>
 		{m.reconnecting()}
@@ -44,7 +45,7 @@
 		background: var(--on-surface);
 		color: var(--surface);
 		font-weight: 700;
-		animation: appear 200ms;
+		animation: appear var(--appear) var(--ease-out);
 	}
 
 	.spinner {

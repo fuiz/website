@@ -1,9 +1,4 @@
 <script lang="ts">
-	import { tick } from 'svelte';
-	import { flip } from 'svelte/animate';
-	import { backOut } from 'svelte/easing';
-	import { prefersReducedMotion } from 'svelte/motion';
-	import { scale } from 'svelte/transition';
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
@@ -13,6 +8,7 @@
 		moveItem,
 		removeAnswer
 	} from '$lib/question-types/editor/answerList';
+	import { appear, glide, glideOver, vanish } from '$lib/question-types/editor/motion';
 	import type { MultipleChoiceAnswer } from '$lib/types';
 	import { newId } from '$lib/typing';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
@@ -33,13 +29,13 @@
 	let reordering = $state(false);
 
 	async function reorder() {
+		const settled = glideOver([...(grid?.children ?? [])] as HTMLElement[], () => {
+			// The list got longer, or shorter: the button to finish with stays in view
+			grid?.lastElementChild?.scrollIntoView({ block: 'nearest' });
+		});
 		reordering = !reordering;
-		await tick();
-		// The list got longer, or shorter: the button to finish with stays in view
-		grid?.lastElementChild?.scrollIntoView({ block: 'nearest' });
+		await settled;
 	}
-
-	const duration = $derived(prefersReducedMotion.current ? 0 : 300);
 
 	const list: AnswerList = {
 		texts: () => answers.map(({ content }) => content.Text),
@@ -55,7 +51,7 @@
 
 <div class="grid" class:reordering bind:this={grid} {@attach answerList(list)}>
 	{#each answers as answer, index (answer.id)}
-		<div transition:scale={{ easing: backOut, duration }} animate:flip={{ duration }}>
+		<div class="answer" in:appear out:vanish animate:glide>
 			<Answer
 				attention={answers.filter((a) => a.correct).length == 0}
 				bind:content={answers[index].content}
@@ -89,10 +85,16 @@
 
 <style>
 	.grid {
+		position: relative;
+		isolation: isolate;
 		display: grid;
 		gap: 0.2em;
 		width: 100%;
 		grid-template-columns: 1fr 1fr;
+	}
+
+	.answer {
+		position: relative;
 	}
 
 	/* One above the other, so that the arrows go where they point */

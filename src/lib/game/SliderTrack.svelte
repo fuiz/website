@@ -233,18 +233,22 @@
 			     Ahead of the ticks, so it passes behind them and the answer's label. -->
 			<span
 				class="average"
+				data-appear="4"
 				style:--along={along(average)}
 				title="{m.average_guess()}: {format(roundToStep(average, range))}"
 			></span>
 		{/if}
 		{#if answerOnTop && targetIndex !== undefined}
-			<span class="stem" style:--along={along(tickValue(targetIndex))}></span>
+			<span class="stem" data-appear="2" style:--along={along(tickValue(targetIndex))}></span>
 		{/if}
 
 		<div class="ticks">
 			{#each { length: tickCount } as _, index (index)}
 				<span
 					class="tick"
+					data-keep={interactive ? undefined : `tick-${index}`}
+					data-appear={interactive ? undefined : 2}
+					data-stretch
 					class:target={index === targetIndex}
 					class:picked={correct === undefined && index === pickedIndex}
 					class:in-margin={withinMargin(index)}
@@ -258,6 +262,7 @@
 						<span
 							class="bubble"
 							class:correct={correct !== undefined}
+							data-keep={interactive ? 'mine' : undefined}
 							style:--along="{(index / (tickCount - 1)) * 100}%"
 							style:--length={lengthOf(format(bubbleValue))}
 						>
@@ -274,6 +279,7 @@
 		{#if answerOnTop && targetIndex !== undefined && correct !== undefined}
 			<span
 				class="bubble correct on-top"
+				data-appear="2"
 				style:--along={along(tickValue(targetIndex))}
 				style:--length={lengthOf(format(correct))}
 			>
@@ -309,6 +315,7 @@
 		<div class="average-row">
 			<span
 				class="bubble average-bubble"
+				data-appear="4"
 				style:--along={along(average)}
 			>
 				<span class="bubble-value">{format(roundToStep(average, range))}</span>
@@ -318,14 +325,14 @@
 	{/if}
 
 	<div class="ends" class:wide={wideEnds}>
-		<span>{format(range.min)}</span>
+		<span data-keep={interactive ? undefined : 'low'} data-appear={interactive ? undefined : 2}>{format(range.min)}</span>
 		{#if interactive && fine}
 			<div class="steps">
 				{@render stepButton(-1, m.decrease())}
 				{@render stepButton(1, m.increase())}
 			</div>
 		{/if}
-		<span>{format(last)}</span>
+		<span data-keep={interactive ? undefined : 'high'} data-appear={interactive ? undefined : 2}>{format(last)}</span>
 	</div>
 </div>
 
@@ -469,7 +476,7 @@
 		/* Every tick keeps a floor so the scale stays readable where nobody
 		   guessed; results grow from there. */
 		height: max(1.5em, var(--h));
-		transition: height 500ms cubic-bezier(0.16, 1, 0.3, 1);
+		transition: height 150ms var(--ease-out);
 	}
 
 	/* A value nobody picked drops back to a dot, so an unused step recedes

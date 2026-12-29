@@ -1,3 +1,8 @@
+<script module lang="ts">
+	/** Seen once, it is simply there on coming back to the page */
+	let seen = false;
+</script>
+
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
 	import Forum from '~icons/material-symbols/forum-outline';
@@ -14,11 +19,15 @@
 		{ palette: 3, lines: [12, 9, 5] }
 	];
 
-	let shown = $state(false);
+	let shown = $state(seen);
+
+	function show(visible: boolean) {
+		if (visible) shown = seen = true;
+	}
 </script>
 
 <section class="join">
-	<div class="thread" class:shown aria-hidden="true" {@attach inView((v) => v && (shown = true), 0.5)}>
+	<div class="thread" class:shown aria-hidden="true" {@attach inView(show, 0.5)}>
 		{#each messages as message, i (i)}
 			<div class="message" style:--i={i}>
 				<span class="avatar palette-{message.palette}"></span>
@@ -78,8 +87,8 @@
 		opacity: 0;
 		translate: 0 0.6em;
 		transition:
-			opacity 400ms ease-out calc(300ms + var(--i) * 700ms),
-			translate 500ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(300ms + var(--i) * 700ms);
+			opacity var(--appear) var(--ease-out) calc(var(--i) * 120ms),
+			translate var(--appear) var(--ease-out) calc(var(--i) * 120ms);
 	}
 
 	.shown .message {

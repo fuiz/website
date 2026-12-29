@@ -1,9 +1,10 @@
 <script lang="ts">
 	import objectHash from 'object-hash';
-	import { getContext, onDestroy, type Snippet, tick } from 'svelte';
+	import { getContext, onDestroy, type Snippet, tick, untrack } from 'svelte';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
+	import { appear } from '$lib/question-types/editor/motion';
 	import type { Media } from '$lib/types';
 	import { composes } from '$lib/typing';
 	import { fitting } from '$lib/ui/oneLineField';
@@ -29,6 +30,17 @@
 		gone = true;
 		// Read by now
 		if (slot.load?.error) slot.load = undefined;
+	});
+
+	// What was wrong with a file says nothing about the picture there is once it changes, as by
+	// undoing.
+	let last = untrack(() => media);
+	$effect(() => {
+		if (media === last) return;
+		last = media;
+		untrack(() => {
+			if (slot.load?.error) slot.load = undefined;
+		});
 	});
 
 	let dragOver = $state(false);
@@ -189,81 +201,80 @@
 			<span class="format-error" role="alert">{formatError}</span>
 		{/if}
 	</label>
-{:else if 'Image' in media}
-	{#if 'Base64' in media.Image}
-		{@const currentAlt = media.Image.Base64.alt}
-		<div
-			class="image-card"
-			class:wide={picture}
-			class:drag-over={dragOver}
-			class:loading
-			aria-busy={loading}
-		>
-			{#if picture}
-				{@render picture(remove)}
-			{:else}
-			<div class="image-frame">
-				<img class="image" src={media.Image.Base64.data} alt={currentAlt} />
-				{#if loading}
-					<span class="spinner"><LoadingCircle borderWidth={3} /></span>
-				{/if}
-				<button
-					type="button"
-					class="remove-btn"
-					aria-label={m.remove()}
-					title={m.remove()}
-					onclick={remove}
-				>
-					<DeleteOutline height="1em" />
-				</button>
-			</div>
+{:else if 'Image' in media && 'Base64' in media.Image}
+	{@const currentAlt = media.Image.Base64.alt}
+	<div
+		class="image-card"
+		class:wide={picture}
+		class:drag-over={dragOver}
+		class:loading
+		aria-busy={loading}
+		in:appear
+	>
+		{#if picture}
+			{@render picture(remove)}
+		{:else}
+		<div class="image-frame">
+			<img class="image" src={media.Image.Base64.data} alt={currentAlt} />
+			{#if loading}
+				<span class="spinner"><LoadingCircle borderWidth={3} /></span>
 			{/if}
-			{#if formatError}
-				<span class="format-error" role="alert">{formatError}</span>
-			{/if}
-			{#if editingAlt}
-				<input
-					bind:this={altInput}
-					class="alt-input"
-					type="text"
-					maxlength={limits.fuiz.maxImageAltLength}
-					data-own-undo
-					{@attach fitting(limits.fuiz.maxImageAltLength)}
-					bind:value={altDraft}
-					placeholder={m.image_alt()}
-					aria-label={m.image_alt()}
-					onblur={commitEditAlt}
-					onkeydown={(e) => {
-						if (composes(e)) return;
-						if (e.key === 'Enter') {
-							e.preventDefault();
-							leaveAlt(commitEditAlt);
-						} else if (e.key === 'Escape') {
-							e.preventDefault();
-							leaveAlt(cancelEditAlt);
-						}
-					}}
-				/>
-			{:else}
-				<button
-					id="image_alt"
-					type="button"
-					class="alt-caption"
-					aria-label={currentAlt ? `${m.image_alt()}: ${currentAlt}` : undefined}
-					onclick={() => startEditAlt(currentAlt)}
-				>
-					<EditOutline height="0.85em" />
-					<span class="alt-text">
-						{#if currentAlt}
-							<em>{currentAlt}</em>
-						{:else}
-							<span class="placeholder">{m.image_alt()}</span>
-						{/if}
-					</span>
-				</button>
-			{/if}
+			<button
+				type="button"
+				class="remove-btn"
+				aria-label={m.remove()}
+				title={m.remove()}
+				onclick={remove}
+			>
+				<DeleteOutline height="1em" />
+			</button>
 		</div>
-	{/if}
+		{/if}
+		{#if formatError}
+			<span class="format-error" role="alert">{formatError}</span>
+		{/if}
+		{#if editingAlt}
+			<input
+				bind:this={altInput}
+				class="alt-input"
+				type="text"
+				maxlength={limits.fuiz.maxImageAltLength}
+				data-own-undo
+				{@attach fitting(limits.fuiz.maxImageAltLength)}
+				bind:value={altDraft}
+				placeholder={m.image_alt()}
+				aria-label={m.image_alt()}
+				onblur={commitEditAlt}
+				onkeydown={(e) => {
+					if (composes(e)) return;
+					if (e.key === 'Enter') {
+						e.preventDefault();
+						leaveAlt(commitEditAlt);
+					} else if (e.key === 'Escape') {
+						e.preventDefault();
+						leaveAlt(cancelEditAlt);
+					}
+				}}
+			/>
+		{:else}
+			<button
+				id="image_alt"
+				type="button"
+				class="alt-caption"
+				aria-label={currentAlt ? `${m.image_alt()}: ${currentAlt}` : undefined}
+				onclick={() => startEditAlt(currentAlt)}
+			>
+				<EditOutline height="0.85em" />
+				<span class="alt-text">
+					{#if currentAlt}
+						<em>{currentAlt}</em>
+					{:else}
+						<span class="placeholder">{m.image_alt()}</span>
+					{/if}
+				</span>
+			</button>
+		{/if}
+	</div>
 {/if}
 
 <style>
@@ -287,6 +298,7 @@
 		aspect-ratio: 16 / 9;
 		width: 100%;
 		max-width: 40ch;
+		max-height: var(--dropzone-max-height, none);
 		margin: 0 auto;
 		background: var(--surface-container-low);
 		border: 1px dashed var(--outline);
@@ -301,9 +313,9 @@
 		color: color-mix(in srgb, currentColor 65%, transparent);
 		cursor: pointer;
 		transition:
-			background 200ms,
-			border-color 200ms,
-			color 200ms;
+			background var(--quick) var(--ease-out),
+			border-color var(--quick) var(--ease-out),
+			color var(--quick) var(--ease-out);
 	}
 
 	/* Most questions have no picture, so there it takes as little room as it can. */
@@ -320,7 +332,7 @@
 	/* On a laptop, room for the answers below */
 	@media (min-width: 36em) and (max-height: 850px) {
 		.dropzone {
-			max-height: 22dvh;
+			max-height: var(--dropzone-max-height, 22dvh);
 		}
 	}
 
@@ -336,9 +348,11 @@
 		visibility: hidden;
 	}
 
-	.dropzone:hover {
-		border-color: var(--primary);
-		color: var(--primary-ink);
+	@media (hover: hover) {
+		.dropzone:hover {
+			border-color: var(--primary);
+			color: var(--primary-ink);
+		}
 	}
 
 	.dropzone.drag-over {
@@ -404,6 +418,7 @@
 		max-height: var(--image-max-height, 14em);
 		width: auto;
 		height: auto;
+		transition: opacity var(--quick) var(--ease-out);
 	}
 
 	.remove-btn {
@@ -422,11 +437,13 @@
 		align-items: center;
 		justify-content: center;
 		cursor: pointer;
-		transition: background 100ms ease-out;
+		transition: background var(--quick) var(--ease-out);
 	}
 
-	.remove-btn:hover {
-		background: rgba(0, 0, 0, 0.75);
+	@media (hover: hover) {
+		.remove-btn:hover {
+			background: rgba(0, 0, 0, 0.75);
+		}
 	}
 
 	.alt-caption {
@@ -446,13 +463,15 @@
 		align-self: center;
 		max-width: 100%;
 		transition:
-			opacity 100ms ease-out,
-			color 100ms ease-out;
+			opacity var(--quick) var(--ease-out),
+			color var(--quick) var(--ease-out);
 	}
 
-	.alt-caption:hover {
-		opacity: 1;
-		color: var(--primary-ink);
+	@media (hover: hover) {
+		.alt-caption:hover {
+			opacity: 1;
+			color: var(--primary-ink);
+		}
 	}
 
 	.alt-text em {

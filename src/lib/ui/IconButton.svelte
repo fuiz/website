@@ -47,7 +47,7 @@
 
 <style>
 	button {
-		background: none;
+		background: transparent;
 		border-radius: 4px;
 		font: inherit;
 		display: flex;
@@ -60,6 +60,9 @@
 		/* A container can give all its icon buttons more room to be tapped. */
 		padding: var(--icon-pad, var(--pad));
 		cursor: pointer;
+		transition:
+			background-color var(--quick) var(--ease-out),
+			opacity var(--quick) var(--ease-out);
 	}
 
 	button:disabled {
@@ -68,7 +71,12 @@
 	}
 
 	button:where(:global(:hover:not(:disabled))) {
-		background: var(--hover);
+		background-color: var(--hover);
+	}
+
+	button:active:not(:disabled) {
+		background-color: var(--pressed);
+		transition-duration: 30ms;
 	}
 
 	button:focus-visible {

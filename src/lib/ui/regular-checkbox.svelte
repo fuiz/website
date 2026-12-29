@@ -53,8 +53,8 @@
 		opacity: 0;
 		transform: scale(0.6);
 		transition:
-			transform 150ms cubic-bezier(0.3, 0, 0.8, 0.15),
-			opacity 50ms linear;
+			transform var(--leave) var(--ease-out),
+			opacity var(--leave) var(--ease-out);
 	}
 
 	.container.checked .background,
@@ -62,19 +62,18 @@
 		opacity: 1;
 		transform: scale(1);
 		transition:
-			transform 350ms cubic-bezier(0.05, 0.7, 0.1, 1),
-			opacity 50ms linear;
+			transform var(--appear) var(--ease-out),
+			opacity 60ms var(--ease-out);
 	}
 
 	.mark {
 		transform: scaleY(-1) translate(7px, -14px) rotate(45deg);
-		transition-duration: 150ms;
-		transition-timing-function: cubic-bezier(0.3, 0, 0.8, 0.15);
+		transition-duration: var(--leave);
+		transition-timing-function: var(--ease-out);
 	}
 
 	.container.checked .mark {
-		transition-duration: 350ms;
-		transition-timing-function: cubic-bezier(0.05, 0.7, 0.1, 1);
+		transition-duration: var(--appear);
 	}
 
 	.short {
@@ -95,6 +94,12 @@
 
 	.container.checked .long {
 		width: 11.314px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.container :is(.background, .icon, .mark) {
+			transition: none;
+		}
 	}
 
 	@media (forced-colors: active) {

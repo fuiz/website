@@ -195,6 +195,7 @@
 					{@const symbol = symbolFor(look.symbols, item.id)}
 					<li
 						class="item"
+						data-keep="item-{index}"
 						class:held={drag?.from === index}
 						style:translate={shifts ? `0 ${shifts[index]}px` : undefined}
 						animate:flip={{ duration: prefersReducedMotion.current ? 0 : 200 }}
@@ -318,7 +319,7 @@
 	}
 
 	.dragging .item:not(.held) {
-		transition: translate 150ms;
+		transition: translate var(--quick) var(--ease-out);
 	}
 
 	.held {

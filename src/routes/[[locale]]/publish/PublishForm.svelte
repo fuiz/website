@@ -302,7 +302,7 @@
 		background: none;
 		color: inherit;
 		font: inherit;
-		transition: border-color 100ms ease-out;
+		transition: border-color var(--quick) var(--ease-out);
 	}
 
 	.text.invalid {
@@ -353,7 +353,7 @@
 		font: inherit;
 		text-align: start;
 		cursor: pointer;
-		transition: background 100ms ease-out;
+		transition: background var(--quick) var(--ease-out);
 	}
 
 	.agree:hover {

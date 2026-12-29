@@ -279,7 +279,7 @@
 		</nav>
 		<div id="start-pane">
 			<div class="hero">
-				<div class="image-container">
+				<div class="image-container" data-transition="cover">
 					{#if fuiz.thumbnail && fuiz.thumbnail !== brokenCover}
 						<img
 							src={fuiz.thumbnail}
@@ -292,7 +292,7 @@
 					{/if}
 				</div>
 				<div class="info">
-					<h1 class="title" dir="auto" lang={fuiz.language}>{fuiz.title}</h1>
+					<h1 class="title" dir="auto" lang={fuiz.language} data-transition="title">{fuiz.title}</h1>
 					<ul class="meta">
 						{#if author}
 							<li title={m.author()}>
@@ -497,9 +497,7 @@
 		align-items: start;
 	}
 
-	/* The library tile that was opened glides into these; see the library's layout */
 	.image-container {
-		view-transition-name: fuiz-cover;
 		grid-area: image;
 		aspect-ratio: 1;
 		display: flex;
@@ -589,7 +587,6 @@
 	}
 
 	.title {
-		view-transition-name: fuiz-title;
 		margin: 0;
 		font-family: var(--alternative-font);
 		font-size: 1.3em;
@@ -841,8 +838,8 @@
 		white-space: nowrap;
 		margin-inline: auto -0.6em;
 		transition:
-			background 120ms ease-out,
-			opacity 120ms ease-out;
+			background var(--quick) var(--ease-out),
+			opacity var(--quick) var(--ease-out);
 	}
 
 	.reveal-toggle:where(:hover, :focus-visible) {
@@ -874,8 +871,8 @@
 		text-decoration: none;
 		opacity: 0.8;
 		transition:
-			background 120ms ease-out,
-			opacity 120ms ease-out;
+			background var(--quick) var(--ease-out),
+			opacity var(--quick) var(--ease-out);
 	}
 
 	.crumbs a:where(:hover, :focus-visible) {

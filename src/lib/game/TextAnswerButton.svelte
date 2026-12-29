@@ -30,7 +30,7 @@
 	let opacity = $derived(correct === false ? '50%' : '100%');
 </script>
 
-<div class="root" style:--opacity={opacity}>
+<div class="root" data-keep="answer-{index}" data-appear={onclick ? undefined : index} style:--opacity={opacity}>
 	<FancyButton type="button" active={onclick !== undefined} {onclick} palette={index} height="100%">
 		<div class="row" data-spoken>
 			<div class="icon">

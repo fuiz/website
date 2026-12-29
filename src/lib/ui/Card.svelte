@@ -113,7 +113,7 @@
 
 	.interactive {
 		cursor: pointer;
-		transition: background 120ms ease-out;
+		transition: background-color var(--quick) var(--ease-out);
 	}
 
 	.interactive:hover {

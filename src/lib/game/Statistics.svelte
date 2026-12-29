@@ -10,7 +10,7 @@
 </script>
 
 <!-- The answers below say these numbers too, in words -->
-<div class="stats" aria-hidden="true">
+<div class="stats" aria-hidden="true" data-appear>
 	{#each statistics as { count, correct }, index (index)}
 		{@const symbol = symbolFor(look.symbols, index)}
 		<div
@@ -22,7 +22,7 @@
 				<symbol.icon title={symbol.label()} height="1em" width="1em" />
 			</div>
 			<div class="bar-fill">
-				<div class="bar"></div>
+				<div class="bar" data-grow="up"></div>
 				<div class="count">{count}</div>
 			</div>
 		</div>
@@ -89,7 +89,8 @@
 		border-radius: 0.7em;
 		background: var(--btn-bg);
 		border: 0.15em solid var(--btn-deep);
-		height: max(1em, calc((100% - 2em) * var(--height-pct)));
+		min-height: 1em;
+		height: calc((100% - 2em) * var(--height-pct));
 	}
 
 	.count {

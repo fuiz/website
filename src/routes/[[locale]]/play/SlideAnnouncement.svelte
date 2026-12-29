@@ -28,18 +28,20 @@
 		pointsAwarded: number;
 	} = $props();
 
-	// Lift the leaving splash to a fixed overlay so it doesn't stack below the
-	// incoming question in flow; its pieces fly out within (see Spotlight). Stays
-	// fixed long enough to cover the staggered flight.
-	function lift(_node: HTMLElement, { duration = 580 } = {}) {
+	// Lifts the leaving splash over the incoming question, which would otherwise come below it.
+	// Its pieces set off (see Spotlight) and are gone at once, so nobody waits for the question.
+	function lift(_node: HTMLElement, { duration = 150 } = {}) {
 		// On a phone that is locked the exit would wait, and cover the question on coming back.
 		if (document.hidden) return { duration: 0 };
 		if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { duration: 0 };
-		return { duration, css: () => 'position: fixed; inset: 0; z-index: 5;' };
+		return {
+			duration,
+			css: (t: number) => `opacity: ${t};`
+		};
 	}
 </script>
 
-<div class="exit-wrap" out:lift>
+<div class="exit-wrap" out:lift|global>
 	<PlayerLayout {name} {score}>
 		<AnnouncementContent {questionType} {answerMode} {scaleStyle} {freeTextMode} {scored} {pointsAwarded} />
 	</PlayerLayout>
@@ -48,5 +50,18 @@
 <style>
 	.exit-wrap {
 		height: 100%;
+	}
+
+	/* Only the pieces: its background would hide the question. By the attribute it has while
+	   leaving, which goes again when messages come in a burst and the splash is wanted anew. */
+	.exit-wrap:global([inert]) {
+		position: fixed;
+		inset: 0;
+		z-index: 5;
+		visibility: hidden;
+	}
+
+	.exit-wrap:global([inert]) :global(.announcement) {
+		visibility: visible;
 	}
 </style>

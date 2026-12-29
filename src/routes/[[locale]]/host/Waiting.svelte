@@ -5,6 +5,8 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { fly } from 'svelte/transition';
 	import { env } from '$env/dynamic/public';
+	import { carryOver } from '$lib/animation/carryOver.svelte';
+	import { leave } from '$lib/animation/leave';
 	import bee3 from '$lib/assets/music/bee3.mp3';
 	import { copyText } from '$lib/clientOnly';
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
@@ -136,17 +138,11 @@
 	/** In a crowd, no more names than this are drawn until the host asks for all of
 	 *  them; far fewer ever fit. */
 	const DRAWN = 150;
-	const nextStage: Stage = $derived(
-		showingTeams
-			? 'rosters'
-			: players.length === 0
-				? 'empty'
-				: players.length <= FEW
-					? 'few'
-					: players.length <= GROUP
-						? 'group'
-						: 'many'
-	);
+	/** How many more may come before the oldest are left out, all at once: the rows are laid out
+	 *  from the oldest up, so each one left out moves every other name. */
+	const DRAWN_SPARE = 50;
+	const stageFor = (count: number): Stage =>
+		count === 0 ? 'empty' : count <= FEW ? 'few' : count <= GROUP ? 'group' : 'many';
 
 	// The players' names as the lobby last showed them. When teams form,
 	// `players` turns into the team names at once; the lobby holds on to the
@@ -184,8 +180,8 @@
 
 	// Who is on which team comes in a reply just after the teams form. The
 	// switch waits for it, so there are cards for the names to go to, but not
-	// for long: without it, the rosters simply fade in.
-	let rostersLate = $state(false);
+	// for long, nor when the page is loaded with the teams already there.
+	let rostersLate = $state(untrack(() => showingTeams));
 
 	$effect(() => {
 		if (!showingTeams || teamRosters?.list?.length) return;
@@ -195,64 +191,20 @@
 		return () => clearTimeout(timer);
 	});
 
-	// The stage the screen shows. It follows the players, but through a view
-	// transition, so each part of the screen glides from where it was to where
-	// the new stage puts it rather than jumping there. The browser still runs
-	// the update of a transition a newer one cut short, possibly after the
-	// newer one's, so each update takes the stage as it stands when it runs.
-	let stage = $state<Stage>(untrack(() => nextStage));
+	const stage: Stage = $derived(
+		showingTeams && (teamRosters?.list?.length || rostersLate)
+			? 'rosters'
+			: stageFor(lobbyNames.length)
+	);
 
-	$effect(() => {
-		const from = untrack(() => stage);
-		if (nextStage === from) return;
-		const sorting = nextStage === 'rosters';
-		if (sorting && !teamRosters?.list?.length && !rostersLate) return;
-		if (!motion || !document.startViewTransition) {
-			stage = nextStage;
-			return;
-		}
-		const paired = sorting ? pairNames() : undefined;
-		const transition = document.startViewTransition(async () => {
-			stage = nextStage;
-			await tick();
-			if (paired) paired.arrive();
-		});
-		// A newer change cuts this one short, as when several players join at
-		// once; the screen still updates, so being skipped is no error.
-		transition.ready.catch(() => {});
-		if (paired) transition.finished.finally(paired.release);
-	});
-
-	// As the teams form, each player's tag in the lobby and their name on
-	// their team's card share a view-transition name, so the browser glides
-	// every name from where it sat into its team, while the cards fade in
-	// round them.
-	function pairNames() {
-		const ids = new Map(untrack(() => lobbyNames).map((name, i) => [name, `lobby-name-${i}`]));
-		const named: HTMLElement[] = [];
-		const name = (element: HTMLElement, id: string | undefined) => {
-			if (!id) return;
-			element.style.setProperty('view-transition-name', id);
-			element.style.setProperty('view-transition-class', 'lobby-name');
-			named.push(element);
-		};
-		for (const tag of names?.querySelectorAll<HTMLElement>('[data-name]') ?? []) {
-			name(tag, ids.get(tag.dataset.name ?? ''));
-		}
-		return {
-			arrive() {
-				for (const member of document.querySelectorAll<HTMLElement>('.lobby .member')) {
-					name(member, ids.get(member.querySelector('bdi')?.textContent ?? ''));
-				}
-			},
-			release() {
-				for (const element of named) {
-					element.style.removeProperty('view-transition-name');
-					element.style.removeProperty('view-transition-class');
-				}
-			}
-		};
-	}
+	// Each part of the screen glides from where it was to where the new stage puts it. Nothing
+	// waits for it, so the lobby can be used meanwhile, and a next change carries on from there.
+	let lobby = $state<HTMLElement>();
+	carryOver(
+		() => stage,
+		() => 'lobby',
+		() => lobby
+	);
 
 	/** Whether the host has asked for the whole crowd. */
 	let open = $state(false);
@@ -260,7 +212,12 @@
 		open = value;
 	};
 
-	const shownPlayers = $derived(stage === 'many' && !open ? lobbyNames.slice(-DRAWN) : lobbyNames);
+	const undrawn = $derived(
+		stage === 'many' && !open && lobbyNames.length > DRAWN
+			? Math.floor((lobbyNames.length - DRAWN) / DRAWN_SPARE) * DRAWN_SPARE
+			: 0
+	);
+	const shownPlayers = $derived(lobbyNames.slice(undrawn));
 
 	let names = $state<HTMLElement>();
 
@@ -269,53 +226,113 @@
 
 	const more = $derived(stage === 'many' && wall ? lobbyNames.length - wall.names : 0);
 
-	// Where each name sat just before the players changed, and in which stage,
-	// taken before the screen updates.
+	// Where each name sat just before the players or the stage changed, taken before the
+	// screen updates.
 	let placed = new Map<string, DOMRect>();
-	let placedStage: string | undefined;
+	let placedStage: Stage | undefined;
+	let drawnStage: Stage | undefined;
+	let codeBack = $state<HTMLElement>();
+	let codeWas: DOMRect | undefined;
 
 	$effect.pre(() => {
 		void shownPlayers;
-		if (!names) return;
-		placedStage = [...(names.closest('.lobby')?.classList ?? [])].find((c) =>
-			['few', 'group', 'many', 'rosters'].includes(c)
-		);
+		placedStage = drawnStage;
+		drawnStage = stage;
+		const [card, node] = untrack(() => [codeBack, names]);
+		codeWas = placedStage === stage ? undefined : card?.getBoundingClientRect();
 		placed = new Map(
-			[...names.querySelectorAll<HTMLElement>('[data-name]')].map((tag) => [
+			[...(node?.querySelectorAll<HTMLElement>('[data-name]') ?? [])].map((tag) => [
 				tag.dataset.name ?? '',
 				tag.getBoundingClientRect()
 			])
 		);
 	});
 
+	const EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
+
+	/** Moves something from where it was seen to where it is now. */
+	function glideFrom(element: HTMLElement, from: DOMRect, to: DOMRect, duration = 300) {
+		const [dx, dy] = [from.left - to.left, from.top - to.top];
+		const [sx, sy] = [from.width / to.width, from.height / to.height];
+		if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.01) return;
+		element.animate(
+			[
+				{
+					transformOrigin: 'top left',
+					transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`
+				},
+				{ transformOrigin: 'top left', transform: 'none' }
+			],
+			{ duration, easing: EASE }
+		);
+	}
+
+	// What is on the code's card is carried over by itself, so the card behind it can change
+	// its shape without squeezing it.
+	$effect(() => {
+		void stage;
+		if (!motion || document.hidden || !codeWas || !codeBack) return;
+		glideFrom(codeBack, codeWas, codeBack.getBoundingClientRect(), 380);
+	});
+
 	// When someone joins or leaves, the names already there glide from where
 	// they were to where they end up, the refit below included, rather than
 	// jump; in a crowd that is the top row, and the wall stepping down a row
 	// when a new one starts. Each glide starts from where the name is seen, so
-	// a quick run of joins flows on. Not across a change of stage, which glides
-	// on its own.
+	// a quick run of joins flows on. In a crowd, a name that lands at the other
+	// end of another row fades in there, as it would cross all the others.
 	function glide(node: HTMLElement) {
-		if (!motion || placedStage !== stage) return;
-		for (const tag of node.querySelectorAll<HTMLElement>('[data-name]')) {
-			const from = placed.get(tag.dataset.name ?? '');
-			if (!from) continue;
-			const to = tag.getBoundingClientRect();
-			const dx = from.left - to.left;
-			const dy = from.top - to.top;
-			const sx = from.width / to.width;
-			const sy = from.height / to.height;
-			if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.01) continue;
-			tag.animate(
-				[
-					{
-						transformOrigin: 'top left',
-						transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`
-					},
-					{ transformOrigin: 'top left', transform: 'none' }
-				],
-				{ duration: 250, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }
-			);
+		if (!motion || document.hidden || placedStage === undefined) return;
+		const isNew = placedStage === 'empty';
+		// A crowd is laid out the other way round
+		if (isNew || (placedStage === 'many') !== (stage === 'many')) {
+			node.animate({ opacity: [0, 1] }, { duration: 220, easing: EASE });
+			if (!isNew) return;
+			node.animate({ transform: ['scale(0.9)', 'none'] }, { duration: 220, easing: EASE });
+			return;
 		}
+		// Measured before any is moved, or each would be laid out anew after the last
+		const moves = [...node.querySelectorAll<HTMLElement>('[data-name]')].flatMap((tag) => {
+			const from = placed.get(tag.dataset.name ?? '');
+			return from && tag.style.visibility !== 'hidden'
+				? [{ tag, from, to: tag.getBoundingClientRect() }]
+				: [];
+		});
+		const across = stage === 'many' ? node.clientWidth / 4 : Infinity;
+		for (const { tag, from, to } of moves) {
+			const isOtherRow = Math.abs(from.top - to.top) > to.height / 2;
+			if (isOtherRow && Math.abs(from.left - to.left) > across) {
+				tag.animate({ opacity: [0, 1] }, { duration: 220, easing: EASE });
+			} else {
+				glideFrom(tag, from, to);
+			}
+		}
+	}
+
+	/** How tall a name of one line is, in ems. */
+	const LINE_OF_NAME = 1.85;
+
+	// As the teams form, every name goes from where it sat in the lobby into its team, while the
+	// cards come up round them. They take a little longer than the rest, for the room to follow.
+	// On a narrow card a name may break, so it is sized by its text rather than its box.
+	function sortIntoTeams(node: HTMLElement) {
+		const from = untrack(() => new Map(placed));
+		// Once the cards have been fitted to the screen
+		tick().then(() => {
+			if (!prefersReducedMotion.current && !document.hidden) {
+				const moves = [...node.querySelectorAll<HTMLElement>('.member')].flatMap((member) => {
+					const was = from.get(member.querySelector('bdi')?.textContent ?? '');
+					return was?.width ? [{ member, was, to: member.getBoundingClientRect() }] : [];
+				});
+				for (const { member, was, to } of moves) {
+					const lineHeight = LINE_OF_NAME * parseFloat(getComputedStyle(member).fontSize);
+					const size = was.height / lineHeight;
+					const [width, height] = [to.width * size, to.height * size];
+					const [x, y] = [was.left + was.width / 2, was.top + was.height / 2];
+					glideFrom(member, new DOMRect(x - width / 2, y - height / 2, width, height), to, 600);
+				}
+			}
+		});
 	}
 
 	// A name leaving shrinks away where it stands, but would hold its place in
@@ -335,7 +352,8 @@
 			tag.style.position = 'absolute';
 			tag.style.left = `${offsetLeft}px`;
 			tag.style.top = `${offsetTop}px`;
-			tag.style.width = `${offsetWidth}px`;
+			// Rounded down, a name of two words would break
+			tag.style.width = `${offsetWidth + 1}px`;
 			tag.style.margin = '0';
 		}
 	}
@@ -372,7 +390,7 @@
 		if (!area) return;
 		const crowd = stage === 'many';
 		// Even where all that are drawn fit, the button has to say that there are more.
-		const undrawn = shownPlayers.length < lobbyNames.length;
+		const isPart = undrawn > 0;
 		const roomAboveButton = () =>
 			area.clientHeight - BUTTON_ROOM * parseFloat(getComputedStyle(area).fontSize);
 		// Measured from the names' places on the page, which their animations
@@ -384,7 +402,7 @@
 					tag instanceof HTMLElement ? tag.offsetTop + tag.offsetHeight : 0
 				)
 			);
-			const room = undrawn ? roomAboveButton() : area.clientHeight;
+			const room = isPart ? roomAboveButton() : area.clientHeight;
 			return bottom + parseFloat(getComputedStyle(node).paddingBottom) <= room + 1;
 		};
 		const fit = () => {
@@ -427,7 +445,7 @@
 				names++;
 				height = Math.max(height, bottom);
 			}
-			wall = whole && !undrawn ? undefined : { names: open ? 0 : names, height };
+			wall = whole && !isPart ? undefined : { names: open ? 0 : names, height };
 		};
 		// Once the joining name is on the page, and any leaving one is out of
 		// the rows: fit, then glide to where the names end up. A resize only
@@ -468,16 +486,18 @@
 </script>
 
 <Audio audioUrl={bee3} volumeOn={bindableGameInfo.volumeOn} />
-<main class="container">
+<main class="container" out:leave|global>
 	<!-- The background sits behind the header too, so the waiting room reads as one surface. -->
 	<NiceBackground>
-		<div class={['lobby', stage, { open: open && more > 0 }]}>
-			<h1 class="join-info" data-spoken>
+		<div class={['lobby', stage, { open: open && more > 0 }]} bind:this={lobby}>
+			<h1 class="join-info" data-spoken data-appear data-keep={stage === 'empty' ? 'join-large' : 'join'}>
 				{m.join_at()}
 				<span class="join-url" dir="ltr">{#each joinUrl as part, i (i)}{#if i > 0}/<wbr />{/if}{part}{/each}</span>
 			</h1>
 			<div class="code-block">
+				<div class="code-back" bind:this={codeBack}></div>
 				<button
+					data-keep="code"
 					class="code-button"
 					bind:this={copyButton}
 					onclick={async () => outcome?.show(await copyText(actualUrl))}
@@ -495,22 +515,22 @@
 					<div class="scan-code">{code}</div>
 				</QrCode>
 			</div>
-			<div class="start-button" data-next>
+			<div class="start-button" data-next data-keep="start">
 				<FancyButton onclick={start} disabled={nextDisabled}>
 					<div class="start-label">{formsTeams ? m.make_teams() : m.start()}</div>
 				</FancyButton>
 			</div>
 			<div class="controls">
-				<div class="player-count">
+				<div class="player-count" data-keep="count">
 					{#if showingTeams}
 						<Groups3Outline title={m.team_rosters()} />
 					{:else}
 						<PersonOutline title={m.number_of_players()} />
 					{/if}
-					<!-- Each new count rolls up into place. -->
+					<!-- Each new count comes up into place, never out of sight as many join in a row. -->
 					<span class="count">
 						{#key count}
-							<span in:fly={{ y: '0.6em', duration: 250 * motion, easing: cubicOut }}>
+							<span in:fly={{ y: '0.4em', opacity: 0.4, duration: 200 * motion, easing: cubicOut }}>
 								{count}
 							</span>
 						{/key}
@@ -521,6 +541,7 @@
 				{#if bindableGameInfo.locked && stage !== 'empty'}
 					<div class="locked" data-spoken>{m.joining_locked()}</div>
 				{/if}
+				<div class="toggles" data-keep="toggles">
 				<StatedIconButton
 					icons={[
 						{ component: LockOpenRightOutline, alt: m.lock_game() },
@@ -539,11 +560,12 @@
 				/>
 				<!-- The whole page, not this screen, which is gone once the quiz starts. -->
 				<Fullscreen />
+				</div>
 			</div>
 			<div class="players-area">
 				{#if stage === 'rosters'}
 					<div class="players" {@attach shrinkToFit(smallestTeams, ALL_TEAMS_TOO_MANY)}>
-						<div class="names">
+						<div class="names" {@attach sortIntoTeams}>
 							<TeamsList teams={displayedTeams} />
 						</div>
 					</div>
@@ -584,9 +606,16 @@
 		font-size: clamp(1em, min(1.5625vw, 2.78vh), 2.4em);
 	}
 
+	/* On its way out, over the next screen, by the attribute it has until it is gone. */
+	.container:global([inert]) {
+		position: fixed;
+		inset: 0;
+		z-index: 5;
+	}
+
 	/* One grid for the whole lobby. Each stage arranges the same five parts
-	   differently, and each part carries a view-transition name so it glides
-	   to its new place when the stage changes. */
+	   differently, and each part glides to its new place when the stage
+	   changes. */
 	.lobby {
 		height: 100%;
 		box-sizing: border-box;
@@ -597,6 +626,13 @@
 		padding: 0.6em 0.8em;
 		/* What doesn't fit scrolls with the whole screen, like any page. */
 		overflow: hidden auto;
+		animation: appear var(--appear) var(--ease-out);
+	}
+
+	@keyframes appear {
+		from {
+			opacity: 0;
+		}
 	}
 
 	.lobby.few,
@@ -632,7 +668,6 @@
 		padding: 0.2em 0.1em;
 		font-size: 1.5em;
 		font-weight: inherit;
-		view-transition-name: lobby-join;
 	}
 
 	.empty .join-info {
@@ -657,12 +692,19 @@
 		padding: 0.5em;
 		padding-inline-start: 0.6em;
 		gap: 0.6em;
-		border-radius: 0.6em;
-		background: var(--surface-container);
-		view-transition-name: lobby-code;
+		position: relative;
+		isolation: isolate;
 		/* Until the crowd, the header has room, and late arrivals still need
 		   to scan, so the QR code stays big. */
 		--qr-size: min(15em, 28vh, 25vw);
+	}
+
+	.code-back {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border-radius: 0.6em;
+		background: var(--surface-container);
 	}
 
 	/* Everything in the block is sized in its ems, the QR code included. */
@@ -724,7 +766,6 @@
 		justify-self: end;
 		align-self: center;
 		font-size: 1.5em;
-		view-transition-name: lobby-start;
 	}
 
 	.start-label {
@@ -740,11 +781,16 @@
 		/* The last picture, not the room round it, ends where the button above it does. */
 		margin-inline-end: -0.25em;
 		align-items: center;
-		view-transition-name: lobby-controls;
+	}
+
+	.toggles {
+		display: flex;
+		align-items: center;
+		gap: 0.1em;
 	}
 
 	.player-count {
-		flex: 1;
+		margin-inline-end: auto;
 		display: flex;
 		align-items: center;
 		gap: 0.2em;
@@ -794,7 +840,6 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: safe center;
-		view-transition-name: lobby-players;
 	}
 
 	.waiting {
@@ -904,24 +949,6 @@
 		flex-direction: row-reverse;
 		flex-wrap: wrap-reverse;
 		gap: 0.25em;
-	}
-
-	:global(
-		::view-transition-group(lobby-join),
-		::view-transition-group(lobby-code),
-		::view-transition-group(lobby-start),
-		::view-transition-group(lobby-controls),
-		::view-transition-group(lobby-players)
-	) {
-		animation-duration: 450ms;
-		animation-timing-function: var(--ease-out);
-	}
-
-	/* The names sorting into their teams take a little longer than the rest,
-	   so they are still on their way as the cards settle round them. */
-	:global(::view-transition-group(*.lobby-name)) {
-		animation-duration: 650ms;
-		animation-timing-function: var(--ease-out);
 	}
 
 	/* Between a phone and a wide screen, the code block with its QR code

@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { setContext, tick } from 'svelte';
+	import { setContext, tick, untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import type { PictureLoad } from '$lib/media/pictureLoad';
 	import * as m from '$lib/paraglide/messages.js';
 	import BrainstormOptionsBar from '$lib/question-types/brainstorm/editor/OptionsBar.svelte';
+	import { glideOver } from '$lib/question-types/editor/motion';
 	import { PROBLEM, type Problem } from '$lib/question-types/editor/problem';
 	import FreeTextOptionsBar from '$lib/question-types/free-text/editor/OptionsBar.svelte';
 	import InfoSlideOptionsBar from '$lib/question-types/info-slide/editor/OptionsBar.svelte';
@@ -17,7 +18,7 @@
 	import SliderOptionsBar from '$lib/question-types/slider/editor/OptionsBar.svelte';
 	import TypeAnswerOptionsBar from '$lib/question-types/type-answer/editor/OptionsBar.svelte';
 	import type { FuizConfig, Media, Slide } from '$lib/types';
-	import { slideBody } from './convert';
+	import { isDragged, slideBody, slideVariant } from './convert';
 	import SettingsRail from './SettingsRail.svelte';
 	import Sidebar from './Sidebar.svelte';
 	import SlideEditor from './SlideEditor.svelte';
@@ -33,7 +34,7 @@
 		selectedSlideIndex?: number;
 		/** Whether a question was just deleted, and can still be brought back */
 		deleted: boolean;
-		ondeleted: () => void;
+		ondeleted: () => Promise<void>;
 		onundo: () => void;
 	} = $props();
 
@@ -61,6 +62,46 @@
 	}
 
 	let activeSlide = $derived(config.slides.at(selectedSlideIndex));
+
+	/**
+	 * Which editor is open: another for every question and type, and still the same one after
+	 * undoing, or while the question is dragged and a stand-in marks its place in the list.
+	 */
+	let lastEditor = '';
+	let editor = $derived.by(() => {
+		if (!activeSlide) lastEditor = '';
+		else if (!isDragged(activeSlide)) lastEditor = `${activeSlide.id} ${slideVariant(activeSlide)}`;
+		return lastEditor;
+	});
+
+	let main = $state<HTMLElement>();
+
+	/** What the question shows as its picture */
+	let picture = $derived.by(() => {
+		const media = activeSlide && slideBody(activeSlide).media;
+		return media && ('Base64' in media.Image ? (media.Image.Base64.hash ?? 'some') : 'some');
+	});
+
+	let answerCount = $derived.by(() => {
+		const body = activeSlide && slideBody(activeSlide);
+		return body && 'answers' in body ? body.answers.length : 0;
+	});
+
+	/** What is below the answers in their list, which move by themselves */
+	const BELOW_ANSWERS = '[data-answers] > :is(.answer, .answer-row) ~ :not(.answer, .answer-row)';
+
+	// The answers move to make room for a picture, or to take that of one that goes, and what is
+	// below them does so for an answer.
+	let last = untrack(() => ({ editor, picture, answerCount }));
+	$effect.pre(() => {
+		const isSame = editor === last.editor;
+		const moving =
+			picture !== last.picture
+				? '[data-question] > :not(:first-child)'
+				: answerCount !== last.answerCount && BELOW_ANSWERS;
+		last = { editor, picture, answerCount };
+		if (isSame && moving && main) glideOver(main.querySelectorAll<HTMLElement>(moving));
+	});
 
 	/** Problems the slider and pin editors point out themselves, next to the setting at fault */
 	const SHOWN_IN_PLACE: LintIssue[] = [
@@ -95,9 +136,9 @@
 
 <div id="editor">
 	<Sidebar bind:this={sidebar} bind:slides={config.slides} bind:selectedSlideIndex {deleted} {ondeleted} {onundo} />
-	<main class="editor-main">
+	<main class="editor-main" bind:this={main}>
 		<h1>{config.title || m.fuiz_title()}</h1>
-		{#key activeSlide}
+		{#key editor}
 			<SlideEditor slide={activeSlide} onadd={() => sidebar?.add()} {loads} onpicture={setPicture} />
 		{/key}
 	</main>

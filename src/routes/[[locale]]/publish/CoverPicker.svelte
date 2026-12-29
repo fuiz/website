@@ -118,7 +118,7 @@
 		font: inherit;
 		cursor: pointer;
 		outline: none;
-		transition: box-shadow 100ms ease-out;
+		transition: box-shadow var(--quick) var(--ease-out);
 	}
 
 	.choice img {

@@ -51,6 +51,7 @@
 		if (answer !== '') onanswer(answer);
 	}}
 >
+	<div data-keep="mine">
 	<Textfield
 		id="answer"
 		placeholder={m.answer_text()}
@@ -61,6 +62,7 @@
 		enterkeyhint="send"
 		bind:value
 	/>
+	</div>
 	<FancyButton disabled={answer === ''}>
 		<div class="submit">{m.submit()}</div>
 	</FancyButton>

@@ -1,3 +1,8 @@
+<script module lang="ts">
+	/** Seen once, it is simply there on coming back to the page */
+	let seen = false;
+</script>
+
 <script lang="ts">
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
@@ -13,7 +18,11 @@
 	const zero = formatNumber(0);
 
 	// Zoomed in far enough, half of it is never on screen at once.
-	let shown = $state(false);
+	let shown = $state(seen);
+
+	function show(visible: boolean) {
+		if (visible) shown = seen = true;
+	}
 </script>
 
 <section class="free">
@@ -21,7 +30,7 @@
 		class:shown
 		viewBox="0 0 100 120"
 		aria-hidden="true"
-		{@attach inView((v) => v && (shown = true), 0.3)}
+		{@attach inView(show, 0.3)}
 	>
 		<text x="50" y="100">{zero}</text>
 	</svg>
@@ -75,8 +84,8 @@
 		stroke-dasharray: 700;
 		stroke-dashoffset: 700;
 		transition:
-			stroke-dashoffset 2.2s cubic-bezier(0.6, 0, 0.3, 1),
-			fill 900ms ease-out 1.8s;
+			stroke-dashoffset 900ms var(--ease-out),
+			fill 300ms var(--ease-out) 700ms;
 	}
 
 	.shown text {

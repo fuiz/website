@@ -47,5 +47,13 @@
 	.spinner {
 		height: 40px;
 		width: 40px;
+		/* What is there within a moment needs none, which would only flash by */
+		animation: appear var(--appear) var(--ease-out) 200ms backwards;
+	}
+
+	@keyframes appear {
+		from {
+			opacity: 0;
+		}
 	}
 </style>

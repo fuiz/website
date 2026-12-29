@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
 
@@ -28,21 +29,32 @@
 	let size = $derived(
 		responses.length <= 6 ? 1.7 : responses.length <= 12 ? 1.4 : responses.length <= 24 ? 1.2 : 1
 	);
+
+	let wall = $state<HTMLElement>();
+
+	// A new one fades in at the end, and the others make room when they all get smaller.
+	carryOver(
+		() => responses.length,
+		() => 'wall',
+		() => wall
+	);
 </script>
 
 {#if responses.length === 0}
-	<div class="empty" data-spoken>{emptyMessage ?? m.no_responses()}</div>
+	<div class="empty" data-spoken data-appear>{emptyMessage ?? m.no_responses()}</div>
 {:else}
-	<ul class="wall" class:packed={responses.length > 24} style:--size="{size}em">
+	<ul bind:this={wall} class="wall" class:packed={responses.length > 24} style:--size="{size}em">
 		{#each responses as response, index (index)}
 			<!-- The room is told the favourites; the rest are there to be read. -->
 			<li
 				class={['card', paletteClass(index)]}
+				data-keep="card-{response.text}"
+				data-appear={index}
 				data-spoken={index < 3 && response.badge ? '' : undefined}
 			>
 				<span class="text"><bdi>{response.text}</bdi></span>
 				{#if response.badge !== undefined && response.badge > 0}
-					<span class="badge">
+					<span class="badge" data-appear>
 						{response.badge}
 						{#if badgeLabel}<span class="for-screen-readers">{badgeLabel}</span>{/if}
 					</span>
@@ -76,7 +88,6 @@
 		box-shadow: 0 0.2em 0 var(--btn-deep);
 		color: #ffffff;
 		overflow-wrap: anywhere;
-		animation: rise 320ms cubic-bezier(0.2, 1.2, 0.3, 1) both;
 	}
 
 	/* With a whole class's ideas, the room goes to the words rather than around them. */
@@ -133,26 +144,9 @@
 		font-size: 1.4em;
 	}
 
-	@keyframes rise {
-		from {
-			opacity: 0;
-			transform: translateY(0.4em);
-		}
-		to {
-			opacity: 1;
-			transform: none;
-		}
-	}
-
 	@media (max-width: 600px) {
 		.wall {
 			font-size: 1em;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.card {
-			animation: none;
 		}
 	}
 </style>

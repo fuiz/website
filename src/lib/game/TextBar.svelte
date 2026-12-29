@@ -25,7 +25,7 @@
 
 <div class="bar" class:with-next={showNext} class:long={text.length > 80}>
 	<!-- The question can be in another language than the page, running the other way. -->
-	<div class="text" class:heading class:fit dir="auto" role={text ? 'heading' : undefined} aria-level={text ? 2 : undefined} data-spoken>
+	<div class="text" data-keep={heading || !text ? undefined : 'question'} data-appear={heading || !text ? undefined : ''} class:heading class:fit dir="auto" role={text ? 'heading' : undefined} aria-level={text ? 2 : undefined} data-spoken>
 		{#if fit}
 			<FitText {text} contained={false} />
 		{:else}
@@ -33,7 +33,7 @@
 		{/if}
 	</div>
 	{#if showNext}
-		<div class="next" data-next>
+		<div class="next" data-next data-keep="next" data-appear>
 			<FancyButton onclick={onnext}>
 				<div class="next-padding">{m.next()}</div>
 			</FancyButton>

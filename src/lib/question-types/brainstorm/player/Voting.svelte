@@ -54,7 +54,7 @@
 	<ul class="ideas">
 		{#each ideas as idea, index (index)}
 			{@const chosen = picked.includes(index)}
-			<li>
+			<li data-keep="idea-{index}">
 				<button
 					type="button"
 					class="idea"

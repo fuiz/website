@@ -56,7 +56,7 @@
 				: `${m.average_guess()}: ${formatSliderValue(roundToStep(average, range), range, unit)}`}
 		</p>
 		{#if results.total_count === 0}
-			<div class="none" aria-hidden="true">{m.nobody_answered()}</div>
+			<div class="none" data-appear aria-hidden="true">{m.nobody_answered()}</div>
 		{/if}
 		<SliderTrack
 			{range}

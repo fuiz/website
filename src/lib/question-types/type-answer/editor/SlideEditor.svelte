@@ -8,6 +8,7 @@
 		answerList,
 		removeAnswer
 	} from '$lib/question-types/editor/answerList';
+	import { appear, glide, vanish } from '$lib/question-types/editor/motion';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import { answersAlike } from '$lib/question-types/type-answer/shared';
 	import type { TypeAnswer } from '$lib/types';
@@ -60,7 +61,7 @@
 	{/snippet}
 	<div class="answers" bind:this={answers} {@attach answerList(list)}>
 		{#each slide.answers as answer, index (answer.id)}
-			<div class="answer-row">
+			<div class="answer-row" in:appear out:vanish animate:glide>
 				<Textarea
 					bind:value={() => answer.text, (text) => (answer.text = typeable(text ?? ''))}
 					placeholder={m.answer_text()}
@@ -86,7 +87,7 @@
 				{m.add_answer()}
 			</QuietButton>
 		{/if}
-		<p class="alike" role="status">
+		<p class="alike" class:kept={slide.answers.length > 1} role="status">
 			{#if alike}{m.answers_alike({ first: alike[0], second: alike[1] })}{/if}
 		</p>
 	</div>
@@ -94,6 +95,8 @@
 
 <style>
 	.answers {
+		position: relative;
+		isolation: isolate;
 		display: flex;
 		flex-direction: column;
 		/* Room for the names on the fields' borders */
@@ -103,6 +106,7 @@
 	}
 
 	.answer-row {
+		position: relative;
 		display: flex;
 		gap: 0.2em;
 		align-items: center;
@@ -124,6 +128,15 @@
 
 	.alike:empty {
 		display: none;
+	}
+
+	/* Its line is kept, so that the fields stay where they are while typing. On a phone nothing
+	   of the question is below them */
+	@media (min-width: 901px) {
+		.alike.kept {
+			display: block;
+			min-height: 1lh;
+		}
 	}
 
 	/* More of the bin to hit with a finger than its drawing */

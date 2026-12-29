@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fade } from 'svelte/transition';
 	import * as m from '$lib/paraglide/messages.js';
 	import SelectTrigger from '$lib/ui/SelectTrigger.svelte';
 	import CategoryOutline from '~icons/material-symbols/category-outline';
@@ -24,7 +25,11 @@
 {#snippet tiles(symbols: readonly AnswerSymbol[])}
 	{#each symbols as symbol, index (index)}
 		<span class="tile" style:background="var(--btn-bg-{index})">
-			<symbol.icon height="100%" width="100%" />
+			{#key symbol}
+				<span class="symbol" transition:fade={{ duration: 150 }}>
+					<symbol.icon height="100%" width="100%" />
+				</span>
+			{/key}
 		</span>
 	{/each}
 {/snippet}
@@ -106,12 +111,20 @@
 	}
 
 	.tile {
-		display: flex;
+		display: grid;
+		align-items: center;
 		aspect-ratio: 1;
 		box-sizing: border-box;
 		padding: 16%;
 		border-radius: 0.35em;
 		color: white;
+	}
+
+	/* The old one and the new share a place while one fades into the other */
+	.symbol {
+		display: flex;
+		grid-area: 1 / 1;
+		min-width: 0;
 	}
 
 	/* As tall as it is wide. Safari takes a height in percent from the wrong box here. */
@@ -124,6 +137,8 @@
 	}
 
 	.popover {
+		flex-direction: column;
+		gap: 0.1em;
 		position: fixed;
 		position-area: bottom span-left;
 		position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
@@ -142,11 +157,9 @@
 			0 8px 24px color-mix(in srgb, var(--shadow-color) 24%, transparent);
 	}
 
+	/* Only what shows it is said here: the rest holds while it closes too */
 	.popover:popover-open {
-		display: grid;
-		/* Shared by the rows, so the symbols line up. They shrink on a narrow phone. */
-		grid-template-columns: max-content minmax(0, 11.85em);
-		gap: 0.1em 1em;
+		display: flex;
 	}
 
 	.popover:dir(rtl) {
@@ -156,7 +169,8 @@
 	/* Neither side of the button has room for it on a phone, so it goes as far to one side as
 	   it must, but not up to the edge of the screen. */
 	@media (max-width: 30em) {
-		.popover:popover-open {
+		.popover,
+		.popover:dir(rtl) {
 			position-area: bottom span-all;
 			position-try-fallbacks: flip-block;
 			inset-inline: 0.5em;
@@ -169,10 +183,10 @@
 
 	.option {
 		appearance: none;
-		display: grid;
-		grid-column: 1 / -1;
-		grid-template-columns: subgrid;
+		display: flex;
 		align-items: center;
+		justify-content: space-between;
+		gap: 1em;
 		font: inherit;
 		color: inherit;
 		text-align: start;
@@ -181,7 +195,7 @@
 		border-radius: 0.4em;
 		padding: 0.35em 0.55em;
 		cursor: pointer;
-		transition: background 80ms ease-out;
+		transition: background-color var(--quick) var(--ease-out);
 	}
 
 	.option:hover {
@@ -193,7 +207,11 @@
 		font-weight: 700;
 	}
 
+	/* The same width in every row, so the symbols line up; less on a narrow phone. Not a
+	   subgrid: Chromium 159 crashes when a menu with one fades out. */
 	.set {
+		flex: none;
+		width: min(11.85em, 40vw);
 		display: grid;
 		grid-template-columns: repeat(8, minmax(0, 1fr));
 		gap: 0.15em;

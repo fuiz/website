@@ -1,14 +1,18 @@
 <script lang="ts">
+	import { quartOut } from 'svelte/easing';
 	import Counter from '$lib/ui/Counter.svelte';
 
 	let {
 		name,
 		score,
+		from = score,
 		duration,
 		delay
 	}: {
 		name: string;
 		score: number;
+		/** The points to count up from. */
+		from?: number;
 		duration: number;
 		delay: number;
 	} = $props();
@@ -16,10 +20,11 @@
 
 <div class="entry">
 	<div class="name" title={name}>
-		<bdi>{name}</bdi>
+		<bdi data-leader={name}>{name}</bdi>
 	</div>
 	<div class="score">
-		<Counter value={score} {duration} {delay} />
+		<!-- About the same curve as --ease-out, which the rows move by -->
+		<Counter value={score} {from} {duration} {delay} easing={quartOut} />
 	</div>
 </div>
 
@@ -49,5 +54,6 @@
 
 	.score {
 		flex-basis: max-content;
+		font-variant-numeric: tabular-nums;
 	}
 </style>

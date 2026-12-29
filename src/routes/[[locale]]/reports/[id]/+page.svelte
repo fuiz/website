@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -12,13 +13,7 @@
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { downloadResponses, downloadResults } from '$lib/reportFiles';
 	import { hasResponses } from '$lib/reports';
-	import {
-		deleteReport,
-		findCreationByUniqueId,
-		getReport,
-		loadLocalOnly,
-		type ReportId
-	} from '$lib/storage';
+	import { deleteReport, loadLocalOnly } from '$lib/storage';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import ReportBody from '$lib/ui/ReportBody.svelte';
 	import Delete from '~icons/material-symbols/delete-outline';
@@ -26,6 +21,8 @@
 	import Quiz from '~icons/material-symbols/quiz-outline';
 	import Warning from '~icons/material-symbols/warning-outline';
 	import ReportTitle from './ReportTitle.svelte';
+
+	let { data } = $props();
 
 	let id = $derived(parseInt(page.params.id ?? '', 10));
 
@@ -36,19 +33,18 @@
 
 	let deleteDialog = $state<ConfirmationDialog>();
 
-	async function load(id: ReportId) {
-		const database = await loadLocalOnly();
-		const report = await getReport(id, database);
-		if (!report) return undefined;
-		const origin = report.fuizUniqueId
-			? await findCreationByUniqueId(report.fuizUniqueId, database)
-			: undefined;
-		pageTitle = report.title;
-		return { report, origin };
-	}
-
-	// Tracked separately from the {#await} so <svelte:head> can stay at the top level.
-	let pageTitle = $state<string>(m.reports());
+	const known = $derived(data.report.read);
+	let pageTitle = $state<string>(
+		untrack(() =>
+			known instanceof Promise || !known || known === 'blocked' ? m.reports() : known.report.title
+		)
+	);
+	// Before what is awaited below shows it, in a field that changes it
+	const titled = async (reading: typeof known) => {
+		const loaded = await reading;
+		if (loaded && loaded !== 'blocked') pageTitle = loaded.report.title;
+		return loaded;
+	};
 
 	let deleteFailed = $state(false);
 
@@ -83,10 +79,12 @@
 {#if Number.isNaN(id)}
 	{@render missing()}
 {:else}
-	{#await load(id)}
+	{#await known instanceof Promise ? titled(known) : known}
 		<Loading />
 	{:then loaded}
-		{#if !loaded}
+		{#if loaded === 'blocked'}
+			<StorageBlocked />
+		{:else if !loaded}
 			{@render missing()}
 		{:else}
 			{@const { report, origin } = loaded}
@@ -176,8 +174,6 @@
 				onConfirm={remove}
 			/>
 		{/if}
-	{:catch}
-		<StorageBlocked />
 	{/await}
 {/if}
 

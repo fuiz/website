@@ -82,7 +82,9 @@
 		transform: translateY(-50%);
 		line-height: 1em;
 		transform-origin: top;
-		transition: all 100ms linear;
+		transition:
+			top var(--quick) var(--ease-out),
+			transform var(--quick) var(--ease-out);
 	}
 
 	textarea:where(:global(:not(:placeholder-shown), :focus, :active)) + label {
@@ -115,7 +117,7 @@
 		overflow-wrap: anywhere;
 		/* As tall as its text, also once the font has loaded or the width has changed. */
 		field-sizing: content;
-		transition: border-color 100ms linear;
+		transition: border-color var(--quick) var(--ease-out);
 	}
 
 	textarea:focus {

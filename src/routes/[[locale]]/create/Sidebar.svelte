@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
-	import { flip } from 'svelte/animate';
+	import { onMount, tick, untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { type DndEvent, dndzone } from 'svelte-dnd-action';
+	import { type DndEvent, dndzone, TRIGGERS } from 'svelte-dnd-action';
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
+	import { appear, comeOut, glide, isStill } from '$lib/question-types/editor/motion';
 	import { trueFalsePairs } from '$lib/question-types/trueFalse';
 	import type { Slide } from '$lib/types';
 	import { newId } from '$lib/typing';
@@ -16,7 +16,7 @@
 	import ChevronRight from '~icons/material-symbols/chevron-right';
 	import FirstPage from '~icons/material-symbols/first-page';
 	import LastPage from '~icons/material-symbols/last-page';
-	import { changeSlide, type Forms, slideKind } from './convert';
+	import { changeSlide, type Forms, isDragged, slideKind } from './convert';
 	import type { SlideTemplate } from './slideTemplates';
 	import Thumbnail from './Thumbnail.svelte';
 	import TypePicker from './TypePicker.svelte';
@@ -34,10 +34,51 @@
 		deleted: boolean;
 		onundo: () => void;
 		/** Called once a question is gone, to offer it back */
-		ondeleted: () => void;
+		ondeleted: () => Promise<void>;
 	} = $props();
 
+	/**
+	 * After a tap the drag library makes a click of its own, which is a plain event, besides the
+	 * one of the browser. Two questions would be deleted, or copied, at once.
+	 */
+	function onclickcapture(event: Event) {
+		if (!(event instanceof MouseEvent)) event.stopPropagation();
+	}
+
+	/** The drag library waits this long for the others to have made room */
+	const DRAG_MS = 200;
+	let dragging = $state(false);
+
+	/** The copy just made of a question */
+	let copy: Slide['id'] | undefined;
+
+	/** How a question comes into the list */
+	function arrive(node: Element, slide: Slide) {
+		// A dragged one was there all along
+		if (dragging || isDragged(slide)) return { duration: 0 };
+		return slide.id === copy ? comeOut(node) : appear(node);
+	}
+
+	/**
+	 * The drag library puts back the questions as they were when the drag began, so undoing or
+	 * deleting one meanwhile would leave some of them twice.
+	 */
+	function onkeydowncapture(event: KeyboardEvent) {
+		if (!dragging) return;
+		event.preventDefault();
+		event.stopPropagation();
+	}
+
 	async function handleConsider(e: CustomEvent<DndEvent<Slide>>) {
+		const { trigger, id: draggedId } = e.detail.info;
+		if (trigger === TRIGGERS.DRAG_STARTED) {
+			const at = slides.findIndex(({ id }) => String(id) === String(draggedId));
+			const original = document.getElementById(`slide_${at}`);
+			// The library puts it at the end of the page, where for a moment it would take up room
+			// and scroll the page to its top
+			tick().then(() => original?.style.setProperty('position', 'fixed'));
+		}
+		dragging = true;
 		const id = slides.at(selectedSlideIndex)?.id ?? 0;
 		slides = e.detail.items;
 		const newIndex = e.detail.items.findIndex((s) => s.id === id);
@@ -57,6 +98,14 @@
 				(s) => s.id.toString() === e.detail.info.id.toString()
 			);
 		}
+		await tick();
+		dragging = false;
+		// The list may have scrolled on under it, at its edge
+		const dropped = String(e.detail.info.id);
+		scrollTo(
+			slides.findIndex((slide) => String(slide.id) === dropped),
+			true
+		);
 	}
 
 	let section = $state<HTMLElement>();
@@ -98,38 +147,65 @@
 		if (focus) focusSelected();
 	}
 
-	async function changeSelected(newValue: number) {
-		if (!section) return;
-
+	/**
+	 * Selects a question and scrolls the list to it: at once, or with `along` together with the
+	 * questions that move, which would jump first otherwise.
+	 */
+	async function changeSelected(newValue: number, along = false) {
 		const clamped = Math.min(Math.max(0, newValue), slides.length - 1);
 		selectedSlideIndex = clamped;
-
 		await tick();
+		scrollTo(clamped, along);
+	}
 
-		const selectedSlide = document.querySelector(`#slide_${clamped}`);
-		if (!selectedSlide) return;
+	function scrollTo(index: number, along: boolean) {
+		const slide = document.querySelector<HTMLElement>(`#slide_${index}`);
+		if (!section || !slide) return;
 
-		const selectedRect = selectedSlide.getBoundingClientRect();
-		const parentRect = section.getBoundingClientRect();
-		section.scrollTo({
-			top:
-				section.scrollTop +
-				clamp(selectedRect.bottom - parentRect.bottom, 0, selectedRect.y - parentRect.y),
-			left:
-				section.scrollLeft +
-				clamp(selectedRect.right - parentRect.right, 0, selectedRect.x - parentRect.x)
+		// By its place in the list, which it may still be on its way to
+		const { offsetTop, offsetLeft, offsetWidth, offsetHeight } = slide;
+		const top = offsetTop - section.scrollTop;
+		const left = offsetLeft - section.scrollLeft;
+		section.scrollBy({
+			top: clamp(top + offsetHeight - section.clientHeight, 0, top),
+			left: clamp(left + offsetWidth - section.clientWidth, 0, left),
+			behavior: along && !isStill() ? 'smooth' : 'instant'
 		});
 	}
+
+	let strip = $state<HTMLElement>();
+
+	/**
+	 * On a phone the strip stays under the finger, however long what is above it becomes. It is
+	 * at the end of the page, so that is measured from there; out of view it isn't what counts.
+	 */
+	async function keepStrip(change: () => Promise<void>) {
+		const { documentElement: page } = document;
+		const isInView = isStrip() && strip && strip.getBoundingClientRect().top < innerHeight - 1;
+		const toEnd = page.scrollHeight - window.scrollY;
+		await change();
+		if (isInView) window.scrollTo({ top: page.scrollHeight - toEnd, behavior: 'instant' });
+	}
+
+	// The notice about a deleted question comes and goes above it.
+	$effect.pre(() => {
+		void deleted;
+		untrack(() => keepStrip(tick));
+	});
 
 	// A slide opened by its number may be far down the list.
 	onMount(() => changeSelected(selectedSlideIndex));
 
 	let picker = $state<TypePicker>();
 	async function remove(index: number) {
-		slides.splice(index, 1);
-		if (index <= selectedSlideIndex) await changeSelected(selectedSlideIndex - 1);
-		ondeleted();
-		await tick();
+		await keepStrip(async () => {
+			slides.splice(index, 1);
+			if (index <= selectedSlideIndex) selectedSlideIndex = Math.max(0, selectedSlideIndex - 1);
+			await ondeleted();
+			// The notice takes some of the list's room, and so has to be there by now
+			await tick();
+			await changeSelected(selectedSlideIndex, true);
+		});
 		// The button pressed is gone, and with it the place the keyboard was at
 		focusSelected();
 	}
@@ -140,13 +216,16 @@
 	async function move(from: number, to: number) {
 		if (to < 0 || to >= slides.length) return;
 		slides.splice(to, 0, ...slides.splice(from, 1));
-		await changeSelected(to);
+		await changeSelected(to, true);
 		moved = m.slide_index({ index: to + 1, total: slides.length });
 	}
 
 	async function undoDelete() {
-		onundo();
-		await changeSelected(selectedSlideIndex);
+		await keepStrip(async () => {
+			onundo();
+			await tick();
+			await changeSelected(selectedSlideIndex);
+		});
 		focusSelected();
 	}
 
@@ -234,7 +313,7 @@
 	}
 </script>
 
-<svelte:window bind:scrollY />
+<svelte:window bind:scrollY {onkeydowncapture} />
 
 <nav
 	bind:this={nav}
@@ -248,14 +327,17 @@
 	<div class="sidebar-body">
 		<!-- Only listens to the questions inside -->
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="slides-wrap" bind:clientHeight={stripHeight} {onkeydown}>
+		<div class="slides-wrap" bind:this={strip} bind:clientHeight={stripHeight} {onkeydown} {onclickcapture}>
 			<div
 				bind:this={section}
 				use:dndzone={{
 					items: slides,
-					flipDurationMs: 100,
+					flipDurationMs: prefersReducedMotion.current ? 0 : DRAG_MS,
 					dropTargetStyle: {},
 					delayTouchStart: true,
+					// Held at the edge of the strip, half of the question is outside of it, but not
+					// the finger
+					useCursorForDetection: true,
 					// Its keys take two more stops for every question, and it speaks only English
 					autoAriaDisabled: true,
 					zoneTabIndex: -1,
@@ -270,8 +352,10 @@
 					<div
 						id="slide_{index}"
 						class="slide-wrap"
+						class:open={index === selectedSlideIndex}
 						role="listitem"
-						animate:flip={{ duration: prefersReducedMotion.current ? 0 : 300 }}
+						in:arrive={slide}
+						animate:glide={dragging ? { duration: DRAG_MS } : {}}
 					>
 						<Thumbnail
 							{slide}
@@ -279,7 +363,7 @@
 							selected={index === selectedSlideIndex}
 							onselect={() => {
 								// The strip stays under the finger; beside the question it is always in view
-								if (isStrip()) changeSelected(index);
+								if (isStrip()) keepStrip(() => changeSelected(index));
 								else show(index);
 								// The list keeps a press from doing so, which starts a drag there
 								document
@@ -291,9 +375,9 @@
 							onduplicate={async () => {
 								const sameSlide = plainCopy(slide);
 								sameSlide.id = newId();
+								copy = sameSlide.id;
 								slides.splice(index + 1, 0, sameSlide);
-								slides = slides;
-								await changeSelected(index + 1);
+								await changeSelected(index + 1, true);
 								focusSelected();
 							}}
 						/>
@@ -392,8 +476,11 @@
 
 	.slides {
 		display: flex;
+		position: relative;
+		isolation: isolate;
 		width: 0;
-		min-width: 100%;
+		/* While dragging, the library sets one without room for the scroll bar */
+		min-width: 100% !important;
 		min-height: 100%;
 		flex-direction: column;
 		gap: 0.2em;
@@ -401,9 +488,15 @@
 	}
 
 	.slide-wrap {
+		position: relative;
 		padding: 0.4em;
 		box-sizing: border-box;
 		height: fit-content;
+	}
+
+	/* Moving past another, it is the one in front */
+	.slide-wrap.open {
+		z-index: 1;
 	}
 
 	/* The one being dragged has the focus, and its ring is on what is in it */
@@ -522,17 +615,17 @@
 			display: flex;
 			align-items: center;
 			gap: 0.2em;
-			grid-row: 1;
+			grid-row: 2;
 		}
 
+		/* Above the buttons, so that neither they nor the questions move */
 		.notice {
-			grid-row: 2;
+			grid-row: 1;
 			grid-column: 1 / -1;
 		}
 
 		.notice:not(:empty) {
 			justify-content: center;
-			margin-top: 0;
 		}
 
 		.slides-wrap {

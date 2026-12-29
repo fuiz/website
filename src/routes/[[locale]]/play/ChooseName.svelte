@@ -36,13 +36,17 @@
 	focus
 	onsubmit={submit}
 >
+	<!-- The name goes from here to the top of the screen, where it stays. -->
+	<div data-keep={`name:${name.trim()}`}>
 	<Textfield
 		id="name"
 		placeholder={m.nickname()}
 		autocomplete="nickname"
 		required={true}
 		showInvalid={false}
-		disabled={sending}
+		disabled={false}
+		readonly={sending}
 		bind:value={name}
 	/>
+	</div>
 </EntryForm>

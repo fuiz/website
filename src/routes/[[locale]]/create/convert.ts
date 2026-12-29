@@ -54,6 +54,15 @@ export function slideBody(slide: Slide) {
 	return slide.InfoSlide;
 }
 
+/** Whether it is the stand-in for a question being dragged, in the list the drag library makes */
+export const isDragged = (slide: Slide) => String(slide.id).startsWith('id:');
+
+/** The name of its type in a stored quiz */
+export function slideVariant(slide: Slide): string | undefined {
+	const body = slideBody(slide);
+	return Object.entries(slide).find(([, value]) => value === body)?.[0];
+}
+
 /** Gives a question the text, picture, times and points of another, where it has a place for them. */
 function carryOver(slide: Slide, target: Slide): void {
 	const from = slideBody(slide);

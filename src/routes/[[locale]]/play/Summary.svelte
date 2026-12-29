@@ -119,8 +119,8 @@
 					<!-- What it is, the number says -->
 					<MilitaryTech aria-hidden="true" height="1.7em" width="1.7em" />
 				{/if}
-				<div class="placement-position" data-spoken>#{place + 1}</div>
-				<div class="placement-points" data-spoken>{m.points_earned({ count: score.points, shown: formatNumber(score.points) })}</div>
+				<div class="placement-position" data-keep="place" data-spoken>#{place + 1}</div>
+				<div class="placement-points" data-keep="score" data-spoken>{m.points_earned({ count: score.points, shown: formatNumber(score.points) })}</div>
 			{:else if score}
 				<div class="placement-zero" data-spoken>
 					{m.points_earned({ count: 0, shown: formatNumber(0) })}
@@ -141,7 +141,7 @@
 					{/if}
 				{/snippet}
 			</SectionLabel>
-			<div class="grid">
+			<div class="grid" data-appear>
 				{#each entries as entry (entry.index)}
 					<RecapDot
 						verdict={entry.verdict}
@@ -153,7 +153,7 @@
 				{/each}
 			</div>
 			{#if selected}
-				<div class="chosen" bind:this={card}>
+				<div class="chosen" data-appear="1" bind:this={card}>
 					{#snippet fullCorrectAnswer()}
 						{#if selectedSlide}
 							<CorrectAnswers slide={selectedSlide} />
@@ -194,6 +194,8 @@
 	#summary :global(.placement) {
 		flex-direction: row;
 		align-items: center;
+		/* The place and the points come in from the screen before. */
+		overflow: visible;
 		font-family: var(--alternative-font);
 		color: var(--on-surface);
 	}

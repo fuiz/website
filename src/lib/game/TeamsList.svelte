@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { backOut } from 'svelte/easing';
+	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { scale } from 'svelte/transition';
 	import * as m from '$lib/paraglide/messages.js';
@@ -23,7 +23,11 @@
 
 <div class={['teams', { compact }]} style:--columns={columns}>
 	{#each teams as team (team.name)}
-		<div class="team" transition:scale={{ duration: prefersReducedMotion.current ? 0 : 300, easing: backOut }}>
+		<div
+			class="team"
+			in:scale={{ start: 0.9, duration: prefersReducedMotion.current ? 0 : 220, easing: cubicOut }}
+			out:scale={{ start: 0.9, duration: prefersReducedMotion.current ? 0 : 120, easing: cubicOut }}
+		>
 			<h2 class="name"><bdi>{team.name}</bdi></h2>
 			{#if team.members.length > 0}
 				<div class="members">
@@ -75,6 +79,20 @@
 		background: var(--surface-container-low);
 		border-radius: 0.8em;
 		padding: 0.5em 0.6em;
+		animation: card var(--appear) var(--ease-out);
+	}
+
+	/* The card comes up around its members, who may be on their way into it. */
+	@keyframes card {
+		from {
+			background-color: transparent;
+		}
+	}
+
+	@keyframes title {
+		from {
+			opacity: 0;
+		}
 	}
 
 	.name {
@@ -82,6 +100,7 @@
 		font-size: 1em;
 		font-weight: bold;
 		overflow-wrap: anywhere;
+		animation: title var(--appear) var(--ease-out);
 	}
 
 	.compact .name {
@@ -101,6 +120,9 @@
 		border-radius: 0.6em;
 		font-weight: bold;
 		font-size: 0.8em;
+		/* Over the cards it passes on its way in. */
+		position: relative;
+		z-index: 1;
 		/* The same height whatever script the name is in. */
 		line-height: 1.25;
 		overflow-wrap: anywhere;

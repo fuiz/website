@@ -43,7 +43,7 @@
 >
 	<div class="content">
 		{#if results.total_count > 0}
-			<div class="summary" data-spoken>
+			<div class="summary" data-spoken data-appear>
 				{m.responses_from({ entries: results.total_entries, players: results.total_count })}
 			</div>
 		{/if}

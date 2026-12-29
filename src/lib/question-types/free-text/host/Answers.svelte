@@ -43,7 +43,7 @@
 	{onlock}
 	{onnext}
 >
-	<div class="prompt">
+	<div class="prompt" data-appear="2">
 		<Keyboard height="4em" width="4em" />
 		<div class="text">
 			{#if mode === 'WordCloud'}

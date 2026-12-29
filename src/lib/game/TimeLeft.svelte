@@ -49,14 +49,14 @@
 
 	.container.flashing {
 		border-color: var(--primary);
-		animation: 500ms steps(1) 0s infinite alternate flash;
+		background: var(--primary);
+		color: var(--on-primary);
+		animation: flash 1s var(--ease-out) 3;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.container.flashing {
 			animation: none;
-			background: var(--primary);
-			color: var(--on-primary);
 		}
 	}
 
@@ -89,15 +89,10 @@
 		text-align: center;
 	}
 
+	/* With each of the first seconds, and then it stays as it is. */
 	@keyframes flash {
-		0% {
-			background: var(--primary);
-			color: var(--on-primary);
-		}
-
-		50% {
-			background: var(--surface);
-			color: var(--primary-ink);
+		from {
+			background: color-mix(in srgb, var(--primary) 60%, black);
 		}
 	}
 </style>

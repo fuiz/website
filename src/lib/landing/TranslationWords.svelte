@@ -111,7 +111,7 @@
 		   darken where their letters overlap. */
 		color: color-mix(in srgb, var(--on-surface) 68%, var(--surface));
 		cursor: pointer;
-		transition: color 300ms ease-out;
+		transition: color var(--quick) var(--ease-out);
 	}
 
 	button:focus-visible {

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { backOut } from 'svelte/easing';
+	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { scale } from 'svelte/transition';
 	import { formatNumber } from '$lib/numbers';
@@ -94,7 +94,8 @@
 			}
 			void kick(event, player);
 		}}
-		transition:scale={{ duration: prefersReducedMotion.current ? 0 : 300, easing: backOut }}
+		in:scale={{ start: 0.7, duration: prefersReducedMotion.current ? 0 : 220, easing: cubicOut }}
+		out:scale={{ start: 0.7, duration: prefersReducedMotion.current ? 0 : 120, easing: cubicOut }}
 	>
 		<bdi>{player}</bdi>
 	</button>
@@ -123,8 +124,8 @@
 		color: inherit;
 		cursor: default;
 		transition:
-			color 100ms linear,
-			background 100ms linear;
+			color var(--quick) var(--ease-out),
+			background var(--quick) var(--ease-out);
 	}
 	.player:not(:disabled) {
 		cursor: pointer;

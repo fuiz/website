@@ -94,12 +94,12 @@
 	<main>
 		<section>
 			<div>
-				<!-- Shown at once rather than faded in: it is the page's largest content, and a
-				     fade would hold back its first paint until the page has finished starting -->
+				<!-- All shown at once rather than faded in, which would hold back its first paint
+				     until the page has finished starting -->
 				<h1 class="hero-title"><span>{m.greeting()}</span> <span>{m.create_with()}</span></h1>
-				<p class="subtitle hero-enter" style:--hero-delay="120ms">{m.about_fuiz_desc()}</p>
+				<p class="subtitle">{m.about_fuiz_desc()}</p>
 				{#if data.gamesPlayed !== undefined && data.playersJoined !== undefined}
-					<div class="hero-stats hero-enter" style:--hero-delay="240ms">
+					<div class="hero-stats">
 						<div class="hero-stat">
 							<span class="hero-stat-number">{formatNumber(data.gamesPlayed)}</span>
 							<span class="hero-stat-label">{m.total_games()}</span>
@@ -111,7 +111,7 @@
 						</div>
 					</div>
 				{/if}
-				<div class="hero-cta hero-enter" style:--hero-delay="360ms">
+				<div class="hero-cta">
 					<FancyAnchorButton href={resolve(localizeHref('/create'))}>
 						<div class="hero-cta-inner">
 							<Palette height="1.2em" aria-hidden="true" />
@@ -120,8 +120,7 @@
 					</FancyAnchorButton>
 				</div>
 				<div
-					class="slide-container hero-enter"
-					style:--hero-delay="480ms"
+					class="slide-container"
 					bind:this={demo}
 					{@attach noExit}
 				>
@@ -233,28 +232,6 @@
 		text-align: center;
 
 		padding: 1em;
-	}
-
-	.hero-enter {
-		animation: hero-fade-up 600ms cubic-bezier(0.4, 0, 0.2, 1) both;
-		animation-delay: var(--hero-delay, 0ms);
-	}
-
-	@keyframes hero-fade-up {
-		from {
-			opacity: 0;
-			transform: translateY(0.75em);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.hero-enter {
-			animation: none;
-		}
 	}
 
 	p {

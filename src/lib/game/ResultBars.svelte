@@ -53,7 +53,7 @@
 				class:faded={bar.correct === false}
 				style:--longest={longestWord(bar.label)}
 			>
-				<span class="label-text">
+				<span class="label-text" data-appear={index}>
 					{#if bar.correct === true}
 						<Check height="0.9em" title={m.correct()} />
 					{/if}
@@ -61,7 +61,7 @@
 				</span>
 			</div>
 			<div class={['bar-row', paletteClass(bar.palette ?? index)]} class:faded={bar.correct === false}>
-				<div class="bar" style:--width="{(bar.count / Math.max(maxCount, 1)) * 100}%">
+				<div class="bar" data-grow="end" style:--width="{(bar.count / Math.max(maxCount, 1)) * 100}%">
 					<span class="count">{formatNumber(bar.count)}</span>
 				</div>
 				{#if percentage(bar.count)}
@@ -107,6 +107,8 @@
 	}
 
 	.label-text {
+		display: inline-block;
+		max-width: 100%;
 		/* The longest word stays whole in half the width. */
 		font-size: min(1em, 32em / var(--longest));
 		overflow-wrap: anywhere;
@@ -143,7 +145,6 @@
 		justify-content: flex-end;
 		padding: 0 0.4em;
 		color: #ffffff;
-		transition: width 500ms cubic-bezier(0.16, 1, 0.3, 1);
 	}
 
 	.count {

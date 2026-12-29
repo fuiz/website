@@ -293,8 +293,8 @@
 		text-decoration: none;
 		opacity: 0.8;
 		transition:
-			background 120ms ease-out,
-			opacity 120ms ease-out;
+			background var(--quick) var(--ease-out),
+			opacity var(--quick) var(--ease-out);
 	}
 
 	.crumbs a:where(:hover, :focus-visible) {

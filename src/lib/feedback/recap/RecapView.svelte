@@ -88,6 +88,13 @@
 		padding: 0.5em 1em 1em;
 		gap: 1em;
 		overflow-y: auto;
+		animation: appear var(--appear) var(--ease-out);
+	}
+
+	@keyframes appear {
+		from {
+			opacity: 0;
+		}
 	}
 
 	.nav {

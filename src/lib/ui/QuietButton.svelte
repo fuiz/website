@@ -32,6 +32,7 @@
 		font: inherit;
 		font-weight: 500;
 		cursor: pointer;
+		transition: opacity var(--quick) var(--ease-out);
 	}
 
 	button > :global(svg) {
@@ -40,6 +41,10 @@
 
 	button:hover:not(:disabled) {
 		background-image: linear-gradient(var(--hover), var(--hover));
+	}
+
+	button:active:not(:disabled) {
+		background-image: linear-gradient(var(--pressed), var(--pressed));
 	}
 
 	button:focus-visible {

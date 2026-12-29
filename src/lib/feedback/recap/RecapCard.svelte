@@ -60,7 +60,7 @@
 
 <Card class="recap-card" padding="0.7em 0.9em" gap="0.5em">
 	{#if eyebrow || question}
-		<div class="head">
+		<div class="head" data-keep="asked" data-appear>
 			{#if eyebrow}
 				<div class="eyebrow" dir="auto">{eyebrow}</div>
 			{/if}
@@ -75,7 +75,7 @@
 		<div class="line">
 			<RecapDot {verdict} label={verdictLabel(verdict)} />
 			<div class="given" data-spoken>
-				<div class="tag">
+				<div class="tag" data-keep="given" data-appear>
 					{answeredBy === undefined
 						? m.your_answer()
 						: m.answer_from({ name: isolate(answeredBy) })}
@@ -87,7 +87,7 @@
 		</div>
 	{/if}
 	{#if showCorrect && correctAnswer}
-		<div class="line">
+		<div class="line" data-appear>
 			<RecapDot verdict="Correct" label={verdictLabel('Correct')} />
 			<div class="given" data-spoken>
 				<div class="tag">{m.correct_answer()}</div>
@@ -108,7 +108,9 @@
 <style>
 	/* Card clips its overflow, which would let a column parent squeeze it down
 	   and cut off the answer; the parent scrolls instead. */
-	:global(.recap-card) {
+	:global(.card.recap-card.raised) {
+		/* Nothing in it reaches the corners, and an answer on its way in is seen from the start. */
+		overflow: visible;
 		flex-shrink: 0;
 		width: min(30em, 100%);
 		box-sizing: border-box;

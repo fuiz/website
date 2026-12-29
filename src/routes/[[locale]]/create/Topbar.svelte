@@ -80,16 +80,19 @@
 </script>
 
 <header class="topbar">
+	<!-- Read ahead, while pointed at, the quizzes would lack what is typed next -->
 	<a
 		class="brand"
 		href={resolve(localizeHref('/create'))}
 		title={m.your_quizzes()}
 		aria-label={m.your_quizzes()}
+		data-sveltekit-preload-data="false"
+		data-sveltekit-preload-code="hover"
 	>
 		<Logo height={36} />
 	</a>
 
-	<div class="title-wrap">
+	<div class="title-wrap" data-transition="title">
 		<Textfield
 			bind:value={title}
 			placeholder={m.fuiz_title()}
@@ -299,6 +302,7 @@
 	/* One problem per line, as wide as the longest; laid out only while open, so the
 	   popover stays hidden otherwise */
 	.lines {
+		flex-direction: column;
 		width: max-content;
 		box-sizing: border-box;
 		max-width: min(28em, 100vw - 2em);
@@ -315,7 +319,6 @@
 
 	.lines:popover-open {
 		display: flex;
-		flex-direction: column;
 	}
 
 	.line {

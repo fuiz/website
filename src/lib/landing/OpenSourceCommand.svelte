@@ -1,34 +1,13 @@
 <script lang="ts">
-	import { prefersReducedMotion } from 'svelte/motion';
 	import * as m from '$lib/paraglide/messages.js';
 	import Code from '~icons/material-symbols/code-rounded';
-	import { inView } from './inView';
 	import ShowcaseButton from './ShowcaseButton.svelte';
 	import ShowcaseText from './ShowcaseText.svelte';
 
 	// "Always Open Source", as just the one command that gets you the code,
-	// typed into a thin outlined line when it comes into view, a cursor
-	// blinking at its end.
+	// in a thin outlined line with a cursor at its end, as if just typed.
 	const REPOSITORY = 'https://gitlab.com/fuiz/website';
 	const COMMAND = `git clone ${REPOSITORY}`;
-
-	let typed = $state(COMMAND.length);
-	let started = false;
-	let timer: ReturnType<typeof setTimeout> | undefined;
-
-	function type() {
-		typed += 1;
-		if (typed < COMMAND.length) timer = setTimeout(type, 45 + Math.random() * 40);
-	}
-
-	function onVisible(visible: boolean) {
-		if (!visible || started || prefersReducedMotion.current) return;
-		started = true;
-		typed = 0;
-		timer = setTimeout(type, 400);
-	}
-
-	$effect(() => () => clearTimeout(timer));
 </script>
 
 <section class="source">
@@ -37,10 +16,10 @@
 	</ShowcaseText>
 
 	<div class="picture" aria-hidden="true" dir="ltr">
-		<div class="line" {@attach inView(onVisible, 0.6)}>
+		<div class="line">
 			<span class="prompt">$</span>
 			<span>
-				{COMMAND.slice(0, typed)}<span class="cursor"></span><span class="rest">{COMMAND.slice(typed)}</span>
+				{COMMAND}<span class="cursor"></span>
 			</span>
 		</div>
 	</div>
@@ -100,23 +79,5 @@
 		height: 1.1em;
 		margin-inline-start: 0.1em;
 		background: var(--accent);
-		animation: blink 1s steps(1) infinite;
-	}
-
-	/* What is still to be typed holds its place, so the box doesn't grow a line half-way. */
-	.rest {
-		visibility: hidden;
-	}
-
-	@keyframes blink {
-		50% {
-			opacity: 0;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.cursor {
-			animation: none;
-		}
 	}
 </style>

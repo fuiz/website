@@ -10,6 +10,7 @@
 		hint = undefined,
 		required,
 		disabled,
+		readonly = false,
 		value = $bindable(),
 		textTransform = '',
 		autocomplete = 'off',
@@ -28,6 +29,8 @@
 		hint?: string;
 		required: boolean;
 		disabled: boolean;
+		/** Can't be changed for now, but keeps the focus and a phone's keyboard. */
+		readonly?: boolean;
 		value: string | undefined;
 		textTransform?: string;
 		autocomplete?: FullAutoFill | null;
@@ -55,6 +58,7 @@
 		style:--tt={textTransform}
 		{required}
 		{disabled}
+		{readonly}
 		placeholder={hint ?? ''}
 		{@attach fitting(maxBytes)}
 		bind:value
@@ -92,7 +96,9 @@
 		line-height: 10px;
 		white-space: nowrap;
 		transform-origin: top;
-		transition: all 100ms linear;
+		transition:
+			top var(--quick) var(--ease-out),
+			transform var(--quick) var(--ease-out);
 	}
 
 	input:is(:global(:not(:placeholder-shown), :focus, :active)) + label,
@@ -147,7 +153,7 @@
 		padding: 8px 5px;
 		resize: none;
 		text-overflow: ellipsis;
-		transition: border-color 100ms linear;
+		transition: border-color var(--quick) var(--ease-out);
 	}
 
 	input:disabled {

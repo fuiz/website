@@ -65,7 +65,7 @@
 				<TimeLeft {timeLeft} {timeStarted} />
 			{/if}
 			{#if players === 0}
-				<div class="none" data-spoken>{m.nobody_answered()}</div>
+				<div class="none" data-spoken data-appear>{m.nobody_answered()}</div>
 			{/if}
 			<Statistics
 				statistics={answers.map(({ count, correct }) => {

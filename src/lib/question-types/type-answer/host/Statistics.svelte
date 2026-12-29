@@ -58,12 +58,12 @@
 			<TimeLeft {timeLeft} {timeStarted} />
 		{/if}
 		{#if total === 0}
-			<div class="nobody" data-spoken>{m.nobody_answered()}</div>
+			<div class="nobody" data-spoken data-appear>{m.nobody_answered()}</div>
 		{/if}
 		<div class="answers-center">
 			<div class="answers-grid" class:none={total === 0}>
-				{#each rows as { text, count, correct } (text)}
-					<div class="label" class:faded={!correct} data-spoken={correct ? '' : undefined} style:--longest={longestWord(text)}>
+				{#each rows as { text, count, correct }, index (text)}
+					<div class="label" data-appear={index} class:faded={!correct} data-spoken={correct ? '' : undefined} style:--longest={longestWord(text)}>
 						{#if correct}
 							<Check height="1em" title={m.correct()} />
 						{/if}
@@ -71,9 +71,9 @@
 						<!-- The number is on the bar beside it, for those who see it -->
 						{#if total > 0}<span class="for-screen-readers">: {count}</span>{/if}
 					</div>
-					<div class="bar-row palette-0" class:faded={!correct}>
+					<div class="bar-row palette-0" data-appear={index} class:faded={!correct}>
 						<div class="track" aria-hidden="true">
-							<div class="bar" style:--width="{(count / maxCount) * 100}%">
+							<div class="bar" data-grow="end" style:--width="{(count / maxCount) * 100}%">
 								<span class="bar-count">{count}</span>
 							</div>
 						</div>

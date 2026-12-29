@@ -385,6 +385,7 @@
 		<div
 			bind:this={frame}
 			class="frame"
+			data-keep="picture"
 			class:interactive={placeable}
 			class:drawing
 			class:measured={fitted !== undefined}
@@ -424,7 +425,7 @@
 			{#if visibleShape && !broken}
 				<!-- The viewBox is the normalised space itself, so no conversion is
 				     needed and the outline never distorts with the image. -->
-				<svg class="overlay" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+				<svg class="overlay" data-appear="6" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
 					{#if 'Rectangle' in visibleShape}
 						{@const r = visibleShape.Rectangle}
 						<rect
@@ -452,6 +453,7 @@
 			{#each broken ? [] : pins as pin, i (i)}
 				<span
 					class="dot"
+					data-drop={i}
 					class:on-target={scored?.(pin) === true}
 					class:missed={scored?.(pin) === false}
 					style:--x="{pin.x * 100}%"

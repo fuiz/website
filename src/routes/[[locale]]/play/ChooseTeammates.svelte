@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
 	import Chip from '$lib/ui/Chip.svelte';
@@ -49,6 +50,13 @@
 
 	let screen = $state<HTMLElement>();
 
+	// A name picked goes from the list to the ones chosen.
+	carryOver(
+		() => selected.join('\n'),
+		() => 'teammates',
+		() => screen
+	);
+
 	// The button that had the focus goes with the name, which would leave a keyboard at the
 	// top of the page. A finger needs no focus, and would get the phone's keyboard instead.
 	let byKeyboard = false;
@@ -71,16 +79,17 @@
 	});
 </script>
 
-<PlayerLayout {name} centered>
+<PlayerLayout {name} centered leaves>
 	<div class="screen" bind:this={screen}>
 		<div class="content">
-			<h1 data-spoken>{m.choose_teammates()}</h1>
-			<div class="advice" data-spoken>{m.choose_teammates_desc()}</div>
+			<div class="above">
+			<h1 data-spoken data-keep="heading">{m.choose_teammates()}</h1>
+			<div class="advice" data-spoken data-keep="advice">{m.choose_teammates_desc()}</div>
 
 			{#if selected.length > 0}
 				<div class="chips">
 					{#each selected as teammate (teammate)}
-						<span class="chosen" data-spoken>
+						<span class="chosen" data-spoken data-keep={`mate:${teammate}`} data-appear>
 							<Chip
 								selected
 								removable
@@ -93,6 +102,7 @@
 					{/each}
 				</div>
 			{/if}
+			</div>
 
 			{#if selected.length < max_selection}
 				<form
@@ -115,6 +125,7 @@
 						<span class="action">{m.search()}</span>
 					</FancyButton>
 				</form>
+				<div class="below">
 				{#if notFound && query.trim() === searched}
 					<div class="note" data-spoken>{foundSelf ? m.teammate_is_you() : m.teammate_not_found()}</div>
 				{/if}
@@ -127,20 +138,54 @@
 								type="button"
 								onclick={() => pickSuggestion(suggestion)}
 							>
-								<bdi data-spoken>{suggestion}</bdi>
+								<bdi data-spoken data-keep={`mate:${suggestion}`}>{suggestion}</bdi>
 							</button>
 						{/each}
 					</div>
 				{/if}
+				</div>
 			{:else}
 				<!-- Everyone is chosen, and nothing left to do -->
-				<div class="note" data-spoken>{m.waiting_host()}</div>
+				<div class="below">
+					<div class="note" data-spoken>{m.waiting_host()}</div>
+				</div>
 			{/if}
 		</div>
 	</div>
 </PlayerLayout>
 
 <style>
+	/* As much room above the field as below it, so names found or chosen move neither the
+	   field nor the button. */
+	.above {
+		flex: 1 1 5em;
+		justify-content: flex-end;
+	}
+
+	.below {
+		flex: 1 1 0;
+	}
+
+	.above,
+	.below {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 100%;
+		gap: 1em;
+	}
+
+	.note,
+	.suggestions {
+		animation: appear var(--appear) var(--ease-out);
+	}
+
+	@keyframes appear {
+		from {
+			opacity: 0;
+		}
+	}
+
 	.content {
 		display: flex;
 		flex-direction: column;
@@ -151,14 +196,16 @@
 		box-sizing: border-box;
 		max-width: 24em;
 		width: 100%;
-		margin: auto;
+		margin-inline: auto;
+		/* The screen scrolls rather than squeezing it */
+		min-height: 100%;
+		height: max-content;
 	}
 
 	/* The screen scrolls, not a box in the middle of it. */
 	.screen {
 		width: 100%;
-		max-height: 100%;
-		display: flex;
+		height: 100%;
 		overflow-y: auto;
 	}
 
@@ -176,9 +223,9 @@
 		text-wrap: balance;
 	}
 
-	/* only marks a name as news; adds no box of its own */
 	.chosen {
-		display: contents;
+		display: flex;
+		max-width: 100%;
 	}
 
 	.chips {
@@ -233,8 +280,12 @@
 
 	/* A phone on its side with its keyboard up: the field comes first. */
 	@media (max-height: 17em) {
-		.content {
+		.content,
+		.above {
 			gap: 0.5em;
+		}
+
+		.content {
 			padding-block: 0.3em;
 		}
 

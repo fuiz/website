@@ -42,7 +42,7 @@
 	}
 </script>
 
-<div class="list" bind:this={list}>
+<div class="list" data-keep="mine" bind:this={list}>
 	{#each entries as entry, index (index)}
 		<div class="row">
 			<div class="field">

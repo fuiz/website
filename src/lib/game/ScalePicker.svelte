@@ -106,7 +106,7 @@
 >
 	<div class="row">
 		{#if labels.low}
-			<span class="end"><bdi>{labels.low}</bdi></span>
+			<span class="end" data-keep="low"><bdi>{labels.low}</bdi></span>
 		{/if}
 
 		<div class="chart">
@@ -115,8 +115,10 @@
 					{#each points as point, index (point)}
 						{@const count = counts[index] ?? 0}
 						<div class={['column', `palette-${paletteOf(point)}`]}>
-							<span class="column-bar" style:--h="{(count / maxCount) * 100}%"></span>
-							<span class="tally" class:whole={count === total}>
+							<span class="column-room" style:--h="{(count / maxCount) * 100}%">
+								<span class="column-bar" data-grow="up"></span>
+							</span>
+							<span class="tally" data-appear class:whole={count === total}>
 								<span class="for-screen-readers">{nameOf(point)}:</span>
 								{tally(count)}
 							</span>
@@ -133,6 +135,7 @@
 							type="button"
 							class={['point', `palette-${paletteOf(point)}`]}
 							class:selected={selected === point}
+							data-keep="point-{point}"
 							aria-pressed={selected === point}
 							aria-label={nameOf(point)}
 							onclick={() => onpick?.(point)}
@@ -143,6 +146,8 @@
 						<div
 							class={['point', `palette-${paletteOf(point)}`]}
 							class:selected={selected === point}
+							data-keep="point-{point}"
+							data-appear="2"
 							class:voted
 						>
 							{point}
@@ -154,7 +159,7 @@
 			{#if bandSpans.length > 0 && counts}
 				<!-- Which stretch of the scale each band covers, so the score above
 				     can be read off the row it came from. -->
-				<div class="bands">
+				<div class="bands" data-appear>
 					{#each bandSpans as band (band.palette)}
 						<span
 							class={['band', `palette-${band.palette}`]}
@@ -166,7 +171,7 @@
 					{/each}
 				</div>
 				<!-- The names again where the bands are too short to hold them. -->
-				<ul class="legend">
+				<ul class="legend" data-appear>
 					{#each bandSpans as band (band.palette)}
 						<li class={`palette-${band.palette}`}>
 							<span class="swatch"></span>
@@ -178,7 +183,7 @@
 		</div>
 
 		{#if labels.high}
-			<span class="end end-high"><bdi>{labels.high}</bdi></span>
+			<span class="end end-high" data-keep="high"><bdi>{labels.high}</bdi></span>
 		{/if}
 	</div>
 
@@ -354,14 +359,19 @@
 	/* Same element as the multiple-choice statistics: a solid fill inside a
 	   thick deeper border, with a stub left over so a point nobody picked still
 	   shows a column rather than vanishing. */
-	.column-bar {
+	.column-room {
 		width: 100%;
 		height: max(0.5em, var(--h));
+	}
+
+	.column-bar {
+		display: block;
+		height: 100%;
+		min-height: 0.5em;
 		border-radius: 0.45em;
 		background: var(--btn-bg);
 		border: 0.15em solid var(--btn-deep);
 		box-sizing: border-box;
-		transition: height 500ms cubic-bezier(0.16, 1, 0.3, 1);
 	}
 
 	/* A share of the room reads better than a raw count, and the pill keeps it
@@ -413,18 +423,26 @@
 		background: var(--surface-container-high);
 		color: inherit;
 		transition:
-			transform 120ms ease-out,
-			background 120ms ease-out,
-			color 120ms ease-out;
+			transform var(--quick) var(--ease-out),
+			background var(--quick) var(--ease-out),
+			color var(--quick) var(--ease-out);
 	}
 
 	button.point {
 		cursor: pointer;
 	}
 
-	button.point:where(:hover, :focus-visible) {
+	button.point:where(:focus-visible) {
 		border-color: var(--primary);
 		transform: translateY(-0.1em);
+	}
+
+	/* A finger leaves the last point it touched pointed at */
+	@media (hover: hover) {
+		button.point:where(:hover) {
+			border-color: var(--primary);
+			transform: translateY(-0.1em);
+		}
 	}
 
 	button.point:focus-visible {

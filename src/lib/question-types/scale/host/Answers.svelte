@@ -45,7 +45,7 @@
 	{onlock}
 	{onnext}
 >
-	<div class="area">
+	<div class="area" data-appear="2">
 		<div class="hint">{style === 'Nps' ? m.nps_host_hint() : m.scale_host_hint()}</div>
 		<ScalePicker {points} {labels} {style} />
 	</div>

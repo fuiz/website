@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { onMount, setContext, tick, untrack } from 'svelte';
 	import { env } from '$env/dynamic/public';
+	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import { getFuizOrigin } from '$lib/clientOnly';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import Reconnecting from '$lib/feedback/Reconnecting.svelte';
 	import Announcer from '$lib/game/Announcer.svelte';
+	import { provideCameBack } from '$lib/game/cameBack';
 	import {
 		CONNECT_ATTEMPTS,
 		gameStatus,
@@ -510,6 +512,17 @@
 	let currentScreen = $derived(hostScreenFromState(currentState));
 	let screenKey = $derived(JSON.stringify(currentScreen));
 
+	let screensShown = 0;
+	$effect.pre(() => {
+		if (screenKey !== undefined) screensShown++;
+	});
+	provideCameBack(() => screensShown <= 1);
+
+	carryOver(
+		() => screenKey,
+		() => (currentState && 'Slide' in currentState ? currentState.index : undefined)
+	);
+
 	/** Nobody can have read a screen this new, so pressing "Next" was meant for the one before:
 	 *  a double click, or a press just as the time ran out. */
 	const TOO_SOON_MS = 400;
@@ -802,6 +815,7 @@
 			{gameInfo}
 			current={slide.Leaderboard.current}
 			prior={slide.Leaderboard.prior}
+			leaves={closingPodium === undefined}
 		/>
 	{:else if 'MultipleChoice' in slide}
 		{@const {

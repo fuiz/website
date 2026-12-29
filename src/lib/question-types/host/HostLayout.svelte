@@ -69,6 +69,8 @@
 	.root {
 		height: 100%;
 		container-type: size;
+		/* What is on its way to its place never brings up a scroll bar. */
+		overflow: clip;
 	}
 
 	.column {

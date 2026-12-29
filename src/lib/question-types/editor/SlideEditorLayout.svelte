@@ -56,6 +56,7 @@
 
 <div
 	class="editor"
+	data-question
 	bind:this={editor}
 	oninput={() => (room = undefined)}
 	{@attach (element) => {
@@ -75,9 +76,11 @@
 		{/if}
 		<div class="media-cell">{@render media?.()}</div>
 	</div>
-	{#if problem && !problem.inTitle}
-		<div class="problem" data-problem tabindex="-1"><ErrorMessage errorMessage={problem.text} /></div>
-	{/if}
+	<div class="problem">
+		{#if problem && !problem.inTitle}
+			<div data-problem tabindex="-1"><ErrorMessage errorMessage={problem.text} /></div>
+		{/if}
+	</div>
 	{@render children?.()}
 	<p class="room" role="status">
 		{#if room !== undefined}{m.answers_left_out({ count: room })}{/if}
@@ -103,6 +106,19 @@
 	.problem {
 		width: 100%;
 		margin-top: auto;
+	}
+
+	.problem:empty {
+		display: none;
+	}
+
+	/* It does so with every answer added, until that is written: its room is kept, unless the
+	   window is so low that it would have to scroll for that */
+	@media (min-width: 901px) and (min-height: 750px) {
+		.editor:has(> :global([data-answers])) .problem {
+			display: block;
+			min-height: 1.85em;
+		}
 	}
 
 	/* No such room on a phone, where it is the end of the question */

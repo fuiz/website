@@ -18,8 +18,8 @@
 	});
 </script>
 
-<Card href={resolve(localizeHref(`/reports/${id}`))} gap="0.15em">
-	<span class="title" dir="auto">{report.title.trim() || m.untitled()}</span>
+<Card href={resolve(localizeHref(`/reports/${id}`))} gap="0.15em" data-fuiz={id}>
+	<span class="title" dir="auto" data-transition="title">{report.title.trim() || m.untitled()}</span>
 	<span class="when">{m.played_on({ date: dateFormat.format(report.playedAt) })}</span>
 	<span class="stats">
 		<span class="stat" title={m.number_of_players()}>

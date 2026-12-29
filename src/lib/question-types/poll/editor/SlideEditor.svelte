@@ -10,6 +10,7 @@
 		removeAnswer
 	} from '$lib/question-types/editor/answerList';
 	import MoveButtons from '$lib/question-types/editor/MoveButtons.svelte';
+	import { appear, glide, vanish } from '$lib/question-types/editor/motion';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import type { PollSlide } from '$lib/types';
 	import { newId } from '$lib/typing';
@@ -58,7 +59,7 @@
 
 	<div class="answers" bind:this={answers} {@attach answerList(list)}>
 		{#each slide.answers as answer, index (answer.id)}
-			<div class="answer-row">
+			<div class="answer-row" in:appear out:vanish animate:glide>
 				<MoveButtons
 					{index}
 					count={slide.answers.length}
@@ -99,6 +100,8 @@
 
 <style>
 	.answers {
+		position: relative;
+		isolation: isolate;
 		display: flex;
 		flex-direction: column;
 		gap: 0.5em;
@@ -109,6 +112,7 @@
 	}
 
 	.answer-row {
+		position: relative;
 		display: flex;
 		gap: 0.5em;
 		align-items: center;

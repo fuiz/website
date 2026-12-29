@@ -1,4 +1,10 @@
+<script module lang="ts">
+	/** The place this player was last shown, to tell where they have moved from. */
+	let last: { game: string | undefined; index: number; position: number } | undefined;
+</script>
+
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import { formatNumber } from '$lib/numbers';
 	import { medalColors } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
@@ -29,10 +35,30 @@
 		earned?: number | null;
 		final: boolean;
 	} = $props();
+
+	const game = getContext<(() => string) | undefined>('gameCode')?.();
+	const slideIndex = getContext<(() => number | undefined) | undefined>('slideIndex')?.() ?? 0;
+
+	/** The place before this question, if it was another. */
+	// svelte-ignore state_referenced_locally
+	const from =
+		!final && last && last.game === game && last.index < slideIndex && last.position !== position
+			? last.position
+			: undefined;
+	$effect(() => {
+		if (position !== undefined && score > 0) last = { game, index: slideIndex, position };
+	});
+
+	// Up a place comes from below, and down from above.
+	let moved = $derived(
+		from === undefined || position === undefined ? undefined : from > position ? 'up' : 'down'
+	);
+	/** Between two numbers it is the number that rolls on; a medal comes in whole. */
+	let rolls = $derived(moved && from !== undefined && from >= 3 && (position ?? 0) >= 3);
 </script>
 
-<PlayerLayout {name} {score} centered>
-	<div class="stack" class:final data-spoken>
+<PlayerLayout {name} {score} centered leaves>
+	<div class="stack" class:final={final && score > 0} data-spoken>
 		{#if score === 0}
 			<!-- Everyone without points shares the bottom, so a medal would mean nothing. -->
 			<Card padding="0.5em 1em" class="none"><p>{final ? m.points_earned({ count: 0, shown: formatNumber(0) }) : m.no_points_yet()}</p></Card>
@@ -41,7 +67,8 @@
 			{/if}
 		{:else if position !== undefined}
 			<div
-				class="card-wrap"
+				class={['card-wrap', !rolls && moved]}
+				data-appear={final || (moved && !rolls) ? undefined : ''}
 				style:--medal-color={position < 3 ? medalColors[position] : 'var(--on-surface)'}
 			>
 				{#if position < 3}
@@ -49,7 +76,7 @@
 						<div class="medal-icon">
 							<WorkspacePremiumOutline height="100%" width="100%" title={m.medal()} />
 						</div>
-						<p class="medal-label">
+						<p class="medal-label" data-keep="place">
 							{#if position === 0}
 								{m.first()}
 							{:else if position === 1}
@@ -60,7 +87,15 @@
 						</p>
 					</Card>
 				{:else}
-					<Card padding="0.3em 0.6em" class="rank"><p>#{position + 1}</p></Card>
+					<Card padding="0.3em 0.6em" class="rank">
+						<p
+							class={['number', rolls && moved]}
+							data-keep="place"
+							data-from={rolls && from !== undefined ? `#${from + 1}` : undefined}
+						>
+							<span>#{position + 1}</span>
+						</p>
+					</Card>
 				{/if}
 				<p class="sticker" class:under={position >= 3}>
 					{#if position < 3}
@@ -70,7 +105,7 @@
 					{/if}
 				</p>
 			</div>
-			<div class="news">
+			<div class="news" data-appear={final ? undefined : '1'}>
 				{#if !final && earned}
 					<p class="behind">
 						<!-- The mark keeps the plus ahead of the number in Arabic -->
@@ -119,9 +154,77 @@
 		}
 	}
 
+	.card-wrap.up,
+	.card-wrap.down {
+		--shift: 3em;
+		animation: move var(--move) var(--ease-out) backwards;
+	}
+
+	.card-wrap.down {
+		--shift: -3em;
+	}
+
+	@keyframes move {
+		from {
+			opacity: 0;
+			transform: translateY(var(--shift));
+		}
+	}
+
+	.number {
+		position: relative;
+	}
+
+	.number > span {
+		display: block;
+	}
+
+	/* Long enough for the old place to be recognised */
+	.number.up,
+	.number.down {
+		--away: -130%;
+	}
+
+	.number.down {
+		--away: 130%;
+	}
+
+	.number:is(.up, .down)::before {
+		content: attr(data-from) / '';
+		position: absolute;
+		inset-inline: 0;
+		display: flex;
+		justify-content: center;
+		opacity: 0;
+		animation: roll-out var(--move) 280ms var(--ease-out) backwards;
+	}
+
+	.number:is(.up, .down) > span {
+		animation: roll-in var(--move) 280ms var(--ease-out) backwards;
+	}
+
+	@keyframes roll-out {
+		from {
+			opacity: 1;
+		}
+		to {
+			opacity: 1;
+			transform: translateY(var(--away));
+		}
+	}
+
+	@keyframes roll-in {
+		from {
+			transform: translateY(calc(-1 * var(--away)));
+		}
+	}
+
 	@media (prefers-reduced-motion: reduce) {
-		.stack.final {
-			animation: none;
+		.stack.final,
+		.card-wrap,
+		.number > span,
+		.number::before {
+			animation: none !important;
 		}
 	}
 

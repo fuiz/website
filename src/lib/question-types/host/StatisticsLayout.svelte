@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { throughButton } from '$lib/animation/throughButton';
 	import TextBar from '$lib/game/TextBar.svelte';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -34,29 +35,32 @@
 	} = $props();
 
 	let showMedia = $state(false);
+	let button = $state<HTMLElement>();
 </script>
 
 <HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext} {responses} scrolls>
 	{#snippet extraControls()}
 		{#if media}
-			<StatedIconButton
-				icons={[
-					{ component: ImageOutline, alt: m.show_media() },
-					{ component: BarChart, alt: m.show_statistics() }
-				]}
-				bind:state={showMedia}
-			/>
+			<span class="switch" data-holds="picture" data-appear bind:this={button}>
+				<StatedIconButton
+					icons={[
+						{ component: ImageOutline, alt: m.show_media() },
+						{ component: BarChart, alt: m.show_statistics() }
+					]}
+					bind:state={showMedia}
+				/>
+			</span>
 		{/if}
 	{/snippet}
 	<div class="fit" {@attach shrinkToFit(undefined, tooLong)}>
 		<TextBar {onnext} text={questionText} showNext={true} fit />
 		<div class="body">
 			{#if showMedia && media}
-				<div class="media-area">
+				<div class="media-area" in:throughButton={{ button }} out:throughButton={{ button, duration: 150 }}>
 					<MediaContainer {media} fit="contain" />
 				</div>
 			{:else}
-				{@render children()}
+				<div class="results" in:throughButton out:throughButton={{ duration: 100 }}>{@render children()}</div>
 			{/if}
 		</div>
 	</div>
@@ -79,12 +83,22 @@
 	}
 
 	.body {
+		position: relative;
 		flex: 1;
 		min-height: 0;
 	}
 
-	.media-area {
+	.results {
 		height: 100%;
-		position: relative;
+	}
+
+	/* Over the results while it leaves, so they are where they belong at once. */
+	.media-area {
+		position: absolute;
+		inset: 0;
+	}
+
+	.switch {
+		display: flex;
 	}
 </style>

@@ -25,7 +25,15 @@ let override = $state<Theme | undefined>(undefined);
 /** The page's background in each theme, for the phone browser's own bars. */
 const barColors = { light: '#fffbf5', dark: '#23212a' };
 
+/** Has everything take on new colours at once, whatever transition it has of its own. */
+function atOnce() {
+	const root = document.documentElement;
+	root.setAttribute('data-switching', '');
+	requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute('data-switching')));
+}
+
 function show() {
+	atOnce();
 	if (override === undefined) {
 		document.documentElement.removeAttribute('data-theme');
 	} else {
@@ -51,6 +59,9 @@ if (browser) {
 	// and would pin the theme if the device preference changed later.
 	override = stored === devicePreference() ? undefined : stored;
 	apply();
+
+	// Heard before the page is drawn in the device's new colours
+	matchMedia('(prefers-color-scheme: dark)').addEventListener('change', atOnce);
 
 	// Changed in another tab
 	window.addEventListener('storage', ({ key }) => {

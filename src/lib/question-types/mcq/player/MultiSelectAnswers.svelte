@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
-	import { fly } from 'svelte/transition';
+	import { fade, fly } from 'svelte/transition';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLook } from '$lib/presentation.svelte';
 	import { draftPicks, keepDraft } from '$lib/question-types/player/draft';
@@ -50,6 +50,7 @@
 		<div class="grid" class:icon-grid={!showAnswers} class:mixed>
 			{#each texts as text, index (index)}
 				{@const symbol = symbolFor(look.symbols, index)}
+				<div class="choice" data-keep="answer-{index}">
 				<FancyButton
 					palette={index}
 					height="100%"
@@ -81,6 +82,7 @@
 						</div>
 					{/if}
 				</FancyButton>
+				</div>
 			{/each}
 		</div>
 	</div>
@@ -89,7 +91,7 @@
 		{#if count === 0}
 			<div class="hint" data-spoken in:fly={{ y: 8, duration: 150 }}>{m.select_all_that_apply()}</div>
 		{:else}
-			<div class="bar" in:fly={{ y: 40, duration: 250 }}>
+			<div class="bar" in:fade={{ duration: 150 }}>
 				<div class="pulse">
 					<FancyButton onclick={submit}>
 						<div class="bar-label">{m.submit()}</div>
@@ -304,20 +306,19 @@
 		font-size: 1.15em;
 	}
 
+	/* Once, as it comes: sending is easily missed, but going on would only hurry whoever is
+	   still choosing. */
 	.pulse {
 		border-radius: 0.8em;
-		animation: pulse 1.4s ease-out infinite;
+		animation: pulse 900ms 200ms ease-out;
 	}
 
 	@keyframes pulse {
-		0% {
-			box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 55%, transparent);
+		from {
+			box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent);
 		}
-		70% {
-			box-shadow: 0 0 0 0.7em transparent;
-		}
-		100% {
-			box-shadow: 0 0 0 0 transparent;
+		to {
+			box-shadow: 0 0 0 0.6em transparent;
 		}
 	}
 

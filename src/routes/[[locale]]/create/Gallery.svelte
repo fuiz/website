@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { moveItems } from '$lib/animation/moveItems.svelte';
 	import {
 		downloadFuiz,
 		downloadFuizzes,
@@ -90,12 +91,15 @@
 	let term = $state('');
 	let searchable = $derived(creations.length >= SEARCHABLE);
 	let sortedCreations = $derived(toSorted(creations, (a, b) => b.lastEdited - a.lastEdited));
-	/** Those that match the search */
+	/** Those that match the search. The others are only hidden: with hundreds, putting them
+	    together again would hold up whoever is typing. */
 	let shown = $derived(
 		searchable && term.trim()
 			? sortedCreations.filter((c) => matchesSearch(c.title.trim() || m.untitled(), term.trim()))
 			: sortedCreations
 	);
+
+	let shownIds = $derived(new Set(shown.map((c) => c.id)));
 
 	/** Whether a quiz just started or opened from a file could not be stored */
 	let notSaved = $state(false);
@@ -134,17 +138,7 @@
 			return;
 		}
 
-		creations = [
-			...creations,
-			{
-				id,
-				uniqueId: newSlide.uniqueId,
-				lastEdited: newSlide.lastEdited,
-				title: newSlide.config.title,
-				slidesCount: newSlide.config.slides.length
-			}
-		];
-
+		// It is in the list on coming back; here it would only flash up on the way to the editor
 		try {
 			await goto(resolve(localizeHref(`/quiz/${id}/edit`)));
 		} finally {
@@ -153,6 +147,10 @@
 	}
 
 	let grid = $state<HTMLElement>();
+	moveItems(
+		() => shown,
+		() => grid
+	);
 	let heading = $state<HTMLElement>();
 
 	async function deleteQuizzes(ids: CreationId[]) {
@@ -164,7 +162,7 @@
 		selectedIds = selectedIds.filter((s) => !ids.includes(s));
 		// The button that had the focus is gone; the quiz that took its place gets it
 		await tick();
-		const links = grid?.querySelectorAll<HTMLElement>('a.main') ?? [];
+		const links = grid?.querySelectorAll<HTMLElement>('.card:not([hidden]) a.main') ?? [];
 		(links[Math.min(position, links.length - 1)] ?? heading)?.focus({ preventScroll: true });
 		try {
 			await done;
@@ -554,8 +552,9 @@
 			</p>
 			{#if creations.length}
 				<div class="grid" bind:this={grid}>
-					{#each shown as { id, uniqueId, title, lastEdited, slidesCount, media } (id)}
+					{#each sortedCreations as { id, uniqueId, title, lastEdited, slidesCount, media } (id)}
 						<GalleryCreation
+							hidden={!shownIds.has(id)}
 							{id}
 							{title}
 							{lastEdited}
@@ -626,7 +625,7 @@
 		/* The gap of the column, which this shouldn't add to */
 		margin-top: -0.6em;
 		opacity: 0;
-		transition: opacity 140ms ease;
+		transition: opacity var(--quick) var(--ease-out);
 	}
 
 	.selbar-wrap.open {
@@ -954,9 +953,9 @@
 		cursor: pointer;
 		opacity: 0.7;
 		transition:
-			opacity 150ms ease-out,
-			border-color 150ms ease-out,
-			background 150ms ease-out;
+			opacity var(--quick) var(--ease-out),
+			border-color var(--quick) var(--ease-out),
+			background var(--quick) var(--ease-out);
 	}
 
 	.empty:where(:hover, :focus-visible) {

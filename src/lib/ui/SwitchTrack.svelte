@@ -60,6 +60,7 @@
 
 <style>
 	.track {
+		--slide: 200ms;
 		appearance: none;
 		font: inherit;
 		color: inherit;
@@ -76,7 +77,9 @@
 		border-radius: 999px;
 		background: var(--surface-container-high);
 		box-sizing: border-box;
-		transition: background-color 67ms linear;
+		transition:
+			background-color var(--quick) var(--ease-out),
+			border-color var(--quick) var(--ease-out);
 	}
 	.track[data-on='true'] {
 		background: var(--primary);
@@ -95,30 +98,38 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		transition: margin 300ms cubic-bezier(0.175, 0.885, 0.32, 1.275);
-		margin-inline-end: 1.1em;
+		--side: -1;
+		transform: translateX(calc(var(--side) * 0.55em));
+		transition: transform var(--slide) var(--ease-out);
 	}
 	.track[data-on='true'] .handle-container {
-		margin-inline-start: 1.1em;
-		margin-inline-end: 0;
+		--side: 1;
+	}
+	.handle-container:dir(rtl) {
+		--side: 1;
+	}
+	.track[data-on='true'] .handle-container:dir(rtl) {
+		--side: -1;
 	}
 
 	.handle {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 0.7em;
-		height: 0.7em;
+		width: 1.1em;
+		height: 1.1em;
+		transform: scale(calc(0.7 / 1.1));
 		border-radius: 999px;
 		background: var(--on-surface-variant);
 		color: var(--surface-container-high);
-		transition: width 250ms cubic-bezier(0.2, 0, 0, 1),
-			height 250ms cubic-bezier(0.2, 0, 0, 1), background-color 67ms linear, color 67ms linear;
+		transition:
+			transform var(--slide) var(--ease-out),
+			background-color var(--quick) var(--ease-out),
+			color var(--quick) var(--ease-out);
 	}
 	.track[data-on='true'] .handle,
 	.track.with-icons .handle {
-		width: 1.1em;
-		height: 1.1em;
+		transform: none;
 	}
 	/* The icon takes the track's color, not Material's on-primary-container:
 	   here the handle is always white, and that pairing loses contrast. */
@@ -127,10 +138,14 @@
 		color: var(--primary);
 	}
 	.track:active:not(:disabled) .handle {
-		width: 1.3em;
-		height: 1.3em;
-		transition-duration: 100ms, 100ms, 67ms, 67ms;
-		transition-timing-function: linear, linear, linear, linear;
+		transform: scale(calc(1.3 / 1.1));
+		transition-duration: 60ms;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.track {
+			--slide: 0ms;
+		}
 	}
 
 	/* Forced colors would drop every fill, and with them the difference between on and off. */

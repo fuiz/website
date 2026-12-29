@@ -20,12 +20,13 @@
 	);
 </script>
 
-<PlayerLayout {name} centered>
+<PlayerLayout {name} centered leaves>
 	<div class="screen">
 		<div class="content" data-spoken>
 			<h1>{m.find_your_team()}</h1>
 			<!-- One colour a team, so teammates can spot each other's phones. -->
 			<div
+				data-appear
 				class={['team', `palette-${teamPalette(teamName)}`]}
 				style:--longest={longest}
 				dir="auto"
@@ -35,7 +36,7 @@
 			{#if teammates.length > 0}
 				<ul aria-label={m.your_teammates()}>
 					{#each teammates as teammate, index (index)}
-						<li><bdi>{teammate}</bdi></li>
+						<li data-keep={`mate:${teammate}`} data-appear="1"><bdi>{teammate}</bdi></li>
 					{/each}
 				</ul>
 				<p>{m.first_answer_counts()}</p>

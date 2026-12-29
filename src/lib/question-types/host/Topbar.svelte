@@ -126,12 +126,12 @@
 	<div class="controls">
 		{#if responses}
 			{#if openable}
-				<button class="responses" onclick={openResponses} title={m.answered_count()} aria-label="{m.answered_count()}: {formatNumber(responses.count)}">
+				<button class="responses" data-keep="count" data-appear onclick={openResponses} title={m.answered_count()} aria-label="{m.answered_count()}: {formatNumber(responses.count)}">
 					<GroupsOutline height="1em" />
 					<span>{formatNumber(responses.count)}</span>
 				</button>
 			{:else}
-				<div class="responses static" title={m.answered_count()}>
+				<div class="responses static" data-keep="count" data-appear title={m.answered_count()}>
 					<GroupsOutline height="1em" />
 					<span>{formatNumber(responses.count)}</span>
 				</div>
@@ -381,7 +381,7 @@
 		border-radius: 0.4em;
 		/* Only visible in forced-colors mode, where the fill is dropped. */
 		border: 1px solid transparent;
-		background: var(--hover);
+		background: color-mix(in srgb, var(--on-surface) 8%, transparent);
 		color: inherit;
 		white-space: nowrap;
 	}

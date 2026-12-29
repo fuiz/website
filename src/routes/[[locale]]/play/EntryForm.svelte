@@ -1,7 +1,20 @@
+<script module lang="ts">
+	/** How long sending may take before the form shows it. */
+	const PATIENCE_MS = 200;
+
+	/** Since when a form has been sending, which the next one may still be about. */
+	let since = 0;
+
+	/** What that form still shows meanwhile. */
+	let shown = '';
+</script>
+
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet, tick, untrack } from 'svelte';
+	import { leave } from '$lib/animation/leave';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
+	import { getRecap } from '$lib/feedback/recap/context';
 	import Footer from '$lib/layout/Footer.svelte';
 	import Header from '$lib/layout/Header.svelte';
 	import NiceBackground from '$lib/layout/NiceBackground.svelte';
@@ -14,6 +27,7 @@
 		sending,
 		errorMessage = '',
 		focus = false,
+		leaves = true,
 		onsubmit,
 		children
 	}: {
@@ -24,6 +38,8 @@
 		errorMessage?: string;
 		/** Whether to start in the field, on a screen that follows another by itself. */
 		focus?: boolean;
+		/** Whether it fades away, unless the next form is this one again. */
+		leaves?: boolean;
 		onsubmit: () => void;
 		/** The field. */
 		children: Snippet;
@@ -31,20 +47,70 @@
 
 	let form = $state<HTMLFormElement>();
 
-	// The field is switched off while it sends, which drops the focus and a phone's
-	// keyboard. Give both back when there is something to correct.
-	// svelte-ignore state_referenced_locally
-	let ready = !focus;
-	$effect(() => {
-		if (sending) {
-			ready = false;
-		} else if (!ready) {
-			ready = true;
-			form?.querySelector('input')?.focus();
-		}
+	const field = () => form?.querySelector('input');
+
+	onMount(() => {
+		if (focus) field()?.focus();
 	});
+
+	// Back to the field when there is something to correct.
+	let wasSending = false;
+	$effect(() => {
+		if (wasSending && !sending) field()?.focus();
+		wasSending = sending;
+	});
+
+	/** A press on the button keeps the focus in the field, and with it a phone's keyboard. */
+	function keepFocus(event: MouseEvent) {
+		if (document.activeElement === field()) event.preventDefault();
+	}
+
+	// svelte-ignore state_referenced_locally
+	let wait = $state(sending ? PATIENCE_MS - (performance.now() - since) : PATIENCE_MS);
+
+	// The last problem stays until there is an answer, so nothing moves in between. The same
+	// one again is a new one, to be seen and heard once more.
+	// svelte-ignore state_referenced_locally
+	let problem = $state.raw({ message: sending ? shown : errorMessage });
+	let heading = $state<HTMLElement>();
+	// svelte-ignore state_referenced_locally
+	let asked = sending;
+	$effect.pre(() => {
+		const message = errorMessage;
+		if (sending) {
+			if (!asked) {
+				since = performance.now();
+				wait = PATIENCE_MS;
+				shown = untrack(() => problem.message);
+			}
+			asked = true;
+			return;
+		}
+		untrack(() => {
+			if (!asked && message === problem.message) return;
+			asked = false;
+			const top = heading?.getBoundingClientRect().top;
+			problem = { message };
+			if (top !== undefined) makeRoom(top);
+		});
+	});
+
+	/** The heading moves up from where it was, for a problem below it. */
+	async function makeRoom(top: number) {
+		await tick();
+		if (!heading || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		const by = top - heading.getBoundingClientRect().top;
+		if (Math.abs(by) < 1) return;
+		heading.animate(
+			{ transform: [`translateY(${by}px)`, 'none'] },
+			{ duration: 260, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }
+		);
+	}
+
+	const recap = getRecap();
 </script>
 
+<div class="screen" out:leave|global={{ when: () => leaves && !recap?.locked }}>
 <NiceBackground>
 	<div class="page">
 		<header>
@@ -58,29 +124,76 @@
 				onsubmit();
 			}}
 		>
-			<h1>{title}</h1>
-			<div class="problem" role="alert"><ErrorMessage {errorMessage} /></div>
-			{@render children()}
-			<FancyButton disabled={sending}>
-				<div class="action">
-					{#if sending}
-						<div class="spinner">
-							<LoadingCircle borderWidth={3} />
-						</div>
-					{/if}
-					{action}
+			<div class="above">
+				<h1 bind:this={heading}>{title}</h1>
+				<div class="problem" role="alert">
+					{#key problem}
+						<ErrorMessage errorMessage={problem.message} />
+					{/key}
 				</div>
-			</FancyButton>
+			</div>
+			{@render children()}
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
+			<div class="submit" style:--wait="{wait}ms" onmousedown={keepFocus}>
+				<FancyButton disabled={sending}>
+					<div class="action">
+						<span class="label">
+							{#if sending}
+								<span class="spinner"><LoadingCircle borderWidth={3} /></span>
+							{/if}
+							{action}
+						</span>
+					</div>
+				</FancyButton>
+			</div>
 		</form>
 		</main>
 		<footer><Footer /></footer>
 	</div>
 </NiceBackground>
+</div>
 
 <style>
+	.screen {
+		height: 100%;
+	}
+
+	/* On its way out, over the next screen. By the attribute and not a style set for it: when
+	   messages come in a burst, the same screen may be wanted again before it is gone. */
+	.screen:global([inert]) {
+		position: fixed;
+		inset: 0;
+		z-index: 5;
+	}
+
 	/* only says the problem out loud; adds no box of its own */
 	.problem {
 		display: contents;
+	}
+
+	.problem > :global(*) {
+		animation: appear var(--appear) var(--ease-out);
+	}
+
+	@keyframes appear {
+		from {
+			opacity: 0;
+		}
+	}
+
+	/* As much room above the field and the button as below them, so a problem moves only the
+	   heading and never the button from under a finger. */
+	.above {
+		flex: 1 1 2em;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		gap: 0.6em;
+	}
+
+	form::after {
+		content: '';
+		flex: 1 1 0;
 	}
 
 	/* The same size on the way in as in the game, where the text is smaller. A field
@@ -108,7 +221,6 @@
 	form {
 		display: flex;
 		flex-direction: column;
-		justify-content: center;
 		align-items: stretch;
 		gap: 0.6em;
 		width: min(15em, 100% - 2em);
@@ -132,10 +244,40 @@
 		font-family: var(--alternative-font);
 	}
 
+	.label {
+		position: relative;
+	}
+
+	/* Beside the word, which stays where it is */
 	.spinner {
+		position: absolute;
+		inset-inline-end: calc(100% + 0.35em);
+		inset-block: 0;
+		margin-block: auto;
 		height: 0.8em;
 		aspect-ratio: 1;
-		margin: 0 5px;
+		animation: appear var(--quick) var(--wait) backwards;
+	}
+
+	/* An answer that comes at once leaves no time for a grey button. */
+	.submit :global(button:disabled .back) {
+		transition-delay: var(--wait);
+	}
+
+	.submit :global(button:disabled .front) {
+		transition-delay: 0ms, var(--wait), var(--wait);
+	}
+
+	/* A form that takes over from another one sending goes on from there. */
+	@starting-style {
+		.submit :global(button:disabled .front) {
+			background-color: var(--primary);
+			border-color: color-mix(in srgb, var(--primary) 80%, black);
+		}
+
+		.submit :global(button:disabled .back) {
+			background-color: color-mix(in srgb, var(--primary) 80%, black);
+		}
 	}
 
 	/* A phone on its side with its keyboard up has room for little else than the field and
@@ -162,6 +304,14 @@
 			align-content: center;
 			align-items: center;
 			width: min(30em, 100% - 2em);
+		}
+
+		form::after {
+			display: none;
+		}
+
+		.above {
+			display: contents;
 		}
 
 		.action {

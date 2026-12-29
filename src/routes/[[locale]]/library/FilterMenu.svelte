@@ -63,7 +63,7 @@
 		border-radius: 0.7em;
 		background: none;
 		cursor: pointer;
-		transition: background 100ms ease-out;
+		transition: background-color var(--quick) var(--ease-out);
 	}
 
 	.pill > :global(svg) {
@@ -118,7 +118,8 @@
 	/* Neither side of the button has room for it on a phone, so it goes as far to one side as
 	   it must, but not up to the edge of the screen. */
 	@media (max-width: 30em) {
-		.menu:popover-open {
+		.menu,
+		.menu:dir(rtl) {
 			position-area: bottom span-all;
 			position-try-fallbacks: flip-block;
 			inset-inline: 0.5em;

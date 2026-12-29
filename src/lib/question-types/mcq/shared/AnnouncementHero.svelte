@@ -20,7 +20,7 @@
 		<div
 			class="cell palette-{i}"
 			in:flyIn|global={{ ...corner(i), duration: 460, delay: i * 70 }}
-			out:flyOut|global={{ ...corner(i), duration: 420, delay: i * 45 }}
+			out:flyOut|global={corner(i)}
 		>
 			<Icon />
 		</div>

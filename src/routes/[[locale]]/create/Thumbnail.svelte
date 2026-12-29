@@ -145,8 +145,10 @@
 		white-space: nowrap;
 	}
 
-	.thumb:where(:hover) {
-		outline: 3px solid var(--outline);
+	@media (hover: hover) {
+		.thumb:where(:hover) {
+			outline: 3px solid var(--outline);
+		}
 	}
 
 	.thumb.selected {

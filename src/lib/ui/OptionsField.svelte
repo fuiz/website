@@ -95,7 +95,7 @@
 		gap: 0.2em;
 		background: none;
 		cursor: pointer;
-		transition: background 100ms ease-out;
+		transition: background-color var(--quick) var(--ease-out);
 		box-sizing: border-box;
 	}
 
@@ -129,6 +129,8 @@
 	}
 
 	.dropdown {
+		flex-direction: column;
+		gap: 0.1em;
 		position: fixed;
 		position-area: bottom span-right;
 		position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
@@ -145,10 +147,9 @@
 			0 8px 24px color-mix(in srgb, var(--shadow-color) 24%, transparent);
 	}
 
+	/* Only what shows it is said here: the rest holds while it closes too */
 	.dropdown:popover-open {
 		display: flex;
-		flex-direction: column;
-		gap: 0.1em;
 	}
 
 	.dropdown:dir(rtl) {
@@ -169,7 +170,7 @@
 		padding: 0.3em 0.55em;
 		text-align: start;
 		cursor: pointer;
-		transition: background 80ms ease-out;
+		transition: background-color var(--quick) var(--ease-out);
 	}
 
 	.opt:hover {

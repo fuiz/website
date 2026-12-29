@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
+	import { beforeNavigate } from '$app/navigation';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
 		type InternalReport,
@@ -58,13 +59,14 @@
 		persist();
 	});
 
-	// leaving straight after typing still keeps the name
+	// leaving straight after typing still keeps the name, and before the next page reads it
+	beforeNavigate(persist.flush);
 	onDestroy(persist.flush);
 </script>
 
 <svelte:window onpagehide={persist.flush} />
 
-<div class="title-row">
+<div class="title-row" data-transition="title">
 	<Edit height="1em" width="1em" />
 	<Textbox
 		bind:value={title}

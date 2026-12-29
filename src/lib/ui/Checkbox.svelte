@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { backOut } from 'svelte/easing';
+	import { cubicOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { scale } from 'svelte/transition';
 	import * as m from '$lib/paraglide/messages.js';
 	import Check from '~icons/custom/check';
@@ -17,7 +18,7 @@
 		label?: string;
 	} = $props();
 
-	const duration = 150;
+	let duration = $derived(prefersReducedMotion.current ? 0 : 200);
 </script>
 
 <button
@@ -34,8 +35,8 @@
 		{#if value}
 			<div
 				class="fill"
-				in:scale={{ easing: backOut, duration: duration, delay: duration }}
-				out:scale={{ easing: backOut, duration: duration }}
+				in:scale={{ easing: cubicOut, duration, start: 0.5 }}
+				out:scale={{ easing: cubicOut, duration: duration / 2, start: 0.5 }}
 			>
 				<Check height="100%" />
 			</div>
@@ -61,7 +62,7 @@
 		width: auto;
 		aspect-ratio: 1 / 1;
 		background: var(--fill);
-		transition: background 300ms linear;
+		transition: background-color var(--quick) var(--ease-out);
 		border: 0.12em solid currentcolor;
 		border-radius: 50%;
 		overflow: hidden;
@@ -79,8 +80,9 @@
 		color: var(--fill);
 	}
 
+	/* Twice, to be noticed; it doesn't go on while the question is being written */
 	.attention {
-		animation: heartbeat 600ms ease-in-out infinite alternate;
+		animation: heartbeat 600ms ease-in-out 4 alternate;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

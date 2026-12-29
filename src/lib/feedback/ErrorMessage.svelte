@@ -39,7 +39,7 @@
 		color: inherit;
 		text-decoration: none;
 		white-space: nowrap;
-		transition: background 100ms ease-out;
+		transition: background-color var(--quick) var(--ease-out);
 	}
 
 	.fix:where(:hover, :focus-visible) {

@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { flip } from 'svelte/animate';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { innerHeight } from 'svelte/reactivity/window';
-	import { fly } from 'svelte/transition';
+	import { browser } from '$app/environment';
+	import { leave } from '$lib/animation/leave';
+	import { cameBack } from '$lib/game/cameBack';
 	import LeaderboardRecord from '$lib/game/LeaderboardRecord.svelte';
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
-	import { sharedPlaces } from '$lib/game/podium';
+	import { HOLD_MS, MOVE_MS, standingsMoves } from '$lib/game/standings';
 	import TextBar from '$lib/game/TextBar.svelte';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
@@ -18,6 +19,7 @@
 		gameInfo,
 		prior,
 		current,
+		leaves,
 		onlock,
 		onnext
 	}: {
@@ -25,6 +27,8 @@
 		gameInfo: SharedGameInfo;
 		prior: [string, number][];
 		current: [string, number][];
+		/** Whether it fades off the next screen, rather than its names going there. */
+		leaves: boolean;
 		onlock?: (locked: boolean) => void;
 		onnext?: () => void;
 	} = $props();
@@ -36,58 +40,86 @@
 	const SHOWN_SHORT = 5;
 	let shown = $derived((innerHeight.current ?? Infinity) < 480 ? SHOWN_SHORT : SHOWN);
 
-	let settled = $state(false);
 	let open = $state(false);
+
+	/** Whether everything is in its place already, rather than on its way there. */
+	let still = $state(prefersReducedMotion.current || (browser && document.hidden) || cameBack());
 	const setOpen = (value: boolean) => {
+		still = true;
 		open = value;
 	};
+
+	// Also so that rows a turned phone brings back don't move in once more.
+	onMount(() => {
+		const timer = setTimeout(
+			() => {
+				still = true;
+			},
+			HOLD_MS + MOVE_MS + 300
+		);
+		return () => clearTimeout(timer);
+	});
 
 	// A button takes as much room as the one row it would hide.
 	let rows = $derived(
 		current.length === shown + 1 ? shown + 1 : Math.min(shown, Math.max(1, current.length))
 	);
 	let more = $derived(current.length - rows);
-	let places = $derived(sharedPlaces(current.map(([, score]) => score)));
-	let displayed = $derived(open ? current : (settled ? current : prior).slice(0, rows));
+	let moves = $derived(standingsMoves(prior, current, open ? current.length : rows));
 
-	// Rows brought in by the host opening the list are simply there.
-	let still = $derived(open || prefersReducedMotion.current);
-	let duration = $derived(still ? 0 : 3000);
-	// After the first question there is no earlier order to look at first.
-	let delay = $derived(still || prior.length === 0 ? 0 : 1000);
-
-	onMount(async () => {
-		await new Promise((r) => requestAnimationFrame(r));
-		settled = true;
-	});
+	// After the first question there is no earlier order to look at first: the rows are simply
+	// put up, one after the other.
+	let arriving = $derived(!still && prior.length === 0);
+	let moving = $derived(!still && prior.length > 0);
 </script>
 
+<div class="screen" out:leave|global={{ when: () => leaves }}>
 <HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext} long={open}>
 	<TextBar {onnext} text={m.scores()} showNext={true} heading={true} />
-	<div class="stage" class:settling={!open}>
+	<div class="stage" class:short={!open}>
 		<div class="board" style:--rows={rows}>
 			<!-- Read row by row, and at once rather than while the points are counting up. -->
 			<ol class="for-screen-readers" aria-label={m.scores()}>
-				{#each open ? current : current.slice(0, rows) as [name, score], index (name)}
+				{#each moves.next as { name, score }, index (name)}
 					<li data-spoken={index < 3 ? '' : undefined}>
-						{score > 0 ? `${places[index] + 1}. ` : ''}{name}: {formatNumber(score)}
+						{score > 0 ? `${moves.places[index].now}. ` : ''}{name}: {formatNumber(score)}
 					</li>
 				{/each}
 			</ol>
-			<div class="list">
+			<div
+				class={['list', { arriving, moving }]}
+				style:--hold="{HOLD_MS}ms"
+				style:--moving="{MOVE_MS}ms"
+			>
 				<!-- The places stay put while the names move between them. -->
 				<div class="column places" class:unplaced={(current[0]?.[1] ?? 0) === 0} aria-hidden="true">
-					{#each { length: open ? current.length : Math.min(rows, current.length) }, index (index)}
-						<!-- Everyone still on zero is level, so they have no place yet. -->
-						<div class="place">{(current[index]?.[1] ?? 0) > 0 ? places[index] + 1 : ''}</div>
-					{/each}
-				</div>
-				<div class="column" aria-hidden="true">
-					{#each displayed as [name, score] (name)}
-						<div animate:flip={{ duration, delay }} transition:fly={{ duration, delay, y: '200%' }}>
-							<LeaderboardRecord {name} {score} {duration} {delay} />
+					{#each moves.places as { before, now }, index (index)}
+						<div class="place" style:--turn={index}>
+							<span class:turned={moving && before !== now}>{now}</span>
+							{#if moving && before !== now}<span class="last">{before}</span>{/if}
 						</div>
 					{/each}
+				</div>
+				<div class="column names" aria-hidden="true">
+					{#each moves.next as { name, score, before, by }, index (name)}
+						<div class={['row', { travels: by !== 0 }]} style:--by={by} style:--turn={index}>
+							<LeaderboardRecord
+								{name}
+								{score}
+								from={moving ? before : score}
+								duration={still ? 0 : MOVE_MS}
+								delay={still ? 0 : HOLD_MS}
+							/>
+						</div>
+					{/each}
+					{#if moving}
+						<!-- They end up out of sight, under the last row. -->
+						{#each moves.gone as { name, score, before, by } (name)}
+							<div class="row travels" style:--by={by}>
+								<LeaderboardRecord {name} {score} from={before} duration={still ? 0 : MOVE_MS} delay={still ? 0 : HOLD_MS} />
+							</div>
+						{/each}
+					{/if}
 				</div>
 				{#if open}
 					<div class="more"><MorePlaces count={more} bind:open /></div>
@@ -101,8 +133,20 @@
 		</div>
 	</div>
 </HostLayout>
+</div>
 
 <style>
+	.screen {
+		height: 100%;
+	}
+
+	/* On its way out, over the next screen, by the attribute it has until it is gone. */
+	.screen:global([inert]) {
+		position: fixed;
+		inset: 0;
+		z-index: 5;
+	}
+
 	.stage {
 		position: relative;
 		flex: 1;
@@ -112,13 +156,8 @@
 		place-items: center;
 	}
 
-	/* Names come in from below, which mustn't make the page scroll. */
-	.settling {
-		overflow: clip;
-	}
-
-	/* Nor pass over the button under the list, on their way in or out. */
-	.settling .list {
+	/* Names come in from below, and mustn't pass over the button under the list. */
+	.short .list {
 		overflow: clip;
 		overflow-clip-margin: 0.15em;
 	}
@@ -162,6 +201,81 @@
 		align-content: start;
 	}
 
+	/* Whoever climbs furthest passes over the rest, so a name on its way up can be read. */
+	.names {
+		isolation: isolate;
+	}
+
+	.moving .row {
+		position: relative;
+		z-index: var(--by);
+	}
+
+	.moving {
+		animation: appear var(--appear) var(--ease-out);
+	}
+
+	.moving .travels {
+		animation: travel var(--moving) var(--ease-out) var(--hold) backwards;
+	}
+
+	/* A rim in the page's colour, or rows on top of each other would run together. */
+	.moving .travels::before {
+		content: '';
+		position: absolute;
+		inset: -0.12em;
+		z-index: -1;
+		border-radius: 0.7em;
+		background: var(--surface);
+		opacity: 0;
+		animation: rim var(--moving) linear var(--hold) backwards;
+	}
+
+	.moving .turned {
+		animation: appear 150ms linear calc(var(--hold) + 150ms) backwards;
+	}
+
+	.last {
+		opacity: 0;
+		animation: leave 150ms linear var(--hold) backwards;
+	}
+
+	.arriving :is(.row, .place) {
+		animation: arrive var(--appear) var(--ease-out) calc(var(--turn) * 30ms) backwards;
+	}
+
+	@keyframes travel {
+		from {
+			transform: translateY(calc(var(--by) * (var(--row) + var(--gap))));
+		}
+	}
+
+	@keyframes rim {
+		0%,
+		70% {
+			opacity: 1;
+		}
+	}
+
+	@keyframes appear {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@keyframes leave {
+		from {
+			opacity: 1;
+		}
+	}
+
+	@keyframes arrive {
+		from {
+			opacity: 0;
+			transform: translateY(0.5em);
+		}
+	}
+
 	.unplaced {
 		display: none;
 	}
@@ -188,10 +302,15 @@
 
 	.place {
 		display: grid;
+		grid-template-areas: 'place';
 		place-items: center end;
 		font-family: var(--alternative-font);
 		font-weight: 800;
 		font-variant-numeric: tabular-nums;
 		color: var(--on-surface-variant);
+	}
+
+	.place > * {
+		grid-area: place;
 	}
 </style>

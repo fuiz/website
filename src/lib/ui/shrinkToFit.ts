@@ -18,6 +18,19 @@ export function shrinkToFit(minScale = MIN_SCALE, tooLong = 1): Attachment<HTMLE
 		const fits = (slack = 0) => box.scrollHeight <= box.clientHeight + slack;
 
 		function fit() {
+			// On its way to its place, a thing seems to need more room than it does
+			const moving = box
+				.getAnimations({ subtree: true })
+				.filter(
+					(animation) => !(animation instanceof CSSAnimation || animation instanceof CSSTransition)
+				)
+				.map((animation) => ({ animation, effect: animation.effect }));
+			for (const { animation } of moving) animation.effect = null;
+			measure();
+			for (const { animation, effect } of moving) animation.effect = effect;
+		}
+
+		function measure() {
 			set(1);
 			if (box.clientHeight === 0 || fits()) return;
 			const floor = Math.max(minScale, MIN_TEXT / parseFloat(getComputedStyle(box).fontSize));

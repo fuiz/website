@@ -10,7 +10,10 @@
 	import { type Snippet, untrack } from 'svelte';
 	import { browser } from '$app/environment';
 	import { navigating, page } from '$app/state';
-	import Loading from '$lib/feedback/Loading.svelte';
+	import { openPopoversFromTheirButtons } from '$lib/animation/openFrom';
+	import { siteStarted } from '$lib/firstPage';
+	import * as m from '$lib/paraglide/messages.js';
+	import { glideBetweenPages } from '$lib/tileTransition';
 
 	let { children }: { children?: Snippet } = $props();
 
@@ -55,7 +58,7 @@
 			untrack(() => {
 				stopTimer = startTimer(() => {
 					longNavigating = true;
-				}, 100);
+				}, 200);
 			});
 		} else {
 			untrack(() => {
@@ -64,6 +67,11 @@
 			});
 		}
 	});
+
+	$effect(openPopoversFromTheirButtons);
+	$effect(siteStarted);
+
+	glideBetweenPages();
 
 	// Only for browsers from before 2024
 	if (browser && !('popover' in HTMLElement.prototype)) import('@oddbird/popover-polyfill');
@@ -83,25 +91,58 @@
 	{/if}
 </svelte:head>
 
-<!-- The page being left stays underneath: the browser notes how far down it was only once the
-     next one is ready, to go back there. -->
-<div class="page" inert={loading}>
-	{@render children?.()}
-</div>
+{@render children?.()}
+<!-- The page being left stays, and can be used, until the next one is ready. -->
 {#if loading}
-	<div class="loading"><Loading /></div>
+	<div class="loading" role="status">
+		<span>{m.loading()}</span>
+	</div>
 {/if}
 
 <style>
-	.page {
-		display: contents;
-	}
-
+	/* Along the top edge of the window, over whichever page is there */
 	.loading {
 		position: fixed;
-		inset: 0;
+		inset: 0 0 auto;
+		height: 4px;
 		z-index: 100;
-		background: var(--surface);
+		overflow: hidden;
+		pointer-events: none;
+		animation: appear var(--appear) var(--ease-out);
+	}
+
+	.loading::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--primary-ink);
+		animation: along 1.2s ease-in-out infinite;
+	}
+
+	.loading span {
+		position: absolute;
+		clip-path: inset(50%);
+	}
+
+	@keyframes appear {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@keyframes along {
+		from {
+			transform: translateX(-100%) scaleX(0.4);
+		}
+		to {
+			transform: translateX(100%) scaleX(0.4);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.loading::before {
+			animation: none;
+		}
 	}
 
 	/* Text people wrote, in whatever language, reads in its own direction, so its question
@@ -191,6 +232,18 @@
 		/* Motion: one curve for things arriving, one for a single pop. */
 		--ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 		--ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
+		/* Its common times: answering a press or a pointer, appearing, moving to another place,
+		   and leaving, which is quicker than arriving. */
+		--quick: 120ms;
+		--appear: 220ms;
+		--move: 340ms;
+		--leave: 120ms;
+
+		/* Nothing moves then; what only fades still may, briefly. */
+		@media (prefers-reduced-motion: reduce) {
+			--appear: 150ms;
+			--move: 0ms;
+		}
 
 		/* answer-button palette (8 colors, paired bg + deep) */
 		--btn-bg-0: hsl(358, 84%, 45%);
@@ -511,8 +564,93 @@
 			0 8px 24px color-mix(in srgb, var(--shadow-color) 24%, transparent);
 	}
 
-	/* A tile gliding into a fuiz page's cover, from the library or the create page (see
-	   $lib/tileTransition). The pictures keep their shape as the frame changes. */
+	/* Menus and notes grow a little out of their button ($lib/animation/openFrom says from which
+	   side) and are gone faster. One being closed can't be pressed any more. */
+	@supports selector(:popover-open) {
+		:global([popover]:popover-open) {
+			transition:
+				/* Soon solid, or its words mix with those under it */
+				opacity 100ms linear,
+				scale var(--appear) var(--ease-out),
+				overlay var(--appear) allow-discrete,
+				display var(--appear) allow-discrete;
+		}
+
+		@starting-style {
+			:global([popover]:popover-open) {
+				opacity: 0;
+			}
+		}
+
+		/* Elsewhere it would fall behind the page while closing, so there it closes at once. */
+		@supports (overlay: auto) {
+			:global([popover]:not(:popover-open)) {
+				opacity: 0;
+				pointer-events: none;
+				transition:
+					opacity var(--leave) var(--ease-out),
+					scale var(--leave) var(--ease-out),
+					overlay var(--leave) allow-discrete,
+					display var(--leave) allow-discrete;
+			}
+		}
+
+		@media (prefers-reduced-motion: no-preference) {
+			@starting-style {
+				:global([popover]:popover-open) {
+					scale: 0.94;
+				}
+			}
+
+			@supports (overlay: auto) {
+				:global([popover]:not(:popover-open)) {
+					scale: 0.97;
+				}
+			}
+		}
+	}
+
+	/* The theme changes everywhere in one go: parts with a transition of their own would trail
+	   behind the rest. */
+	:global(html[data-switching] *),
+	:global(html[data-switching] *::before),
+	:global(html[data-switching] *::after) {
+		transition: none !important;
+	}
+
+	/* A finger leaves the last thing it touched pointed at, which would look chosen. */
+	@media (hover: none) {
+		:global(html:root:root) {
+			--hover: transparent;
+			--raised-hover: transparent;
+		}
+	}
+
+	/* The picture and title that glide from one page to the next (see $lib/tileTransition).
+	   Around them the new page is there from the first frame, and the old one, on top of it,
+	   is soon gone. By themselves the two would be added up, which flashes. */
+	:global(html[data-gliding]::view-transition-new(root)) {
+		animation: none;
+	}
+
+	:global(html[data-gliding]::view-transition-old(root)) {
+		z-index: 1;
+		animation: glide-leave var(--leave) var(--ease-out) both;
+	}
+
+	@keyframes -global-glide-leave {
+		to {
+			opacity: 0;
+		}
+	}
+
+	@keyframes -global-glide-appear {
+		from {
+			opacity: 0;
+		}
+	}
+
+	/* The pictures keep their shape as the frame changes. */
 	:global(::view-transition-old(fuiz-cover)),
 	:global(::view-transition-new(fuiz-cover)) {
 		height: 100%;
@@ -521,12 +659,34 @@
 
 	:global(::view-transition-group(fuiz-cover)) {
 		overflow: clip;
-		border-radius: 0.7em;
+		border-radius: 0.5em;
 	}
 
 	:global(::view-transition-group(fuiz-cover)),
 	:global(::view-transition-group(fuiz-title)) {
 		animation-duration: 300ms;
-		animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+		animation-timing-function: var(--ease-out);
+	}
+
+	/* The title is set in another font and size on each page, which would smear when stretched
+	   into one another: the new one makes the way as it is. */
+	:global(::view-transition-group(fuiz-title)) {
+		z-index: 1;
+	}
+
+	:global(::view-transition-old(fuiz-title)),
+	:global(::view-transition-new(fuiz-title)) {
+		width: auto;
+		height: auto;
+		animation: glide-appear var(--leave) var(--ease-out) both;
+	}
+
+	:global(::view-transition-old(fuiz-title)) {
+		animation-name: glide-leave;
+	}
+
+	:global(html[dir='rtl']::view-transition-old(fuiz-title)),
+	:global(html[dir='rtl']::view-transition-new(fuiz-title)) {
+		inset: 0 0 auto auto;
 	}
 </style>

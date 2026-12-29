@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
@@ -12,7 +12,6 @@
 		catchUpWithBackup,
 		type Database,
 		type ExportedFuiz,
-		getCreation,
 		loadDatabase
 	} from '$lib/storage';
 	import type { Base64Media, GenericFuizConfig } from '$lib/types';
@@ -20,7 +19,7 @@
 
 	let { data } = $props();
 
-	let id = $derived(parseInt(page.params.id ?? '', 10));
+	type Read = Awaited<typeof data.quiz.read>;
 
 	type Loaded = {
 		id: CreationId;
@@ -29,30 +28,38 @@
 		db: Database;
 	};
 
-	let status = $state<'loading' | 'failure' | 'blocked' | Loaded>('loading');
+	type Status = 'loading' | 'failure' | 'blocked' | Loaded;
 
-	async function load(id: CreationId) {
-		if (Number.isNaN(id)) {
-			status = 'failure';
-			return;
-		}
+	function statusOf(read: Read): Status {
+		if (read === 'blocked') return 'blocked';
+		if (!read) return 'failure';
+		return { ...read, config: addIds(read.exportedFuiz.config) };
+	}
+
+	let shown = untrack(() => data.quiz.read);
+	let status = $state<Status>(
+		untrack(() => (data.quiz.read instanceof Promise ? 'loading' : statusOf(data.quiz.read)))
+	);
+
+	/** The quiz is here already, and doesn't wait for the network to say who is logged in. */
+	async function findBackup(read: Read) {
+		if (!read || read === 'blocked') return;
 		const db = await loadDatabase();
-		const exportedFuiz = await getCreation(id, db);
-		if (!exportedFuiz) {
-			status = 'failure';
-			return;
-		}
-		const config = addIds(exportedFuiz.config);
-		status = config ? { id, exportedFuiz, config, db } : 'failure';
+		if (read !== (await data.quiz.read) || typeof status === 'string') return;
+		status.db = db;
 		await tick();
-		catchUpWithBackup(exportedFuiz, id, db);
+		catchUpWithBackup(read.exportedFuiz, read.id, db);
 	}
 
 	$effect(() => {
-		load(id).catch((error) => {
-			console.error('Failed to read the quiz', error);
-			status = 'blocked';
-		});
+		const reading = data.quiz.read;
+		untrack(async () => {
+			const read = await reading;
+			if (reading !== data.quiz.read) return;
+			if (reading instanceof Promise || reading !== shown) status = statusOf(read);
+			shown = reading;
+			await findBackup(read);
+		}).catch((error) => console.error('Failed to look for a backup', error));
 	});
 </script>
 
@@ -65,13 +72,16 @@
 {:else if status === 'blocked'}
 	<StorageBlocked />
 {:else}
-	<Editor
-		bind:id={status.id}
-		bind:exportedFuiz={status.exportedFuiz}
-		bind:config={status.config}
-		db={status.db}
-		showPublish={data.showPublish}
-		showShare={data.showShare}
-		initialSlide={(Number(page.url.searchParams.get('slide')) || 1) - 1}
-	/>
+	<!-- Going back several pages at once can lead straight to another quiz -->
+	{#key status.id}
+		<Editor
+			bind:id={status.id}
+			bind:exportedFuiz={status.exportedFuiz}
+			bind:config={status.config}
+			db={status.db}
+			showPublish={data.showPublish}
+			showShare={data.showShare}
+			initialSlide={(Number(page.url.searchParams.get('slide')) || 1) - 1}
+		/>
+	{/key}
 {/if}

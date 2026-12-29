@@ -19,8 +19,8 @@
 	} = $props();
 </script>
 
-<div class="wrap">
-	<div class="note" data-spoken>{note}</div>
+<div class="wrap" data-replaces="picture">
+	<div class="note" data-spoken data-appear>{note}</div>
 	<div class="board">
 		<ResponseList {responses} {emptyMessage} {badgeLabel} />
 	</div>

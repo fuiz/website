@@ -140,11 +140,13 @@
 		grid-template-columns: 2em 1fr;
 		gap: 0.8em;
 		align-items: center;
-		transition: background 100ms ease-out;
+		transition: background var(--quick) var(--ease-out);
 	}
 
-	.slide-type:hover {
-		background: color-mix(in srgb, var(--primary) 14%, var(--surface-container-high));
+	@media (hover: hover) {
+		.slide-type:hover {
+			background: color-mix(in srgb, var(--primary) 14%, var(--surface-container-high));
+		}
 	}
 
 	.slide-type.current {
@@ -161,11 +163,17 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		transition: color 100ms ease-out;
+		transition: color var(--quick) var(--ease-out);
 	}
 
-	.slide-type:where(:hover, :focus-visible) .slide-type-icon {
+	.slide-type:where(:focus-visible) .slide-type-icon {
 		color: var(--primary-ink);
+	}
+
+	@media (hover: hover) {
+		.slide-type:where(:hover) .slide-type-icon {
+			color: var(--primary-ink);
+		}
 	}
 
 	.slide-type-title {
@@ -181,8 +189,14 @@
 		margin-top: 0.1em;
 	}
 
-	.slide-type:where(:hover, :focus-visible) .slide-type-desc {
+	.slide-type:where(:focus-visible) .slide-type-desc {
 		opacity: 0.85;
+	}
+
+	@media (hover: hover) {
+		.slide-type:where(:hover) .slide-type-desc {
+			opacity: 0.85;
+		}
 	}
 
 	/* On a phone the drawings say enough for every type to be in view at once. */

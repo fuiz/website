@@ -36,15 +36,15 @@
 	// incoming question in flow, with no visible change here, so the topbar stays put
 	// while the announcement's pieces fly out within it (see Spotlight). Stays
 	// fixed long enough to cover the pieces' flight.
-	function lift(_node: HTMLElement, { duration = 580 } = {}) {
+	function lift(_node: HTMLElement, { duration = 240 } = {}) {
 		// Behind another tab nothing moves, and the slide would still be in the way on coming back.
 		if (document.hidden) return { duration: 0 };
 		if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { duration: 0 };
-		return { duration, css: () => 'position: fixed; inset: 0; z-index: 5;' };
+		return { duration };
 	}
 </script>
 
-<div class="exit-wrap" out:lift>
+<div class="exit-wrap" out:lift|global>
 	<HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext}>
 		<AnnouncementContent {questionType} {answerMode} {scaleStyle} {freeTextMode} {scored} {pointsAwarded} />
 	</HostLayout>
@@ -53,5 +53,19 @@
 <style>
 	.exit-wrap {
 		height: 100%;
+	}
+
+	/* Only the pieces fly over the question: the splash's background would hide it. By the
+	   attribute it has while leaving, which goes again if the splash is wanted anew meanwhile. */
+	.exit-wrap:global([inert]) {
+		position: fixed;
+		inset: 0;
+		z-index: 5;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
+	.exit-wrap:global([inert]) :global(.announcement) {
+		visibility: visible;
 	}
 </style>

@@ -29,13 +29,16 @@
 </svelte:head>
 
 <PlayerLayout {name} {score}>
+	<!-- The question and the picture fade in as the announcement leaves, each by itself: all of
+	     the screen coming up from below would bring a scroll bar with it. -->
 	<div class="content" class:has-media={media}>
+		<!-- Above the picture, as on the screens to answer on. -->
+		<TextBar text={questionText} fit />
 		{#if media}
-			<div class="media">
+			<div class="media" data-appear>
 				<ZoomableImage {media} hug />
 			</div>
 		{/if}
-		<TextBar text={questionText} fit />
 	</div>
 </PlayerLayout>
 
@@ -49,26 +52,6 @@
 		justify-content: safe center;
 		container-type: size;
 		--text-bar-height: 90cqh;
-		/* Enters after the slide announcement has flown out. */
-		animation: question-reveal 0.45s cubic-bezier(0.2, 1.1, 0.3, 1) 0.56s backwards;
-	}
-
-	@keyframes question-reveal {
-		from {
-			opacity: 0;
-			transform: translateY(0.5em) scale(0.96);
-		}
-
-		to {
-			opacity: 1;
-			transform: none;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.content {
-			animation: none;
-		}
 	}
 
 	.content.has-media {
@@ -99,6 +82,7 @@
 		}
 
 		.has-media .media {
+			grid-area: 1 / 1;
 			height: 75dvh;
 			max-height: none;
 		}

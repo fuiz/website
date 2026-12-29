@@ -1,3 +1,8 @@
+<script module lang="ts">
+	/** Seen once, it is simply there on coming back to the page */
+	let seen = false;
+</script>
+
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -16,7 +21,7 @@
 	const formatted = $derived(formatNumber(count));
 
 	const COLUMNS = 40;
-	const FILL_MS = 3200;
+	const FILL_MS = 1200;
 
 	let rows = $derived(Math.ceil(count / COLUMNS));
 
@@ -88,7 +93,8 @@
 	function onVisible(visible: boolean) {
 		if (!visible || started) return;
 		started = true;
-		if (prefersReducedMotion.current) return;
+		if (prefersReducedMotion.current || seen) return;
+		seen = true;
 		const begin = performance.now();
 		frame = requestAnimationFrame(function step(now) {
 			const t = Math.min(1, (now - begin) / FILL_MS);
@@ -108,7 +114,7 @@
 	onMount(() => {
 		if (!canvas) return;
 		// With reduced motion every seat is taken from the start.
-		if (prefersReducedMotion.current) filled = count;
+		if (prefersReducedMotion.current || seen) filled = count;
 		const stopSizing = sharpCanvas(canvas, draw);
 		return () => {
 			stopSizing();

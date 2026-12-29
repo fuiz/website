@@ -1,9 +1,9 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { getContext, type Snippet, untrack } from 'svelte';
 	import FeedbackSign from '$lib/feedback/FeedbackSign.svelte';
-	import { placeShownAt } from '$lib/game/podium';
 	import * as m from '$lib/paraglide/messages.js';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
+	import { podiumWait } from './podiumWait';
 
 	/**
 	 * Holds back a screen that gives away the player's final place until the
@@ -22,14 +22,15 @@
 		children: Snippet;
 	} = $props();
 
-	let shown = $state(false);
+	const code = getContext<() => string>('gameCode')();
+	let shown = $state(untrack(() => podiumWait(code, place, score)) === 0);
 
 	$effect(() => {
 		const timer = setTimeout(
 			() => {
 				shown = true;
 			},
-			placeShownAt(place, score)
+			podiumWait(code, place, score)
 		);
 		return () => clearTimeout(timer);
 	});
@@ -38,7 +39,7 @@
 {#if shown}
 	{@render children()}
 {:else}
-	<PlayerLayout {name} {score} centered>
+	<PlayerLayout {name} {score} centered leaves>
 		<FeedbackSign variant="look" captionMaxWidth="24ch">
 			{m.look_at_screen()}
 		</FeedbackSign>

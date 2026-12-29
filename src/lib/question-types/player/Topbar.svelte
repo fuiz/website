@@ -11,6 +11,7 @@
 
 <script lang="ts">
 	import { getContext } from 'svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
@@ -59,16 +60,16 @@
 
 <header class="topbar">
 	<div class="name">
-		<bdi>{name}</bdi>
+		<bdi data-keep={`name:${name}`}>{name}</bdi>
 	</div>
 	{#if score !== undefined && showScore}
 		<div class="score">
-			<div class="score-value">
+			<div class="score-value" data-keep="score">
 				<Counter
 					value={score}
 					from={scoreFrom}
-					duration={1000}
-					delay={0}
+					duration={prefersReducedMotion.current ? 0 : 900}
+					delay={prefersReducedMotion.current ? 0 : 120}
 				/>
 			</div>
 			<SportsScore height="1.25em" title={m.points()} />

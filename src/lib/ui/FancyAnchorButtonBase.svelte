@@ -56,15 +56,24 @@
 		width: 100%;
 		height: 100%;
 		transform: translateY(-0.15em);
-		transition: transform 150ms;
+		transition: transform var(--quick) var(--ease-out);
 	}
 
+	/* Down at once, and back up in its own time */
 	.root:active:not(:disabled) .front {
 		transform: translateY(0);
+		transition-duration: 30ms;
 	}
 
-	.root:where(:global(:hover, :focus)) .front {
+	.root:where(:global(:focus-visible)) .front {
 		transform: translateY(-0.3em);
+	}
+
+	/* A finger leaves the button it pressed pointed at, and it would stay up */
+	@media (hover: hover) {
+		.root:where(:global(:hover)) .front {
+			transform: translateY(-0.3em);
+		}
 	}
 
 	.root:focus-visible {

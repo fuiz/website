@@ -12,6 +12,8 @@
 		width: 100%;
 		height: 100%;
 		overflow: visible;
+		/* Turned as a whole, so it keeps going while the page is busy with what it waits for */
+		animation: spin 1s linear infinite;
 	}
 
 	circle {
@@ -19,12 +21,11 @@
 		cy: 50%;
 		r: calc(50% - var(--border-width) / 2);
 		stroke-width: var(--border-width);
-		animation: spin 1s linear infinite;
 	}
 
 	@keyframes spin {
 		to {
-			stroke-dashoffset: -100;
+			transform: rotate(1turn);
 		}
 	}
 </style>

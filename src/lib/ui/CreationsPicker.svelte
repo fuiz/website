@@ -113,9 +113,9 @@
 		border-radius: 0.7em;
 		opacity: 0.7;
 		transition:
-			opacity 150ms ease-out,
-			border-color 150ms ease-out,
-			background 150ms ease-out;
+			opacity var(--quick) var(--ease-out),
+			border-color var(--quick) var(--ease-out),
+			background-color var(--quick) var(--ease-out);
 	}
 
 	.empty:where(:hover, :focus-visible) {

@@ -193,7 +193,7 @@
 
 	@media (prefers-reduced-motion: no-preference) {
 		.current {
-			animation: arrive 400ms ease-out;
+			animation: arrive var(--appear) var(--ease-out);
 		}
 	}
 

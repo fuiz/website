@@ -94,8 +94,8 @@
 		border: 1px solid var(--outline);
 		box-sizing: border-box;
 		transition:
-			border-color 100ms cubic-bezier(0.2, 0, 0, 1),
-			border-width 100ms cubic-bezier(0.2, 0, 0, 1);
+			border-color var(--quick) var(--ease-out),
+			border-width var(--quick) var(--ease-out);
 	}
 
 	.chip.selected .outline {
@@ -105,7 +105,7 @@
 	.bg {
 		background: var(--secondary-container);
 		opacity: 0;
-		transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1);
+		transition: opacity var(--quick) var(--ease-out);
 	}
 
 	.chip.selected .bg {
@@ -119,7 +119,7 @@
 		border-radius: inherit;
 		background: transparent;
 		pointer-events: none;
-		transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
+		transition: background-color var(--quick) var(--ease-out);
 	}
 
 	.chip:hover::after {
@@ -145,7 +145,7 @@
 		align-items: center;
 		height: 100%;
 		padding-inline: 1em 1em;
-		transition: padding 200ms cubic-bezier(0.2, 0, 0, 1);
+		transition: padding 150ms var(--ease-out);
 	}
 
 	.chip.selected .cell {
@@ -163,8 +163,8 @@
 		flex-shrink: 0;
 		overflow: hidden;
 		transition:
-			width 200ms cubic-bezier(0.2, 0, 0, 1),
-			margin-inline-end 200ms cubic-bezier(0.2, 0, 0, 1);
+			width 150ms var(--ease-out),
+			margin-inline-end 150ms var(--ease-out);
 		color: var(--on-surface);
 	}
 
@@ -185,7 +185,7 @@
 		color: var(--on-surface-variant);
 		padding-block: 0.2em;
 		text-align: start;
-		transition: color 100ms cubic-bezier(0.2, 0, 0, 1);
+		transition: color var(--quick) var(--ease-out);
 	}
 
 	.chip.selected .label {

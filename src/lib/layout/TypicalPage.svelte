@@ -22,6 +22,11 @@
 </NiceBackground>
 
 <style>
+	/* Going from a short page to a long one doesn't push everything aside for the scroll bar. */
+	:global(html):has(.page) {
+		scrollbar-gutter: stable;
+	}
+
 	.page {
 		height: 100%;
 		display: flex;

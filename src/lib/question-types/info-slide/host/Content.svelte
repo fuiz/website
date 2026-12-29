@@ -36,6 +36,7 @@
 <HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext} scrolls>
 	<div
 		class="slide"
+		data-appear="2"
 		class:with-media={media !== undefined}
 		class:with-body={Boolean(body)}
 		class:long={(body?.length ?? 0) > 400}

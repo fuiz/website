@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { fade } from 'svelte/transition';
 
 	let {
 		message,
@@ -21,6 +22,7 @@
 {#if typeof message === 'string' ? message : message.length}
 	<div
 		class="message"
+		in:fade={{ duration: 150 }}
 		class:list={typeof message !== 'string' && message.length > 1}
 		style:--bg={background}
 		style:--fg={color}

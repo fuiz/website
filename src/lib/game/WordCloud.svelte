@@ -54,6 +54,7 @@
 				style:order={index % 2 === 0 ? index : -index}
 				title="{entry.text} — {entry.count}"
 				data-spoken={index < 3 ? '' : undefined}
+				data-appear={index}
 			>
 				<bdi>{entry.text}</bdi>
 				{#if entry.count > 1}
@@ -96,7 +97,6 @@
 		color: var(--btn-ink);
 		text-align: center;
 		overflow-wrap: anywhere;
-		animation: pop 400ms cubic-bezier(0.2, 1.4, 0.3, 1) both;
 	}
 
 	.count {
@@ -121,20 +121,4 @@
 		font-size: 1.5em;
 	}
 
-	@keyframes pop {
-		from {
-			opacity: 0;
-			transform: scale(0.85);
-		}
-		to {
-			opacity: 1;
-			transform: scale(1);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.word {
-			animation: none;
-		}
-	}
 </style>

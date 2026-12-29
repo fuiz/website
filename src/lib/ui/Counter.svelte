@@ -1,20 +1,28 @@
 <script lang="ts">
 	import { expoOut } from 'svelte/easing';
-	import { Tween } from 'svelte/motion';
+	import { prefersReducedMotion, Tween } from 'svelte/motion';
+	import type { EasingFunction } from 'svelte/transition';
 	import { formatNumber } from '$lib/numbers';
 
 	let {
 		value,
 		from = value,
 		duration,
-		delay
-	}: { value: number; from?: number; duration: number; delay: number } = $props();
+		delay,
+		easing = expoOut
+	}: {
+		value: number;
+		from?: number;
+		duration: number;
+		delay: number;
+		easing?: EasingFunction;
+	} = $props();
 
 	// svelte-ignore state_referenced_locally
-	const shown = new Tween(from, { duration, delay, easing: expoOut });
+	const shown = new Tween(from, { easing });
 
 	$effect(() => {
-		shown.target = value;
+		void shown.set(value, prefersReducedMotion.current ? { duration: 0 } : { duration, delay });
 	});
 </script>
 

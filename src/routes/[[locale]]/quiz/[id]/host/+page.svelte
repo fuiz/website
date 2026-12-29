@@ -5,6 +5,8 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import Options from './Options.svelte';
 
+	let { data } = $props();
+
 	let id = $derived(parseInt(page.params.id ?? '', 10));
 </script>
 
@@ -12,5 +14,5 @@
 	<PageHead />
 	<MissingQuiz />
 {:else}
-	<Options {id} />
+	<Options {id} quiz={data.quiz.read} />
 {/if}

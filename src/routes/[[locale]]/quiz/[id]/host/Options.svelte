@@ -1,6 +1,10 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
+	import { cubicOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { fly } from 'svelte/transition';
 	import { resolve } from '$app/paths';
+	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import { addIds, getFuizOrigin, playIdlessConfig, type StartProgress } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
@@ -13,7 +17,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime.js';
 	import { lintProblemMessages, onlyProblemSlide } from '$lib/question-types/lintMessages';
-	import { type CreationId, getCreation, loadDatabase } from '$lib/storage';
+	import type { CreationId, ExportedFuiz } from '$lib/storage';
 	import SymbolSetSelect from '$lib/symbols/SymbolSetSelect.svelte';
 	import {
 		type GenericIdlessFuizConfig,
@@ -42,16 +46,18 @@
 	import TheaterComedyOutline from '~icons/material-symbols/theater-comedy-outline';
 	import TimerOffOutline from '~icons/material-symbols/timer-off-outline';
 
-	let { id }: { id: CreationId } = $props();
+	type Quiz = ExportedFuiz | 'blocked' | undefined;
+
+	let { id, quiz }: { id: CreationId; quiz: Quiz | Promise<Quiz> } = $props();
 
 	// Tracked separately from the {#await} so the head can stay at the top level.
-	let quizTitle = $state('');
-
-	async function load(id: CreationId) {
-		const quiz = await getCreation(id, await loadDatabase());
-		quizTitle = quiz?.config.title ?? '';
-		return quiz;
-	}
+	const titleOf = (quiz: Quiz) => (quiz && quiz !== 'blocked' ? quiz.config.title : '');
+	let quizTitle = $state(untrack(() => (quiz instanceof Promise ? '' : titleOf(quiz))));
+	$effect(() => {
+		Promise.resolve(quiz).then((read) => {
+			quizTitle = titleOf(read);
+		});
+	});
 
 	let loading = $state(false);
 	let progress = $state<StartProgress | undefined>(undefined);
@@ -77,6 +83,20 @@
 	// Kept as they change, not only on starting: a quiz with a problem sends the host off to
 	// the editor first.
 	$effect(() => rememberGameOptions(options));
+
+	// A switch that brings up more settings moves the rest of the page.
+	let form = $state<HTMLFormElement>();
+	carryOver(
+		() => `${options.nameStyle !== null} ${options.teams}`,
+		() => 'options',
+		() => form
+	);
+
+	const arriving = $derived({
+		y: '0.5em',
+		duration: prefersReducedMotion.current ? 0 : 220,
+		easing: cubicOut
+	});
 
 	/** The kind of random names to go back to when they're switched off and on again. */
 	let lastNameStyle: NameStyle = { Petname: 2 };
@@ -179,10 +199,12 @@
 
 <PageHead title={quizTitle || m.options()} />
 
-{#await load(id)}
+{#await quiz}
 	<Loading />
 {:then fuiz}
-	{#if !fuiz}
+	{#if fuiz === 'blocked'}
+		<StorageBlocked />
+	{:else if !fuiz}
 		<MissingQuiz />
 	{:else}
 		{@const { config, uniqueId, versionId } = fuiz}
@@ -190,6 +212,7 @@
 		{@const fixSlide = onlyProblemSlide(addIds(config))}
 		<TypicalPage>
 			<form
+				bind:this={form}
 				onsubmit={(e) => {
 					e.preventDefault();
 					if (lintMessage) return;
@@ -227,7 +250,7 @@
 				}}
 			>
 				<h1>{m.options()}</h1>
-				{#if config.title}<p class="quiz"><bdi>{config.title}</bdi></p>{/if}
+				{#if config.title}<p class="quiz" data-transition="title"><bdi>{config.title}</bdi></p>{/if}
 
 				<div class="section">
 					<SectionLabel as="h2" --section-label-padding="0 0.3em">{m.section_players()}</SectionLabel>
@@ -246,6 +269,7 @@
 						{#if options.nameStyle !== null}
 							{@const len = 'Roman' in options.nameStyle ? options.nameStyle.Roman : options.nameStyle.Petname}
 							{@const currentKind: StyleKey = 'Roman' in options.nameStyle ? 'Roman' : 'Pet'}
+							<div class="more" in:fly={arriving}>
 							<div class="style-grid">
 								{#each styleKinds as k (k)}
 									<Card
@@ -272,17 +296,20 @@
 								<ShortText height="1.2em" width="1.2em" />
 								{m.random_name_length()}
 							</Stepper>
+							</div>
 						{:else}
 						<!-- Random names are never rude -->
+						<div in:fly={arriving}>
 						<Switch id="censor" bind:checked={options.censorNames}>
 							<Gavel height="1.2em" width="1.2em" />
 							{m.censor_names()}
 						</Switch>
+						</div>
 						{/if}
 					</Card>
 				</div>
 
-				<div class="section">
+				<div class="section" data-keep-by="top" data-keep="teams">
 					<SectionLabel as="h2" --section-label-padding="0 0.3em">{m.section_teams()}</SectionLabel>
 					<Card gap="0.6em" padding="0.6em 0.7em">
 						<Switch id="teams" bind:checked={options.teams}>
@@ -290,6 +317,7 @@
 							{m.teams()}
 						</Switch>
 						{#if options.teams}
+							<div class="more" in:fly={arriving}>
 							<Stepper bind:value={options.teamSize} min={2} max={5}>
 								<PersonAddOutline height="1.2em" width="1.2em" />
 								{m.optimal_team_size()}
@@ -298,11 +326,12 @@
 								<CasinoOutline height="1.2em" width="1.2em" />
 								{m.assign_random()}
 							</Switch>
+							</div>
 						{/if}
 					</Card>
 				</div>
 
-				<div class="section">
+				<div class="section" data-keep-by="top" data-keep="display">
 					<SectionLabel as="h2" --section-label-padding="0 0.3em">{m.section_display()}</SectionLabel>
 					<Card gap="0.6em" padding="0.6em 0.7em">
 						<Switch
@@ -313,7 +342,7 @@
 							<PhoneAndroidOutline height="1.2em" width="1.2em" />
 							{m.questions_on_players_devices()}
 						</Switch>
-						{#if options.teams}<p class="why">{m.always_on_with_teams()}</p>{/if}
+						{#if options.teams}<p class="why" in:fly={arriving}>{m.always_on_with_teams()}</p>{/if}
 						<Switch id="leaderboard" bind:checked={options.leaderboard}>
 							<LeaderboardOutline height="1.2em" width="1.2em" />
 							{m.leaderboard()}
@@ -330,7 +359,7 @@
 					</Card>
 				</div>
 
-				<div class="section">
+				<div class="section" data-keep-by="top" data-keep="randomization">
 					<SectionLabel as="h2" --section-label-padding="0 0.3em">{m.section_randomization()}</SectionLabel>
 					<Card gap="0.6em" padding="0.6em 0.7em">
 						<Switch id="shuffle_slides" bind:checked={options.shuffleSlides}>
@@ -353,7 +382,7 @@
 							}
 						: undefined}
 				/>
-				<div class="start-row">
+				<div class="start-row" data-keep="start">
 					<FancyButton disabled={loading || lintMessage !== undefined}>
 						<div id="button">
 							{#if loading}
@@ -392,8 +421,6 @@
 			</form>
 		</TypicalPage>
 	{/if}
-{:catch}
-	<StorageBlocked />
 {/await}
 
 <style>
@@ -405,6 +432,12 @@
 		padding: 0.5em;
 		box-sizing: border-box;
 		margin: 0 auto;
+	}
+
+	.more {
+		display: flex;
+		flex-direction: column;
+		gap: 0.6em;
 	}
 
 	/* Under the words of the setting it is about, which is faded while this is not. */

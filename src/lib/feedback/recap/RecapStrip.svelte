@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { getContext, tick } from 'svelte';
 	import { celebration, streakRun } from '$lib/feedback/celebration';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
@@ -36,7 +36,17 @@
 		celebrate?: boolean;
 	} = $props();
 
-	let run = $derived(celebrate ? streakRun(recap.entries) : undefined);
+	const slideIndex = getContext<(() => number | undefined) | undefined>('slideIndex');
+
+	// The slide being shown is in the recap a moment before its screen goes, and would have
+	// two dots.
+	let entries = $derived(
+		pending === undefined
+			? recap.entries
+			: recap.entries.filter((entry) => entry.index !== slideIndex?.())
+	);
+
+	let run = $derived(celebrate ? streakRun(entries) : undefined);
 	/** A run of one is no streak. */
 	let streak = $derived(run !== undefined && run.count > 1 ? run : undefined);
 
@@ -105,7 +115,7 @@
 
 	// A new dot brings the strip to the newest end.
 	$effect(() => {
-		void recap.entries.length;
+		void entries.length;
 		void pending;
 		tick().then(showNewest);
 	});
@@ -150,14 +160,14 @@
 		wasViewing = viewing;
 	});
 
-	let latest = $derived(recap.entries.at(-1)?.index);
+	let latest = $derived(entries.at(-1)?.index);
 
 	/** The dot the arrow keys last stepped to, which keeps the group's one Tab stop. */
 	let focused = $state<number>();
 
 	/** The one dot the Tab key lands on: the last one focused, the open slide, or the newest. */
 	let stop = $derived(
-		recap.entries.some((entry) => entry.index === focused) ? focused : (recap.viewing ?? latest)
+		entries.some((entry) => entry.index === focused) ? focused : (recap.viewing ?? latest)
 	);
 
 	function onfocusin(event: FocusEvent) {
@@ -193,7 +203,7 @@
 	}
 </script>
 
-{#if recap.entries.length > 0 || pending !== undefined}
+{#if entries.length > 0 || pending !== undefined}
 	<div class="row">
 		<nav class="pill" class:locked={recap.locked} class:celebrate aria-label={m.recap()}>
 			<!-- Nothing to open until a question finishes, so no button to press. -->
@@ -218,7 +228,7 @@
 			<div
 				class="frame"
 				bind:this={frame}
-				style:--slots={recap.entries.length + (pending === undefined ? 0 : 1)}
+				style:--slots={entries.length + (pending === undefined ? 0 : 1)}
 			>
 				{#if dotsWidth !== undefined}
 					<span class="more" dir="ltr">{hidden > 0 ? `+${hidden}` : ''}</span>
@@ -244,10 +254,10 @@
 					<span
 						class="band"
 						style:--first={streak.start}
-						style:--span={recap.entries.length + 1 - streak.start}
+						style:--span={entries.length + 1 - streak.start}
 					></span>
 				{/if}
-				{#each recap.entries as entry (entry.index)}
+				{#each entries as entry (entry.index)}
 					<span class="slot" data-index={entry.index}>
 						<RecapDot
 							verdict={entry.verdict}

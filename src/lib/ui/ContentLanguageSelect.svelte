@@ -193,8 +193,8 @@
 		line-height: 1.4;
 		cursor: pointer;
 		transition:
-			background 100ms cubic-bezier(0.2, 0, 0, 1),
-			border-color 100ms cubic-bezier(0.2, 0, 0, 1);
+			background-color var(--quick) var(--ease-out),
+			border-color var(--quick) var(--ease-out);
 	}
 
 	button:hover {

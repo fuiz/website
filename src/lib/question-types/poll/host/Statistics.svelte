@@ -46,9 +46,9 @@
 >
 	<div class="results">
 		{#if results.total_count === 0}
-			<div class="none" data-spoken>{m.nobody_answered()}</div>
+			<div class="none" data-spoken data-appear>{m.nobody_answered()}</div>
 		{:else}
-			<div class="total" data-spoken>
+			<div class="total" data-spoken data-appear>
 				<span class="value">{formatNumber(results.total_count)}</span>
 				<span class="caption">{m.votes_cast({ count: results.total_count })}</span>
 			</div>

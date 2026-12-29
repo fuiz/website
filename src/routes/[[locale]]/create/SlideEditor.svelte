@@ -17,6 +17,8 @@
 	import GhostIcon from '~icons/custom/ghost';
 	import Add from '~icons/material-symbols/add';
 
+	import { slideVariant } from './convert';
+
 	let {
 		slide: selected,
 		onadd,
@@ -32,14 +34,24 @@
 		onpicture: (id: Slide['id'], media: Media) => void;
 	} = $props();
 
-	/** Every question gets an editor of its own, which stays with it. */
-	const slide = untrack(() => selected);
+	/**
+	 * Every question gets an editor of its own, which stays with it, also when another one is
+	 * open already and this is about to go. Undoing puts another state of it in its place.
+	 */
+	let last = untrack(() => selected);
+	const [first, variant] = [last, last && slideVariant(last)];
+	const slide = $derived.by(() => {
+		if (selected && first && selected.id === first.id && slideVariant(selected) === variant) {
+			last = selected;
+		}
+		return last;
+	});
 
 	/**
 	 * A picture still being read goes to the question it was picked for, whichever is open by
 	 * then, and also when that has got another type or was put together anew by undoing.
 	 */
-	const id = slide?.id ?? -1;
+	const id = first?.id ?? -1;
 	setContext<PictureSlot>(PICTURE, {
 		get load() {
 			return loads.get(id);

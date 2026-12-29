@@ -3,6 +3,7 @@
 	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { navigating } from '$app/state';
+	import { moveItems } from '$lib/animation/moveItems.svelte';
 	import { localizedLanguageName, matchesLanguage } from '$lib/contentLanguages';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import { GRADE_ORDER, gradeLabel } from '$lib/gradeLabels';
@@ -164,6 +165,7 @@
 	}
 	export async function restore(saved: Saved) {
 		if (saved.more.length) {
+			motion.skipNext();
 			more = saved.more;
 			await tick();
 			window.scrollTo(window.scrollX, saved.scrollY);
@@ -237,6 +239,11 @@
 	let list = $derived([
 		...new Map([...results, ...more].map((fuiz) => [fuiz.storage_id, fuiz])).values()
 	]);
+	const motion = moveItems(
+		() => list,
+		() => grid
+	);
+
 	let hasMore = $derived(
 		results.length + more.length < total && results.length + more.length <= MAX_OFFSET
 	);
@@ -589,7 +596,7 @@
 		background: none;
 		cursor: pointer;
 		text-decoration: none;
-		transition: background 100ms ease-out;
+		transition: background var(--quick) var(--ease-out);
 	}
 
 	.toggle:where(:hover, :focus-visible),
@@ -662,7 +669,7 @@
 	.results {
 		container-type: inline-size;
 		min-width: 0;
-		transition: opacity 150ms ease-out;
+		transition: opacity var(--quick) var(--ease-out);
 	}
 
 	.results.loading {
@@ -886,8 +893,8 @@
 		align-items: center;
 		justify-content: center;
 		transition:
-			border-color 120ms ease-out,
-			background 120ms ease-out;
+			border-color var(--quick) var(--ease-out),
+			background var(--quick) var(--ease-out);
 	}
 
 	.load-more:hover {

@@ -46,7 +46,7 @@
 	responses={{ count: results.total_count }}
 >
 	<div class="wrap">
-			<div class="stats">
+			<div class="stats" data-appear>
 				{#if results.total_count === 0}
 					<div class="none" data-spoken>{m.nobody_answered()}</div>
 				{:else if nps}

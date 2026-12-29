@@ -101,7 +101,7 @@
 			clip-path: circle(0 at var(--origin));
 		}
 		to {
-			clip-path: circle(150% at var(--origin));
+			clip-path: circle(120% at var(--origin));
 		}
 	}
 

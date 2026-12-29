@@ -21,3 +21,17 @@ export type GalleryStatus = {
  * read again. Only ever set in the browser.
  */
 export const galleryCache: { status?: GalleryStatus } = {};
+
+/** Enough to fill a tall screen: the pictures of more would hold up showing any. */
+export const FIRST_PICTURES = 24;
+
+export function creationsEqual(a: Creation[], b: Creation[]): boolean {
+	if (a.length !== b.length) return false;
+	const byId = new Map(a.map((c) => [c.id, c]));
+	return b.every((c) => {
+		const o = byId.get(c.id);
+		return (
+			!!o && o.lastEdited === c.lastEdited && o.title === c.title && o.slidesCount === c.slidesCount
+		);
+	});
+}

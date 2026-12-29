@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { browser } from '$app/environment';
+	import { cameBack } from '$lib/game/cameBack';
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
 	import { NAME_DELAY, type Placed, podiumReveal, type Standings } from '$lib/game/podium';
 	import TextBar from '$lib/game/TextBar.svelte';
@@ -33,7 +35,51 @@
 	const metricsOf = (place: number) =>
 		fitMetrics(blocks.filter((block) => block.place === place).map(({ name }) => name));
 
-	let { blocks, below, rest } = $derived(podiumReveal(standings));
+	/** Whether everyone is up already, with nothing left to reveal. */
+	const still = prefersReducedMotion.current || (browser && document.hidden) || cameBack();
+
+	/** Where the names are on the scores, when the quiz is ended there: their order is known, so
+	 *  there is nothing to reveal, and they step onto the podium together. This component is
+	 *  made while the last screen is still up. */
+	const leaders = new Map(
+		browser && !still
+			? [...document.querySelectorAll<HTMLElement>('[data-leader]')].map((element) => [
+					element.dataset.leader,
+					{
+						box: element.getBoundingClientRect(),
+						size: parseFloat(getComputedStyle(element).fontSize)
+					}
+				])
+			: []
+	);
+	const carried = leaders.size > 0;
+	const CARRY_MS = 600;
+
+	function stepUp(who: HTMLElement, name: string) {
+		const from = leaders.get(name);
+		const text = who.querySelector('.name .text');
+		if (!from || !text) return;
+		const to = who.getBoundingClientRect();
+		const at = text.getBoundingClientRect();
+		const scale = from.size / parseFloat(getComputedStyle(text).fontSize);
+		const x = from.box.left + from.box.width / 2 - (to.left + to.width / 2);
+		const y = from.box.top + from.box.height / 2 - (at.top + at.height / 2);
+		who.animate(
+			[
+				{
+					transformOrigin: `center ${at.top + at.height / 2 - to.top}px`,
+					transform: `translate(${x}px, ${y}px) scale(${scale})`
+				},
+				{ transformOrigin: `center ${at.top + at.height / 2 - to.top}px`, transform: 'none' }
+			],
+			{ duration: CARRY_MS, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }
+		);
+	}
+
+	let reveal = $derived(podiumReveal(standings));
+	let blocks = $derived(reveal.blocks.map((block) => (carried ? { ...block, at: 0 } : block)));
+	let below = $derived(reveal.below);
+	let rest = $derived(carried ? CARRY_MS / 2 : reveal.rest);
 	// A button takes as much room as the one name it would hide.
 	let named = $derived(below.length === NAMED + 1 ? NAMED + 1 : NAMED);
 	let more = $derived(below.length - named);
@@ -50,7 +96,7 @@
 			() => {
 				revealed = true;
 			},
-			prefersReducedMotion.current ? 0 : rest
+			still ? 0 : rest
 		);
 		return () => clearTimeout(timer);
 	});
@@ -69,7 +115,7 @@
 {/snippet}
 
 <HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext} long={open}>
-	<div class="screen">
+	<div class="screen" class:still class:carried>
 		<div class="next"><TextBar {onnext} text="" showNext={true} /></div>
 		<div class="stage">
 			<ol class="podium" style:--blocks={Math.max(3, blocks.length)} aria-label={m.scores()}>
@@ -84,7 +130,7 @@
 						{#if revealed}
 							<span class="for-screen-readers" data-spoken>{place + 1}. {name}: {points(score)}</span>
 						{/if}
-						<div class="who" aria-hidden="true">
+						<div class="who" aria-hidden="true" {@attach (who) => stepUp(who, name)}>
 							{#if place === 0}
 								<div class="crown"><Crown height="1em" width="1em" aria-hidden="true" /></div>
 							{/if}
@@ -365,12 +411,19 @@
 		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.block,
-		.who,
-		.crown,
-		.rest {
-			animation: none;
-		}
+	/* The points follow, or they would lie over the next name on the way. */
+	.carried .score {
+		animation: appear 0.3s var(--ease-out) 0.25s backwards;
+	}
+
+	/* The names come from the scores, over the blocks. */
+	.carried .who {
+		position: relative;
+		z-index: 1;
+		animation: none;
+	}
+
+	.still :is(.block, .who, .crown, .rest) {
+		animation: none;
 	}
 </style>

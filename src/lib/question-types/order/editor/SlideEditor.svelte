@@ -10,6 +10,7 @@
 		removeAnswer
 	} from '$lib/question-types/editor/answerList';
 	import MoveButtons from '$lib/question-types/editor/MoveButtons.svelte';
+	import { appear, glide, vanish } from '$lib/question-types/editor/motion';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import type { OrderSlide } from '$lib/types';
 	import { newId } from '$lib/typing';
@@ -44,7 +45,7 @@
 
 <SlideEditorLayout>
 	{#snippet media()}
-		<MediaChooser bind:media={slide.media} />
+		<div class="picture"><MediaChooser bind:media={slide.media} /></div>
 	{/snippet}
 	{#snippet title()}
 		<Textarea
@@ -66,7 +67,7 @@
 			maxLength={limits.fuiz.order.maxLabelLength}
 		/>
 		{#each slide.answers as answer, index (answer.id)}
-			<div class="answer-row">
+			<div class="answer-row" in:appear out:vanish animate:glide>
 				<MoveButtons
 					{index}
 					count={slide.answers.length}
@@ -113,7 +114,26 @@
 </SlideEditorLayout>
 
 <style>
+	/* Its answers are one under the other, so on a laptop they need more of the room */
+	.picture {
+		display: contents;
+	}
+
+	@media (min-width: 36em) and (max-height: 950px) {
+		.picture {
+			--dropzone-max-height: 23dvh;
+		}
+	}
+
+	@media (min-width: 36em) and (max-height: 850px) {
+		.picture {
+			--dropzone-max-height: 15.5dvh;
+		}
+	}
+
 	.answers {
+		position: relative;
+		isolation: isolate;
 		display: flex;
 		flex-direction: column;
 		gap: 0.5em;
@@ -124,6 +144,7 @@
 	}
 
 	.answer-row {
+		position: relative;
 		display: flex;
 		gap: 0.5em;
 		align-items: center;

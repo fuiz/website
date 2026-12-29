@@ -38,7 +38,7 @@
 	     needs only a quiet reminder; anything else gets the card, with the
 	     question at its head. -->
 	<div class="screen" class:celebrate={correct}>
-		<div class="group">
+		<div class="group" data-keep="group" data-keep-by="top">
 			<FeedbackSign
 				variant={correct ? 'correct' : answered ? 'wrong' : 'time-up'}
 				onColour={correct}
@@ -55,7 +55,7 @@
 			</FeedbackSign>
 			{#if correct}
 				<div class="quiet" data-spoken>
-					<div class="tag">{m.your_answer()}</div>
+					<div class="tag" data-keep="given" data-appear>{m.your_answer()}</div>
 					<div dir="auto">{@render children()}</div>
 				</div>
 			{:else}
