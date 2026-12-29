@@ -7,7 +7,8 @@ import {
 	getCreation,
 	getLocalCreations,
 	markOf,
-	replaceCreation
+	replaceCreation,
+	takeKept
 } from '../src/lib/storage';
 import type { Base64Media, IdlessFuizConfig } from '../src/lib/types';
 import { newId } from '../src/lib/typing';
@@ -243,6 +244,9 @@ describe('saving over a version that is no longer the one there', () => {
 
 		const kept = await replaceCreation(id, fuiz('Mine', 2), db, markOf(theirs), theirs);
 		expect(kept).toEqual({ done: true, kept: 'Theirs (other version)' });
+		// The list of quizzes tells of it, once
+		expect(takeKept(id)).toEqual(['Theirs (other version)']);
+		expect(takeKept()).toEqual([]);
 		const all = await getLocalCreations(db);
 		expect(all.map(({ title }) => title).toSorted()).toEqual(['Mine', 'Theirs (other version)']);
 	});

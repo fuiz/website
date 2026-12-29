@@ -137,6 +137,7 @@ async function expectEverywhere(...titles: string[]) {
 }
 
 beforeEach(() => {
+	takeKept();
 	now = 1_000_000;
 	google = new FakeGoogle();
 	google.install();
