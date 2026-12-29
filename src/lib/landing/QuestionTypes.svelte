@@ -104,7 +104,7 @@
 	.types {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 1.9em 1.3em;
+		gap: 1.9em var(--gap);
 	}
 
 	.types > div {
@@ -153,7 +153,14 @@
 		font-size: calc(2.3cqi * var(--cloud));
 	}
 
+	/* In step with its word, down to what can be read. */
+	.cloud :global(.count) {
+		font-size: max(0.45em, 0.7rem);
+	}
+
 	.slider {
+		/* What its labels are drawn on. */
+		--surface: var(--surface-raised);
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
@@ -180,6 +187,11 @@
 		font-size: 1.15em;
 	}
 
+	/* As much on the other side as the symbol takes, so the name is in the middle. */
+	.sizes :global(.text) {
+		padding-inline-end: 1.61em;
+	}
+
 	.axis {
 		font-family: var(--alternative-font);
 		font-size: 1.4em;
@@ -188,17 +200,32 @@
 
 	/* The buttons only get so small, so what is around them makes room. */
 	@container (width < 28rem) {
+		.slider {
+			padding-inline: 1.5em;
+			font-size: 3.7cqi;
+		}
+
+		.cloud {
+			font-size: calc(2.45cqi * var(--cloud));
+		}
+
 		.order {
 			gap: 0.3em;
 		}
 
 		.sizes {
 			gap: 0.05em;
-			font-size: 1.3em;
+			font-size: 1.45em;
 		}
 
 		.axis {
 			line-height: 1.1;
+		}
+	}
+
+	@container (width < 19rem) {
+		.sizes {
+			font-size: 1.3em;
 		}
 	}
 
@@ -209,10 +236,6 @@
 
 		.order {
 			font-size: 2.3cqi;
-		}
-
-		.cloud {
-			font-size: calc(2cqi * var(--cloud));
 		}
 
 		.cloud :global(.word:nth-child(n + 8)) {

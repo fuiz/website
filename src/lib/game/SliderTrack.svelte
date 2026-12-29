@@ -490,7 +490,7 @@
 
 	/* The margin that still scores, shown as a lighter run either side. */
 	.tick.in-margin {
-		background: color-mix(in srgb, var(--correct) 35%, transparent);
+		background: var(--correct-soft);
 	}
 
 	.tick.target {

@@ -2,18 +2,27 @@
 	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
 	import { symbolSets } from '$lib/symbols';
-	import FitText from '$lib/ui/FitText.svelte';
+	import FitText, { fitMetrics } from '$lib/ui/FitText.svelte';
 	import PhoneFrame from './PhoneFrame.svelte';
 
-	/** A team of three with the same question, each phone with only some of the answers on it. */
+	/**
+	 * A team with the same question, each phone with only some of the answers on it. The first two
+	 * have all of them between them, for where there is no room for the third.
+	 */
 	const answers = [m.example_koala(), m.example_cat(), m.example_sloth(), m.example_bat()];
 	const team = [
 		[0, 1],
-		[0, 2],
-		[1, 3]
+		[2, 3],
+		[0, 2]
 	];
 
 	const symbols = symbolSets.garden.symbols;
+
+	/** One size for all of them, as in the game. A name can go on after its hyphen. */
+	const metrics = {
+		...fitMetrics(answers),
+		longestWord: fitMetrics(answers.flatMap((text) => text.split(/(?<=-)/))).longestWord
+	};
 </script>
 
 <div class="team">
@@ -26,7 +35,7 @@
 						<div class={['answer', paletteClass(index), { known: known.includes(index) }]}>
 							<symbol.icon height="1em" width="1em" />
 							{#if known.includes(index)}
-								<FitText {text} contained={false} />
+								<FitText {text} {metrics} contained={false} />
 							{/if}
 						</div>
 					{/each}
@@ -41,7 +50,7 @@
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 12em));
 		justify-content: end;
-		gap: 1.1em;
+		gap: var(--gap);
 	}
 
 	.member {
@@ -60,6 +69,7 @@
 		--fit-width: 94cqw;
 		--fit-height: 2.5em;
 		--fit-advance: 0.62;
+		--fit-slack: 0.2;
 		--fit-min: 0.5em;
 		--fit-max: 1.15em;
 		container-type: inline-size;
@@ -86,15 +96,21 @@
 		font-size: min(1.7em, 34cqw);
 	}
 
+	/* Two that can be read rather than three that can't. */
+	@media (width <= 68rem) {
+		.team {
+			grid-template-columns: repeat(2, minmax(0, 12em));
+		}
+
+		.member:nth-child(3) {
+			display: none;
+		}
+	}
+
 	@media (width <= 43.75rem) {
 		.team {
 			justify-content: center;
-			gap: 0.9em;
-			font-size: min(0.65em, 2.6vw);
-		}
-
-		.answer {
-			--fit-max: 1.35em;
+			font-size: min(0.95em, 3.8vw);
 		}
 	}
 </style>

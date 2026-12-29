@@ -167,6 +167,8 @@
 <style>
 	.home {
 		--phone-width: 14.5em;
+		/* Between things side by side */
+		--gap: 1.4rem;
 		box-sizing: border-box;
 		max-width: 81rem;
 		margin: auto;
@@ -295,7 +297,7 @@
 	.shelf {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 1.3em;
+		gap: var(--gap);
 		font-size: 1.1em;
 	}
 

@@ -244,6 +244,8 @@
 		   incorrect. These are the Okabe-Ito blue and vermillion, which stay distinct under
 		   deuteranopia, protanopia and tritanopia. Unanswered stays neutral. */
 		--correct: #0072b2;
+		/* Beside it, for what is near enough. */
+		--correct-soft: color-mix(in srgb, var(--correct) 35%, transparent);
 		--incorrect: #d55e00;
 
 		/* Rewards on top of a result: the gold of the double-points chip and of a
@@ -330,6 +332,7 @@
 			--btn-ink-5: hsl(179, 75%, 38%);
 			--btn-ink-6: hsl(276, 75%, 71%);
 			--btn-ink-7: hsl(0, 0%, 60%);
+			--correct-soft: hsl(205 75% 57% / 60%);
 			--danger: #ffb4ab;
 			--danger-container: #8c1d18;
 			--on-danger-container: #f9dedc;
@@ -387,6 +390,21 @@
 		--tertiary-container: #e8e0d8;
 		--on-tertiary-container: #2e2a25;
 
+		--btn-deep-1: hsl(205, 84%, 20%);
+		--btn-deep-2: hsl(120, 83%, 8%);
+		--btn-deep-4: hsl(318, 84%, 15%);
+		--btn-deep-7: hsl(0, 0%, 10%);
+		--primary-ink: #d4131b;
+		--btn-ink-0: hsl(358, 84%, 45%);
+		--btn-ink-1: hsl(205, 84%, 30%);
+		--btn-ink-2: hsl(120, 83%, 18%);
+		--btn-ink-3: hsl(25, 84%, 40%);
+		--btn-ink-4: hsl(318, 84%, 25%);
+		--btn-ink-5: hsl(179, 84%, 27%);
+		--btn-ink-6: hsl(276, 75%, 58%);
+		--btn-ink-7: hsl(0, 0%, 20%);
+		--correct-soft: color-mix(in srgb, var(--correct) 35%, transparent);
+
 		color-scheme: light;
 	}
 
@@ -423,6 +441,7 @@
 			--btn-ink-5: hsl(179, 75%, 38%);
 			--btn-ink-6: hsl(276, 75%, 71%);
 			--btn-ink-7: hsl(0, 0%, 60%);
+			--correct-soft: hsl(205 75% 57% / 60%);
 			--danger: #ffb4ab;
 			--danger-container: #8c1d18;
 			--on-danger-container: #f9dedc;

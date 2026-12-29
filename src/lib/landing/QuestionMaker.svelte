@@ -92,7 +92,7 @@
 	.maker {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) var(--phone-width);
-		gap: 1.1em;
+		gap: var(--gap);
 	}
 
 	.screen {
@@ -102,7 +102,7 @@
 		min-width: 0;
 		padding: 0.9em;
 		border: 1px solid var(--outline);
-		border-radius: 1em;
+		border-radius: 1rem;
 		background: var(--surface-raised);
 		box-shadow: var(--raised-shadow);
 	}
@@ -197,12 +197,40 @@
 		height: 100%;
 	}
 
-	/* Beside a name this large, the symbol is there to be seen too. */
-	.tiles :global(.row > .icon) {
-		font-size: 1.5em;
+	/* Where there is no height for it above the name, as much on the other side of it. */
+	.tile :global(.row > .icon) {
+		font-size: 1.3em;
+	}
+
+	.tile :global(.row > .text) {
+		padding-inline-end: 1.82em;
+	}
+
+	/* The symbol above the name, as on the phones of a team: these are narrow. */
+	@container tile (height >= 5.5rem) {
+		.tile :global(.row) {
+			display: grid;
+			grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr);
+		}
+
+		.tile :global(.row > .icon) {
+			place-self: end center;
+			padding: 0 0 0.1em;
+			font-size: 2em;
+		}
+
+		.tile :global(.row > .text) {
+			width: 100%;
+			padding: 0;
+		}
+
+		.tile :global(.box > .text) {
+			margin-block: 0.1em auto;
+		}
 	}
 
 	.tile {
+		container: tile / size;
 		min-height: 0;
 	}
 
