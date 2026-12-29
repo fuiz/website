@@ -19,6 +19,11 @@
 		leading?: Snippet;
 	} = $props();
 
+	/** A choice left out of a fuiz means the same as `null`, no limit, where that is an option */
+	const current = $derived(
+		selected === undefined ? options.find((option) => option === null) : selected
+	);
+
 	let popoverEl = $state<HTMLDivElement>();
 
 	const choices = () => [...(popoverEl?.querySelectorAll('button') ?? [])];
@@ -26,7 +31,7 @@
 	/** Opens on the option chosen now, for the arrow keys to go on from. */
 	function ontoggle(event: ToggleEvent) {
 		if (event.newState !== 'open') return;
-		(choices()[options.indexOf(selected as T)] ?? choices()[0])?.focus({
+		(choices()[options.indexOf(current as T)] ?? choices()[0])?.focus({
 			preventScroll: true
 		});
 	}
@@ -45,7 +50,7 @@
 	<SectionLabel>{label}</SectionLabel>
 	<div class="value">
 		{@render leading?.()}
-		<span class="chosen">{selected === undefined ? '' : map(selected)}</span>
+		<span class="chosen">{current === undefined ? '' : map(current)}</span>
 		<span class="chev"><ExpandMore height="1.1em" width="1.1em" /></span>
 	</div>
 </button>
@@ -65,8 +70,8 @@
 		<button
 			type="button"
 			class="opt"
-			class:selected={opt === selected}
-			aria-pressed={opt === selected}
+			class:selected={opt === current}
+			aria-pressed={opt === current}
 			onclick={() => {
 				selected = opt;
 				popoverEl?.hidePopover();

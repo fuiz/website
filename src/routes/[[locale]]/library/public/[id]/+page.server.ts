@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { introduceQuestions } from '$lib/canonicalize';
 import { fixPublish } from '$lib/serverOnlyUtils';
 import type { IdlessFuizConfig, OnlineFuizMetadata, Source } from '$lib/types';
 import type { PageServerLoad } from './$types';
@@ -32,7 +33,7 @@ export const load = (async ({ params, locals, isDataRequest }) => {
 		if (!onlineFuiz?.config) return null;
 
 		return {
-			config: onlineFuiz.config,
+			config: fuiz.generated ? introduceQuestions(onlineFuiz.config) : onlineFuiz.config,
 			sources: onlineFuiz.sources ?? [],
 			license: onlineFuiz.license ?? fuiz.license ?? undefined
 		};

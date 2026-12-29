@@ -72,6 +72,24 @@ export function fixTimes<T>(config: GenericIdlessFuizConfig<T>): GenericIdlessFu
 	};
 }
 
+/**
+ * Generated library fuizzes leave out how long a question shows before its answers, which the
+ * game takes as waiting for the host on every question. Gives them the editor's default.
+ */
+export function introduceQuestions<T>(
+	config: GenericIdlessFuizConfig<T>
+): GenericIdlessFuizConfig<T> {
+	return {
+		title: config.title,
+		slides: config.slides.map((slide) => {
+			const [kind, body] = Object.entries(slide)[0];
+			if (kind === 'Info' || body.introduce_question !== undefined) return slide;
+			const introduce_question = limits.fuiz.multipleChoice.introduceQuestion;
+			return { [kind]: { ...body, introduce_question } } as unknown as GenericIdlessSlide<T>;
+		})
+	};
+}
+
 /** Truncates to `max` code points, which is how the backend counts `chars`. */
 function fitText(text: string, max: number): string {
 	return Array.from(text).slice(0, max).join('');
