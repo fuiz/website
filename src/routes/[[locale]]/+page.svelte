@@ -210,12 +210,12 @@
 			'problem problem' auto / minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 1.3em 1.5em;
-		padding-top: 0.6em;
+		padding-top: 1.1em;
 	}
 
 	@media (width > 43.75rem) {
 		.first {
-			min-height: min(100svh - 6.2rem, 48rem);
+			min-height: min(100svh - 6.7rem, 48rem);
 		}
 	}
 
@@ -241,7 +241,8 @@
 	}
 
 	.free {
-		font-weight: 600;
+		color: var(--on-surface-variant);
+		font-weight: 500;
 		white-space: nowrap;
 	}
 
@@ -291,6 +292,20 @@
 		font-size: 1.1em;
 	}
 
+	/* Only a few and large, so their names can be too, with nothing kept free under them. */
+	.shelf :global(.info) {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		padding: 0.7em 0.8em 0.75em;
+		font-size: 1em;
+	}
+
+	.shelf :global(.title) {
+		min-height: 0;
+	}
+
 	.teams {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
@@ -309,7 +324,7 @@
 	.last {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
+		align-items: start;
 		gap: 1.5em;
 	}
 
@@ -318,11 +333,13 @@
 	}
 
 	.last p {
-		margin-top: 0.5em;
+		margin-top: 0.8em;
 	}
 
+	/* In the middle of the line beside it, as at the top. */
 	.last .create {
 		grid-area: auto;
+		min-height: 4.4em;
 	}
 
 	/* A small laptop or a tablet */
@@ -336,9 +353,14 @@
 			font-size: 3em;
 		}
 
+		/* The button, and under it what it costs. */
 		.create {
-			flex-direction: column;
-			gap: 0.3em;
+			flex-direction: column-reverse;
+			gap: 0.4em;
+		}
+
+		.last .create {
+			min-height: 0;
 		}
 	}
 
@@ -362,13 +384,7 @@
 			flex-direction: column;
 			align-items: stretch;
 			gap: 1em;
-			padding-top: 0.4em;
-		}
-
-		/* The button, and under it what it costs. */
-		.create {
-			flex-direction: column-reverse;
-			gap: 0.5em;
+			padding-top: 0.8em;
 		}
 
 		.button {

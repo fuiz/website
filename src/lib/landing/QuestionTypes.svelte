@@ -6,65 +6,80 @@
 	import WordCloud from '$lib/game/WordCloud.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { PinPoint } from '$lib/types';
+	import { letters } from '$lib/ui/textWidth';
+	import { arrive } from './arrive';
 
 	/** Four of the other kinds of questions, as the big screen shows what the room answered. */
 	const list = (text: string) => text.split('|').map((part) => part.trim());
 
 	const pins: PinPoint[] = [
-		[0.5, 0.42],
-		[0.46, 0.5],
-		[0.53, 0.52],
-		[0.49, 0.58],
+		[0.5, 0.37],
+		[0.44, 0.47],
 		[0.56, 0.45],
-		[0.43, 0.41],
-		[0.52, 0.36],
-		[0.47, 0.64],
-		[0.58, 0.56],
-		[0.31, 0.6],
-		[0.7, 0.35],
-		[0.66, 0.68]
+		[0.5, 0.55],
+		[0.41, 0.6],
+		[0.6, 0.6],
+		[0.54, 0.69],
+		[0.46, 0.73],
+		[0.24, 0.66],
+		[0.78, 0.38],
+		[0.7, 0.76]
 	].map(([x, y]) => ({ x, y }));
 
 	const said = [9, 8, 7, 6, 5, 4, 3, 2, 2];
 	const weather = list(m.example_weather()).map((text, i) => ({ text, count: said[i] ?? 1 }));
 
+	/**
+	 * Longer words take more lines, so all are smaller for it, by the area they cover: each is
+	 * as wide as it has letters and its number, and larger the more it was said.
+	 */
+	const COVERS = 270;
+	const covered = weather.reduce(
+		(sum, { text, count }) => sum + (letters(text) + 2) * (1 + count * 0.27) ** 2,
+		0
+	);
+	const cloudSize = Math.min(1, Math.sqrt(COVERS / covered));
+
 	const guesses = [
-		[20, 1],
-		[60, 1],
-		[80, 2],
+		[30, 1],
+		[50, 2],
+		[60, 2],
+		[70, 3],
+		[80, 4],
+		[90, 3],
 		[95, 3],
-		[100, 8],
+		[100, 9],
 		[105, 3],
-		[120, 1],
-		[150, 1]
+		[110, 1],
+		[120, 1]
 	].map(([value, count]) => ({ value, count }));
 </script>
 
 <!-- Pictures of the game, each named by the heading under it -->
 <div class="types">
 	<div>
-		<div class="scene pin" inert aria-hidden="true">
+		<div class="scene pin" inert aria-hidden="true" {@attach arrive}>
 			<PinBoard
 				media={{ Image: { Url: { url: planet, alt: '' } } }}
 				{pins}
-				shape={{ Ellipse: { center: { x: 0.5, y: 0.5 }, radius_x: 0.17, radius_y: 0.27 } }}
+				shape={{ Ellipse: { center: { x: 0.5, y: 0.5 }, radius_x: 0.176, radius_y: 0.317 } }}
 				showShape
 			/>
 		</div>
 		<h3>{m.pin_answer()}</h3>
 	</div>
 	<div>
-		<div class="scene cloud" inert aria-hidden="true"><WordCloud entries={weather} /></div>
+		<div class="scene cloud" style:--cloud={cloudSize} inert aria-hidden="true" {@attach arrive}><WordCloud entries={weather} /></div>
 		<h3>{m.word_cloud()}</h3>
 	</div>
 	<div>
-		<div class="scene slider" inert aria-hidden="true">
+		<div class="scene slider" inert aria-hidden="true" {@attach arrive}>
 			<SliderTrack
 				range={{ min: 0, max: 200, step: 5 }}
 				unit="°C"
 				correct={100}
 				tolerance={5}
-				average={96}
+				average={87}
 				distribution={guesses}
 				fill
 			/>
@@ -72,7 +87,7 @@
 		<h3>{m.slider()}</h3>
 	</div>
 	<div>
-		<div class="scene order" inert aria-hidden="true">
+		<div class="scene order" inert aria-hidden="true" {@attach arrive}>
 			<span class="axis">{m.example_small()}</span>
 			<div class="sizes">
 				{#each list(m.example_sizes()) as size, index (index)}
@@ -107,7 +122,7 @@
 	/* Everything in it grows with it, so it is the same picture at any size. */
 	.scene {
 		box-sizing: border-box;
-		aspect-ratio: 2;
+		aspect-ratio: 1.8;
 		overflow: hidden;
 		border: 1px solid var(--outline);
 		border-radius: 1rem;
@@ -116,12 +131,26 @@
 		font-size: 2.6cqi;
 	}
 
+	/* Until it is scrolled to; see `arrive`. */
+	.scene:global([data-waiting]) :global(:is([data-appear], [data-drop])) {
+		opacity: 0;
+	}
+
+	/* The picture is the whole card. */
 	.pin {
-		padding: 1em;
+		background: #1d2350;
+		font-size: 2.9cqi;
+	}
+
+	/* As large before the picture is there, so the pins are where they belong. */
+	.pin :global(.frame) {
+		width: 100%;
+		height: 100%;
+		border-radius: 0;
 	}
 
 	.cloud {
-		font-size: 2.3cqi;
+		font-size: calc(2.3cqi * var(--cloud));
 	}
 
 	.slider {
@@ -136,15 +165,19 @@
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
-		gap: 0.3em;
-		padding: 0.8em 2em;
+		gap: 0.45em;
+		padding: 0 2em;
 		font-size: 2.45cqi;
 	}
 
 	.sizes {
 		display: grid;
-		gap: 0.1em;
+		gap: 0.25em;
 		font-size: 1.45em;
+	}
+
+	.sizes :global(.icon) {
+		font-size: 1.15em;
 	}
 
 	.axis {
@@ -153,14 +186,25 @@
 		font-weight: 800;
 	}
 
+	/* The buttons only get so small, so what is around them makes room. */
+	@container (width < 28rem) {
+		.order {
+			gap: 0.3em;
+		}
+
+		.sizes {
+			gap: 0.05em;
+			font-size: 1.3em;
+		}
+
+		.axis {
+			line-height: 1.1;
+		}
+	}
+
 	@media (width <= 43.75rem) {
 		.types {
 			grid-template-columns: minmax(0, 1fr);
-		}
-
-		/* Some of what is in them only gets so small. */
-		.scene {
-			aspect-ratio: 1.7;
 		}
 
 		.order {
@@ -168,7 +212,7 @@
 		}
 
 		.cloud {
-			font-size: 2cqi;
+			font-size: calc(2cqi * var(--cloud));
 		}
 
 		.cloud :global(.word:nth-child(n + 8)) {

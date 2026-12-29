@@ -13,6 +13,7 @@
 
 <style>
 	.phone {
+		--edge: color-mix(in srgb, var(--on-surface) 38%, var(--surface));
 		box-sizing: border-box;
 		min-width: 0;
 		height: 100%;
@@ -29,13 +30,13 @@
 	/* Its dark edge would be lost on a dark page. */
 	@media screen and (prefers-color-scheme: dark) {
 		:global(html:not([data-theme='light'])) .phone {
-			outline: 1px solid var(--outline);
+			border-color: var(--edge);
 		}
 	}
 
 	@media screen {
 		:global(html[data-theme='dark']) .phone {
-			outline: 1px solid var(--outline);
+			border-color: var(--edge);
 		}
 	}
 

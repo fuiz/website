@@ -110,7 +110,7 @@
 		padding: 0.4em 0.2em;
 		font-family: var(--alternative-font);
 		font-weight: 800;
-		font-size: 2.85em;
+		font-size: 3.1em;
 		line-height: 1.15;
 		letter-spacing: -0.02em;
 		text-align: center;
@@ -120,7 +120,7 @@
 	.line {
 		max-width: 100%;
 		padding-bottom: 0.08em;
-		border-bottom: 0.06em solid var(--outline);
+		border-bottom: 2px solid var(--outline);
 		transition: border-color var(--quick) var(--ease-out);
 	}
 
@@ -167,7 +167,7 @@
 	.answer.empty {
 		border-color: var(--btn-ink);
 		background: transparent;
-		box-shadow: none;
+		box-shadow: 0 0.15em 0 var(--btn-ink);
 		color: var(--on-surface);
 	}
 
@@ -191,6 +191,11 @@
 		grid-auto-rows: minmax(0, 1fr);
 		gap: 0.15em;
 		height: 100%;
+	}
+
+	/* Beside a name this large, the symbol is there to be seen too. */
+	.tiles :global(.row > .icon) {
+		font-size: 1.5em;
 	}
 
 	.tiles.symbols {

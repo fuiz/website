@@ -62,11 +62,15 @@ function placeOf(element: HTMLElement, like?: Place): Place | undefined {
 export const isStill = () =>
 	document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Without a screen that is still on its way out, which Svelte makes inert. */
+/**
+ * Without a screen that is still on its way out, which Svelte makes inert. A root that is
+ * itself inert, like a picture of the game, has all that is in it.
+ */
 const marked = (root: ParentNode, mark: string) =>
-	[...root.querySelectorAll<HTMLElement>(`[${mark}]`)].filter(
-		(element) => !element.closest('[inert]')
-	);
+	[...root.querySelectorAll<HTMLElement>(`[${mark}]`)].filter((element) => {
+		const inert = element.closest('[inert]');
+		return !inert || inert.contains(root);
+	});
 
 /** What was started here, to be stopped before measuring where a thing really is. */
 const running = new WeakMap<Element, Animation>();
