@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { symbolsFrom } from '../src/lib/question-types/order/shared/symbolsFrom';
 import { shortlist, tally } from '../src/lib/question-types/type-answer/host/tally';
+import { isTypedAnswerCorrect } from '../src/lib/question-types/type-answer/shared';
 
 describe('tally', () => {
 	it('shows right answers as the host wrote them, most typed first', () => {
@@ -30,6 +31,24 @@ describe('tally', () => {
 		expect(tally([['paris', 3]], ['Paris'], true)).toEqual([
 			{ text: 'paris', count: 3, correct: false },
 			{ text: 'Paris', count: 0, correct: true }
+		]);
+	});
+});
+
+describe('typed answers', () => {
+	it('takes either apostrophe, whether or not the case counts', () => {
+		for (const caseSensitive of [false, true]) {
+			expect(isTypedAnswerCorrect('Don\u2019t', ["Don't"], caseSensitive)).toBe(true);
+			expect(isTypedAnswerCorrect("Don't", ['Don\u2019t'], caseSensitive)).toBe(true);
+			expect(isTypedAnswerCorrect('Dont', ["Don't"], caseSensitive)).toBe(false);
+		}
+		expect(isTypedAnswerCorrect("don't", ["Don't"], true)).toBe(false);
+		expect(isTypedAnswerCorrect(undefined, ["Don't"], false)).toBe(false);
+	});
+
+	it('counts both apostrophes as the one answer', () => {
+		expect(tally([["don't", 3]], ['Don\u2019t', "Don't"], false)).toEqual([
+			{ text: 'Don\u2019t', count: 3, correct: true }
 		]);
 	});
 });

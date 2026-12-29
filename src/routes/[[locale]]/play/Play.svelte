@@ -34,6 +34,7 @@
 	import ScaleAnswers from '$lib/question-types/scale/player/Answers.svelte';
 	import SliderAnswers from '$lib/question-types/slider/player/Answers.svelte';
 	import TypeAnswerQuestion from '$lib/question-types/type-answer/player/Question.svelte';
+	import { isTypedAnswerCorrect } from '$lib/question-types/type-answer/shared';
 	import { remembered } from '$lib/remembered';
 	import { getPointsAwarded, type PinPoint } from '$lib/types';
 	import { isolate, zip } from '$lib/util';
@@ -1018,12 +1019,7 @@
 				{score}
 				questionText={question || ''}
 				answered={answered !== undefined}
-				correct={answered === undefined
-					? false
-					: (answers
-							?.map((a) => a.trim())
-							.map((a) => (case_sensitive ? a : a.toLowerCase()))
-							.includes(case_sensitive ? answered.trim() : answered.trim().toLowerCase()) ?? false)}
+				correct={isTypedAnswerCorrect(answered, answers, case_sensitive ?? false)}
 			>
 				{answered}
 				{#snippet correctAnswer()}

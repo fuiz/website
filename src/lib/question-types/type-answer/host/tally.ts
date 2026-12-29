@@ -1,3 +1,5 @@
+import { answerKey } from '../shared';
+
 /** One thing players could have typed, and how many did. */
 export type Tally = { text: string; count: number; correct: boolean };
 
@@ -11,7 +13,7 @@ export function tally(
 	answers: string[],
 	caseSensitive: boolean
 ): Tally[] {
-	const key = (text: string) => (caseSensitive ? text.trim() : text.trim().toLowerCase());
+	const key = (text: string) => answerKey(text, caseSensitive);
 	const rows = new Map<string, Tally>();
 	for (const answer of answers) {
 		if (!rows.has(key(answer))) rows.set(key(answer), { text: answer, count: 0, correct: true });
