@@ -1,11 +1,11 @@
 <script lang="ts">
+	import { browser } from '$app/environment';
 	import { getImageInfo } from '$lib/media/imageInfo';
 	import MediaFallback from '$lib/media/MediaFallback.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { isPinOnTarget, middleOf } from '$lib/question-types/pin/shared/correctness';
 	import type { Media, PinPoint, PinShape, PinTool } from '$lib/types';
 	import BrokenImageOutline from '~icons/ui/broken-picture';
-	import LocationOn from '~icons/ui/pin';
 
 	/**
 	 * The pinnable image, shared by the editor (drawing the correct area), the
@@ -14,7 +14,8 @@
 	 * Everything is positioned in the image's own normalised `0..1` space, so the
 	 * same coordinates render identically on a phone and a projector. The target
 	 * is drawn into an SVG overlay with `viewBox="0 0 1 1"`, which maps that space
-	 * onto the picture exactly, with no aspect-ratio bookkeeping anywhere.
+	 * onto the picture exactly, with no aspect-ratio bookkeeping anywhere. It is left
+	 * as it is and the rest of the picture darkened, so what was asked for can be seen.
 	 */
 	let {
 		media,
@@ -29,7 +30,7 @@
 		ondraw
 	}: {
 		media: Media | undefined;
-		/** Everyone else's pins, drawn as translucent dots. */
+		/** Everyone else's pins. */
 		pins?: PinPoint[];
 		/** The region that earns points, when the slide has one. */
 		shape?: PinShape | undefined;
@@ -193,6 +194,7 @@
 	}
 
 	function handlePointerDown(event: PointerEvent) {
+		touched = true;
 		if (drawing) {
 			// Neither a second finger nor the right button draws, and two fingers were no drag at all
 			if (!event.isPrimary) {
@@ -334,6 +336,7 @@
 
 	function handleKeydown(event: KeyboardEvent) {
 		if (!placeable) return;
+		touched = false;
 		const current = myPin ?? { x: 0.5, y: 0.5 };
 		const moves: Record<string, PinPoint> = {
 			ArrowLeft: { x: current.x - NUDGE, y: current.y },
@@ -371,12 +374,46 @@
 			.join('. ')
 	);
 
-	let polygonPoints = $derived(
-		visibleShape && 'Polygon' in visibleShape
-			? visibleShape.Polygon.points.map((p) => `${p.x},${p.y}`).join(' ')
-			: ''
+	/** The one shape as a path, whichever kind it is. */
+	function outlineOf(area: PinShape): string {
+		if ('Rectangle' in area) {
+			const { x, y, width, height } = area.Rectangle;
+			return `M${x} ${y}h${width}v${height}h${-width}Z`;
+		}
+		if ('Ellipse' in area) {
+			const { center, radius_x: rx, radius_y: ry } = area.Ellipse;
+			const half = `a${rx} ${ry} 0 0 1`;
+			return `M${center.x - rx} ${center.y}${half} ${2 * rx} 0${half} ${-2 * rx} 0Z`;
+		}
+		return `M${area.Polygon.points.map(({ x, y }) => `${x} ${y}`).join('L')}Z`;
+	}
+
+	let outline = $derived(visibleShape && outlineOf(visibleShape));
+
+	/** The lower ones in front, as they would stand. */
+	let standing = $derived([...pins].sort((a, b) => a.y - b.y));
+
+	/** Once it is known what was right, this viewer's own pin says whether it was. */
+	let mineScored = $derived(
+		myPin && shape && !interactive ? isPinOnTarget(myPin, shape) : undefined
 	);
+
+	/**
+	 * Whether the picture was last touched rather than reached with the keys. It has the focus
+	 * from the start, and on a phone a ring around it would say nothing.
+	 */
+	let touched = $state(browser && matchMedia('(pointer: coarse)').matches);
 </script>
+
+<!-- One pin wherever there is one; its tip is what is on the spot. -->
+{#snippet pinPicture()}
+	<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
+		<path
+			d="M18.5 14.2L13.6 21.8C12.89 22.9 11.11 22.9 10.4 21.8L5.5 14.2C5.42 14.08 5.37 13.95 5.3 13.82C5.12 13.47 4.95 13.11 4.8 12.74C4.38 11.75 4.06 10.7 4.01 9.62C3.96 8.65 4.11 7.67 4.42 6.75C5.55 3.51 8.63 1.6 12 1.6C15.37 1.6 18.45 3.51 19.58 6.75C19.89 7.67 20.04 8.65 19.99 9.62C19.94 10.7 19.62 11.75 19.2 12.74C19.05 13.11 18.88 13.47 18.7 13.82C18.63 13.95 18.58 14.08 18.5 14.2Z"
+		/>
+		<circle cx="12" cy="9.5" r="2.9" />
+	</svg>
+{/snippet}
 
 <div class={['board', { hug }]} bind:this={board}>
 	{#if info}
@@ -384,7 +421,7 @@
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div
 			bind:this={frame}
-			class={['frame', { interactive: placeable, drawing, measured: fitted !== undefined }]}
+			class={['frame', { interactive: placeable, drawing, touched, measured: fitted !== undefined }]}
 			data-keep="picture"
 			role={placeable ? 'application' : 'img'}
 			aria-label={placeable
@@ -419,46 +456,39 @@
 				</div>
 			{/if}
 
-			{#if visibleShape && !broken}
+			{#if outline && !broken}
 				<!-- The viewBox is the normalised space itself, so no conversion is
 				     needed and the outline never distorts with the image. -->
-				<svg class="overlay" data-appear="6" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
-					{#if 'Rectangle' in visibleShape}
-						{const r = $derived(visibleShape.Rectangle)}
-						<rect
-							x={Math.min(r.x, r.x + r.width)}
-							y={Math.min(r.y, r.y + r.height)}
-							width={Math.abs(r.width)}
-							height={Math.abs(r.height)}
-							vector-effect="non-scaling-stroke"
-						/>
-					{:else if 'Ellipse' in visibleShape}
-						{const e = $derived(visibleShape.Ellipse)}
-						<ellipse
-							cx={e.center.x}
-							cy={e.center.y}
-							rx={e.radius_x}
-							ry={e.radius_y}
-							vector-effect="non-scaling-stroke"
-						/>
-					{:else}
-						<polygon points={polygonPoints} vector-effect="non-scaling-stroke" />
-					{/if}
-				</svg>
+				<div class="overlay" aria-hidden="true">
+					<svg data-appear="1" viewBox="0 0 1 1" preserveAspectRatio="none">
+						<!-- Past the edges, as it comes in from a little lower. -->
+						<path class="around" d="M-1-1H2V2H-1Z{outline}" />
+						<path class="edge" d={outline} vector-effect="non-scaling-stroke" />
+						<path class="line" d={outline} vector-effect="non-scaling-stroke" />
+					</svg>
+				</div>
 			{/if}
 
-			{#each broken ? [] : pins as pin, i (i)}
+			{#each broken ? [] : standing as pin, i (i)}
 				<span
 					class={['dot', { 'on-target': scored?.(pin) === true, missed: scored?.(pin) === false }]}
 					data-drop={i}
 					style:--x="{pin.x * 100}%"
 					style:--y="{pin.y * 100}%"
-				></span>
+				>
+					{@render pinPicture()}
+				</span>
 			{/each}
 
 			{#if myPin && !broken}
-				<span bind:this={mine} class="mine" style:--x="{myPin.x * 100}%" style:--y="{myPin.y * 100}%">
-					<LocationOn height="1em" width="1em" title={m.your_pin()} />
+				<span
+					bind:this={mine}
+					class={['mine', { placing: interactive, 'on-target': mineScored === true, wrong: mineScored === false }]}
+					title={m.your_pin()}
+					style:--x="{myPin.x * 100}%"
+					style:--y="{myPin.y * 100}%"
+				>
+					{@render pinPicture()}
 				</span>
 			{/if}
 		</div>
@@ -488,7 +518,7 @@
 		max-height: 100%;
 		max-width: 100%;
 		line-height: 0;
-		border-radius: 0.5em;
+		border-radius: 0.8em;
 		touch-action: none;
 	}
 
@@ -508,7 +538,11 @@
 		cursor: crosshair;
 	}
 
-	.frame.interactive:focus-visible {
+	.frame.interactive:focus {
+		outline: none;
+	}
+
+	.frame.interactive:focus-visible:not(.touched) {
 		outline: 3px solid var(--primary-ink);
 		outline-offset: 2px;
 	}
@@ -524,6 +558,7 @@
 		-webkit-user-drag: none;
 		/* Rounded here, as rounding the frame would cut off pins near the top. */
 		border-radius: inherit;
+		box-shadow: var(--raised-shadow);
 	}
 
 	img.broken {
@@ -559,77 +594,117 @@
 		width: 100%;
 		height: 100%;
 		pointer-events: none;
-		/* A soft white halo, so the outline stays legible wherever it lands;
-		   a bare coloured line disappears against a photo of a similar hue.
-		   Applied to the whole overlay rather than per-shape so it survives the
-		   viewBox's non-uniform scale. */
-		filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9))
-			drop-shadow(0 0 2px rgba(255, 255, 255, 0.6));
+		overflow: hidden;
+		border-radius: inherit;
 	}
 
-	.overlay :global(rect),
-	.overlay :global(ellipse),
-	.overlay :global(polygon) {
-		fill: color-mix(in srgb, var(--primary) 25%, transparent);
-		stroke: var(--primary);
-		stroke-width: 3px;
+	.overlay svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	.around {
+		fill: rgb(20 16 30 / var(--around, 52%));
+		fill-rule: evenodd;
+	}
+
+	/* White on a dark edge can be seen on any picture. */
+	.edge,
+	.line {
+		fill: none;
+		stroke: rgb(20 16 30 / 55%);
+		stroke-width: 6px;
 		stroke-linejoin: round;
 	}
 
+	.line {
+		stroke: #fff;
+		stroke-width: 3px;
+	}
+
+	/* While it is drawn, the rest has to be seen as well. */
+	.drawing .overlay {
+		--around: 42%;
+	}
+
 	/* A marker, not a dot: a spot on a picture is something you point at, and the
-	   teardrop says which exact pixel was meant. Same construction as the pin
-	   slide's announcement glyph: a square with one square corner, turned so
-	   that corner points down.
-	   `translate`/`rotate` rather than `transform`, so the 0.5 + sqrt(2)/2 lift that
-	   lands the point on the spot survives anything animating `transform`. */
-	.dot {
-		position: absolute;
-		left: var(--x);
-		top: var(--y);
-		width: 1.1em;
-		height: 1.1em;
-		translate: -50% -120.7%;
-		rotate: -45deg;
-		border-radius: 50% 50% 50% 0;
-		background: color-mix(in srgb, var(--on-surface) 65%, transparent);
-		border: 0.1em solid rgba(255, 255, 255, 0.9);
-		box-sizing: border-box;
-		box-shadow: 0 0.1em 0.2em rgba(0, 0, 0, 0.3);
-		pointer-events: none;
-	}
-
-	.dot::after {
-		content: '';
-		position: absolute;
-		inset: 28%;
-		border-radius: 50%;
-		background: var(--surface);
-	}
-
-	/* A pin that scored takes the answer's colour and sits above the rest; one
-	   that missed steps back, the same way a wrong answer fades in the
-	   multiple-choice statistics. */
-	.dot.on-target {
-		background: var(--correct);
-		width: 1.35em;
-		height: 1.35em;
-		z-index: 1;
-	}
-
-	.dot.missed {
-		background: color-mix(in srgb, var(--on-surface) 45%, transparent);
-		opacity: 0.55;
-	}
-
+	   tip says which exact pixel was meant. `translate` rather than `transform`, so
+	   that it survives anything animating `transform`. */
+	.dot,
 	.mine {
 		position: absolute;
 		left: var(--x);
 		top: var(--y);
-		/* The teardrop marker points at its tip, not its middle. */
-		transform: translate(-50%, -100%);
-		font-size: 2.2em;
+		/* The tip is a little above the foot of its picture. */
+		translate: -50% -94.5%;
+		line-height: 0;
 		color: var(--primary);
-		filter: drop-shadow(0 0.06em 0.08em rgba(0, 0, 0, 0.45));
+		filter: drop-shadow(0 0.04em 0.05em rgb(0 0 0 / 45%));
 		pointer-events: none;
+	}
+
+	.dot svg,
+	.mine svg {
+		overflow: visible;
+	}
+
+	.dot path,
+	.mine path {
+		fill: currentColor;
+		stroke: #fff;
+		stroke-width: 2.4px;
+		paint-order: stroke;
+	}
+
+	.dot circle,
+	.mine circle {
+		fill: #fff;
+	}
+
+	.dot {
+		font-size: 1.7em;
+	}
+
+	/* One that scored takes the answer's colour and stands before the rest; one that missed is
+	   smaller and has none. */
+	.on-target {
+		z-index: 1;
+		color: var(--correct);
+	}
+
+	.dot.missed {
+		font-size: 1.3em;
+		color: #6f6b7a;
+	}
+
+	.mine {
+		font-size: 2.7em;
+	}
+
+	.mine.wrong {
+		color: var(--incorrect);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.mine.placing {
+			animation: land var(--appear) var(--ease-out);
+		}
+	}
+
+	@keyframes land {
+		from {
+			transform: translateY(-0.5em);
+			opacity: 0;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.overlay,
+		.dot,
+		.mine {
+			forced-color-adjust: none;
+		}
 	}
 </style>
