@@ -10,6 +10,7 @@
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
+	import { plainCopy } from '$lib/util';
 	import Add from '~icons/material-symbols/add';
 	import ChevronLeft from '~icons/material-symbols/chevron-left';
 	import ChevronRight from '~icons/material-symbols/chevron-right';
@@ -137,7 +138,7 @@
 							ondelete={() => remove(index)}
 							full={slides.length >= limits.fuiz.maxSlidesCount}
 							onduplicate={() => {
-								const sameSlide = structuredClone($state.snapshot(slide));
+								const sameSlide = plainCopy(slide);
 								sameSlide.id = newId();
 								slides.splice(index + 1, 0, sameSlide);
 								slides = slides;

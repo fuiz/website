@@ -7,7 +7,7 @@
 	import { lintProblemMessages } from '$lib/question-types/lintMessages';
 	import { type Database, type ExportedFuiz, updateCreation } from '$lib/storage';
 	import type { Base64Media, GenericFuizConfig } from '$lib/types';
-	import { debounce } from '$lib/util';
+	import { debounce, plainCopy } from '$lib/util';
 	import { begin, record, redo, same, undo } from './history';
 	import Main from './Main.svelte';
 	import Topbar from './Topbar.svelte';
@@ -47,8 +47,8 @@
 			await updateCreation(
 				id,
 				{
-					...$state.snapshot(exportedFuiz),
-					config: removeIds($state.snapshot(config)),
+					...exportedFuiz,
+					config: removeIds(plainCopy(config)),
 					lastEdited: Date.now()
 				},
 				db
@@ -62,13 +62,13 @@
 
 	type Quiz = typeof config;
 
-	let steps = $state.raw(begin($state.snapshot(config) as Quiz));
+	let steps = $state.raw(begin(plainCopy(config)));
 	/** Typing in one go is undone in one go. */
 	const recordStep = debounce(() => {
 		// While a question is dragged, a stand-in marks where it would land
 		if (config.slides.some((slide) => 'isDndShadowItem' in slide)) return;
 		// The notice offers to undo the last step, which is another one now
-		const next = record(steps, $state.snapshot(config) as Quiz);
+		const next = record(steps, plainCopy(config));
 		if (next !== steps) deleted = false;
 		steps = next;
 	}, 400);
@@ -77,7 +77,7 @@
 	function show(next: typeof steps) {
 		steps = next;
 		const step = next.current;
-		const now = $state.snapshot(config) as Quiz;
+		const now = plainCopy(config);
 		const changed = step.slides.findIndex((slide, i) => !same(slide, now.slides[i]));
 		if (changed !== -1) selectedSlideIndex = changed;
 		else selectedSlideIndex = Math.max(0, Math.min(selectedSlideIndex, step.slides.length - 1));
@@ -132,7 +132,7 @@
 	// Only a change is worth saving: opening a quiz to look at it doesn't edit it.
 	let opened = false;
 	$effect(() => {
-		$state.snapshot(config);
+		plainCopy(config);
 		untrack(() => {
 			if (opened) {
 				updateStorage();
@@ -149,8 +149,8 @@
 
 	let errorMessage = $derived(lintProblemMessages(config));
 
-	const onShare = () => shareAndCopyURL(removeIds($state.snapshot(config)));
-	const onDownload = () => downloadFuiz(removeIds($state.snapshot(config)));
+	const onShare = () => shareAndCopyURL(removeIds(plainCopy(config)));
+	const onDownload = () => downloadFuiz(removeIds(plainCopy(config)));
 </script>
 
 <svelte:window onpagehide={updateStorage.flush} {onkeydown} />

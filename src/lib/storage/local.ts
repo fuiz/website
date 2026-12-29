@@ -114,8 +114,10 @@ export async function retrieveMediaFromLocal(
 	const value: Base64Media | string | undefined = await result(images.get(hash));
 	if (!value) return undefined;
 	knownImages(database).add(hash);
-	if (typeof value !== 'string') return value;
-	return { Image: { Base64: { data: value, alt: alt ?? '' } } };
+	// The hash goes along, as working it out again takes long for a photo, at every save
+	const image = typeof value === 'string' ? { data: value, alt: '' } : value.Image.Base64;
+	// The picture is stored once, with the description it had then. Each question has its own.
+	return { Image: { Base64: { ...image, alt: alt ?? image.alt, hash } } };
 }
 
 /** Adds the images that aren't stored yet, as part of `transaction`. */

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import objectHash from 'object-hash';
 	import type { Snippet } from 'svelte';
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
@@ -58,7 +59,7 @@
 			formatError = m.not_an_image();
 			return;
 		}
-		media = { Image: { Base64: { data, alt: '' } } };
+		media = { Image: { Base64: { data, alt: '', hash: objectHash(data) } } };
 	}
 
 	function remove() {

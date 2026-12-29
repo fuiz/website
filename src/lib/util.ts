@@ -49,3 +49,15 @@ export function debounce(f: () => void, ms: number): { (): void; flush: () => vo
 
 /** Keeps a title in its own direction inside a sentence that may run the other way. */
 export const isolate = (text: string): string => `\u2068${text}\u2069`;
+
+/**
+ * A plain copy of reactive data. `$state.snapshot` also copies the text in it, which for a quiz
+ * is mostly pictures of a megabyte each; here the copy shares them with the original.
+ */
+export function plainCopy<T>(value: T): T {
+	if (Array.isArray(value)) return value.map(plainCopy) as T;
+	if (typeof value !== 'object' || value === null) return value;
+	return Object.fromEntries(
+		Object.entries(value).map(([key, inner]) => [key, plainCopy(inner)])
+	) as T;
+}
