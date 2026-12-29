@@ -648,5 +648,7 @@
 				"countPlural=*": "komanda"
 			}
 		}
-	]
+	],
+	"no_quizzes_yet": "Hələ viktorina yoxdur",
+	"clear_search": "Axtarışı təmizlə"
 }

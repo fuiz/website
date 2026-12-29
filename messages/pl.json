@@ -732,5 +732,7 @@
 				"countPlural=*": "drużyny"
 			}
 		}
-	]
+	],
+	"no_quizzes_yet": "Nie ma jeszcze quizów",
+	"clear_search": "Wyczyść wyszukiwanie"
 }

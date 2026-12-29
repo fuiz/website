@@ -7,7 +7,9 @@
 <script lang="ts">
 	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import { paletteClass } from '$lib/palette';
+	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import Bubbles from '~icons/ui/bubbles';
 
 	export type Response = {
 		text: string;
@@ -23,10 +25,12 @@
 	let {
 		responses,
 		emptyMessage = undefined,
+		emptyIcon = Bubbles,
 		badgeLabel = undefined
 	}: {
 		responses: Response[];
 		emptyMessage?: string | undefined;
+		emptyIcon?: typeof Bubbles;
 		/** Screen-reader description of what the badge counts. */
 		badgeLabel?: string | undefined;
 	} = $props();
@@ -42,7 +46,7 @@
 </script>
 
 {#if responses.length === 0}
-	<div class="empty" data-spoken data-appear>{emptyMessage ?? m.no_responses()}</div>
+	<div class="empty" data-spoken data-appear><EmptyState icon={emptyIcon} title={emptyMessage ?? m.no_responses()} quiet /></div>
 {:else}
 	<ul bind:this={wall} class="wall" class:packed={responses.length > 24} style:--size="{cardSize(responses.length)}em">
 		{#each responses as response, index (index)}
@@ -141,7 +145,6 @@
 		display: grid;
 		place-items: center;
 		height: 100%;
-		opacity: 0.6;
 		font-size: 1.4em;
 	}
 

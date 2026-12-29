@@ -810,5 +810,7 @@
 				"countPlural=*": "squadre"
 			}
 		}
-	]
+	],
+	"no_quizzes_yet": "Ancora nessun quiz",
+	"clear_search": "Cancella ricerca"
 }

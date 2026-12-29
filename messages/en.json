@@ -810,5 +810,7 @@
 				"countPlural=*": "teams"
 			}
 		}
-	]
+	],
+	"no_quizzes_yet": "No quizzes yet",
+	"clear_search": "Clear search"
 }

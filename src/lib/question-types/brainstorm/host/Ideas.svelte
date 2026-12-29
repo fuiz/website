@@ -4,6 +4,7 @@
 	import AnswersLayout from '$lib/question-types/host/AnswersLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import type { Media } from '$lib/types';
+	import Bulb from '~icons/ui/bulb';
 	import Board from './Board.svelte';
 
 	// The collection half of a brainstorm: ideas land on the board live as
@@ -47,5 +48,5 @@
 	{onlock}
 	{onnext}
 >
-	<Board {responses} emptyMessage={m.waiting_for_ideas()} />
+	<Board {responses} emptyMessage={m.waiting_for_ideas()} emptyIcon={Bulb} />
 </AnswersLayout>

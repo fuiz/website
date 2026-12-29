@@ -139,7 +139,7 @@
 	<main class="editor-main" bind:this={main}>
 		<h1>{config.title || m.fuiz_title()}</h1>
 		{#key editor}
-			<SlideEditor slide={activeSlide} onadd={() => sidebar?.add()} {loads} onpicture={setPicture} />
+			<SlideEditor slide={activeSlide} onadd={() => sidebar?.add()} onundo={deleted ? () => sidebar?.undoDelete() : undefined} {loads} onpicture={setPicture} />
 		{/key}
 	</main>
 	{#if activeSlide}

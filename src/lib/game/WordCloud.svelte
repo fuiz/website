@@ -1,8 +1,10 @@
 <script lang="ts">
+	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { FreeTextEntry } from '$lib/types';
 	import { longestRun } from '$lib/ui/textWidth';
+	import Bubbles from '~icons/ui/bubbles';
 
 	/**
 	 * The collected words, sized by how often they were said.
@@ -15,11 +17,13 @@
 		entries,
 		/** Beyond this the tail is summarised rather than rendered. */
 		limit = 60,
-		emptyMessage = undefined
+		emptyMessage = undefined,
+		emptyIcon = Bubbles
 	}: {
 		entries: FreeTextEntry[];
 		limit?: number;
 		emptyMessage?: string | undefined;
+		emptyIcon?: typeof Bubbles;
 	} = $props();
 
 	let shown = $derived(entries.slice(0, limit));
@@ -42,7 +46,7 @@
 </script>
 
 {#if entries.length === 0}
-	<div class="empty" data-spoken>{emptyMessage ?? m.no_responses()}</div>
+	<div class="empty" data-spoken><EmptyState icon={emptyIcon} title={emptyMessage ?? m.no_responses()} quiet /></div>
 {:else}
 	<div class="whole">
 	<div class="cloud">
@@ -117,7 +121,6 @@
 		display: grid;
 		place-items: center;
 		height: 100%;
-		opacity: 0.6;
 		font-size: 1.5em;
 	}
 

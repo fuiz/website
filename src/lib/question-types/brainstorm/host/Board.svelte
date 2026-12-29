@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import ResponseList, { type Response } from '$lib/game/ResponseList.svelte';
 
 	/**
@@ -10,11 +11,13 @@
 		responses,
 		note = '',
 		emptyMessage = undefined,
+		emptyIcon = undefined,
 		badgeLabel = undefined
 	}: {
 		responses: Response[];
 		note?: string;
 		emptyMessage?: string | undefined;
+		emptyIcon?: ComponentProps<typeof ResponseList>['emptyIcon'] | undefined;
 		badgeLabel?: string | undefined;
 	} = $props();
 </script>
@@ -22,7 +25,7 @@
 <div class="wrap" data-replaces="picture">
 	<div class="note" data-spoken data-appear>{note}</div>
 	<div class="board">
-		<ResponseList {responses} {emptyMessage} {badgeLabel} />
+		<ResponseList {responses} {emptyMessage} {emptyIcon} {badgeLabel} />
 	</div>
 </div>
 

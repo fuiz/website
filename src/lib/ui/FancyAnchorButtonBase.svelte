@@ -31,6 +31,7 @@
 		background: none;
 		border: none;
 		text-decoration: none;
+		color: inherit;
 		box-sizing: border-box;
 		padding: 0.3em 0 0 0;
 		width: 100%;

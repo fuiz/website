@@ -657,5 +657,7 @@
 				"countPlural=*": "talde"
 			}
 		}
-	]
+	],
+	"no_quizzes_yet": "Oraindik ez dago quizik",
+	"clear_search": "Garbitu bilaketa"
 }

@@ -807,5 +807,7 @@
 				"countPlural=*": "equipes"
 			}
 		}
-	]
+	],
+	"no_quizzes_yet": "Nenhum quiz ainda",
+	"clear_search": "Limpar busca"
 }

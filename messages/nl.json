@@ -815,5 +815,7 @@
 				"countPlural=*": "teams"
 			}
 		}
-	]
+	],
+	"no_quizzes_yet": "Nog geen quizzen",
+	"clear_search": "Zoekopdracht wissen"
 }

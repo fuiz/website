@@ -646,5 +646,7 @@
 				"countPlural=*": "支队伍"
 			}
 		}
-	]
+	],
+	"no_quizzes_yet": "还没有问答",
+	"clear_search": "清除搜索"
 }

@@ -646,5 +646,7 @@
 				"countPlural=*": "tim"
 			}
 		}
-	]
+	],
+	"no_quizzes_yet": "Belum ada kuis",
+	"clear_search": "Hapus pencarian"
 }

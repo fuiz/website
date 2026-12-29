@@ -12,6 +12,7 @@
 		shareAndCopyURL
 	} from '$lib/clientOnly';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
+	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import { listNames } from '$lib/listNames';
@@ -30,12 +31,14 @@
 	} from '$lib/storage';
 	import { matchesSearch, SEARCHABLE } from '$lib/titleSearch';
 	import { type Creation, getMedia, type IdlessFullFuizConfig, type Media } from '$lib/types';
+	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import { isNotUndefined, isolate, toSorted } from '$lib/util';
 	import DeleteOutline from '~icons/ui/bin';
+	import Books from '~icons/ui/books';
 	import SelectAllIcon from '~icons/ui/checkboxes';
 	import Close from '~icons/ui/close';
 	import CloudDoneOutline from '~icons/ui/cloud-check';
@@ -45,7 +48,9 @@
 	import Download from '~icons/ui/download';
 	import DrawingPencil from '~icons/ui/drawing-pencil';
 	import FolderOpenOutline from '~icons/ui/folder';
+	import QuestionCards from '~icons/ui/question-cards';
 	import Refresh from '~icons/ui/refresh';
+	import Search from '~icons/ui/search';
 	import GalleryCreation from './GalleryCreation.svelte';
 
 	let {
@@ -95,6 +100,12 @@
 	let sortedCreations = $derived(toSorted(creations, (a, b) => b.lastEdited - a.lastEdited));
 	/** Those that match the search. The others are only hidden: with hundreds, putting them
 	    together again would hold up whoever is typing. */
+	/** Back to the field, as the button that did it is gone. */
+	function clearSearch() {
+		term = '';
+		document.getElementById('search')?.focus();
+	}
+
 	let shown = $derived(
 		searchable && term.trim()
 			? sortedCreations.filter((c) => matchesSearch(c.title.trim() || m.untitled(), term.trim()))
@@ -412,8 +423,8 @@
 		</header>
 
 		<section class="recent">
-			<div class="recent-header" class:selecting>
-				<h2 tabindex="-1" bind:this={heading}>{m.recent_fuizzes()}</h2>
+			<div class="recent-header" class:selecting class:bare={!creations.length}>
+				<h2 class:sr-only={!creations.length} tabindex="-1" bind:this={heading}>{m.recent_fuizzes()}</h2>
 				<div class="actions">
 					{#if reports.length}
 						<!-- Reports live on each quiz's own page; this catches the ones whose quiz was
@@ -459,14 +470,16 @@
 							{m.open_file()}
 						</QuietButton>
 					</div>
-					<div class="action">
-						<FancyButton onclick={newCreation}>
-							<div class="new">
-								<DrawingPencil height="1.2em" width="1.2em" />
-								{m.start_blank()}
-							</div>
-						</FancyButton>
-					</div>
+					{#if creations.length}
+						<div class="action">
+							<FancyButton onclick={newCreation}>
+								<div class="new">
+									<DrawingPencil height="1.2em" width="1.2em" />
+									{m.start_blank()}
+								</div>
+							</FancyButton>
+						</div>
+					{/if}
 				</div>
 			</div>
 			<div class="selbar-wrap" class:open={selecting} inert={!selecting} bind:this={selectionBar}>
@@ -551,9 +564,16 @@
 			<p class="sr-only" role="status">
 				{imported.length ? m.quizzes_imported({ titles: listNames(imported) }) : ''}
 			</p>
-			<p class="none" class:sr-only={shown.length > 0 || !creations.length} role="status">
+			<p class="sr-only" role="status">
 				{creations.length && !shown.length ? m.no_quizzes_found() : ''}
 			</p>
+			{#if creations.length && !shown.length}
+				<EmptyState icon={Search} title={m.no_quizzes_found()} quiet>
+					{#snippet actions()}
+						<div><QuietButton onclick={clearSearch}>{m.clear_search()}</QuietButton></div>
+					{/snippet}
+				</EmptyState>
+			{/if}
 			{#if creations.length}
 				<div class="grid" bind:this={grid}>
 					{#each sortedCreations as { id, uniqueId, title, lastEdited, slidesCount, media } (id)}
@@ -580,10 +600,31 @@
 					{/each}
 				</div>
 			{:else}
-				<button class="empty" onclick={newCreation}>
-					<DrawingPencil height="min(10vh, 30vw)" width="min(10vh, 30vw)" />
-					<span>{m.start_blank()}</span>
-				</button>
+				<!-- With a backup, there may be some on their way. -->
+				<EmptyState
+					icon={syncing ? CloudSyncOutline : QuestionCards}
+					title={syncing ? m.syncing() : m.no_quizzes_yet()}
+					detail={syncing ? undefined : m.library_lede()}
+				>
+					{#snippet actions()}
+						<div>
+							<FancyButton onclick={newCreation}>
+								<div class="new">
+									<DrawingPencil height="1.2em" width="1.2em" />
+									{m.start_blank()}
+								</div>
+							</FancyButton>
+						</div>
+						<div>
+							<FancyAnchorButton palette="ghost" href={resolve(localizeHref('/library'))}>
+								<div class="new">
+									<Books height="1.2em" width="1.2em" />
+									{m.browse_library()}
+								</div>
+							</FancyAnchorButton>
+						</div>
+					{/snippet}
+				</EmptyState>
 			{/if}
 		</section>
 
@@ -634,6 +675,11 @@
 
 	.selbar-wrap.open {
 		opacity: 1;
+	}
+
+	/* Without the label beside them, while there are no quizzes */
+	.recent-header .actions {
+		margin-inline-start: auto;
 	}
 
 	.recent-header.selecting {
@@ -789,13 +835,6 @@
 		outline: 2px solid currentColor;
 	}
 
-	.none {
-		margin: 0;
-		padding: 1em;
-		text-align: center;
-		color: var(--on-surface-variant);
-	}
-
 	.busy {
 		width: 1.2em;
 		height: 1.2em;
@@ -891,13 +930,13 @@
 			visibility: hidden;
 		}
 
-		.recent-header::after {
+		.recent-header:not(.bare)::after {
 			content: '';
 			flex-basis: 100%;
 			order: 1;
 		}
 
-		.action {
+		.recent-header:not(.bare) .action {
 			order: 2;
 			/* The longer label gets the wider button, so both stay on one line */
 			flex: 1 0 auto;
@@ -937,42 +976,6 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(18ch, 50% - 0.25em), 1fr));
 		gap: 0.5em;
-	}
-
-	.empty {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 0.4em;
-		width: 100%;
-		padding: 2em 1em;
-		box-sizing: border-box;
-		font-family: var(--alternative-font);
-		font-size: 1.05em;
-		color: inherit;
-		background: none;
-		border: 2px dashed var(--outline);
-		border-radius: 0.7em;
-		cursor: pointer;
-		opacity: 0.7;
-		transition:
-			opacity var(--quick) var(--ease-out),
-			border-color var(--quick) var(--ease-out),
-			background var(--quick) var(--ease-out);
-	}
-
-	.empty:where(:hover, :focus-visible) {
-		opacity: 1;
-		border-color: var(--primary);
-		background: color-mix(in srgb, var(--primary) 8%, transparent);
-		outline: none;
-	}
-
-	.page.dragging .empty {
-		opacity: 1;
-		border-color: var(--primary);
-		background: color-mix(in srgb, var(--primary) 10%, transparent);
 	}
 
 	.page.dragging::after {

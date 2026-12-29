@@ -5,6 +5,7 @@
 	import { navigating } from '$app/state';
 	import { moveItems } from '$lib/animation/moveItems.svelte';
 	import { localizedLanguageName, matchesLanguage } from '$lib/contentLanguages';
+	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import { GRADE_ORDER, gradeLabel } from '$lib/gradeLabels';
 	import {
@@ -516,16 +517,14 @@
 </div>
 
 {#snippet empty()}
-	<div class="state">
-		<div class="ghost" aria-hidden="true"><GhostIcon height="1em" width="1em" /></div>
-		<h2>{m.no_quizzes_found()}</h2>
-		{#if filtered || query.languages.length > 0}
-			<p>{m.no_quizzes_found_detail()}</p>
-		{/if}
-		{#if query.languages.length > 0}
-			{@render allLanguages()}
-		{/if}
-	</div>
+	<EmptyState
+		icon={Search}
+		title={m.no_quizzes_found()}
+		detail={filtered || query.languages.length > 0 ? m.no_quizzes_found_detail() : undefined}
+		heading="h2"
+		quiet
+		actions={query.languages.length > 0 ? allLanguages : undefined}
+	/>
 {/snippet}
 
 {#snippet allLanguages()}
@@ -857,17 +856,8 @@
 		margin-top: 0.6em;
 	}
 
-	.state h2,
 	.state p {
 		margin: 0;
-	}
-
-	.state h2 {
-		font-family: var(--alternative-font);
-		font-size: 1.25em;
-	}
-
-	.state p {
 		opacity: 0.75;
 	}
 

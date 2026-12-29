@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { setContext, untrack } from 'svelte';
+	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import { PICTURE, type PictureLoad, type PictureSlot } from '$lib/media/pictureLoad';
 	import * as m from '$lib/paraglide/messages.js';
 	import BrainstormSlideEditor from '$lib/question-types/brainstorm/editor/SlideEditor.svelte';
@@ -14,20 +15,24 @@
 	import TypeAnswerSlideEditor from '$lib/question-types/type-answer/editor/SlideEditor.svelte';
 	import type { Media, Slide } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
-	import GhostIcon from '~icons/custom/ghost';
+	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Add from '~icons/ui/add';
+	import QuestionCards from '~icons/ui/question-cards';
 
 	import { slideVariant } from './convert';
 
 	let {
 		slide: selected,
 		onadd,
+		onundo,
 		loads,
 		onpicture
 	}: {
 		slide: Slide | undefined;
 		/** Offers the kinds of question to start with, while there are none */
 		onadd: () => void;
+		/** Brings back the question that was deleted, just after it was. */
+		onundo?: (() => void) | undefined;
 		/** The pictures being read, by the question each is for */
 		loads: Map<Slide['id'], PictureLoad>;
 		/** Gives a question the picture that was read for it */
@@ -66,13 +71,23 @@
 
 {#if slide === undefined}
 	<div class="empty">
-		<div class="ghost" aria-hidden="true"><GhostIcon height="1em" width="1em" /></div>
-		<p>{m.no_slides()}</p>
-		<div>
-			<FancyButton onclick={onadd}>
-				<div class="add"><Add height="1.2em" width="1.2em" />{m.add_slide()}</div>
-			</FancyButton>
-		</div>
+		<!-- The list, which says so otherwise, is away while there are none -->
+		<EmptyState
+			icon={QuestionCards}
+			title={m.no_slides()}
+			detail={onundo && m.question_deleted()}
+		>
+			{#snippet actions()}
+				<div>
+					<FancyButton onclick={onadd}>
+						<div class="add"><Add height="1.2em" width="1.2em" />{m.add_slide()}</div>
+					</FancyButton>
+				</div>
+				{#if onundo}
+					<div><QuietButton onclick={onundo}>{m.undo()}</QuietButton></div>
+				{/if}
+			{/snippet}
+		</EmptyState>
 	</div>
 {:else if 'MultipleChoice' in slide}
 	<McqSlideEditor bind:slide={slide.MultipleChoice} />
@@ -106,18 +121,6 @@
 		gap: 0.8em;
 		padding: 2em 1em;
 		text-align: center;
-	}
-
-	.ghost {
-		display: flex;
-		font-size: min(20vh, 7em);
-		opacity: 0.25;
-	}
-
-	p {
-		margin: 0;
-		font-size: 1.3em;
-		opacity: 0.7;
 	}
 
 	.add {

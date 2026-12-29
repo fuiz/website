@@ -789,5 +789,7 @@
 				"countPlural=*": "فريق"
 			}
 		}
-	]
+	],
+	"no_quizzes_yet": "لا توجد اختبارات بعد",
+	"clear_search": "مسح البحث"
 }

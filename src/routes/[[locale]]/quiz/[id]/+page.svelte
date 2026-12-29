@@ -5,6 +5,7 @@
 	import { addIds, downloadFuiz, shareAndCopyURL } from '$lib/clientOnly';
 	import { dateFormatter } from '$lib/dates';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
+	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
@@ -24,6 +25,7 @@
 	import OverflowMenu from '$lib/ui/OverflowMenu.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import { isolate } from '$lib/util';
+	import Bars from '~icons/ui/bars';
 	import DeleteOutline from '~icons/ui/bin';
 	import Download from '~icons/ui/download';
 	import Publish from '~icons/ui/paper-plane';
@@ -218,9 +220,8 @@
 							{/each}
 						</ol>
 					{:else}
-						<div class="empty">
-							<div class="empty-title">{m.not_hosted_yet()}</div>
-							<div class="empty-detail">{m.not_hosted_yet_detail()}</div>
+						<div class="never">
+							<EmptyState icon={Bars} title={m.not_hosted_yet()} detail={m.not_hosted_yet_detail()} />
 						</div>
 					{/if}
 				</div>
@@ -386,22 +387,8 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.empty {
-		border: 1px dashed var(--outline);
-		border-radius: 0.6em;
-		padding: 1.5em 1em;
-		text-align: center;
-	}
-
-	.empty-title {
-		font-weight: 700;
-		font-size: 0.9em;
-	}
-
-	.empty-detail {
-		font-size: 0.75em;
-		opacity: 0.7;
-		margin-top: 0.2em;
+	.never {
+		font-size: 0.85em;
 	}
 
 	@media (max-width: 480px) {

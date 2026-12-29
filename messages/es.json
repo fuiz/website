@@ -824,5 +824,7 @@
 				"countPlural=*": "equipos"
 			}
 		}
-	]
+	],
+	"no_quizzes_yet": "Aún no hay quizzes",
+	"clear_search": "Borrar la búsqueda"
 }

@@ -220,7 +220,8 @@
 		moved = m.slide_index({ index: to + 1, total: slides.length });
 	}
 
-	async function undoDelete() {
+	/** Brings back the question just deleted. */
+	export async function undoDelete() {
 		await keepStrip(async () => {
 			onundo();
 			await tick();
@@ -456,6 +457,11 @@
 		flex-direction: column;
 	}
 
+	/* Nothing to list or go through yet: the button in the middle does it all */
+	#sidebar.bare {
+		display: none;
+	}
+
 	.sidebar-body {
 		flex: 1;
 		display: flex;
@@ -605,11 +611,6 @@
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) auto;
 			align-items: center;
-		}
-
-		/* Nothing to list or go through yet: the button in the middle does it all */
-		#sidebar.bare {
-			display: none;
 		}
 
 		.sidebar-body {

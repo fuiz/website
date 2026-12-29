@@ -1,13 +1,16 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { dateFormatter } from '$lib/dates';
+	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime.js';
 	import type { Creation } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
+	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
 	import { toSorted } from '$lib/util';
 	import DrawingPencil from '~icons/ui/drawing-pencil';
+	import QuestionCards from '~icons/ui/question-cards';
 
 	let {
 		creations,
@@ -51,10 +54,18 @@
 		{/each}
 	</div>
 {:else}
-	<a class="empty" href={resolve(localizeHref('/create'))}>
-		<DrawingPencil height="min(8vh, 24vw)" width="min(8vh, 24vw)" />
-		<span>{m.start_blank()}</span>
-	</a>
+	<EmptyState icon={QuestionCards} title={m.no_quizzes_yet()}>
+		{#snippet actions()}
+			<div>
+				<FancyAnchorButton href={resolve(localizeHref('/create'))}>
+					<div class="new">
+						<DrawingPencil height="1.2em" width="1.2em" />
+						{m.start_blank()}
+					</div>
+				</FancyAnchorButton>
+			</div>
+		{/snippet}
+	</EmptyState>
 {/if}
 
 <style>
@@ -95,33 +106,10 @@
 		opacity: 0.7;
 	}
 
-	.empty {
+	.new {
 		display: flex;
-		flex-direction: column;
 		align-items: center;
-		justify-content: center;
-		gap: 0.4em;
-		width: 100%;
-		padding: 2em 1em;
-		box-sizing: border-box;
-		font-family: var(--alternative-font);
-		font-size: 1.1em;
-		color: inherit;
-		text-decoration: none;
-		background: none;
-		border: 2px dashed color-mix(in srgb, currentColor 30%, transparent);
-		border-radius: 0.7em;
-		opacity: 0.7;
-		transition:
-			opacity var(--quick) var(--ease-out),
-			border-color var(--quick) var(--ease-out),
-			background-color var(--quick) var(--ease-out);
-	}
-
-	.empty:where(:hover, :focus-visible) {
-		opacity: 1;
-		border-color: var(--primary);
-		background: color-mix(in srgb, var(--primary) 8%, transparent);
-		outline: none;
+		gap: 0.3em;
+		padding: 0 0.4em;
 	}
 </style>

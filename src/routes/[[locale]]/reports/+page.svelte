@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { moveItems } from '$lib/animation/moveItems.svelte';
+	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import { captureList, type ListPlace, returnTo } from '$lib/listPlace';
 	import * as m from '$lib/paraglide/messages.js';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import {
 		getAllReports,
 		getLocalReports,
@@ -16,8 +19,12 @@
 		type ReportId
 	} from '$lib/storage';
 	import { matchesSearch, SEARCHABLE } from '$lib/titleSearch';
+	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
+	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import ReportCard from '$lib/ui/ReportCard.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
+	import Bars from '~icons/ui/bars';
+	import Search from '~icons/ui/search';
 	import type { Snapshot } from './$types';
 
 	let { data } = $props();
@@ -35,6 +42,12 @@
 			? reports?.filter(([, { title }]) => matchesSearch(title.trim() || m.untitled(), term.trim()))
 			: reports
 	);
+
+	/** Back to the field, as the button that did it is gone. */
+	function clearSearch() {
+		term = '';
+		document.getElementById('search')?.focus();
+	}
 
 	let list = $state<HTMLElement>();
 	const motion = moveItems(
@@ -96,10 +109,15 @@
 		<div class="wrapper">
 			<h1>{m.reports()}</h1>
 			{#if reports.length === 0}
-				<div class="empty">
-					<div class="empty-title">{m.no_reports_title()}</div>
-					<div class="empty-detail">{m.no_reports_detail()}</div>
-				</div>
+				<EmptyState icon={Bars} title={m.no_reports_title()} detail={m.no_reports_detail()}>
+					{#snippet actions()}
+						<div>
+							<FancyAnchorButton href={resolve(localizeHref('/create'))}>
+								<div class="way">{m.your_quizzes()}</div>
+							</FancyAnchorButton>
+						</div>
+					{/snippet}
+				</EmptyState>
 			{:else}
 				{#if searchable}
 					<div class="search" role="search">
@@ -113,9 +131,14 @@
 						/>
 					</div>
 				{/if}
-				<p class="none" class:sr-only={shown?.length} role="status">
-					{shown?.length ? '' : m.no_reports_found()}
-				</p>
+				<p class="sr-only" role="status">{shown?.length ? '' : m.no_reports_found()}</p>
+				{#if !shown?.length}
+					<EmptyState icon={Search} title={m.no_reports_found()} quiet>
+						{#snippet actions()}
+							<div><QuietButton onclick={clearSearch}>{m.clear_search()}</QuietButton></div>
+						{/snippet}
+					</EmptyState>
+				{/if}
 				<ul class="list" bind:this={list}>
 					{#each shown as [id, report] (id)}
 						<li><ReportCard {id} {report} /></li>
@@ -141,32 +164,12 @@
 		opacity: 0.7;
 	}
 
-	.empty {
-		border: 1px dashed var(--outline);
-		border-radius: 0.7em;
-		padding: 1.5em 1em;
-		text-align: center;
-	}
-
-	.empty-title {
-		font-weight: 700;
-	}
-
-	.empty-detail {
-		font-size: 0.8em;
-		opacity: 0.7;
-		margin-top: 0.2em;
+	.way {
+		padding: 0 0.6em;
 	}
 
 	.search {
 		margin-bottom: 0.8em;
-	}
-
-	.none {
-		margin: 0;
-		padding: 1em;
-		text-align: center;
-		color: var(--on-surface-variant);
 	}
 
 	.sr-only {

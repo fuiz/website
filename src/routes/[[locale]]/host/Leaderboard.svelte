@@ -4,6 +4,7 @@
 	import { innerHeight } from 'svelte/reactivity/window';
 	import { browser } from '$app/environment';
 	import { leave } from '$lib/animation/leave';
+	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import { cameBack } from '$lib/game/cameBack';
 	import LeaderboardRecord from '$lib/game/LeaderboardRecord.svelte';
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
@@ -13,6 +14,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
+	import Podium from '~icons/ui/podium';
 
 	let {
 		bindableGameInfo = $bindable(),
@@ -76,6 +78,9 @@
 <div class="screen" out:leave|global={{ when: () => leaves }}>
 <HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext} long={open}>
 	<TextBar {onnext} text={m.scores()} showNext={true} heading={true} />
+	{#if current.length === 0}
+		<div class="nobody" data-spoken><EmptyState icon={Podium} title={m.no_points_yet()} quiet /></div>
+	{:else}
 	<div class="stage" class:short={!open}>
 		<div class="board" style:--rows={rows}>
 			<!-- Read row by row, and at once rather than while the points are counting up. -->
@@ -132,10 +137,18 @@
 			{/if}
 		</div>
 	</div>
+	{/if}
 </HostLayout>
 </div>
 
 <style>
+	.nobody {
+		flex: 1;
+		display: grid;
+		place-items: center;
+		font-size: 1.4em;
+	}
+
 	.screen {
 		height: 100%;
 	}
