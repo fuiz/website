@@ -21,7 +21,7 @@
 import type { BaseBlobStorage } from '$lib/blob/base';
 import type { BaseDatabase } from '$lib/db/base';
 import type { BaseGitClient } from '$lib/git/base';
-import { fuizIdOf, isFuizId } from '$lib/libraryPaths';
+import { fuizDirectories, fuizIdOf, isFuizId } from '$lib/libraryPaths';
 import { syncSingleFuiz } from './syncLibrary';
 
 export type FuizTask = {
@@ -74,18 +74,62 @@ export type SyncDeps = {
 
 export type TaskOutcome = 'synced' | 'unchanged' | 'deleted' | 'listed' | 'swept';
 
-/** The task that starts a full sync: the repository root at the latest commit */
+/** The task that starts a full sync: the repository root at a commit */
+const listRoot = (commitSha: string, commitDate: string, force = false): ListTask => ({
+	kind: 'list',
+	path: '',
+	page: 1,
+	commit_sha: commitSha,
+	commit_date: commitDate,
+	force,
+	sync_id: crypto.randomUUID()
+});
+
+/** The task that starts a full sync at the latest commit */
 export async function fullSyncTask(client: BaseGitClient, force = false): Promise<ListTask> {
 	const head = await client.getBranchHead();
-	return {
-		kind: 'list',
-		path: '',
-		page: 1,
-		commit_sha: head.sha,
-		commit_date: head.date.toISOString(),
-		force,
-		sync_id: crypto.randomUUID()
-	};
+	return listRoot(head.sha, head.date.toISOString(), force);
+}
+
+export type PushedCommit = {
+	timestamp: string; // ISO 8601
+	added: string[];
+	modified: string[];
+	removed: string[];
+};
+
+/**
+ * A push touching more fuizzes than this starts a full sync, which is a single task. GitLab
+ * gives up on a webhook after about 10 seconds, and queuing thousands of fuizzes one by one
+ * can take longer, losing the whole push.
+ */
+export const MAX_PUSHED_FUIZZES = 200;
+
+/**
+ * The tasks for a push: one per fuiz it touched, as of the pushed commit and dated by the
+ * newest commit that touched it, or a full sync when there are many
+ */
+export function pushTasks(paths: string[], after: string, commits: PushedCommit[]): SyncTask[] {
+	const directories = fuizDirectories(paths);
+	const latest = commits.at(-1)?.timestamp ?? new Date().toISOString();
+	if (directories.length > MAX_PUSHED_FUIZZES) return [listRoot(after, latest)];
+
+	const dates = new Map<string, string>();
+	for (const c of commits) {
+		for (const directory of fuizDirectories([...c.added, ...c.modified, ...c.removed])) {
+			dates.set(directory, c.timestamp);
+		}
+	}
+	const sameId = Map.groupBy(directories, fuizIdOf);
+	return directories.map((path) => ({
+		kind: 'fuiz',
+		path,
+		commit_sha: after,
+		commit_date: dates.get(path) ?? latest,
+		tree_sha: null,
+		force: true,
+		same_id: (sameId.get(fuizIdOf(path)) ?? []).filter((d) => d !== path)
+	}));
 }
 
 /** Runs one task; returns what it did and the tasks it gives rise to */

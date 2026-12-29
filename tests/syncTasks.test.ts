@@ -7,7 +7,14 @@ import { FilesystemBlobStorage } from '../src/lib/blob/filesystem';
 import { SQLiteDatabase } from '../src/lib/db/sqlite';
 import { type BaseGitClient, RateLimitError, type TreeEntry } from '../src/lib/git/base';
 import { drainSyncQueue } from '../src/lib/scripts/syncQueue';
-import { type FuizTask, type ListTask, runTask, type SyncDeps } from '../src/lib/scripts/syncTasks';
+import {
+	type FuizTask,
+	type ListTask,
+	MAX_PUSHED_FUIZZES,
+	pushTasks,
+	runTask,
+	type SyncDeps
+} from '../src/lib/scripts/syncTasks';
 
 const schema = await Bun.file(`${import.meta.dir}/../src/schema.sql`).text();
 
@@ -214,6 +221,23 @@ describe('fuiz tasks', () => {
 		expect(git.reads).toEqual([]);
 	});
 
+	it('does not bring back an older version when an older task runs late', async () => {
+		const path = `community/${A}`;
+		await synced(path, 'old-tree');
+		git.files[`${path}/config.toml`] = config('Fixed');
+		const newer = { commit_sha: 'fix', commit_date: '2026-01-02T00:00:00.000Z' };
+		await runTask(fuiz(path, { ...newer, force: true }), deps);
+
+		const refs: (string | undefined)[] = [];
+		git.getFileContent = async (_: string, ref?: string) => {
+			refs.push(ref);
+			return new TextEncoder().encode(config(ref === 'head' ? 'Old' : 'Fixed'));
+		};
+		await runTask(fuiz(path, { tree_sha: 'old-tree-2' }), deps);
+		expect(refs).toEqual([undefined]);
+		expect((await db.getById(A))?.title).toBe('Fixed');
+	});
+
 	it('keeps a fuiz that moved within the same push, and deletes one that is gone', async () => {
 		await synced(`community/${A}`, 'tree-a');
 		await synced(`community/${C}`, 'tree-c');
@@ -230,6 +254,53 @@ describe('fuiz tasks', () => {
 		const gone = await runTask(fuiz(`community/${C}`, { force: true }), deps);
 		expect(gone.outcome).toBe('deleted');
 		expect(await db.getExistingStats(C)).toBeNull();
+	});
+});
+
+describe('push tasks', () => {
+	const commit = (timestamp: string, added: string[], removed: string[] = []) => ({
+		timestamp,
+		added,
+		modified: [],
+		removed
+	});
+
+	it('dates each fuiz by the newest commit that touched it, and pairs a move', () => {
+		const commits = [
+			commit('2026-01-01T00:00:00Z', [`community/${A}/config.toml`, `community/${B}/config.toml`]),
+			commit(
+				'2026-01-02T00:00:00Z',
+				[`generated/x/${B}/config.toml`],
+				[`community/${B}/config.toml`]
+			)
+		];
+		const paths = commits.flatMap((c) => [...c.added, ...c.removed]);
+		const push = { commit_sha: 'after', force: true };
+		expect(pushTasks([...paths, 'README.md'], 'after', commits)).toEqual([
+			fuiz(`community/${A}`, { ...push, commit_date: '2026-01-01T00:00:00Z', same_id: [] }),
+			fuiz(`community/${B}`, {
+				...push,
+				commit_date: '2026-01-02T00:00:00Z',
+				same_id: [`generated/x/${B}`]
+			}),
+			fuiz(`generated/x/${B}`, {
+				...push,
+				commit_date: '2026-01-02T00:00:00Z',
+				same_id: [`community/${B}`]
+			})
+		]);
+		expect(pushTasks(['README.md'], 'after', [])).toEqual([]);
+	});
+
+	it('starts one full sync for a push of many fuizzes', () => {
+		const paths = Array.from(
+			{ length: MAX_PUSHED_FUIZZES + 1 },
+			() => `generated/x/${crypto.randomUUID()}/config.toml`
+		);
+		const tasks = pushTasks(paths, 'after', [commit('2026-01-02T00:00:00Z', paths)]);
+		expect(tasks).toMatchObject([
+			{ kind: 'list', path: '', commit_sha: 'after', commit_date: '2026-01-02T00:00:00Z' }
+		]);
 	});
 });
 

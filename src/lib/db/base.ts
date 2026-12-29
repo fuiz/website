@@ -39,6 +39,8 @@ export type FuizExistingStats = {
 	played_count: number;
 	view_count: number;
 	published_at: string;
+	/** Date of the commit it was synced at */
+	updated_at: string;
 	git_commit_sha: string | null;
 	git_tree_sha: string | null;
 };

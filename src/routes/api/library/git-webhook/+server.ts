@@ -6,11 +6,10 @@
 
 import { error, json } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
-import { fuizDirectories, fuizIdOf } from '$lib/libraryPaths';
 import { inBackground, timingSafeEqualString } from '$lib/scripts/syncAuth';
 import { botGitClient } from '$lib/scripts/syncLibrary';
 import { drainSyncQueue } from '$lib/scripts/syncQueue';
-import { fullSyncTask } from '$lib/scripts/syncTasks';
+import { fullSyncTask, pushTasks } from '$lib/scripts/syncTasks';
 import type { RequestHandler } from './$types';
 
 /** GitLab's compare API stops listing files around here; a bigger push gets a full sync */
@@ -97,37 +96,16 @@ export const POST: RequestHandler = async ({ request, locals, platform }) => {
 		}
 
 		const paths = await changedPaths(payload);
-		let queued: number | 'full sync';
-		if (paths === 'too many') {
-			await syncQueue.send([await fullSyncTask(botGitClient())]);
-			queued = 'full sync';
-			console.log('Large push: started a full sync');
-		} else {
-			const directories = fuizDirectories(paths);
-			if (directories.length === 0) {
-				return json({ message: 'No fuiz directories were modified' });
-			}
-			// Synced as of the pushed commit, dated by the newest commit that touched each one
-			const date = (directory: string) =>
-				payload.commits.findLast((c) =>
-					[...c.added, ...c.modified, ...c.removed].some((p) => p.startsWith(`${directory}/`))
-				)?.timestamp ??
-				payload.commits.at(-1)?.timestamp ??
-				new Date().toISOString();
-			await syncQueue.send(
-				directories.map((path) => ({
-					kind: 'fuiz',
-					path,
-					commit_sha: payload.after,
-					commit_date: date(path),
-					tree_sha: null,
-					force: true,
-					same_id: directories.filter((d) => d !== path && fuizIdOf(d) === fuizIdOf(path))
-				}))
-			);
-			queued = directories.length;
-			console.log('Queued fuiz directories:', directories);
+		const tasks =
+			paths === 'too many'
+				? [await fullSyncTask(botGitClient())]
+				: pushTasks(paths, payload.after, payload.commits);
+		if (tasks.length === 0) {
+			return json({ message: 'No fuiz directories were modified' });
 		}
+		await syncQueue.send(tasks);
+		const queued = tasks[0].kind === 'list' ? 'full sync' : tasks.length;
+		console.log(`Push ${payload.after}: queued ${queued}`);
 
 		// A Cloudflare Queue runs the tasks itself. Without one, start on the table queue after
 		// answering, since GitLab gives up on a webhook after about 10 seconds; the rest is

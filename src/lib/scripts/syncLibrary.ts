@@ -217,7 +217,8 @@ export async function processFuizConfig(
  * Sync the fuiz in one directory, keeping the statistics and publish date of an existing entry.
  * Unless `force`, skips a fuiz whose directory has the tree id it was synced at (only recording
  * a move), or without a tree id, whose latest commit is the one it was synced at.
- * Without a commit, uses the latest commit of its config.
+ * Without a commit, or when a newer one was synced already (tasks can wait in the queue for
+ * hours, while later pushes go ahead), uses the latest commit of its config.
  */
 export async function syncSingleFuiz(
 	directory: string,
@@ -249,6 +250,9 @@ export async function syncSingleFuiz(
 		if (syncId) await database.markSeen([fuizId], syncId);
 		return 'unchanged';
 	}
+	if (existing && commitDate && new Date(existing.updated_at) > commitDate) {
+		commitSha = commitDate = treeSha = undefined;
+	}
 
 	const configPath = `${directory}/config.toml`;
 	const configContentBytes = await client.getFileContent(configPath, commitSha);
@@ -269,7 +273,10 @@ export async function syncSingleFuiz(
 	let lastDate = commitDate;
 	if (!sha) {
 		const info = await client.getFileCommitInfo(configPath);
-		if (!force && existing?.git_commit_sha === info.sha) return 'unchanged';
+		if (!force && existing?.git_commit_sha === info.sha) {
+			if (syncId) await database.markSeen([fuizId], syncId);
+			return 'unchanged';
+		}
 		sha = info.sha;
 		firstDate = info.firstCommitDate;
 		lastDate = info.lastCommitDate;

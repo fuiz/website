@@ -110,7 +110,7 @@ export abstract class SqlDatabase extends BaseDatabase {
 
 	async getExistingStats(id: string): Promise<FuizExistingStats | null> {
 		return this.first<FuizExistingStats>({
-			sql: 'SELECT id, path, played_count, view_count, published_at, git_commit_sha, git_tree_sha FROM fuizzes WHERE id = ?',
+			sql: 'SELECT id, path, played_count, view_count, published_at, updated_at, git_commit_sha, git_tree_sha FROM fuizzes WHERE id = ?',
 			params: [id]
 		});
 	}

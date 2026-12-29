@@ -58,3 +58,7 @@ max_batch_timeout = 5
 max_concurrency = 1
 max_retries = 8
 dead_letter_queue = "fuiz-library-sync-failed"
+
+# A full library sync every day, in case a push was missed (worker/index.ts)
+[triggers]
+crons = ["23 5 * * *"]

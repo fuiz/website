@@ -124,7 +124,8 @@ CREATE TRIGGER IF NOT EXISTS "fuizzes_fts_delete" AFTER DELETE ON "fuizzes" BEGI
     VALUES ('delete', old.rowid, old.title, old.author, old.keywords, old.subjects, old.thumbnail_alt);
 END;
 
-CREATE TRIGGER IF NOT EXISTS "fuizzes_fts_update" AFTER UPDATE ON "fuizzes" BEGIN
+-- Only for the indexed columns: marking a fuiz as seen or counting a play leaves the index alone
+CREATE TRIGGER IF NOT EXISTS "fuizzes_fts_update" AFTER UPDATE OF title, author, keywords, subjects, thumbnail_alt ON "fuizzes" BEGIN
     INSERT INTO fuizzes_fts (fuizzes_fts, rowid, title, author, keywords, subjects, thumbnail_alt)
     VALUES ('delete', old.rowid, old.title, old.author, old.keywords, old.subjects, old.thumbnail_alt);
     INSERT INTO fuizzes_fts (rowid, title, author, keywords, subjects, thumbnail_alt)
