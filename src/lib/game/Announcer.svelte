@@ -70,6 +70,8 @@
 
 	.announcement {
 		position: absolute;
+		/* Under the screen it would make the page a pixel too tall, and bring up a scroll bar. */
+		top: 0;
 		width: 1px;
 		height: 1px;
 		overflow: hidden;

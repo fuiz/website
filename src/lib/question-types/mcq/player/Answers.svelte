@@ -3,6 +3,8 @@
 	import EmptyAnswers from '$lib/game/EmptyAnswers.svelte';
 	import TextBar from '$lib/game/TextBar.svelte';
 	import ZoomableImage from '$lib/media/ZoomableImage.svelte';
+	import { ignoreEarlyTaps } from '$lib/question-types/player/earlyTaps';
+	import { numberKeys } from '$lib/question-types/player/numberKeys';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
 	import type { AnswerMode, Media, TextOrMedia } from '$lib/types';
 	import MultiSelectAnswers from './MultiSelectAnswers.svelte';
@@ -44,19 +46,21 @@
 				{/if}
 			</div>
 		{/if}
-		{#if isMultiSelect}
-			<MultiSelectAnswers {answers} {showAnswers} onsubmit={onarrayanswer} />
-		{:else if !showAnswers}
-			<EmptyAnswers indices={[...new Array(answers.length).keys()]} onanswer={onanswer} />
-		{:else}
-			<div class="answers">
-				<Answers
-					answers={answers.map((t) => ({ text: t?.Text, correct: undefined }))}
-					fill
-					onanswer={onanswer}
-				/>
-			</div>
-		{/if}
+		<div class="choices" {@attach numberKeys} {@attach isMultiSelect ? undefined : ignoreEarlyTaps}>
+			{#if isMultiSelect}
+				<MultiSelectAnswers {questionText} {answers} {showAnswers} onsubmit={onarrayanswer} />
+			{:else if !showAnswers}
+				<EmptyAnswers indices={[...new Array(answers.length).keys()]} onanswer={onanswer} />
+			{:else}
+				<div class="answers">
+					<Answers
+						answers={answers.map((t) => ({ text: t?.Text, correct: undefined }))}
+						fill
+						onanswer={onanswer}
+					/>
+				</div>
+			{/if}
+		</div>
 	</div>
 </PlayerLayout>
 
@@ -76,7 +80,8 @@
 		--text-bar-height: 22cqh;
 	}
 
-	.about {
+	.about,
+	.choices {
 		display: contents;
 	}
 
@@ -86,7 +91,11 @@
 	.media {
 		flex: 0 1 auto;
 		min-height: 20dvh;
+		/* Where the browser can tell, a wide picture isn't held open past its own height. */
+		min-height: calc-size(max-content, min(size, 20dvh));
 		max-height: 40dvh;
+		/* In line with the answers. */
+		padding: 0.2em;
 	}
 
 	.answers {
@@ -123,6 +132,7 @@
 		.has-media .media {
 			min-height: 0;
 			max-height: none;
+			padding-inline: 0.6em;
 		}
 	}
 </style>

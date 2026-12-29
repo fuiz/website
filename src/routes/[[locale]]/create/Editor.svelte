@@ -128,6 +128,45 @@
 		deleted = false;
 	}
 
+	const writable = 'input:not([type=checkbox], [type=file]), textarea';
+
+	/**
+	 * Goes back or forth from inside the question, which is put together anew by that, and keeps
+	 * the keyboard there: at what changed when that is text, or else where it was.
+	 */
+	async function step(go: () => void) {
+		const focused = document.activeElement;
+		const kind = focused?.matches(writable) ? writable : 'button';
+		const all = () =>
+			[...(root?.querySelectorAll<HTMLElement>(`#title, .editor-main :is(${kind})`) ?? [])].filter(
+				(element) => !element.closest('[inert]')
+			);
+		const text = (element: HTMLElement) =>
+			element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement
+				? element.value
+				: '';
+		const before = all();
+		const at = before.indexOf(focused as HTMLElement);
+		const texts = before.map(text);
+		const slide = selectedSlideIndex;
+		go();
+		if (at === -1) return;
+		await tick();
+		const after = all();
+		const changed = after.findIndex((element, i) => text(element) !== texts[i]);
+		const next =
+			(slide === selectedSlideIndex && changed !== -1 && after[changed]) ||
+			after[Math.min(at, after.length - 1)];
+		next?.focus();
+		if (!(next instanceof HTMLInputElement || next instanceof HTMLTextAreaElement)) return;
+		// Behind the letters that came back, or where those that went were
+		const old = texts[after.indexOf(next)] ?? '';
+		let same = 0;
+		const most = Math.min(old.length, next.value.length);
+		while (same < most && old.at(-1 - same) === next.value.at(-1 - same)) same++;
+		next.setSelectionRange(next.value.length - same, next.value.length - same);
+	}
+
 	const history = {
 		get canUndo() {
 			return steps.past.length > 0;
@@ -153,12 +192,17 @@
 			updateStorage.flush();
 			return;
 		}
-		// A field being typed in undoes its own typing, and a dialog has nothing to undo.
-		const typing = event.target instanceof Element && event.target.closest('input, textarea');
-		if (typing || document.querySelector('dialog[open]')) return;
+		if (event.isComposing || document.querySelector('dialog[open]')) return;
+		if (event.key === 'Enter') {
+			event.preventDefault();
+			main?.add();
+			return;
+		}
+		// Browsers undo only what was typed, and forget even that once a list is pasted, say.
+		if (event.target instanceof Element && event.target.closest('[data-own-undo]')) return;
 		const key = event.key.toLowerCase();
-		if (key === 'z' && !event.shiftKey) history.undo();
-		else if (key === 'y' || key === 'z') history.redo();
+		if (key === 'z' && !event.shiftKey) step(history.undo);
+		else if (key === 'y' || key === 'z') step(history.redo);
 		else return;
 		event.preventDefault();
 	}
@@ -216,6 +260,7 @@
 	let problems = $derived(describeProblems(config));
 
 	let main = $state<Main>();
+	let root = $state<HTMLElement>();
 
 	const onShare = () => shareAndCopyURL(removeIds(plainCopy(config)));
 	const onDownload = () => downloadFuiz(removeIds(plainCopy(config)));
@@ -237,7 +282,7 @@
 	}}
 />
 
-<div class="root">
+<div class="root" bind:this={root}>
 	<Topbar
 		bind:title={config.title}
 		{id}

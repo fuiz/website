@@ -44,7 +44,7 @@
 </script>
 
 {#if entries.length === 0}
-	<div class="empty">{emptyMessage ?? m.no_responses()}</div>
+	<div class="empty" data-spoken>{emptyMessage ?? m.no_responses()}</div>
 {:else}
 	<div class="whole">
 	<div class="cloud">
@@ -55,6 +55,7 @@
 				style:--longest={longestWord(entry.text)}
 				style:order={index % 2 === 0 ? index : -index}
 				title="{entry.text} — {entry.count}"
+				data-spoken={index < 3 ? '' : undefined}
 			>
 				<bdi>{entry.text}</bdi>
 				{#if entry.count > 1}

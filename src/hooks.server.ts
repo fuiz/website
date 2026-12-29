@@ -35,7 +35,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.locals.database,
 		event.locals.blobStorage
 	);
-	if (!event.route.id?.startsWith('/[[locale]]')) {
+	// An address with no route at all goes on, to the page that says so
+	if (event.route.id !== null && !event.route.id.startsWith('/[[locale]]')) {
 		// If the route is not localized
 		const delocalizedUrl = deLocalizeUrl(event.request.url).pathname;
 		const originalUrl = new URL(event.request.url).pathname;

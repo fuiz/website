@@ -58,7 +58,7 @@
 		{#if community}
 			<span class="community" title={m.community_fuiz_desc()}>
 				<Community height="1em" width="1em" />
-				{m.community()}
+				<span class="community-label">{m.community()}</span>
 			</span>
 		{/if}
 		<span class="count">{m.slides_count({ count: slidesCount })}</span>
@@ -74,6 +74,7 @@
 
 	.media {
 		order: -1;
+		container-type: inline-size;
 		position: relative;
 		aspect-ratio: 16 / 10;
 		display: flex;
@@ -107,6 +108,26 @@
 		font-weight: 600;
 	}
 
+	.community :global(svg) {
+		flex-shrink: 0;
+	}
+
+	/* On the smallest phones the words would cover half the picture: the icon alone, with the
+	   words still there for screen readers */
+	@container (width < 8em) {
+		.community {
+			padding-block: 0.3em;
+		}
+
+		.community-label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+	}
+
 	.count {
 		position: absolute;
 		bottom: 0.4em;
@@ -133,6 +154,9 @@
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
 		overflow: hidden;
+		/* a word longer than the tile goes on to the next line, rather than being cut off */
+		overflow-wrap: anywhere;
+		hyphens: auto;
 	}
 
 	.meta {

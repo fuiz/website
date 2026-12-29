@@ -5,6 +5,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import {
+		BackupSignedOut,
 		type Database,
 		getLocalCreations,
 		getLocalReports,
@@ -48,7 +49,7 @@
 		try {
 			await syncRemote(db);
 			if (flag.cancelled || !isGallery(status)) return;
-			const fresh = await getLocalCreations(db);
+			const fresh = await getLocalCreations(db, status.creations);
 			if (flag.cancelled || !isGallery(status)) return;
 			if (status.creations.length === 0) {
 				// nothing on screen that new ones could push around
@@ -69,6 +70,7 @@
 			if (flag.cancelled || !isGallery(status)) return;
 			status.syncing = false;
 			status.syncFailed = true;
+			status.signedOut = error instanceof BackupSignedOut;
 		}
 	}
 
@@ -81,8 +83,12 @@
 
 		// The quizzes are here already, and don't wait for the network to say who is logged in
 		const local = await loadLocalOnly();
-		const creations = await getLocalCreations(local);
-		const reports = await getLocalReports(local);
+		const known = isGallery(status) ? status.creations : [];
+		const creations = await getLocalCreations(local, known);
+		const reports = await getLocalReports(local).catch((error) => {
+			console.error('Failed to read the reports', error);
+			return [];
+		});
 		if (flag.cancelled) return;
 		if (isGallery(status)) {
 			// shown from the cache: brought up to date in place, before anything is touched
@@ -99,7 +105,24 @@
 		status.db = db;
 		status.syncing = !!db.remote;
 		status.syncFailed = false;
+		status.signedOut = false;
 		if (db.remote) await syncInBackground(db, flag);
+	}
+
+	/** Quizzes may have been made, renamed or deleted in another tab in the meantime. */
+	async function catchUp() {
+		if (document.visibilityState !== 'visible' || !isGallery(status)) return;
+		try {
+			const shown = status;
+			const creations = await getLocalCreations(shown.db, shown.creations);
+			if (!creationsEqual(shown.creations, creations)) {
+				shown.creations = creations;
+				shown.pendingCreations = undefined;
+			}
+			shown.reports = await getLocalReports(shown.db);
+		} catch (error) {
+			console.error('Failed to read the quizzes again', error);
+		}
 	}
 
 	$effect(() => {
@@ -112,6 +135,8 @@
 	const title = m.create_title();
 	const description = m.create_desc();
 </script>
+
+<svelte:document onvisibilitychange={catchUp} />
 
 <svelte:head>
 	<title>{title}</title>
@@ -132,6 +157,7 @@
 		reports={status.reports}
 		syncing={status.syncing}
 		syncFailed={status.syncFailed}
+		signedOut={status.signedOut}
 		onsync={loadGallery}
 		db={status.db}
 		showShare={data.showShare}

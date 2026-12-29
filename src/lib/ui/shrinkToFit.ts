@@ -8,11 +8,11 @@ const MIN_TEXT = 11;
 /**
  * Shrinks a box's text until everything in it fits its height, by setting `--fit` (0 to 1)
  * for the box to scale its `font-size` with. Content too long to fit even at the smallest
- * readable size is left at full size, to be scrolled instead.
+ * readable size is left at full size, or at the `tooLong` scale, to be scrolled instead.
  *
  * The box needs a height of its own, not one that follows its content.
  */
-export function shrinkToFit(): Attachment<HTMLElement> {
+export function shrinkToFit(minScale = MIN_SCALE, tooLong = 1): Attachment<HTMLElement> {
 	return (box) => {
 		const set = (scale: number) => box.style.setProperty('--fit', scale.toFixed(2));
 		const fits = (slack = 0) => box.scrollHeight <= box.clientHeight + slack;
@@ -20,7 +20,7 @@ export function shrinkToFit(): Attachment<HTMLElement> {
 		function fit() {
 			set(1);
 			if (box.clientHeight === 0 || fits()) return;
-			const floor = Math.max(MIN_SCALE, MIN_TEXT / parseFloat(getComputedStyle(box).fontSize));
+			const floor = Math.max(minScale, MIN_TEXT / parseFloat(getComputedStyle(box).fontSize));
 			// A pixel over can be mere rounding, but it does bring up a scroll bar, so it's only
 			// let through when no size fits exactly.
 			for (const slack of [0, 1]) {
@@ -29,13 +29,19 @@ export function shrinkToFit(): Attachment<HTMLElement> {
 					if (fits(slack)) return;
 				}
 			}
-			set(1);
+			set(tooLong);
 		}
 
 		fit();
 		const resized = new ResizeObserver(fit);
 		resized.observe(box);
-		const changed = new MutationObserver(fit);
+		// A clock ticks every second but keeps its size; fitting again would only move whoever
+		// has scrolled down.
+		const isClock = ({ target }: MutationRecord) =>
+			(target instanceof Element ? target : target.parentElement)?.closest('[role="timer"]');
+		const changed = new MutationObserver((records) => {
+			if (!records.every(isClock)) fit();
+		});
 		changed.observe(box, { childList: true, characterData: true, subtree: true });
 		let gone = false;
 		document.fonts?.ready.then(() => gone || fit());

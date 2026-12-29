@@ -3,11 +3,10 @@
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
+	import { keepDraft } from '$lib/question-types/player/draft';
 	import type { Media } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
-
-	let value = $state('');
 
 	let {
 		name,
@@ -23,7 +22,14 @@
 		onanswer: (answer: string) => void;
 	} = $props();
 
-	let answer = $derived(value.trim());
+	// svelte-ignore state_referenced_locally
+	const draft = keepDraft('TypeAnswer', questionText);
+	const kept = draft.read();
+	let value = $state(typeof kept === 'string' ? kept : '');
+	$effect(() => draft.write(value));
+
+	// A second space between two words is a slip no one sees, and would make the answer wrong.
+	let answer = $derived(value.trim().replace(/\s+/g, ' '));
 </script>
 
 <svelte:head>

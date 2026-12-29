@@ -1,4 +1,5 @@
 import type { Base64Media } from '$lib/types';
+import { isNotUndefined } from '$lib/util';
 import {
 	type CreationId,
 	generateUuid,
@@ -173,18 +174,46 @@ async function storeCreation(
 	return parseInt(request.result.toString(), 10);
 }
 
+/**
+ * Gives a quiz from an older version the id it lacks, which has to stay the same from then on.
+ * Read and written as one, so that nothing another tab saves in between is undone.
+ */
+async function identify(
+	id: CreationId,
+	database: LocalDatabase
+): Promise<InternalFuiz | undefined> {
+	const transaction = database.transaction(['creations'], 'readwrite');
+	const creations = transaction.objectStore('creations');
+	const request: IDBRequest<LooseInternalFuiz | undefined> = creations.get(id);
+	let identified: InternalFuiz | undefined;
+	request.addEventListener('success', () => {
+		if (!request.result) return;
+		identified = strictifyInternalFuiz(request.result);
+		creations.put(identified, id);
+	});
+	await finished(transaction);
+	return identified;
+}
+
 export async function getAllCreationsLocal(
 	database: LocalDatabase
 ): Promise<[CreationId, InternalFuiz][]> {
 	const creations = await entries<LooseInternalFuiz>('creations', database);
-	return await Promise.all(
-		creations.map(async ([id, creation]): Promise<[CreationId, InternalFuiz]> => {
-			const strict = strictifyInternalFuiz(creation);
-			// The id a quiz from an older version is given here has to stay the same
-			if (creation.uniqueId === undefined) await store('creations', strict, database, id);
-			return [id, strict];
+	const read = await Promise.all(
+		creations.map(async ([id, creation]): Promise<[CreationId, InternalFuiz] | undefined> => {
+			let strict: InternalFuiz | undefined;
+			try {
+				strict = strictifyInternalFuiz(creation);
+			} catch (error) {
+				// Left as it is, and out of the list: one that is broken mustn't hide the others
+				console.error('Unreadable quiz', id, error);
+				return undefined;
+			}
+			if (creation.uniqueId === undefined) strict = await identify(id, database);
+			return strict && [id, strict];
 		})
 	);
+	return read.filter(isNotUndefined);
 }
 
 export async function getCreationLocal(
@@ -193,7 +222,10 @@ export async function getCreationLocal(
 ): Promise<InternalFuiz | undefined> {
 	const creations = database.transaction(['creations'], 'readonly').objectStore('creations');
 	const found: LooseInternalFuiz | undefined = await result(creations.get(id));
-	return found ? strictifyInternalFuiz(found) : undefined;
+	if (!found) return undefined;
+	const strict = strictifyInternalFuiz(found);
+	// With no room left to store its id, it can still be opened
+	return found.uniqueId === undefined ? await identify(id, database).catch(() => strict) : strict;
 }
 
 export async function deleteCreationLocal(id: CreationId, database: LocalDatabase): Promise<void> {

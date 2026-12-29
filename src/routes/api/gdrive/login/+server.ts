@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { generateAuthUrl, options } from '../driveUtil';
+import { generateAuthUrl, options, ownPage } from '../driveUtil';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, cookies }) => {
@@ -15,7 +15,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 	const state = randomBytes.toBase64();
 
 	// Get the return URL from query params
-	const returnUrl = url.searchParams.get('return') || '/';
+	const returnUrl = ownPage(url.searchParams.get('return'));
 
 	// Store state and return URL in secure cookies for validation on callback
 	cookies.set('oauth_state', state, {

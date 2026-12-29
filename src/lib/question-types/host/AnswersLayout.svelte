@@ -18,6 +18,7 @@
 		media,
 		onlock,
 		onnext,
+		tooLong = undefined,
 		children
 	}: {
 		bindableGameInfo: BindableGameInfo;
@@ -28,6 +29,8 @@
 		/** Left out while it isn't known. */
 		answeredCount: number | undefined;
 		media: Media | undefined;
+		/** The text's scale when it doesn't fit at any size and the screen has to scroll. */
+		tooLong?: number | undefined;
 		onlock?: (locked: boolean) => void;
 		onnext?: () => void;
 		children: import('svelte').Snippet;
@@ -43,7 +46,7 @@
 	responses={answeredCount === undefined ? undefined : { count: answeredCount }}
 	scrolls
 >
-	<div class="fit" {@attach shrinkToFit()}>
+	<div class="fit" {@attach shrinkToFit(undefined, tooLong)}>
 		<QuestionHeader {questionText} {timeLeft} {timeStarted} {onnext} />
 		<div class="body">
 			{#if media}

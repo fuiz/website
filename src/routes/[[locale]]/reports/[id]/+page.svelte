@@ -15,7 +15,6 @@
 		deleteReport,
 		findCreationByUniqueId,
 		getReport,
-		loadDatabase,
 		loadLocalOnly,
 		type ReportId
 	} from '$lib/storage';
@@ -50,8 +49,18 @@
 	// Tracked separately from the {#await} so <svelte:head> can stay at the top level.
 	let pageTitle = $state<string>(m.reports());
 
+	let deleteFailed = $state(false);
+
 	async function remove() {
-		await deleteReport(id, await loadDatabase());
+		deleteFailed = false;
+		try {
+			// Without waiting for the network: the list's sync deletes it from a backup
+			await deleteReport(id, await loadLocalOnly());
+		} catch (error) {
+			console.error('Failed to delete', error);
+			deleteFailed = true;
+			return;
+		}
 		// so that going back doesn't lead to a report that is gone
 		await goto(resolve(localizeHref('/reports')), { replaceState: true });
 	}
@@ -150,6 +159,10 @@
 						</div>
 					</div>
 
+					{#if deleteFailed}
+						<p class="failed" role="alert">{m.delete_failed()}</p>
+					{/if}
+
 					<ReportBody {report} />
 				</div>
 			</TypicalPage>
@@ -182,6 +195,12 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
+	}
+
+	.failed {
+		margin: 0.6em 0 0;
+		font-size: 0.8em;
+		color: var(--danger);
 	}
 
 	.notice :global(svg) {

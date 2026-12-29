@@ -40,7 +40,7 @@
 		class:with-body={Boolean(body)}
 		class:long={(body?.length ?? 0) > 400}
 		class:long-title={title.length > 90}
-		{@attach shrinkToFit()}
+		{@attach shrinkToFit(undefined, 0.7)}
 	>
 		{#if timeLeft !== null && timeStarted !== null}
 			<div class="timer"><TimeLeft {timeLeft} {timeStarted} /></div>

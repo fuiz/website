@@ -36,6 +36,10 @@ function defaultLanguages(siteLanguage: string, availableLanguages: string[]): s
 	return availableLanguages.filter((code) => baseLanguage(code) === baseLanguage(siteLanguage));
 }
 
+/** What is searched for what was typed: extra spaces make no difference */
+export const searchTerm = (typed: string) =>
+	typed.replace(/\s+/gu, ' ').trim().slice(0, MAX_TERM_LENGTH);
+
 const pick = <T extends string>(values: string[], allowed: readonly T[]): T[] =>
 	allowed.filter((value) => values.includes(value));
 
@@ -52,7 +56,7 @@ export function readLibraryQuery(
 				? []
 				: availableLanguages.filter((code) => lang.split(',').includes(code));
 	return {
-		term: (params.get('q') ?? '').slice(0, MAX_TERM_LENGTH),
+		term: searchTerm(params.get('q') ?? ''),
 		languages,
 		subjects: pick(params.getAll('subject'), subjects),
 		grades: pick(params.getAll('grade'), grades),
@@ -67,7 +71,8 @@ export function libraryQueryString(
 	availableLanguages: string[]
 ): string {
 	const params = new URLSearchParams();
-	if (query.term.trim()) params.set('q', query.term);
+	const term = searchTerm(query.term);
+	if (term) params.set('q', term);
 	for (const subject of query.subjects) params.append('subject', subject);
 	for (const grade of query.grades) params.append('grade', grade);
 	if (query.community) params.set('community', '1');
@@ -99,6 +104,8 @@ export type LibraryListing = {
 	rows: LibraryRow[] | null;
 	results: PublishedFuiz[];
 	total: number;
+	/** Nothing matched the search as typed; the results only come close */
+	close?: boolean;
 	/** The server couldn't be reached, so there is nothing to show */
 	failed?: boolean;
 };

@@ -126,6 +126,13 @@
 		}
 	}
 
+	@media print {
+		nav,
+		.switchers {
+			display: none;
+		}
+	}
+
 	.a {
 		display: flex;
 		font-family: var(--alternative-font);

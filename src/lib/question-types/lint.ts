@@ -13,6 +13,7 @@ import type {
 	GenericSliderSlide,
 	GenericTypeAnswer
 } from '$lib/types';
+import { byteLength } from '$lib/typing';
 import { isDegenerateShape } from './pin/shared/correctness';
 
 export type LintIssue =
@@ -27,7 +28,8 @@ export type LintIssue =
 	| 'too_many_stops'
 	| 'empty_range'
 	| 'empty_slide'
-	| 'no_entries';
+	| 'no_entries'
+	| 'text_too_long';
 
 function hasDuplicates(values: string[]): boolean {
 	return new Set(values.map((value) => value.trim())).size !== values.length;
@@ -38,6 +40,8 @@ export function lintMultipleChoice<T>(slide: GenericMultipleChoiceSlide<T>): Lin
 	if (slide.answers.every((a) => !a.correct)) return 'no_correct';
 	if (slide.answers.some((a) => !a.content.Text.trim())) return 'empty_answer';
 	if (hasDuplicates(slide.answers.map((a) => a.content.Text))) return 'duplicate_answers';
+	// The server counts bytes here, and starts no game past them
+	if (byteLength(slide.title) > limits.fuiz.multipleChoice.maxTitleLength) return 'text_too_long';
 	return undefined;
 }
 
@@ -59,6 +63,8 @@ export function lintPoll<T>(slide: GenericPollSlide<T>): LintIssue | undefined {
 	if (slide.answers.length === 0) return 'no_answers';
 	if (slide.answers.some((a) => !a.content.Text.trim())) return 'empty_answer';
 	if (hasDuplicates(slide.answers.map((a) => a.content.Text))) return 'duplicate_answers';
+	const longest = Math.max(...slide.answers.map((a) => byteLength(a.content.Text)));
+	if (longest > limits.fuiz.maxAnswerTextLength) return 'text_too_long';
 	return undefined;
 }
 

@@ -23,6 +23,13 @@ describe('library query', () => {
 		});
 	});
 
+	it('takes no notice of extra spaces', () => {
+		expect(read('q=+the++sun+').term).toBe('the sun');
+		expect(libraryQueryString({ ...read(''), term: ' the  sun ' }, 'en', available)).toBe(
+			'?q=the+sun'
+		);
+	});
+
 	it('writes the language only when it is not the default', () => {
 		const string = (search: string, site = 'en') =>
 			libraryQueryString(read(search, site), site, available);

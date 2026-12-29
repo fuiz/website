@@ -84,4 +84,15 @@
 		position: absolute;
 		inset: -0.4em;
 	}
+
+	/* More of the bin to hit with a finger than its drawing */
+	.row > :global(button:last-child) {
+		position: relative;
+	}
+
+	.row > :global(button:last-child)::after {
+		content: '';
+		position: absolute;
+		inset: -0.5em -0.3em;
+	}
 </style>

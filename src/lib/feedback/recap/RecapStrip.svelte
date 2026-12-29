@@ -43,12 +43,35 @@
 	let scroller = $state<HTMLElement>();
 	/** The dots themselves, which can grow while the strip around them doesn't. */
 	let track = $state<HTMLElement>();
+	/** The room there is for the dots, whether or not they fill it. */
+	let frame = $state<HTMLElement>();
 	/** Dots scrolled out of view at the start, for long games. */
 	let hidden = $state(0);
+	/** The width in pixels of as many whole dots as fit, when not all of them do. */
+	let dotsWidth = $state<number>();
 
 	/** Whether the dots run right to left, which flips which end is newest. */
 	function rtl() {
 		return scroller !== undefined && getComputedStyle(scroller).direction === 'rtl';
+	}
+
+	/** Never cuts a dot in half, and keeps room for the count of those before. */
+	function fit() {
+		if (!frame || !track) return;
+		const dots = track.querySelectorAll<HTMLElement>('.slot');
+		if (
+			dots.length < 2 ||
+			track.getBoundingClientRect().width <= frame.getBoundingClientRect().width + 1
+		) {
+			dotsWidth = undefined;
+			return;
+		}
+		const at = (dot: HTMLElement) => dot.getBoundingClientRect().left;
+		const pitch = Math.abs(at(dots[1]) - at(dots[0]));
+		const around = track.getBoundingClientRect().width - dots.length * pitch;
+		const count = 1.8 * parseFloat(getComputedStyle(frame).fontSize);
+		const whole = Math.floor((frame.clientWidth - count - around) / pitch);
+		dotsWidth = Math.max(1, whole) * pitch + around;
 	}
 
 	function measure() {
@@ -72,7 +95,9 @@
 		measure();
 	}
 
-	function showNewest() {
+	async function showNewest() {
+		fit();
+		await tick();
 		scroller?.scrollTo({ left: rtl() ? -scroller.scrollWidth : scroller.scrollWidth });
 		atNewest = true;
 		measure();
@@ -88,9 +113,16 @@
 	// it settle, keeps the newest end in view only for a player who hasn't
 	// scrolled back to look at older dots.
 	$effect(() => {
-		if (!scroller || !track) return;
-		const observer = new ResizeObserver(() => (atNewest ? showNewest() : measure()));
-		observer.observe(scroller);
+		if (!frame || !track) return;
+		const observer = new ResizeObserver(() => {
+			if (atNewest) {
+				showNewest();
+			} else {
+				fit();
+				tick().then(measure);
+			}
+		});
+		observer.observe(frame);
 		observer.observe(track);
 		return () => observer.disconnect();
 	});
@@ -181,15 +213,19 @@
 					{m.recap()}
 				</button>
 			{/if}
-			<!-- The count sits over the faded start of the dots rather than beside
-			     them, so its coming and going never changes the strip's width. -->
-			<div class="frame">
-				{#if hidden > 0}
-					<span class="more"><span dir="ltr">+{hidden}</span></span>
+			<!-- The count keeps its place while the player looks back at older dots,
+			     so scrolling never changes the strip's width. -->
+			<div
+				class="frame"
+				bind:this={frame}
+				style:--slots={recap.entries.length + (pending === undefined ? 0 : 1)}
+			>
+				{#if dotsWidth !== undefined}
+					<span class="more" dir="ltr">{hidden > 0 ? `+${hidden}` : ''}</span>
 				{/if}
 			<div
 				class="dots"
-				class:faded={hidden > 0}
+				style:width={dotsWidth === undefined ? undefined : `${dotsWidth}px`}
 				role="toolbar"
 				tabindex="-1"
 				aria-label={m.your_answers()}
@@ -230,9 +266,9 @@
 							label={`${m.this_question()}: ${verdictLabel(pending)}`}
 							current
 						/>
-						<!-- Celebrated, it fills in over the dashed ring as the points land. -->
+						<!-- Celebrated, it fills in over the dashed ring once the colour is out. -->
 						{#if celebrate}
-							<span class="filled" style:--fill="{celebration.land}ms" aria-hidden="true">
+							<span class="filled" style:--fill="{celebration.fill}ms" aria-hidden="true">
 								<RecapDot verdict={pending} label={verdictLabel(pending)} />
 							</span>
 						{/if}
@@ -366,44 +402,43 @@
 	}
 
 	.dots {
-		min-width: 0;
+		flex: none;
+		max-width: 100%;
 		overflow-x: auto;
 		scrollbar-width: none;
-		/* Room for the ring around a selected dot and for each dot's hit area,
-		   which the scroller would clip. */
-		padding: 0.3em;
-		--dot-size: 1.15em;
-		/* Half the gap, so neighbouring hit areas meet without overlapping. */
-		--dot-reach: 0.3em;
+		/* Comes to rest on whole dots. */
+		scroll-snap-type: x mandatory;
+		scroll-padding-inline: var(--room);
 	}
 
+	/* As wide as all of its dots, or as much of that as the screen has. */
 	.frame {
-		position: relative;
+		--dot-size: 1.15em;
+		--gap: 0.6em;
+		/* For the ring around a selected dot and for each dot's hit area, which the
+		   scroller would clip. Half the gap, so no neighbour shows in it. */
+		--room: 0.3em;
+		--dot-reach: 0.3em;
 		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		width: calc(var(--slots) * (var(--dot-size) + var(--gap)) - var(--gap) + 2 * var(--room));
 		min-width: 0;
-	}
-
-	/* Earlier dots slide out under the count; the fade says there are more. */
-	.dots.faded {
-		mask-image: linear-gradient(to right, transparent 1.2em, #000 2.6em);
-	}
-
-	.dots.faded:dir(rtl) {
-		mask-image: linear-gradient(to left, transparent 1.2em, #000 2.6em);
 	}
 
 	.track {
-		--gap: 0.6em;
 		position: relative;
 		display: flex;
 		gap: var(--gap);
 		width: max-content;
+		padding: var(--room);
 	}
 
 	.slot {
 		position: relative;
 		display: inline-flex;
 		border-radius: 50%;
+		scroll-snap-align: start;
 	}
 
 	.filled {
@@ -420,8 +455,8 @@
 		--proud: 0.18em;
 		--first-dot: calc(100% - var(--dot-size) - 2 * var(--proud));
 		position: absolute;
-		top: calc(-1 * var(--proud));
-		inset-inline-start: calc(var(--first) * (var(--dot-size) + var(--gap)) - var(--proud));
+		top: calc(var(--room) - var(--proud));
+		inset-inline-start: calc(var(--room) + var(--first) * (var(--dot-size) + var(--gap)) - var(--proud));
 		width: calc(var(--span) * var(--dot-size) + (var(--span) - 1) * var(--gap) + 2 * var(--proud));
 		height: calc(var(--dot-size) + 2 * var(--proud));
 		border-radius: 999px;
@@ -555,12 +590,11 @@
 	}
 
 	.more {
-		position: absolute;
-		inset-inline-start: 0;
-		top: 50%;
-		translate: 0 -50%;
-		z-index: 1;
+		flex: 1;
+		min-width: 0;
+		text-align: center;
 		font-size: 0.7em;
+		font-variant-numeric: tabular-nums;
 		font-weight: 700;
 		color: var(--on-surface-variant);
 	}

@@ -1,7 +1,8 @@
 <script lang="ts">
-	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
+	import { setContext } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import BrainstormOptionsBar from '$lib/question-types/brainstorm/editor/OptionsBar.svelte';
+	import { PROBLEM } from '$lib/question-types/editor/problem';
 	import FreeTextOptionsBar from '$lib/question-types/free-text/editor/OptionsBar.svelte';
 	import InfoSlideOptionsBar from '$lib/question-types/info-slide/editor/OptionsBar.svelte';
 	import { type LintIssue, lintSlide } from '$lib/question-types/lint';
@@ -40,6 +41,11 @@
 		sidebar?.show(slide);
 	}
 
+	/** Offers the kinds of question to add. */
+	export function add() {
+		sidebar?.add();
+	}
+
 	let activeSlide = $derived(config.slides.at(selectedSlideIndex));
 
 	/** Problems the slider and pin editors point out themselves, next to the setting at fault */
@@ -52,24 +58,20 @@
 		'no_target'
 	];
 
-	/** What is wrong with the slide being edited, shown above it */
+	/** What is wrong with the slide being edited, shown with its answers */
 	let problem = $derived.by(() => {
 		if (!activeSlide) return undefined;
 		const issue = lintSlide(activeSlide);
 		const inPlace = ('Slider' in activeSlide || 'Pin' in activeSlide) && issue !== undefined;
 		return inPlace && SHOWN_IN_PLACE.includes(issue) ? undefined : lintIssueMessage(issue);
 	});
+	setContext(PROBLEM, () => problem);
 </script>
 
 <div id="editor">
 	<Sidebar bind:this={sidebar} bind:slides={config.slides} bind:selectedSlideIndex {deleted} {ondeleted} {onundo} />
 	<main class="editor-main">
 		<h1>{config.title || m.fuiz_title()}</h1>
-		{#if problem}
-			<div class="problem">
-				<ErrorMessage errorMessage={problem} />
-			</div>
-		{/if}
 		{#key activeSlide}
 			<SlideEditor slide={activeSlide} onadd={() => sidebar?.add()} />
 		{/key}
@@ -131,10 +133,6 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
-	}
-
-	.problem {
-		padding: 0.5em 0.5em 0;
 	}
 
 	@media only screen and (max-width: 900px) {

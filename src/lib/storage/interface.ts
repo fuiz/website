@@ -9,6 +9,9 @@ import type {
 	ReportId
 } from '.';
 
+/** The backup no longer lets us in, which only logging in to it again can mend. */
+export class BackupSignedOut extends Error {}
+
 export interface RemoteSyncProviderStatus {
 	authenticated: boolean;
 	available: boolean;
@@ -29,7 +32,7 @@ export interface RemoteSyncProvider {
 		readonly displayName: string;
 
 		// Instance methods
-		logout(): void;
+		logout(returnUrl?: string): void;
 		sync(
 			localDatabase: IDBDatabase,
 			creations: [CreationId, InternalFuizMetadata][]

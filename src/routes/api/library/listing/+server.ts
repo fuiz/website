@@ -10,6 +10,7 @@ import {
 } from '$lib/libraryQuery';
 import { baseLocale, isLocale } from '$lib/paraglide/runtime';
 import { fixPublish } from '$lib/serverOnlyUtils';
+import { subjectNamed } from '$lib/subjectStyle';
 import type { RequestHandler } from './$types';
 
 /** Subject rows shown when browsing, the subjects with the most fuizzes */
@@ -28,11 +29,8 @@ async function listing(locals: App.Locals, url: URL): Promise<LibraryListing> {
 	const db = locals.database;
 	const availableLanguages = (await db?.getDistinctLanguages()) ?? [];
 	const locale = url.searchParams.get('locale');
-	const query = readLibraryQuery(
-		url.searchParams,
-		locale && isLocale(locale) ? locale : baseLocale,
-		availableLanguages
-	);
+	const siteLocale = isLocale(locale) ? locale : baseLocale;
+	const query = readLibraryQuery(url.searchParams, siteLocale, availableLanguages);
 	const filters: SearchFilters = {
 		languages: query.languages,
 		subjects: query.subjects,
@@ -79,12 +77,17 @@ async function listing(locals: App.Locals, url: URL): Promise<LibraryListing> {
 		return { query, availableLanguages, rows, results: [], total: 0 };
 	}
 
-	const page = await db.search(query.term, filters, PAGE_SIZE);
+	const page = await db.search(
+		query.term,
+		{ ...filters, named: subjectNamed(query.term, siteLocale) },
+		PAGE_SIZE
+	);
 	return {
 		query,
 		availableLanguages,
 		rows: null,
 		results: page.results.map(fixPublish),
-		total: page.total
+		total: page.total,
+		close: page.close
 	};
 }

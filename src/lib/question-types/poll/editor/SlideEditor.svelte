@@ -73,6 +73,7 @@
 						centered={false}
 						lightText
 						maxLength={limits.fuiz.maxAnswerTextLength}
+						maxBytes={limits.fuiz.maxAnswerTextLength}
 					/>
 				</FancyButton>
 				<IconButton
@@ -118,5 +119,16 @@
 		font-size: 0.8em;
 		font-style: italic;
 		opacity: 0.75;
+	}
+
+	/* More of the bin to hit with a finger than its drawing */
+	.answer-row > :global(button:last-child) {
+		position: relative;
+	}
+
+	.answer-row > :global(button:last-child)::after {
+		content: '';
+		position: absolute;
+		inset: -0.5em -0.3em;
 	}
 </style>

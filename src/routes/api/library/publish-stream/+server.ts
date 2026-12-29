@@ -82,6 +82,9 @@ export const GET: RequestHandler = async ({ url, locals, cookies }) => {
 	// Clean up job data
 	await locals.publishJobsStore.delete(jobId);
 
+	/** Whether anyone is still there to hear how it goes */
+	let listening = true;
+
 	// Create a readable stream for SSE
 	const stream = new ReadableStream({
 		async start(controller) {
@@ -91,6 +94,8 @@ export const GET: RequestHandler = async ({ url, locals, cookies }) => {
 			function send(event: 'complete', data: { pr_url: string }): void;
 			function send(event: 'error', data: { message: string }): void;
 			function send(event: string, data: Record<string, unknown>): void {
+				// a closed tab doesn't stop the publishing halfway
+				if (!listening) return;
 				controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
 			}
 
@@ -207,8 +212,11 @@ export const GET: RequestHandler = async ({ url, locals, cookies }) => {
 				console.error('Failed to publish:', err);
 				send('error', { message: String(err) });
 			} finally {
-				controller.close();
+				if (listening) controller.close();
 			}
+		},
+		cancel() {
+			listening = false;
 		}
 	});
 

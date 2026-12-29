@@ -44,6 +44,19 @@ export function unsupportedImageFormat(bytes: Uint8Array): UnsupportedImageForma
 	return brands.some((brand) => heicBrands.has(brand)) ? 'HEIC' : undefined;
 }
 
+/** Whether an image is an SVG, a drawing without pixels, which Corkboard doesn't know. */
+export function isSvg(bytes: Uint8Array): boolean {
+	const start = new TextDecoder().decode(bytes).trimStart();
+	return start.startsWith('<') && /<svg[\s>]/i.test(start);
+}
+
+/** Whether a PNG has more pixels than are kept. A plain drawing can in a file that is small. */
+export function isVastPng(bytes: Uint8Array): boolean {
+	if (bytes.length < 24 || ascii(bytes.subarray(1, 4)) !== 'PNG') return false;
+	const view = new DataView(bytes.buffer, bytes.byteOffset);
+	return view.getUint32(16) * view.getUint32(20) > maxPixels;
+}
+
 /** Whether an image moves, which a redrawn copy wouldn't. */
 export function isAnimated(bytes: Uint8Array): boolean {
 	if (ascii(bytes.subarray(0, 3)) === 'GIF') return true;
@@ -70,15 +83,19 @@ function isStill(bytes: Uint8Array): boolean {
 	return known && !isAnimated(bytes);
 }
 
-/** Draws an image on a canvas, no larger than `maxPixels`. Fails when the browser can't. */
-async function draw(file: Blob): Promise<HTMLCanvasElement> {
+/**
+ * Draws an image on a canvas, no larger than `maxPixels`, or just as large to `enlarge` it. Fails when the
+ * browser can't.
+ */
+async function draw(file: Blob, enlarge = false): Promise<HTMLCanvasElement> {
 	const url = URL.createObjectURL(file);
 	try {
 		const image = new Image();
 		image.src = url;
 		await image.decode();
 
-		const scale = Math.min(1, Math.sqrt(maxPixels / (image.naturalWidth * image.naturalHeight)));
+		const largest = Math.sqrt(maxPixels / (image.naturalWidth * image.naturalHeight));
+		const scale = enlarge ? largest : Math.min(1, largest);
 		const canvas = document.createElement('canvas');
 		canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
 		canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
@@ -128,7 +145,8 @@ async function redraw(file: Blob): Promise<Blob> {
 		if (smaller?.type !== 'image/webp' && !isTransparent(canvas)) {
 			smaller = await encode(canvas, 'image/jpeg');
 		}
-		return smaller && smaller.size < file.size * worthwhile ? smaller : file;
+		const tooMany = isVastPng(new Uint8Array(await file.slice(0, signatureLength).arrayBuffer()));
+		return smaller && (tooMany || smaller.size < file.size * worthwhile) ? smaller : file;
 	} catch (error) {
 		console.error('Failed to shrink an image', error);
 		return file;
@@ -143,10 +161,23 @@ let shrinking: Promise<unknown> = Promise.resolve();
  * player would download over the same Wi-Fi. Moving pictures are left as they are.
  */
 export async function shrinkImage(file: Blob): Promise<Blob> {
-	if (file.size <= smallFile) return file;
+	const start = new Uint8Array(await file.slice(0, signatureLength).arrayBuffer());
+	if (isSvg(start)) return await drawSvg(file);
+	if (file.size <= smallFile && !isVastPng(start)) return file;
 	const shrunk = shrinking.then(() => redraw(file));
 	shrinking = shrunk;
 	return await shrunk;
+}
+
+/** An SVG as an ordinary picture. One the browser can't draw stays, to be turned down as no image. */
+async function drawSvg(file: Blob): Promise<Blob> {
+	try {
+		// Files don't always say what they are, and browsers don't look for an SVG themselves
+		const svg = new Blob([file], { type: 'image/svg+xml' });
+		return (await encode(await draw(svg, true), 'image/png')) ?? file;
+	} catch {
+		return file;
+	}
 }
 
 /**
@@ -156,9 +187,8 @@ export async function shrinkImage(file: Blob): Promise<Blob> {
 export async function prepareImage(
 	file: Blob
 ): Promise<{ file: Blob } | { unsupported: UnsupportedImageFormat }> {
-	const format = unsupportedImageFormat(
-		new Uint8Array(await file.slice(0, signatureLength).arrayBuffer())
-	);
+	const start = new Uint8Array(await file.slice(0, signatureLength).arrayBuffer());
+	const format = unsupportedImageFormat(start);
 	if (!format) return { file: await shrinkImage(file) };
 	const converted = await convertToJpeg(file);
 	return converted ? { file: converted } : { unsupported: format };

@@ -31,14 +31,21 @@
 </script>
 
 {#if responses.length === 0}
-	<div class="empty">{emptyMessage ?? m.no_responses()}</div>
+	<div class="empty" data-spoken>{emptyMessage ?? m.no_responses()}</div>
 {:else}
 	<ul class="wall" style:--size="{size}em">
 		{#each responses as response, index (index)}
-			<li class={['card', paletteClass(index)]}>
+			<!-- The room is told the favourites; the rest are there to be read. -->
+			<li
+				class={['card', paletteClass(index)]}
+				data-spoken={index < 3 && response.badge ? '' : undefined}
+			>
 				<span class="text"><bdi>{response.text}</bdi></span>
 				{#if response.badge !== undefined && response.badge > 0}
-					<span class="badge" aria-label={badgeLabel}>{response.badge}</span>
+					<span class="badge">
+						{response.badge}
+						{#if badgeLabel}<span class="for-screen-readers">{badgeLabel}</span>{/if}
+					</span>
 				{/if}
 			</li>
 		{/each}
@@ -79,6 +86,7 @@
 	}
 
 	.badge {
+		position: relative;
 		flex: none;
 		display: grid;
 		place-items: center;
@@ -91,6 +99,15 @@
 		font-family: var(--alternative-font);
 		font-weight: 800;
 		font-size: 0.9em;
+	}
+
+	.for-screen-readers {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	.empty {

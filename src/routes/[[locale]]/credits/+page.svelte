@@ -179,6 +179,11 @@
 		font-weight: 700;
 		opacity: 0.65;
 		text-align: center;
+		break-after: avoid;
+	}
+
+	li {
+		break-inside: avoid;
 	}
 
 	.people {
@@ -186,8 +191,21 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(15ch, 100%), 1fr));
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: 0.8em;
+	}
+
+	/* Four across or two by two, never three and one left over. */
+	@media (max-width: 50em) {
+		.people {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 30em) {
+		.people {
+			grid-template-columns: minmax(0, 1fr);
+		}
 	}
 
 	/* A grid item stretches, so each card fills the height of its row. */

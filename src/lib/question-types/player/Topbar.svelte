@@ -4,7 +4,7 @@
 	let lastShown: { gameCode: string | undefined; score: number } | undefined;
 
 	/** The score the last screen of this game showed, before this one's topbar takes over. */
-	export function previousScore(gameCode: string | undefined): number | undefined {
+	function previousScore(gameCode: string | undefined): number | undefined {
 		return lastShown?.gameCode === gameCode ? lastShown?.score : undefined;
 	}
 </script>
@@ -16,7 +16,6 @@
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import Modal from '$lib/feedback/Modal.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { celebration } from '$lib/feedback/celebration';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import Counter from '$lib/ui/Counter.svelte';
 	import DarkModeSwitcher from '$lib/ui/DarkModeSwitcher.svelte';
@@ -29,21 +28,18 @@
 
 	let {
 		name,
-		score = undefined,
-		celebrate = false
+		score = undefined
 	}: {
 		name: string;
 		score?: number;
-		/** Whether a right answer is being celebrated: the count waits for the points to land, then pops. */
-		celebrate?: boolean;
 	} = $props();
 
 	let gameCodeGetter = getContext<(() => string) | undefined>('gameCode');
 	let gameCode = $derived(gameCodeGetter?.());
 
-	// A game of only polls and other opinion slides has no points to count.
+	// A game of only polls has no points to count, and others keep them to themselves.
 	const hasPoints = getContext<(() => boolean) | undefined>('hasPoints');
-	let showScore = $derived(score !== undefined && (score > 0 || (hasPoints?.() ?? true)));
+	let showScore = $derived(score !== undefined && (hasPoints?.() ?? true));
 
 	// svelte-ignore state_referenced_locally
 	const scoreFrom = previousScore(gameCode);
@@ -66,13 +62,13 @@
 		<bdi>{name}</bdi>
 	</div>
 	{#if score !== undefined && showScore}
-		<div class="score" class:celebrate style:--land="{celebration.land}ms">
+		<div class="score">
 			<div class="score-value">
 				<Counter
 					value={score}
 					from={scoreFrom}
-					duration={celebrate ? 500 : 1000}
-					delay={celebrate ? celebration.land : 0}
+					duration={1000}
+					delay={0}
 				/>
 			</div>
 			<SportsScore height="1.25em" title={m.points()} />
@@ -140,16 +136,6 @@
 		padding: 0.2em;
 		box-sizing: border-box;
 		align-items: center;
-	}
-
-	.score.celebrate {
-		animation: land 300ms var(--land) ease-out both;
-	}
-
-	@keyframes land {
-		40% {
-			scale: 1.15;
-		}
 	}
 
 	/* Even-width digits, so the score doesn't jitter as it counts. */

@@ -13,17 +13,50 @@
 	let current = $state<string>();
 	let onpick: ((template: SlideTemplate) => void) | undefined;
 
-	/** Offers every type of question; `now` is the key of the one there already is, if any. */
-	export async function open(title: string, pick: (template: SlideTemplate) => void, now?: string) {
+	/**
+	 * Offers every type of question. `now` is the key of the one there already is, if any, and
+	 * `start` that of the one the keyboard starts on.
+	 */
+	export async function open(
+		title: string,
+		pick: (template: SlideTemplate) => void,
+		{ now, start }: { now?: string; start?: string } = {}
+	) {
 		heading = title;
 		onpick = pick;
 		current = now;
 		await tick();
 		modal?.open();
 		// Rather than on the button to close it, which comes first
-		(types?.querySelector<HTMLElement>('.current') ?? types?.querySelector('button'))?.focus({
+		(
+			types?.querySelector<HTMLElement>(`[data-type="${start}"]`) ?? types?.querySelector('button')
+		)?.focus({
 			preventScroll: true
 		});
+	}
+
+	/** The arrow keys go to the type beside this one, or to the nearest in the row above or below. */
+	function onkeydown(event: KeyboardEvent) {
+		if (event.ctrlKey || event.metaKey || event.altKey) return;
+		const all = [...(types?.querySelectorAll('button') ?? [])];
+		const at = all.indexOf(document.activeElement as HTMLButtonElement);
+		if (at === -1) return;
+		const from = all[at].getBoundingClientRect();
+		const forward = getComputedStyle(all[at]).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+		let next: HTMLElement | undefined;
+		if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+			const down = event.key === 'ArrowDown';
+			const rows = all
+				.map((button) => ({ button, box: button.getBoundingClientRect() }))
+				.filter(({ box }) => (down ? box.top >= from.bottom : box.bottom <= from.top));
+			const distance = ({ box }: (typeof rows)[number]) =>
+				Math.abs(box.top - from.top) * 100 + Math.abs(box.left - from.left);
+			next = rows.toSorted((a, b) => distance(a) - distance(b))[0]?.button;
+		} else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+			next = all[at + (event.key === forward ? 1 : -1)];
+		} else return;
+		event.preventDefault();
+		next?.focus();
 	}
 </script>
 
@@ -34,7 +67,9 @@
 			<Close height="1.3em" width="1.3em" />
 		</IconButton>
 	</div>
-	<div bind:this={types}>
+	<!-- Only listens to the types inside -->
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div bind:this={types} {onkeydown}>
 	{#each slideGroups as { group, label } (group)}
 		{@const templates = slideTemplates.filter((template) => template.group === group)}
 		<section class="group">
@@ -44,6 +79,7 @@
 					<button
 						type="button"
 						class="slide-type"
+						data-type={template.key}
 						class:current={template.key === current}
 						aria-current={template.key === current ? 'true' : undefined}
 						onclick={() => {

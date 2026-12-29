@@ -41,10 +41,11 @@
 	{media}
 	{onlock}
 	{onnext}
+	tooLong={0.7}
 >
 	<div class="answer-area">
 		{#if axis_labels.from.length}
-			<div class="axis-label">{axis_labels.from}</div>
+			<div class="axis-label"><bdi>{axis_labels.from}</bdi></div>
 		{/if}
 		<div class="answer-row">
 			<div class="arrow">
@@ -58,7 +59,7 @@
 			</div>
 		</div>
 		{#if axis_labels.to.length}
-			<div class="axis-label">{axis_labels.to}</div>
+			<div class="axis-label"><bdi>{axis_labels.to}</bdi></div>
 		{/if}
 	</div>
 </AnswersLayout>
@@ -75,6 +76,7 @@
 		font-size: 1.5em;
 		font-family: var(--alternative-font);
 		font-weight: 600;
+		overflow-wrap: anywhere;
 	}
 
 	.answer-row {

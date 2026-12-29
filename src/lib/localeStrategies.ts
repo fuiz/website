@@ -1,3 +1,4 @@
+import { nativeLanguageName } from '$lib/contentLanguages';
 import {
 	cookieMaxAge,
 	defineCustomServerStrategy,
@@ -5,6 +6,7 @@ import {
 	extractLocaleFromHeader,
 	extractLocaleFromUrl,
 	type Locale,
+	locales,
 	setLocale,
 	toLocale
 } from '$lib/paraglide/runtime';
@@ -15,6 +17,11 @@ import {
  * changes it.
  */
 export const chosenLocaleCookie = 'FUIZ_LOCALE';
+
+/** The site's languages by what they call themselves, the order people look for theirs in. */
+export const localesByName: readonly Locale[] = [...locales].sort((a, b) =>
+	nativeLanguageName(a).localeCompare(nativeLanguageName(b), 'en')
+);
 
 /** Switches the interface to `locale` and remembers it as the visitor's choice. */
 export function chooseLocale(locale: Locale) {

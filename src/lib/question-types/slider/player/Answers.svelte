@@ -3,6 +3,7 @@
 	import { snapSliderValue } from '$lib/game/sliderFormat';
 	import * as m from '$lib/paraglide/messages.js';
 	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
+	import { keepDraft } from '$lib/question-types/player/draft';
 	import type { Media, SliderRange } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 
@@ -30,7 +31,12 @@
 	// submitted value is one the slider can actually stop on. A slide never
 	// swaps its range mid-question, so this is a starting point, not a mirror.
 	// svelte-ignore state_referenced_locally
-	let value = $state(snapSliderValue((range.min + range.max) / 2, range));
+	const draft = keepDraft('Slider', questionText);
+	const kept = draft.read();
+	let value = $state(
+		snapSliderValue(typeof kept === 'number' ? kept : (range.min + range.max) / 2, range)
+	);
+	$effect(() => draft.write(value));
 
 	/** Past this many steps, a finger covers several of them at once. */
 	const EASY_STEPS = 40;

@@ -13,6 +13,7 @@
 		behind,
 		next = position,
 		tied = behind === 0,
+		earned = 0,
 		final
 	}: {
 		name: string;
@@ -24,6 +25,8 @@
 		next?: number;
 		/** Whether someone else is on the same score. */
 		tied?: boolean;
+		/** Points the question before this screen brought in. */
+		earned?: number | null;
 		final: boolean;
 	} = $props();
 </script>
@@ -32,9 +35,9 @@
 	<div class="stack" class:final data-spoken>
 		{#if score === 0}
 			<!-- Everyone without points shares the bottom, so a medal would mean nothing. -->
-			<Card padding="0.5em 1em" class="none">{final ? m.points_earned({ count: 0, shown: (0).toLocaleString(getLocale()) }) : m.no_points_yet()}</Card>
+			<Card padding="0.5em 1em" class="none"><p>{final ? m.points_earned({ count: 0, shown: (0).toLocaleString(getLocale()) }) : m.no_points_yet()}</p></Card>
 			{#if !final}
-				<div class="behind">{m.catch_up()}</div>
+				<div class="news"><p class="behind">{m.catch_up()}</p></div>
 			{/if}
 		{:else if position !== undefined}
 			<div
@@ -46,7 +49,7 @@
 						<div class="medal-icon">
 							<WorkspacePremiumOutline height="100%" width="100%" title={m.medal()} />
 						</div>
-						<div class="medal-label">
+						<p class="medal-label">
 							{#if position === 0}
 								{m.first()}
 							{:else if position === 1}
@@ -54,31 +57,38 @@
 							{:else}
 								{m.third()}
 							{/if}
-						</div>
+						</p>
 					</Card>
 				{:else}
-					<Card padding="0.3em 0.6em" class="rank">#{position + 1}</Card>
+					<Card padding="0.3em 0.6em" class="rank"><p>#{position + 1}</p></Card>
 				{/if}
-				<div class="sticker" class:under={position >= 3}>
+				<p class="sticker" class:under={position >= 3}>
 					{#if position < 3}
 						{final ? m.great_job() : m.keep_it_up()}
 					{:else}
 						{final ? m.not_bad() : m.catch_up()}
 					{/if}
-				</div>
+				</p>
 			</div>
-			{#if tied}
-				<div class="behind">{m.shared_place()}</div>
-			{/if}
-			{#if !final && behind && next !== undefined}
-				<div class="behind">
-					{m.points_behind_place({
-						count: behind,
-						shown: behind.toLocaleString(getLocale()),
-						place: next
-					})}
-				</div>
-			{/if}
+			<div class="news">
+				{#if !final && earned}
+					<p class="behind">
+						+{m.points_earned({ count: earned, shown: earned.toLocaleString(getLocale()) })}
+					</p>
+				{/if}
+				{#if tied}
+					<p class="behind">{m.shared_place()}</p>
+				{/if}
+				{#if !final && behind && next !== undefined}
+					<p class="behind">
+						{m.points_behind_place({
+							count: behind,
+							shown: behind.toLocaleString(getLocale()),
+							place: next
+						})}
+					</p>
+				{/if}
+			</div>
 		{:else}
 			{m.not_there()}
 		{/if}
@@ -164,6 +174,10 @@
 		white-space: nowrap;
 	}
 
+	p {
+		margin: 0;
+	}
+
 	.behind {
 		margin-top: 1.4em;
 		padding-inline: 1em;
@@ -174,6 +188,23 @@
 
 	.behind + .behind {
 		margin-top: 0.3em;
+	}
+
+	/* A phone on its side has no room below the card, but plenty beside it. */
+	@media (orientation: landscape) and (max-height: 30em) {
+		.stack {
+			flex-direction: row;
+			justify-content: center;
+			gap: 1.2em;
+		}
+
+		.news > .behind:first-child {
+			margin-top: 0;
+		}
+
+		.news .behind {
+			text-align: start;
+		}
 	}
 
 	/* A rank is a small card: over its corner, the sticker would hide the number. */

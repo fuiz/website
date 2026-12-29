@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { limits } from '$lib/clientOnly';
+	import { limits, type ShareResult } from '$lib/clientOnly';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import Logo from '$lib/media/Logo.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -35,7 +36,7 @@
 		/** Goes to the question a problem is on */
 		onproblem: (slide: number) => void;
 		/** Shares the fuiz, and says whether its link was copied */
-		onshare: () => Promise<boolean>;
+		onshare: () => Promise<ShareResult>;
 		ondownload: () => void;
 		showPublish?: boolean;
 		showShare?: boolean;
@@ -53,6 +54,18 @@
 		sharing = false;
 		outcome?.show(copied);
 	}
+
+	let arrows = $state<HTMLElement>();
+
+	/** At the last step the button is of no more use, and the keyboard goes on to the other. */
+	async function go(step: () => void) {
+		step();
+		await tick();
+		const [undo, redo] = arrows?.querySelectorAll('button') ?? [];
+		if (undo?.disabled) redo?.focus();
+		else if (redo?.disabled) undo?.focus();
+	}
+
 	let shareWrapper = $state<HTMLDivElement>();
 	let problemList = $state<HTMLDivElement>();
 </script>
@@ -71,15 +84,16 @@
 			id="title"
 			disabled={false}
 			maxLength={limits.fuiz.maxTitleLength}
+			maxBytes={limits.fuiz.maxTitleLength}
 		/>
 	</div>
 
-	<div class="history">
+	<div class="history" bind:this={arrows}>
 		<IconButton
 			alt={m.undo()}
 			padding="0.4em"
 			disabled={!history.canUndo}
-			onclick={history.undo}
+			onclick={() => go(history.undo)}
 		>
 			<Undo height="1.1em" />
 		</IconButton>
@@ -87,7 +101,7 @@
 			alt={m.redo()}
 			padding="0.4em"
 			disabled={!history.canRedo}
-			onclick={history.redo}
+			onclick={() => go(history.redo)}
 		>
 			<Redo height="1.1em" />
 		</IconButton>
@@ -272,6 +286,9 @@
 		width: max-content;
 		box-sizing: border-box;
 		max-width: min(28em, 100vw - 2em);
+		/* A long list scrolls rather than running off the window */
+		max-height: calc(100% - 1em);
+		overflow-y: auto;
 		/* the button sits at the top of the page: below it, right edges lined up, clear of
 		   the window's edges */
 		position-anchor: --start;

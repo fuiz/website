@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { nativeLanguageName } from '$lib/contentLanguages';
-	import { chooseLocale } from '$lib/localeStrategies';
+	import { chooseLocale, localesByName } from '$lib/localeStrategies';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale, type Locale, locales } from '$lib/paraglide/runtime.js';
+	import { getLocale, type Locale } from '$lib/paraglide/runtime.js';
 	import Language from '~icons/material-symbols/language';
 	import IconButton from './IconButton.svelte';
 
@@ -23,7 +23,7 @@
 
 	<div {id} bind:this={popoverElement} popover="auto" class:up style:position-anchor="--lang-{id}">
 		<ul>
-			{#each locales as lang (lang)}
+			{#each localesByName as lang (lang)}
 				{@const current = getLocale() === lang}
 				<li>
 					<button
@@ -82,9 +82,16 @@
 		padding: 0.3em;
 		display: grid;
 		grid-template-columns: auto auto;
-		/* Only a phone on its side is too short for the whole list. */
+		/* Only zoomed in is a screen too short for the whole list. */
 		max-height: calc(100dvh - 5em);
 		overflow: auto;
+	}
+
+	/* A phone on its side is short but has the width for a third column. */
+	@media (max-height: 26em) and (min-width: 34em) {
+		ul {
+			grid-template-columns: auto auto auto;
+		}
 	}
 
 	/* Both columns have to fit the narrowest phones. */

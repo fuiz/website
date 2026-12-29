@@ -29,11 +29,11 @@
 	<div class="slide">
 		{#if media && showAnswers}
 			<div class="media">
-				<ZoomableImage {media} />
+				<ZoomableImage {media} hug />
 			</div>
 		{/if}
 		<div class="text">
-			<h1 dir="auto" data-spoken>{title}</h1>
+			<h1 class:long={title.length > 60} dir="auto" data-spoken>{title}</h1>
 			{#if body && showAnswers}
 				<p dir="auto" data-spoken>{body}</p>
 			{/if}
@@ -62,8 +62,11 @@
 	/* Up to 35dvh; gives up height before the text is squeezed, down to 20dvh. */
 	.media {
 		width: 100%;
-		flex: 0 1 35dvh;
+		flex: 0 1 auto;
+		max-height: 35dvh;
 		min-height: 20dvh;
+		/* Where the browser can tell, a wide picture isn't held open past its own height. */
+		min-height: calc-size(max-content, min(size, 20dvh));
 	}
 
 	h1 {
@@ -72,6 +75,12 @@
 		line-height: 1.2;
 		margin: 0 0 0.3em;
 		overflow-wrap: anywhere;
+	}
+
+	/* A sentence rather than a title, and it would fill a phone by itself. */
+	h1.long {
+		font-size: 1.35em;
+		line-height: 1.3;
 	}
 
 	p {

@@ -4,7 +4,7 @@
  */
 
 import { json } from '@sveltejs/kit';
-import { limits } from '$lib/limits';
+import { limits, MAX_SHARED_BYTES } from '$lib/limits';
 import type { FullOnlineFuiz } from '$lib/types';
 import { getAuthenticatedProvider, getTokens } from '../../git/gitUtil';
 import type { RequestHandler } from './$types';
@@ -49,11 +49,16 @@ export const POST: RequestHandler = async ({ request, locals, cookies }) => {
 			return json({ error: 'invalid_cover' }, { status: 400 });
 		}
 
+		const job = JSON.stringify(fuiz);
+		if (new TextEncoder().encode(job).length > MAX_SHARED_BYTES) {
+			return json({ error: 'too_big' }, { status: 413 });
+		}
+
 		// Generate job ID
 		const jobId = crypto.randomUUID();
 
 		// Store job data in KV with 10 minute expiration
-		await locals.publishJobsStore.put(jobId, JSON.stringify(fuiz), { expirationTtl: 600 });
+		await locals.publishJobsStore.put(jobId, job, { expirationTtl: 600 });
 
 		return json({ jobId });
 	} catch (err) {

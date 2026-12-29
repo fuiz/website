@@ -103,7 +103,7 @@ export const CONTENT_LANGUAGES = [
 
 /**
  * What these languages call themselves. Browsers leave out names of languages with fewer
- * speakers, and quietly answer in English instead.
+ * speakers and quietly answer in English instead, or shorten a name to that of the country.
  */
 const NATIVE_NAMES: Partial<Record<string, string>> = {
 	be: 'беларуская',
@@ -118,6 +118,7 @@ const NATIVE_NAMES: Partial<Record<string, string>> = {
 	ha: 'Hausa',
 	haw: 'ʻŌlelo Hawaiʻi',
 	hy: 'հայերեն',
+	id: 'Bahasa Indonesia',
 	ig: 'Igbo',
 	is: 'íslenska',
 	jv: 'Jawa',
@@ -132,6 +133,7 @@ const NATIVE_NAMES: Partial<Record<string, string>> = {
 	mi: 'Māori',
 	mk: 'македонски',
 	mn: 'монгол',
+	ms: 'Bahasa Melayu',
 	mt: 'Malti',
 	my: 'မြန်မာ',
 	ne: 'नेपाली',
@@ -144,6 +146,9 @@ const NATIVE_NAMES: Partial<Record<string, string>> = {
 	xh: 'isiXhosa',
 	yi: 'ייִדיש',
 	yo: 'Yorùbá',
+	// These two name the script, which is what readers choose by, rather than a country
+	'zh-cn': '简体中文',
+	'zh-tw': '繁體中文',
 	zu: 'isiZulu'
 };
 

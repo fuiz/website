@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { flip } from 'svelte/animate';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { innerHeight } from 'svelte/reactivity/window';
 	import { fly } from 'svelte/transition';
 	import LeaderboardRecord from '$lib/game/LeaderboardRecord.svelte';
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
 	import { sharedPlaces } from '$lib/game/podium';
 	import TextBar from '$lib/game/TextBar.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 
@@ -29,6 +32,9 @@
 	/** More rows than this are too small to read across a room; every player sees
 	 *  their own place on their phone. */
 	const SHOWN = 8;
+	/** On a phone held sideways, where eight would be too small to read at all. */
+	const SHOWN_SHORT = 5;
+	let shown = $derived((innerHeight.current ?? Infinity) < 480 ? SHOWN_SHORT : SHOWN);
 
 	let settled = $state(false);
 	let open = $state(false);
@@ -38,16 +44,17 @@
 
 	// A button takes as much room as the one row it would hide.
 	let rows = $derived(
-		current.length === SHOWN + 1 ? SHOWN + 1 : Math.min(SHOWN, Math.max(1, current.length))
+		current.length === shown + 1 ? shown + 1 : Math.min(shown, Math.max(1, current.length))
 	);
 	let more = $derived(current.length - rows);
 	let places = $derived(sharedPlaces(current.map(([, score]) => score)));
 	let displayed = $derived(open ? current : (settled ? current : prior).slice(0, rows));
 
 	// Rows brought in by the host opening the list are simply there.
-	let duration = $derived(open ? 0 : 3000);
+	let still = $derived(open || prefersReducedMotion.current);
+	let duration = $derived(still ? 0 : 3000);
 	// After the first question there is no earlier order to look at first.
-	let delay = $derived(open || prior.length === 0 ? 0 : 1000);
+	let delay = $derived(still || prior.length === 0 ? 0 : 1000);
 
 	onMount(async () => {
 		await new Promise((r) => requestAnimationFrame(r));
@@ -59,15 +66,23 @@
 	<TextBar {onnext} text={m.scores()} showNext={true} heading={true} />
 	<div class="stage" class:settling={!open}>
 		<div class="board" style:--rows={rows}>
+			<!-- Read row by row, and at once rather than while the points are counting up. -->
+			<ol class="for-screen-readers" aria-label={m.scores()}>
+				{#each open ? current : current.slice(0, rows) as [name, score], index (name)}
+					<li data-spoken={index < 3 ? '' : undefined}>
+						{score > 0 ? `${places[index] + 1}. ` : ''}{name}: {score.toLocaleString(getLocale())}
+					</li>
+				{/each}
+			</ol>
 			<div class="list">
 				<!-- The places stay put while the names move between them. -->
-				<div class="column">
-					{#each { length: open ? current.length : rows }, index (index)}
+				<div class="column" aria-hidden="true">
+					{#each { length: open ? current.length : Math.min(rows, current.length) }, index (index)}
 						<!-- Everyone still on zero is level, so they have no place yet. -->
 						<div class="place">{(current[index]?.[1] ?? 0) > 0 ? places[index] + 1 : '–'}</div>
 					{/each}
 				</div>
-				<div class="column">
+				<div class="column" aria-hidden="true">
 					{#each displayed as [name, score] (name)}
 						<div animate:flip={{ duration, delay }} transition:fly={{ duration, delay, y: '200%' }}>
 							<LeaderboardRecord {name} {score} {duration} {delay} />
@@ -89,6 +104,7 @@
 
 <style>
 	.stage {
+		position: relative;
 		flex: 1;
 		min-height: 0;
 		container-type: size;
@@ -128,6 +144,15 @@
 		gap: 0.7em;
 	}
 
+	.for-screen-readers {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		list-style: none;
+	}
+
 	.column {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
@@ -139,7 +164,7 @@
 	.more {
 		margin-top: 1em;
 		text-align: center;
-		font-size: 0.7em;
+		font-size: max(0.7em, 13px);
 	}
 
 	.list .more {

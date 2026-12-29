@@ -12,7 +12,12 @@ import {
 	type ReportId,
 	strictifyMediaReference
 } from '..';
+import { BackupSignedOut } from '../interface';
+import { inTurns } from '../turns';
 import { creationEntity, reconcile, reportEntity } from '../utils';
+
+/** Google refuses some of what comes all at once, as deleting a hundred quizzes would. */
+const turn = inTurns(6);
 
 /**
  * Asks the server for something, and throws unless it went well, so that nothing counts as
@@ -20,11 +25,17 @@ import { creationEntity, reconcile, reportEntity } from '../utils';
  * already there, or not there to be read.
  */
 async function request(url: string, init?: RequestInit, fine?: number): Promise<Response> {
-	const response = await fetch(url, init);
+	const response = await turn(() => fetch(url, init));
+	if (response.status === 401) throw new BackupSignedOut('Google Drive: logged out');
 	if (!response.ok && response.status !== fine) {
 		throw new Error(`Google Drive: ${init?.method ?? 'GET'} ${url} gave ${response.status}`);
 	}
 	return response;
+}
+
+async function isImageThere(hash: string): Promise<boolean> {
+	const response = await turn(() => bring(`/api/gdrive/images/${hash}`, { method: 'HEAD' }));
+	return response?.ok ?? false;
 }
 
 export class GoogleDriveSync {
@@ -57,8 +68,9 @@ export class GoogleDriveSync {
 	}
 
 	// Instance method - logout
-	logout(): void {
-		window.location.href = '/api/gdrive/logout';
+	logout(returnUrl?: string): void {
+		const url = returnUrl ?? window.location.pathname;
+		window.location.href = `/api/gdrive/logout?return=${encodeURIComponent(url)}`;
 	}
 
 	async sync(
@@ -72,8 +84,7 @@ export class GoogleDriveSync {
 			localDatabase,
 			await res.json(),
 			async (hash) => {
-				const reqExists = await bring(`/api/gdrive/images/${hash}`, { method: 'HEAD' });
-				return reqExists?.ok ?? false;
+				return await isImageThere(hash);
 			},
 			existing,
 			creationEntity
@@ -167,8 +178,7 @@ export class GoogleDriveSync {
 	}
 
 	async createImage(hash: string, value: Base64Media): Promise<void> {
-		const reqExists = await bring(`/api/gdrive/images/${hash}`, { method: 'HEAD' });
-		if (reqExists?.ok) return undefined;
+		if (await isImageThere(hash)) return;
 		await request(`/api/gdrive/images/${hash}`, {
 			method: 'POST',
 			body: JSON.stringify(value)

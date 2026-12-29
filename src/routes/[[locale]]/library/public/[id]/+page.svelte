@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy, tick } from 'svelte';
 	import { afterNavigate, goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { embedLinkedMedia } from '$lib/clientOnly';
@@ -37,6 +38,8 @@
 	import QuizIcon from '~icons/material-symbols/quiz-outline';
 	import VisibilityOff from '~icons/material-symbols/visibility-off-outline';
 	import Visibility from '~icons/material-symbols/visibility-outline';
+	import { lastSearch } from '../../lastSearch';
+	import type { FuizDetails } from './+page.server';
 
 	let { data } = $props();
 
@@ -65,7 +68,51 @@
 
 	let showAnswers = $state(false);
 
-	let libraryHref = $derived(resolve(localizeHref('/library')));
+	/** With the search it was left with, also after a detour to the editor */
+	let libraryHref = $derived(resolve(localizeHref('/library')) + lastSearch.value);
+
+	/** The questions and credits: undefined until they arrive, null when their file is missing */
+	let arrived = $state.raw<{ from: unknown; details: FuizDetails | null }>();
+	$effect(() => {
+		const from = data.details;
+		if (from instanceof Promise) {
+			from.then(
+				(details) => {
+					arrived = { from, details };
+				},
+				() => {}
+			);
+		}
+	});
+	let details = $derived(
+		data.details instanceof Promise
+			? arrived?.from === data.details
+				? arrived.details
+				: undefined
+			: data.details
+	);
+
+	/** Opinion questions and slides of text have no answers to show */
+	const hasAnswer = (slide: IdlessFuizConfig['slides'][number]) =>
+		'MultipleChoice' in slide ||
+		'TypeAnswer' in slide ||
+		'Order' in slide ||
+		'Slider' in slide ||
+		('Pin' in slide && slide.Pin.correct_area != null);
+	let withAnswers = $derived(details === undefined || !!details?.config.slides.some(hasAnswer));
+
+	/** Each once, as the subject lists of older quizzes can repeat themselves */
+	let tags = $derived([
+		...new Set([...fuiz.subjects.map(subjectLabel), ...namedGrades(fuiz.grades)])
+	]);
+
+	let author = $derived(fuiz.author.trim());
+
+	/** Someone who goes elsewhere while a quiz is copied isn't pulled into it afterwards */
+	let left = false;
+	onDestroy(() => {
+		left = true;
+	});
 
 	/** Whether this page was opened from the library listing, within the app */
 	let fromLibrary = $state(false);
@@ -87,18 +134,13 @@
 
 	/** The quiz with its pictures, or nothing at all when the connection drops halfway */
 	async function download(): Promise<IdlessFullFuizConfig> {
-		let config: IdlessFuizConfig;
 		try {
-			({ config } = await data.details);
+			const details = await data.details;
+			if (!details) throw new Error('no questions');
+			return await embedLinkedMedia(details.config);
 		} catch (cause) {
-			throw new Unreachable('no questions', { cause });
+			throw new Unreachable('not all of the quiz came', { cause });
 		}
-		const full = await embedLinkedMedia(config);
-		const pictures = (slides: IdlessFuizConfig['slides']) => slides.filter(getMedia).length;
-		if (!navigator.onLine && pictures(full.slides) < pictures(config.slides)) {
-			throw new Unreachable('pictures are missing');
-		}
-		return full;
 	}
 
 	/** What a copy is being made for, which takes a moment when there are many images */
@@ -107,17 +149,24 @@
 
 	/** Copies the quiz to this device, then opens it to be edited or hosted. */
 	async function copyThen(open: 'edit' | 'host') {
+		const pressed = document.activeElement;
 		copying = open;
 		copyProblem = undefined;
 		try {
 			// a quiz that has been updated in the library since is a new one to copy
 			const id = await copyOnce(`library_${fuiz.id}_${fuiz.git_commit_sha ?? ''}`, download);
+			if (left) return;
 			await goto(resolve(localizeHref(`/quiz/${id}/${open}`)));
 		} catch (error) {
 			console.error('Failed to save the quiz', error);
 			copyProblem = error instanceof Unreachable ? m.cannot_connect() : m.quiz_not_saved();
 		}
 		copying = undefined;
+		// a button loses the keyboard while it is disabled
+		await tick();
+		if (!left && document.activeElement === document.body && pressed instanceof HTMLElement) {
+			pressed.focus({ preventScroll: true });
+		}
 	}
 
 	let retrying = $state(false);
@@ -126,6 +175,9 @@
 		await invalidateAll();
 		retrying = false;
 	}
+
+	/** Question pictures that couldn't be loaded, which leave only their description */
+	let brokenPictures = $state<string[]>([]);
 
 	/** The cover that couldn't be loaded, which gets the stand-in */
 	let brokenCover = $state<string>();
@@ -212,13 +264,14 @@
 
 <PageHead
 	title={`${fuiz.title} | Fuiz`}
-	description={m.library_fuiz_desc({ slides: fuiz.slides_count, author: fuiz.author })}
+	description={author ? m.library_fuiz_desc({ slides: fuiz.slides_count, author }) : undefined}
 	canonicalPath={`/library/public/${fuiz.id}`}
 />
 
 <TypicalPage>
 	<div id="page">
 		<nav class="crumbs">
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above, with the search added -->
 			<a href={libraryHref} onclick={backToLibrary}>
 				<ArrowBack height="1.1em" width="1.1em" />
 				{m.library()}
@@ -241,14 +294,16 @@
 				<div class="info">
 					<h1 class="title" dir="auto" lang={fuiz.language}>{fuiz.title}</h1>
 					<ul class="meta">
-						<li title={m.author()}>
-							{#if fuiz.generated}
-								<FuizIcon height="1.15em" width="1.15em" />
-							{:else}
-								<PersonIcon height="1.15em" width="1.15em" />
-							{/if}
-							{fuiz.author}
-						</li>
+						{#if author}
+							<li title={m.author()}>
+								{#if fuiz.generated}
+									<FuizIcon height="1.15em" width="1.15em" />
+								{:else}
+									<PersonIcon height="1.15em" width="1.15em" />
+								{/if}
+								<bdi class="author">{author}</bdi>
+							</li>
+						{/if}
 						<li title={m.language()}>
 							<LanguageIcon height="1.15em" width="1.15em" />
 							{languageName}
@@ -258,16 +313,18 @@
 							{m.slides_count({ count: fuiz.slides_count })}
 						</li>
 					</ul>
-					{#if fuiz.subjects.length || fuiz.grades.length}
+					{#if tags.length}
 						<ul class="tags">
-							{#each [...fuiz.subjects.map(subjectLabel), ...namedGrades(fuiz.grades)] as tag (tag)}
+							{#each tags as tag (tag)}
 								<li>{tag}</li>
 							{/each}
 						</ul>
 					{/if}
 					{#await data.details}
 						{@render pills(fuiz.license ?? undefined)}
-					{:then { sources, license }}
+					{:then loaded}
+						{@const sources = loaded?.sources ?? []}
+						{@const license = loaded?.license ?? fuiz.license ?? undefined}
 						{@const basedOn = basedOnOf(sources)}
 						{#if basedOn.length}
 							<div class="based-on">
@@ -300,6 +357,7 @@
 						{@render pills(fuiz.license ?? undefined)}
 					{/await}
 				</div>
+				{#if details !== null}
 				<div class="actions">
 					<FancyButton onclick={() => copyThen('edit')} disabled={copying !== undefined}>
 						{@render ctaLabel(m.import_fuiz(), copying === 'edit')}
@@ -311,6 +369,7 @@
 						<p class="copy-failed" role="alert">{copyProblem}</p>
 					{/if}
 				</div>
+				{/if}
 			</div>
 		</div>
 		<div class="slides-pane">
@@ -318,6 +377,7 @@
 				<h2 class="questions-heading">
 					{m.questions_title()} <span class="count">({fuiz.slides_count})</span>
 				</h2>
+				{#if withAnswers}
 				<button
 					type="button"
 					class="reveal-toggle"
@@ -330,6 +390,7 @@
 					{/if}
 					{showAnswers ? m.hide_answers() : m.show_answers()}
 				</button>
+				{/if}
 			</div>
 			{#await data.details}
 				<div class="slides-grid" aria-busy="true">
@@ -337,7 +398,9 @@
 						<div class="slide-placeholder"></div>
 					{/each}
 				</div>
-			{:then { config, sources }}
+			{:then loaded}
+				{#if loaded}
+				{@const { config, sources } = loaded}
 				{@const basedOn = basedOnOf(sources)}
 				{@const imageCredits = sources.filter((source) => isImageCredit(source.url))}
 				<div class="slides-grid" role="list">
@@ -358,8 +421,16 @@
 								<div class="slide-media">
 									{#if media}
 										{@const info = getImageInfo(media)}
-										{#if info}
-											<img class="media-img" src={info.src} alt={info.alt} loading="lazy" />
+										{#if info && brokenPictures.includes(info.src)}
+											<p class="lost-media" dir="auto">{info.alt}</p>
+										{:else if info}
+											<img
+												class="media-img"
+												src={info.src}
+												alt={info.alt}
+												loading="lazy"
+												use:whenBroken={() => brokenPictures.push(info.src)}
+											/>
 										{/if}
 									{/if}
 								</div>
@@ -395,6 +466,11 @@
 							</ul>
 						{/if}
 					</section>
+				{/if}
+				{:else}
+				<div class="load-failed">
+					<p>{m.library_questions_missing()}</p>
+				</div>
 				{/if}
 			{:catch}
 				<div class="load-failed">
@@ -540,6 +616,16 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35em;
+		min-width: 0;
+	}
+
+	.meta li > :global(svg) {
+		flex-shrink: 0;
+	}
+
+	.author {
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 
 	.tags {
@@ -917,6 +1003,15 @@
 		width: auto;
 		height: auto;
 		border-radius: 0.4em;
+	}
+
+	.lost-media {
+		margin: 0;
+		font-size: 0.85em;
+		font-style: italic;
+		text-align: center;
+		overflow-wrap: anywhere;
+		opacity: 0.75;
 	}
 
 	.spinner {

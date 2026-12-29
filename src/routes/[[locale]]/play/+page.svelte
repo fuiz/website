@@ -11,6 +11,12 @@
 	// A link that lost its code asks for one, like the page without.
 	let code = $derived(readGameCode(page.url.searchParams.get('code') ?? ''));
 
+	// Going back out of a game by accident, the code is still there to go in again.
+	let lastCode = $state('');
+	$effect(() => {
+		if (code !== '') lastCode = code;
+	});
+
 	// Known only once playing: a link with a code in it is still an invitation to join.
 	let title = $derived(
 		browser && code !== '' ? `${m.game_code_display({ code })} | Fuiz` : m.play_title()
@@ -31,7 +37,7 @@
 		<Play {code} />
 	</div>
 {:else}
-	<Join />
+	<Join left={lastCode} />
 {/if}
 
 <style>

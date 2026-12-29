@@ -7,7 +7,7 @@
 
 <ul>
 	{#each slide.answers as answer (answer.id)}
-		<li>{answer.content.Text}</li>
+		<li><bdi>{answer.content.Text}</bdi></li>
 	{/each}
 </ul>
 <div class="note">{m.opinion_no_correct()}</div>
@@ -19,6 +19,7 @@
 		margin: 0;
 		padding-inline-start: 1.4em;
 		font-size: 0.95em;
+		overflow-wrap: anywhere;
 	}
 
 	.note {

@@ -7,6 +7,7 @@
 		downloadFuizzes,
 		type ImportProblems,
 		loadFuizzes,
+		type ShareResult,
 		shareAndCopyURL
 	} from '$lib/clientOnly';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
@@ -25,10 +26,12 @@
 		type InternalReport,
 		type ReportId
 	} from '$lib/storage';
+	import { matchesSearch, SEARCHABLE } from '$lib/titleSearch';
 	import { type Creation, getMedia, type IdlessFullFuizConfig, type Media } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
+	import Textfield from '$lib/ui/Textfield.svelte';
 	import { isNotUndefined, isolate, toSorted } from '$lib/util';
 	import BackupOutline from '~icons/material-symbols/backup-outline';
 	import Close from '~icons/material-symbols/close';
@@ -49,6 +52,7 @@
 		reports = [],
 		syncing = false,
 		syncFailed = false,
+		signedOut = false,
 		onsync,
 		db,
 		showShare
@@ -58,6 +62,7 @@
 		reports?: [ReportId, InternalReport][];
 		syncing?: boolean;
 		syncFailed?: boolean;
+		signedOut?: boolean;
 		onsync: () => void;
 		db: Database;
 		showShare?: boolean;
@@ -75,14 +80,29 @@
 
 	async function applyPending() {
 		// Read again, as quizzes may have been added or deleted here since the sync
-		creations = await getLocalCreations(db);
+		creations = await getLocalCreations(db, creations);
 		pendingCreations = undefined;
 	}
 
+	let term = $state('');
+	let searchable = $derived(creations.length >= SEARCHABLE);
 	let sortedCreations = $derived(toSorted(creations, (a, b) => b.lastEdited - a.lastEdited));
+	/** Those that match the search */
+	let shown = $derived(
+		searchable && term.trim()
+			? sortedCreations.filter((c) => matchesSearch(c.title.trim() || m.untitled(), term.trim()))
+			: sortedCreations
+	);
 
 	/** Whether a quiz just started or opened from a file could not be stored */
 	let notSaved = $state(false);
+	/** What else went wrong just now */
+	let failure = $state<string>();
+
+	const backupProvider = $derived(
+		db.availableProviders.find(({ provider }) => provider.name === db.remote?.name)?.provider
+	);
+	const here = () => window.location.pathname + window.location.search;
 
 	/** A double click makes one quiz, not two. */
 	let making = false;
@@ -122,15 +142,19 @@
 			}
 		];
 
-		await goto(resolve(localizeHref(`/quiz/${id}/edit`)));
-		making = false;
+		try {
+			await goto(resolve(localizeHref(`/quiz/${id}/edit`)));
+		} finally {
+			making = false;
+		}
 	}
 
 	let grid = $state<HTMLElement>();
 	let heading = $state<HTMLElement>();
 
 	async function deleteQuizzes(ids: CreationId[]) {
-		const position = sortedCreations.findIndex((c) => ids.includes(c.id));
+		failure = undefined;
+		const position = shown.findIndex((c) => ids.includes(c.id));
 		// A backup that can't be reached shouldn't keep them on screen
 		const done = Promise.all(ids.map((id) => deleteCreation(id, db)));
 		creations = creations.filter((c) => !ids.includes(c.id));
@@ -143,6 +167,7 @@
 			await done;
 		} catch (error) {
 			console.error('Failed to delete', error);
+			failure = m.delete_failed();
 			creations = await getLocalCreations(db);
 		}
 	}
@@ -151,18 +176,37 @@
 	let toDelete = $state<{ id: CreationId; title: string }>({ id: 0, title: '' });
 
 	let selectedIds = $state<CreationId[]>([]);
-	/** Without any that are gone, as after a sync */
-	let selected = $derived(selectedIds.filter((id) => creations.some((c) => c.id === id)));
+	/** Only those in sight: neither gone, as after a sync, nor left out by the search */
+	let selected = $derived(selectedIds.filter((id) => shown.some((c) => c.id === id)));
 	let selecting = $derived(selected.length > 0);
 
+	let selectionBar = $state<HTMLElement>();
+	let clearButton = $state<HTMLButtonElement>();
+	let lastToggled: CreationId | undefined;
+
 	function toggle(id: CreationId) {
+		lastToggled = id;
 		selectedIds = selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id];
 	}
 
-	let allSelected = $derived(creations.length > 0 && selected.length === creations.length);
+	let allSelected = $derived(shown.length > 0 && selected.length === shown.length);
+
+	/** Whether the keyboard is in the bar, some of which is about to go away */
+	const keyboardInBar = () => !!selectionBar?.querySelector(':focus-visible');
 
 	function selectAll() {
-		selectedIds = creations.map((c) => c.id);
+		const moveFocus = keyboardInBar();
+		selectedIds = shown.map((c) => c.id);
+		if (moveFocus) clearButton?.focus();
+	}
+
+	async function clearSelection() {
+		const moveFocus = keyboardInBar();
+		selectedIds = [];
+		if (!moveFocus) return;
+		await tick();
+		const tile = grid?.querySelector<HTMLElement>(`[data-fuiz="${lastToggled}"] .select`);
+		(tile ?? heading)?.focus({ preventScroll: true });
 	}
 
 	let bulkDeleteDialog = $state<ConfirmationDialog>();
@@ -174,7 +218,7 @@
 		if (event.key !== 'Escape' || !selecting) return;
 		// that closes these first
 		if (document.querySelector('dialog[open], :popover-open')) return;
-		selectedIds = [];
+		clearSelection();
 	}
 
 	/** One archive rather than a burst of downloads, which browsers throttle or drop. */
@@ -182,8 +226,12 @@
 	async function downloadSelected() {
 		if (downloading) return;
 		downloading = true;
+		failure = undefined;
 		try {
 			await downloadAll();
+		} catch (error) {
+			console.error('Failed to download', error);
+			failure = m.download_failed();
 		} finally {
 			downloading = false;
 		}
@@ -195,7 +243,7 @@
 		);
 		if (creationsToExport.length === 0) return;
 		await downloadFuizzes(creationsToExport.map((c) => c.config));
-		selectedIds = [];
+		await clearSelection();
 	}
 
 	let logoutDialog = $state<ConfirmationDialog>();
@@ -249,28 +297,40 @@
 	const list = (names: string[]) =>
 		new Intl.ListFormat(getLocale()).format(names.map((name) => isolate(name)));
 
+	/** Files given while earlier ones are still being opened */
+	let nextFiles: File[] = [];
+
 	async function loadFile(files: File[]) {
-		if (importing) return;
+		if (importing) {
+			nextFiles.push(...files);
+			return;
+		}
 		importing = true;
 		const found: ImportProblems = { failed: [], withoutPictures: [] };
 		const titles: string[] = [];
 		problems = { failed: [], withoutPictures: [] };
 		imported = [];
 		notSaved = false;
+		failure = undefined;
+		// or they might not be among those shown
+		term = '';
 		try {
-			const configs = (
-				await Promise.all(files.map((file) => loadFuizzes(file, file.name, found)))
-			).flat();
-			const now = Date.now();
-			// One after the other, each a moment older, so they are listed as they were given
-			for (const [index, config] of configs.entries()) {
-				await keep(config, now - index);
-				titles.push(config.title.trim() || m.untitled());
+			for (let batch = files; batch.length > 0; batch = nextFiles.splice(0)) {
+				const configs = (
+					await Promise.all(batch.map((file) => loadFuizzes(file, file.name, found)))
+				).flat();
+				const now = Date.now();
+				// One after the other, each a moment older, so they are listed as they were given
+				for (const [index, config] of configs.entries()) {
+					await keep(config, now - index);
+					titles.push(config.title.trim() || m.untitled());
+				}
 			}
 		} catch (error) {
 			console.error('Failed to save the quiz', error);
 			notSaved = true;
 		} finally {
+			nextFiles = [];
 			problems = found;
 			imported = titles;
 			importing = false;
@@ -294,13 +354,17 @@
 	}
 
 	async function onDownload(id: CreationId) {
-		const creation = await getCreation(id, db);
-		if (!creation) return;
-		const configJson = creation.config;
-		await downloadFuiz(configJson);
+		failure = undefined;
+		try {
+			const creation = await getCreation(id, db);
+			if (creation) await downloadFuiz(creation.config);
+		} catch (error) {
+			console.error('Failed to download', error);
+			failure = m.download_failed();
+		}
 	}
 
-	async function onShare(id: CreationId): Promise<boolean> {
+	async function onShare(id: CreationId): Promise<ShareResult> {
 		return await shareAndCopyURL(
 			getCreation(id, db).then((creation) => {
 				if (!creation) throw new Error('the quiz is gone');
@@ -339,40 +403,8 @@
 			<p class="tagline">{m.create_desc()}</p>
 		</header>
 
-		<!-- Stays mounted so the browser has two heights to interpolate between. -->
-		<div class="selbar-wrap" class:open={selecting} inert={!selecting}>
-			<div class="selbar">
-				<button class="clear" title={m.clear_selection()} onclick={() => (selectedIds = [])}>
-					<Close height="1.1em" width="1.1em" />
-					<span>{m.clear_selection()}</span>
-				</button>
-				<span class="count" role="status">{m.selected_count({ count: selected.length })}</span>
-				{#if !allSelected}
-					<button class="clear" title={m.select_all()} onclick={selectAll}>
-						<SelectAllIcon height="1.1em" width="1.1em" />
-						<span>{m.select_all()}</span>
-					</button>
-				{/if}
-				<div class="selactions">
-					<IconButton alt={m.download()} padding="0.35em" onclick={downloadSelected}>
-						<Download />
-					</IconButton>
-					<IconButton
-						alt={m.delete_confirm()}
-						padding="0.35em"
-						onclick={() => {
-							idsToDelete = selected;
-							bulkDeleteDialog?.open();
-						}}
-					>
-						<DeleteOutline />
-					</IconButton>
-				</div>
-			</div>
-		</div>
-
 		<section class="recent">
-			<div class="recent-header">
+			<div class="recent-header" class:selecting>
 				<h2 tabindex="-1" bind:this={heading}>{m.recent_fuizzes()}</h2>
 				<div class="actions">
 					{#if reports.length}
@@ -403,7 +435,7 @@
 						{:else}
 							<IconButton
 								alt={m.backup_to({ provider: provider.displayName })}
-								onclick={() => provider.login(window.location.pathname + window.location.search)}
+								onclick={() => provider.login(here())}
 							>
 								<BackupOutline />
 							</IconButton>
@@ -429,6 +461,56 @@
 					</div>
 				</div>
 			</div>
+			<div class="selbar-wrap" class:open={selecting} inert={!selecting} bind:this={selectionBar}>
+				<div class="selbar">
+					<button
+						class="clear"
+						title={m.clear_selection()}
+						bind:this={clearButton}
+						onclick={clearSelection}
+					>
+						<Close height="1.1em" width="1.1em" />
+						<span>{m.clear_selection()}</span>
+					</button>
+					<span class="count" role="status">{m.selected_count({ count: selected.length })}</span>
+					{#if !allSelected}
+						<button class="clear" title={m.select_all()} onclick={selectAll}>
+							<SelectAllIcon height="1.1em" width="1.1em" />
+							<span>{m.select_all()}</span>
+						</button>
+					{/if}
+					<div class="selactions">
+						<IconButton alt={m.download()} padding="0.35em" onclick={downloadSelected}>
+							<Download />
+						</IconButton>
+						<IconButton
+							alt={m.delete_confirm()}
+							padding="0.35em"
+							onclick={() => {
+								idsToDelete = selected;
+								bulkDeleteDialog?.open();
+							}}
+						>
+							<DeleteOutline />
+						</IconButton>
+					</div>
+				</div>
+			</div>
+			{#if searchable}
+				<div class="search" role="search">
+					<Textfield
+						id="search"
+						required={false}
+						disabled={false}
+						bind:value={term}
+						placeholder={m.search()}
+						inputmode="search"
+					/>
+				</div>
+			{/if}
+			{#if failure}
+				<p class="problem" role="alert">{failure}</p>
+			{/if}
 			{#if notSaved}
 				<p class="problem" role="alert">{m.quiz_not_saved()}</p>
 			{/if}
@@ -444,16 +526,26 @@
 			{/if}
 			{#if syncFailed && db.remote}
 				<p class="problem" role="alert">
-					{m.backup_failed({ provider: db.remote.displayName })}
-					<button class="retry" onclick={onsync}>{m.retry()}</button>
+					{#if signedOut}
+						{m.backup_signed_out({ provider: db.remote.displayName })}
+						<button class="retry" onclick={() => backupProvider?.login(here())}>
+							{m.log_in_again()}
+						</button>
+					{:else}
+						{m.backup_failed({ provider: db.remote.displayName })}
+						<button class="retry" onclick={onsync}>{m.retry()}</button>
+					{/if}
 				</p>
 			{/if}
 			<p class="sr-only" role="status">
 				{imported.length ? m.quizzes_imported({ titles: list(imported) }) : ''}
 			</p>
-			{#if sortedCreations.length}
+			<p class="none" class:sr-only={shown.length > 0 || !creations.length} role="status">
+				{creations.length && !shown.length ? m.no_quizzes_found() : ''}
+			</p>
+			{#if creations.length}
 				<div class="grid" bind:this={grid}>
-					{#each sortedCreations as { id, uniqueId, title, lastEdited, slidesCount, media } (id)}
+					{#each shown as { id, uniqueId, title, lastEdited, slidesCount, media } (id)}
 						<GalleryCreation
 							{id}
 							{title}
@@ -507,35 +599,33 @@
 	title={m.log_out_confirm_title()}
 	message={m.log_out_confirm_message()}
 	confirmText={m.log_out()}
-	onConfirm={() => db.remote?.logout()}
+	onConfirm={() => db.remote?.logout(here())}
 />
 
 <style>
 	/*
-	 * `interpolate-size` lets `height: auto` interpolate, so the browser animates the
-	 * layout itself rather than stepping height from JS every frame. Without support
-	 * the height snaps, which is exactly the un-animated behaviour, so it degrades
-	 * cleanly.
-	 *
-	 * The wrapper carries `position: sticky`, not `.selbar`: sticky does not work inside
-	 * an `overflow: hidden` ancestor, and the clipping is what hides the collapsed bar.
+	 * Takes no room of its own: the bar reaches up from here over the buttons above, so the
+	 * quizzes stay where they are as the first is selected, and the next click still lands.
+	 * Scrolled down, it holds on to the top of the window.
 	 */
 	.selbar-wrap {
-		interpolate-size: allow-keywords;
+		--bar: 2.1em;
 		position: sticky;
-		top: 0.4em;
+		top: calc(var(--bar) + 0.4em);
 		z-index: 5;
 		height: 0;
+		/* The gap of the column, which this shouldn't add to */
+		margin-top: -0.6em;
 		opacity: 0;
-		overflow: hidden;
-		transition:
-			height 200ms ease,
-			opacity 140ms ease;
+		transition: opacity 140ms ease;
 	}
 
 	.selbar-wrap.open {
-		height: auto;
 		opacity: 1;
+	}
+
+	.recent-header.selecting {
+		visibility: hidden;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
@@ -545,6 +635,11 @@
 	}
 
 	.selbar {
+		position: absolute;
+		inset-inline: 0;
+		bottom: 0;
+		min-height: var(--bar);
+		box-sizing: border-box;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -552,8 +647,7 @@
 		background: var(--primary);
 		color: var(--on-primary);
 		border-radius: 0.6em;
-		padding: 0.35em 0.5em;
-		margin-bottom: 0.6em;
+		padding: 0.1em 0.5em;
 	}
 
 	.clear {
@@ -593,6 +687,10 @@
 
 	/* One line on a phone: the icons say it, and their titles name them. */
 	@media (max-width: 30em) {
+		.selbar {
+			gap: 0.3em;
+		}
+
 		.selbar .clear span {
 			display: none;
 		}
@@ -671,6 +769,13 @@
 		outline: 2px solid currentColor;
 	}
 
+	.none {
+		margin: 0;
+		padding: 1em;
+		text-align: center;
+		color: var(--on-surface-variant);
+	}
+
 	.busy {
 		width: 1.2em;
 		height: 1.2em;
@@ -682,6 +787,7 @@
 		width: 1px;
 		height: 1px;
 		margin: 0;
+		padding: 0;
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
@@ -754,6 +860,15 @@
 
 		.actions {
 			display: contents;
+		}
+
+		/* The bar covers the row of buttons, and leaves what is above it */
+		.recent-header.selecting {
+			visibility: visible;
+		}
+
+		.recent-header.selecting .action {
+			visibility: hidden;
 		}
 
 		.recent-header::after {

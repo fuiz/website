@@ -40,18 +40,30 @@
 		onsearch(suggestion);
 	}
 
+	let screen = $state<HTMLElement>();
+
+	// The button that had the focus goes with the name, which would leave a keyboard at the
+	// top of the page. A finger needs no focus, and would get the phone's keyboard instead.
+	let byKeyboard = false;
+
+	function remove(teammate: string) {
+		byKeyboard = document.activeElement?.matches(':focus-visible') ?? false;
+		ondeselect(teammate);
+	}
+
 	// Found and chosen, so the field is free for the next name. A name nobody has stays,
 	// to be corrected.
 	// svelte-ignore state_referenced_locally
 	let count = selected.length;
 	$effect(() => {
 		if (selected.length > count) query = '';
+		if (selected.length < count && byKeyboard) screen?.querySelector('input')?.focus();
 		count = selected.length;
 	});
 </script>
 
 <PlayerLayout {name} centered>
-	<div class="screen">
+	<div class="screen" bind:this={screen}>
 		<div class="content">
 			<h1 data-spoken>{m.choose_teammates()}</h1>
 			<div class="advice" data-spoken>{m.choose_teammates_desc()}</div>
@@ -59,14 +71,16 @@
 			{#if selected.length > 0}
 				<div class="chips">
 					{#each selected as teammate (teammate)}
-						<Chip
-							selected
-							removable
-							ariaLabel={m.remove_teammate({ name: teammate })}
-							onclick={() => ondeselect(teammate)}
-						>
-							{teammate}
-						</Chip>
+						<span class="chosen" data-spoken>
+							<Chip
+								selected
+								removable
+								ariaLabel={m.remove_teammate({ name: teammate })}
+								onclick={() => remove(teammate)}
+							>
+								<bdi>{teammate}</bdi>
+							</Chip>
+						</span>
 					{/each}
 				</div>
 			{/if}
@@ -104,7 +118,7 @@
 								type="button"
 								onclick={() => pickSuggestion(suggestion)}
 							>
-								<bdi>{suggestion}</bdi>
+								<bdi data-spoken>{suggestion}</bdi>
 							</button>
 						{/each}
 					</div>
@@ -151,6 +165,11 @@
 		font-size: 1.5em;
 		line-height: 1.2;
 		text-wrap: balance;
+	}
+
+	/* only marks a name as news; adds no box of its own */
+	.chosen {
+		display: contents;
 	}
 
 	.chips {

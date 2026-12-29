@@ -30,6 +30,8 @@ import {
 import { type RemoteSync, type RemoteSyncProvider, retrieveRemoteSync } from './remoteStorage';
 import { deletedHere } from './utils';
 
+export { BackupSignedOut } from './interface';
+
 export type LocalDatabase = IDBDatabase;
 export type CreationId = number;
 export type ReportId = number;
@@ -276,31 +278,62 @@ export async function loadDatabase(): Promise<Database> {
 	};
 }
 
+/** Longer than any sync should take, for when a tab that is asleep holds everyone else up. */
+const SYNC_WAIT_MS = 5 * 60_000;
+
+/**
+ * Syncs once no other tab, nor an earlier visit to this page, still is. Two at once would each
+ * bring down the same quizzes, and leave every one of them here twice.
+ */
+async function alone(sync: () => Promise<void>): Promise<void> {
+	if (!('locks' in navigator)) return await sync();
+	await navigator.locks.request('fuiz-sync', { signal: AbortSignal.timeout(SYNC_WAIT_MS) }, sync);
+}
+
 export async function syncRemote(database: Database): Promise<void> {
-	await database.remote?.sync(database.local, await getAllCreationsLocal(database.local));
+	const { remote, local } = database;
+	if (!remote) return;
+	await alone(async () => await remote.sync(local, await getAllCreationsLocal(local)));
 }
 
 /** The picture a quiz is shown by. Only that one is read, as a quiz can hold a lot of them. */
 async function firstMedia(fuiz: InternalFuiz, database: LocalDatabase): Promise<Media | undefined> {
 	for (const slide of fuiz.config.slides) {
-		const media = await collectMedia(getMedia(slide), database);
-		if (media) return media;
+		try {
+			const media = await collectMedia(getMedia(slide), database);
+			if (media) return media;
+		} catch (error) {
+			// One picture the browser can't read back mustn't keep all the quizzes from showing
+			console.error('Unreadable picture', error);
+		}
 	}
 	return undefined;
 }
 
-export async function getLocalCreations(database: Database): Promise<Creation[]> {
+/**
+ * The quizzes on this device, to list. The pictures of those that are still as in `known` are
+ * taken from there, as reading them all again takes long when there are many.
+ */
+export async function getLocalCreations(
+	database: Database,
+	known: Creation[] = []
+): Promise<Creation[]> {
 	const internals = await getAllCreationsLocal(database.local);
+	const before = new Map(known.map((creation) => [creation.id, creation]));
 
 	return await Promise.all(
 		internals.map(async ([id, f]) => {
+			const same = before.get(id);
 			return {
 				id,
 				uniqueId: f.uniqueId,
 				lastEdited: f.lastEdited,
 				title: f.config.title,
 				slidesCount: f.config.slides.length,
-				media: await firstMedia(f, database.local)
+				media:
+					same?.uniqueId === f.uniqueId && same.lastEdited === f.lastEdited
+						? same.media
+						: await firstMedia(f, database.local)
 			};
 		})
 	);
@@ -365,7 +398,9 @@ export async function findCreationByUniqueId(
 }
 
 export async function syncRemoteReports(database: Database): Promise<void> {
-	await database.remote?.syncReports(database.local, await getAllReportsLocal(database.local));
+	const { remote, local } = database;
+	if (!remote) return;
+	await alone(async () => await remote.syncReports(local, await getAllReportsLocal(local)));
 }
 
 export async function getLocalReports(database: Database): Promise<[ReportId, InternalReport][]> {
@@ -421,6 +456,7 @@ export async function updateReport(
 	report: InternalReport,
 	database: Database
 ): Promise<InternalReport> {
+	if (deletedHere.has(report.uniqueId)) throw new Error('the report was deleted');
 	const updated: InternalReport = plainCopy({
 		...report,
 		versionId: report.versionId + 1,
@@ -434,7 +470,13 @@ export async function updateReport(
 export async function deleteReport(id: ReportId, database: Database): Promise<void> {
 	const uniqueId = (await getReportLocal(id, database.local))?.uniqueId;
 	if (!uniqueId) return;
-	await deleteReportLocal(id, database.local);
+	// Before it is gone, so that a new name still being saved doesn't bring it back
 	deletedHere.add(uniqueId);
+	try {
+		await deleteReportLocal(id, database.local);
+	} catch (error) {
+		deletedHere.delete(uniqueId);
+		throw error;
+	}
 	await backUp(async () => database.remote?.deleteReport(uniqueId));
 }

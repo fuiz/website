@@ -6,7 +6,8 @@ import { env } from '$env/dynamic/public';
 import { stringifyToml, urlifyBase64 } from '$lib';
 import { findBeside, imageType, isOwnFile, safeFileName } from '$lib/fileNames';
 import { readFuiz } from '$lib/fuizFile';
-import { prepareImage, shrinkImage } from '$lib/media/convertImage';
+import { limits, MAX_SHARED_BYTES } from '$lib/limits';
+import { prepareImage, readImage, shrinkImage } from '$lib/media/convertImage';
 import * as m from '$lib/paraglide/messages.js';
 import { localizeHref } from '$lib/paraglide/runtime';
 import { remembered } from '$lib/remembered';
@@ -26,12 +27,13 @@ import {
 	mapIdlessSlidesMedia,
 	type QuestionType
 } from './types';
+import { fitBytes } from './typing';
 import { bring } from './util';
 
 /** The zip library, loaded only when a fuiz is exported or imported: most pages never need it */
 const loadJSZip = async () => (await import('jszip')).default;
 
-export { limits } from './limits';
+export { limits };
 
 export function downloadBlob(blobs: BlobPart[], name: string, options?: FilePropertyBag) {
 	const file = new File(blobs, name, options);
@@ -146,12 +148,23 @@ export async function loadFuizzes(
 	}
 }
 
+/** Goes by how it starts, as a phone or a mail program may have saved it under another name. */
+async function isZip(file: Blob): Promise<boolean> {
+	return (await file.slice(0, 2).text()) === 'PK';
+}
+
+/** A film dropped by mistake isn't read to the end just to find no fuiz in it. */
+const MAX_TOML_BYTES = 200_000_000;
+
 async function openFuizzes(
 	file: Blob,
 	name: string,
 	problems: ImportProblems
 ): Promise<IdlessFullFuizConfig[]> {
-	if (!name.toLowerCase().endsWith('.zip')) return [await loadSingleToml(file, name, problems)];
+	if (!(await isZip(file))) {
+		if (file.size > MAX_TOML_BYTES) throw new Error('too large for a fuiz');
+		return [await loadSingleToml(file, name, problems)];
+	}
 
 	const archive = await new (await loadJSZip())().loadAsync(await file.arrayBuffer());
 	const entries = Object.values(archive.files).filter(
@@ -184,7 +197,9 @@ async function loadZip(
 	const quizPath = paths.find((path) => /\.toml$/i.test(path));
 	if (!quizPath) throw new Error('no fuiz in the archive');
 
-	const fuiz = readFuiz(parse(await archive.files[quizPath].async('string')));
+	// Decoded here, as that drops the mark Windows editors put at the start of a text
+	const text = new TextDecoder().decode(await archive.files[quizPath].async('uint8array'));
+	const fuiz = readFuiz(parse(text));
 
 	/** Each picture is read once, however many slides show it. */
 	const read = new Map<string, Promise<string>>();
@@ -246,10 +261,28 @@ async function loadSingleToml(
 	return opened;
 }
 
+/** The picture at `url`, or nothing when there is none. Throws when it can't be reached. */
+async function fetchPicture(url: string): Promise<string | undefined> {
+	const response = await fetch(url);
+	if (response.status >= 500) throw new Error(`HTTP ${response.status}`);
+	if (!response.ok) {
+		console.error('Failed to load image', url, response.status);
+		return undefined;
+	}
+	const blob = await response.blob();
+	return await new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.addEventListener('load', () => resolve(reader.result?.toString()));
+		reader.addEventListener('error', () => reject(reader.error));
+		reader.readAsDataURL(blob);
+	});
+}
+
 /**
  * Library fuizzes link to their images instead of embedding them. Local quizzes
  * keep images as base64, so fetch each linked image and embed it before saving.
- * An image that fails to load is left out rather than failing the whole import.
+ * An image that is gone is left out, but one that a bad connection kept from coming
+ * fails the whole import: trying again gets it.
  */
 export async function embedLinkedMedia(config: IdlessFuizConfig): Promise<IdlessFullFuizConfig> {
 	return await mapIdlessSlidesMedia(config, async (media): Promise<Base64Media | undefined> => {
@@ -257,17 +290,8 @@ export async function embedLinkedMedia(config: IdlessFuizConfig): Promise<Idless
 		if ('Base64' in media.Image) return { Image: { Base64: media.Image.Base64 } };
 		if ('Url' in media.Image) {
 			const { url, alt } = media.Image.Url;
-			try {
-				const response = await fetch(url);
-				if (!response.ok) throw new Error(`HTTP ${response.status}`);
-				const blob = await response.blob();
-				const data =
-					`data:${blob.type};base64,` + new Uint8Array(await blob.arrayBuffer()).toBase64();
-				return { Image: { Base64: { data, alt } } };
-			} catch (err) {
-				console.error('Failed to load image', url, err);
-				return undefined;
-			}
+			const data = await fetchPicture(url);
+			return data === undefined ? undefined : { Image: { Base64: { data, alt } } };
 		}
 		return undefined;
 	});
@@ -296,21 +320,52 @@ export async function copyText(text: string | Promise<string>): Promise<boolean>
 	}
 }
 
+/** The fuiz holds more than a share link can */
+class TooBigToShare extends Error {}
+
+/** Quizzes made before pictures were shrunk as they are added still hold them at full size */
+async function withSmallPictures(config: IdlessFullFuizConfig): Promise<IdlessFullFuizConfig> {
+	return await mapIdlessSlidesMedia(config, async (media) => {
+		if (!media) return undefined;
+		const { data, alt } = media.Image.Base64;
+		const picture = await (await fetch(data)).blob();
+		const smaller = await shrinkImage(picture);
+		if (smaller === picture) return media;
+		return { Image: { Base64: { alt, data: (await readImage(smaller)) ?? data } } };
+	});
+}
+
 async function shareURL(config: IdlessFullFuizConfig): Promise<string> {
+	let body = new Blob([JSON.stringify(config)]);
+	if (body.size > MAX_SHARED_BYTES) {
+		body = new Blob([JSON.stringify(await withSmallPictures(config))]);
+	}
+	if (body.size > MAX_SHARED_BYTES) throw new TooBigToShare();
 	const res = await fetch('/share', {
 		method: 'PUT',
 		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify(config)
+		body
 	});
+	if (res.status === 413) throw new TooBigToShare();
 	if (!res.ok) throw new Error(`HTTP ${res.status}`);
 	return env.PUBLIC_PLAY_URL + '/share/' + (await res.json());
 }
 
-/** Puts a fuiz up to share and copies its link. Says whether the link was copied. */
+/** Whether a link was copied, or that the fuiz is too big for one */
+export type ShareResult = boolean | 'too-big';
+
+/** Puts a fuiz up to share and copies its link. */
 export async function shareAndCopyURL(
 	config: IdlessFullFuizConfig | Promise<IdlessFullFuizConfig>
-): Promise<boolean> {
-	return await copyText(Promise.resolve(config).then(shareURL));
+): Promise<ShareResult> {
+	let tooBig = false;
+	const url = Promise.resolve(config)
+		.then(shareURL)
+		.catch((error) => {
+			tooBig = error instanceof TooBigToShare;
+			throw error;
+		});
+	return (await copyText(url)) || (tooBig && 'too-big');
 }
 
 /**
@@ -439,15 +494,27 @@ export function getFuizOrigin(code: string): FuizOrigin | undefined {
 	}
 }
 
-async function playJsonString(config: string, origin?: FuizOrigin): Promise<undefined | string> {
+/** How long to wait for a game to be made, as a weak signal can leave a request hanging. */
+const START_PATIENCE_MS = 30_000;
+
+async function playJsonString(
+	config: string,
+	origin?: FuizOrigin,
+	signal?: AbortSignal
+): Promise<undefined | string> {
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), START_PATIENCE_MS);
 	const res = await bring(env.PUBLIC_BACKEND_URL + '/add', {
 		method: 'POST',
+		signal: controller.signal,
 		mode: 'cors',
 		headers: {
 			'Content-Type': 'application/json'
 		},
 		body: config
 	});
+	clearTimeout(timer);
+	if (signal?.aborted) return undefined;
 
 	if (res === undefined) return m.cannot_connect();
 	if (!res.ok) {
@@ -515,7 +582,7 @@ async function getBackendMedia(
 
 	return {
 		Image: {
-			Corkboard: { id, alt }
+			Corkboard: { id, alt: fitBytes(alt, limits.fuiz.maxImageAltLength) }
 		}
 	};
 }
@@ -546,7 +613,9 @@ export async function playIdlessConfig(
 	onProgress: (progress: StartProgress) => void = () => {},
 	/** Last changes to the slides, made once images are up so that a problem with one can
 	 *  name its slide by the number the host knows */
-	arrange: (config: IdlessFuizConfig) => IdlessFuizConfig = (config) => config
+	arrange: (config: IdlessFuizConfig) => IdlessFuizConfig = (config) => config,
+	/** Aborted when the host leaves the page, so the game doesn't open over the next one */
+	signal?: AbortSignal
 ): Promise<undefined | string> {
 	let backendReadyConfig: IdlessFuizConfig;
 	try {
@@ -558,14 +627,19 @@ export async function playIdlessConfig(
 		}
 		return m.start_game_failed();
 	}
+	if (signal?.aborted) return undefined;
 	onProgress({ phase: 'creating' });
 	try {
 		return await playJsonString(
 			JSON.stringify({
-				config: arrange(backendReadyConfig),
+				config: arrange({
+					...backendReadyConfig,
+					title: fitBytes(backendReadyConfig.title, limits.fuiz.maxTitleLength)
+				}),
 				options
 			}),
-			origin
+			origin,
+			signal
 		);
 	} catch (error) {
 		console.error('Failed to start the game', error);

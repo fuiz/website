@@ -88,6 +88,9 @@
 		flex: 0 1 auto;
 		max-height: 32dvh;
 		min-height: 18dvh;
+		/* Where the browser can tell, a wide picture isn't held open past its own height. */
+		min-height: calc-size(max-content, min(size, 18dvh));
+		padding-inline: 1em;
 	}
 
 	/* The text is 18px here: big enough to use, and past the 16px under which iPhones
@@ -178,6 +181,7 @@
 		.media {
 			max-height: 50dvh;
 			min-height: 0;
+			padding-inline: 0.6em;
 		}
 	}
 </style>

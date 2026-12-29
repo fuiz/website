@@ -21,8 +21,13 @@
 	);
 
 	/** The picture shown with a link to the page: the page's own, if it has one. */
-	let preview = $derived(
-		page.data.preview ?? { src: '/image.png', alt: 'Fuiz: Host Live Quizzes Freely' }
+	let preview: { src: string; alt: string; width?: number; height?: number } = $derived(
+		page.data.preview ?? {
+			src: '/image.png',
+			alt: 'Fuiz: Host Free Live Quizzes',
+			width: 1200,
+			height: 630
+		}
 	);
 
 	/**
@@ -73,6 +78,11 @@
 	<!-- Apps that show a preview of a link only follow the full address of its picture. -->
 	<meta property="og:image" content={new URL(preview.src, page.url.origin).href} />
 	<meta property="og:image:alt" content={preview.alt} />
+	<!-- With its size known, the first person to share a link gets the picture too. -->
+	{#if preview.width}
+		<meta property="og:image:width" content={String(preview.width)} />
+		<meta property="og:image:height" content={String(preview.height)} />
+	{/if}
 </svelte:head>
 
 <!-- The page being left stays underneath: the browser notes how far down it was only once the
@@ -407,7 +417,8 @@
 		--main-font: 'Atkinson Hyperlegible Next Variable', 'Noto Sans Variable', 'Noto Sans Arabic Variable', 'Atkinson Hyperlegible Next Variable Fallback', sans-serif;
 		font-family: var(--main-font);
 		--alternative-font: 'Poppins', 'Poppins Fallback', 'Atkinson Hyperlegible Next Variable', 'Noto Sans Variable', 'Noto Sans Arabic Variable', 'Atkinson Hyperlegible Next Variable Fallback', sans-serif;
-		font-size: 20px;
+		/* 20px, or more for people who have set their browser to larger text */
+		font-size: 125%;
 		color: var(--on-surface);
 	}
 

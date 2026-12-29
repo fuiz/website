@@ -6,7 +6,7 @@
 
 <ul>
 	{#each slide.answers as answer (answer.id)}
-		<li>{answer.text}</li>
+		<li><bdi>{answer.text}</bdi></li>
 	{/each}
 </ul>
 
@@ -17,5 +17,6 @@
 		margin: 0;
 		padding-inline-start: 1.4em;
 		font-size: 0.95em;
+		overflow-wrap: anywhere;
 	}
 </style>

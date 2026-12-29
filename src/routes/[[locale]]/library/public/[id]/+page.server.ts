@@ -18,17 +18,18 @@ export const load = (async ({ params, locals, isDataRequest }) => {
 
 	const fuiz = fixPublish(published);
 
-	const details = (async (): Promise<FuizDetails> => {
+	const details = (async (): Promise<FuizDetails | null> => {
 		const raw = await locals.blobStorage?.get(params.id);
 		// Images are links to /api/library/image (or inline base64 for fuizzes synced
 		// before images were stored separately)
-		const onlineFuiz = raw
-			? (JSON.parse(raw) as { config: IdlessFuizConfig } & OnlineFuizMetadata)
-			: undefined;
-
-		if (!onlineFuiz) {
-			error(500, 'fuiz file not found');
+		let onlineFuiz: ({ config: IdlessFuizConfig } & OnlineFuizMetadata) | undefined;
+		try {
+			onlineFuiz = raw ? JSON.parse(raw) : undefined;
+		} catch (cause) {
+			console.error('Unreadable fuiz file', params.id, cause);
 		}
+		// listed, but the file is missing or damaged: the page says so
+		if (!onlineFuiz?.config) return null;
 
 		return {
 			config: onlineFuiz.config,

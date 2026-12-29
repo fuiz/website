@@ -2,7 +2,9 @@ import { describe, expect, it } from 'bun:test';
 import type { Slide } from '../src/lib/types';
 import {
 	applyToAll,
+	changeSlide,
 	convertSlide,
+	type Forms,
 	followsAll,
 	slideKind
 } from '../src/routes/[[locale]]/create/convert';
@@ -30,7 +32,10 @@ const emptyQuiz = (): Slide => ({
 	id: 1
 });
 const info = (): Slide => ({ InfoSlide: { title: 'I', duration: null }, id: 1 });
-const tf = ['True', 'False'] as const;
+const tf = [
+	['True', 'False'],
+	['Wahr', 'Falsch']
+] as const;
 
 describe('convertSlide', () => {
 	it('keeps the question, its times and points', () => {
@@ -62,6 +67,43 @@ describe('convertSlide', () => {
 			id: 1
 		};
 		expect(slideKind(convertSlide(quiz(), target, 8), tf)).toBe('true-false');
+	});
+});
+
+describe('slideKind', () => {
+	it('knows true or false in another language, but not half of each', () => {
+		const pair = (a: string, b: string): Slide => ({
+			MultipleChoice: { ...fresh, answers: [text(a, true, 0), text(b, false, 1)] },
+			id: 1
+		});
+		expect(slideKind(pair('Falsch', 'Wahr'), tf)).toBe('true-false');
+		expect(slideKind(pair('TRUE', 'FALSE'), tf)).toBe('true-false');
+		expect(slideKind(pair('True', 'Falsch'), tf)).toBe('quiz');
+	});
+});
+
+describe('changeSlide', () => {
+	const forms = (): Forms => ({ byKind: new Map(), given: [] });
+	const texts = (slide: Slide) =>
+		'MultipleChoice' in slide && slide.MultipleChoice.answers.map((a) => a.content.Text);
+
+	it('brings back the answers of the type it had before, with the question as it is now', () => {
+		const known = forms();
+		const once = changeSlide(quiz(), 'quiz', 'type-answer', typed(), 16, known);
+		if (!('TypeAnswer' in once)) throw new Error('not typed');
+		once.TypeAnswer.title = 'New';
+		const back = changeSlide(once, 'type-answer', 'quiz', emptyQuiz(), 8, known);
+		expect(texts(back)).toEqual(['a', 'b', ' ']);
+		expect(back).toMatchObject({ MultipleChoice: { title: 'New', time_limit: 20000 } });
+	});
+
+	it('takes the answers written in between instead', () => {
+		const known = forms();
+		const once = changeSlide(quiz(), 'quiz', 'type-answer', typed(), 16, known);
+		if (!('TypeAnswer' in once)) throw new Error('not typed');
+		once.TypeAnswer.answers[0].text = 'c';
+		const back = changeSlide(once, 'type-answer', 'quiz', emptyQuiz(), 8, known);
+		expect(texts(back)).toEqual(['c', '']);
 	});
 });
 

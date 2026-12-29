@@ -39,6 +39,7 @@
 	{media}
 	{onlock}
 	{onnext}
+	tooLong={0.7}
 >
 	<div class="answers">
 		{#each answers as answer, index (index)}

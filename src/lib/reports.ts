@@ -64,19 +64,40 @@ export function playerRows(report: ReportBody): PlayerRow[] {
 	return toSorted(rows, (a, b) => b.total - a.total);
 }
 
+/**
+ * How a question went. The game counts everyone without points as wrong, whether they answered
+ * or not, but who left it empty is in the response log, unless that says nothing about this
+ * question. In a team game it can't be told, as the counts are of teams there.
+ */
+function outcome(
+	report: ReportBody,
+	index: number
+): { correct: number; wrong: number; unanswered: number } {
+	const { correct, wrong } = report.questions[index];
+	const uncounted = Math.max(0, report.playerCount - correct - wrong);
+	const answers = (report.responses ?? []).map(([, given]) => given.at(index) ?? '');
+	const empty = answers.filter((answer) => answer === '').length;
+	if (uncounted > 0 || report.teams || empty === answers.length) {
+		return { correct, wrong, unanswered: uncounted };
+	}
+	const skipped = Math.min(wrong, empty);
+	return { correct, wrong: wrong - skipped, unanswered: skipped };
+}
+
 export function questionRows(report: ReportBody): QuestionRow[] {
-	return report.questions.map((question, index) => {
-		const { title, correct, wrong } = question;
-		return {
-			index,
-			title,
-			correct,
-			wrong,
-			unanswered: Math.max(0, report.playerCount - correct - wrong),
-			accuracy: report.playerCount > 0 ? correct / report.playerCount : 0,
-			scored: isScored(question)
-		};
-	});
+	return report.questions.map((question, index) => ({
+		index,
+		title: question.title,
+		...outcome(report, index),
+		accuracy: report.playerCount > 0 ? question.correct / report.playerCount : 0,
+		scored: isScored(question)
+	}));
+}
+
+/** How many people played. In a team game, `playerCount` is how many teams did. */
+export function headcount(report: ReportBody): number {
+	if (!report.teams) return report.playerCount;
+	return new Set(report.teams.flatMap(([, members]) => members)).size;
 }
 
 /** Best score anyone achieved on each question, used to normalise the heatmap shading. */
@@ -102,11 +123,10 @@ export function outcomeTotals(report: ReportBody): {
 	wrong: number;
 	unanswered: number;
 } {
-	const scored = report.questions.filter(isScored);
-	const correct = scored.reduce((sum, q) => sum + q.correct, 0);
-	const wrong = scored.reduce((sum, q) => sum + q.wrong, 0);
-	const answerable = scored.length * report.playerCount;
-	return { correct, wrong, unanswered: Math.max(0, answerable - correct - wrong) };
+	const scored = questionRows(report).filter((row) => row.scored);
+	const sum = (of: 'correct' | 'wrong' | 'unanswered') =>
+		scored.reduce((total, row) => total + row[of], 0);
+	return { correct: sum('correct'), wrong: sum('wrong'), unanswered: sum('unanswered') };
 }
 
 /** Share of scored answers that were right, or undefined when nothing was scored. */
@@ -117,7 +137,12 @@ export function overallAccuracy(report: ReportBody): number | undefined {
 
 /** An accuracy as the reports print it, with a dash where there was none to measure. */
 export function formatAccuracy(accuracy: number | undefined): string {
-	return accuracy === undefined ? '—' : `${Math.round(accuracy * 100)}%`;
+	if (accuracy === undefined) return '—';
+	const rounded = Math.round(accuracy * 100);
+	// All or nothing is only said when it was
+	if (rounded === 100 && accuracy < 1) return '99%';
+	if (rounded === 0 && accuracy > 0) return '1%';
+	return `${rounded}%`;
 }
 
 export function averageScore(report: ReportBody): number {
@@ -142,6 +167,7 @@ export type ReportSheet = {
 	separator: ',' | ';';
 	name: string;
 	team: string;
+	players: string;
 	total: string;
 	correct: string;
 };
@@ -150,6 +176,7 @@ const plainSheet: ReportSheet = {
 	separator: ',',
 	name: 'Name',
 	team: 'Team',
+	players: 'Players',
 	total: 'Total',
 	correct: 'Correct'
 };
@@ -186,17 +213,19 @@ function questionHeader(report: ReportBody): string[] {
  * column after it. Unscored questions keep their column, because dropping it would renumber
  * the rest and break the match with the response log, but leave the cell empty rather than
  * claim a zero. How many questions there were to get right is in the heading, because Excel
- * takes a cell saying `3/4` for a date.
+ * takes a cell saying `3/4` for a date. In a team game a row is a team, with who was in it.
  */
 export function reportToCsv(report: ReportBody, sheet: ReportSheet = plainSheet): string {
+	const members = report.teams && new Map(report.teams);
 	const header = [
-		sheet.name,
+		...(members ? [sheet.team, sheet.players] : [sheet.name]),
 		...questionHeader(report),
 		sheet.total,
 		`${sheet.correct} (/${scoredQuestionCount(report)})`
 	];
 	const rows = playerRows(report).map((row) => [
 		row.name,
+		...(members ? [members.get(row.name)?.join(', ') ?? ''] : []),
 		...report.questions.map((question, index) =>
 			isScored(question) ? String(row.scores.at(index) ?? 0) : ''
 		),
@@ -226,7 +255,9 @@ function teamByPlayer(report: ReportBody): Map<string, string> {
 export function responsesToCsv(report: ReportBody, sheet: ReportSheet = plainSheet): string {
 	const teams = teamByPlayer(report);
 	const header = [sheet.name, ...(teams.size > 0 ? [sheet.team] : []), ...questionHeader(report)];
-	const rows = toSorted(report.responses ?? [], ([a], [b]) => a.localeCompare(b)).map(
+	// "Player 2" comes before "Player 10"
+	const { compare } = new Intl.Collator(undefined, { numeric: true });
+	const rows = toSorted(report.responses ?? [], ([a], [b]) => compare(a, b)).map(
 		([name, answers]) => [
 			name,
 			...(teams.size > 0 ? [teams.get(name) ?? ''] : []),

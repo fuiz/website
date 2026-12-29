@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import {
 	lastGameOptions,
 	musicWasOn,
+	openGame,
 	rememberGameOptions,
 	rememberMusic
 } from '../src/lib/gameOptions';
@@ -32,5 +33,12 @@ describe('game options', () => {
 		expect(musicWasOn()).toBe(false);
 		rememberMusic(true);
 		expect(musicWasOn()).toBe(true);
+	});
+
+	it('knows the game left open until it is over', () => {
+		openGame.set('12345');
+		expect(openGame.get()).toBe('12345');
+		openGame.forget();
+		expect(openGame.get()).toBeUndefined();
 	});
 });

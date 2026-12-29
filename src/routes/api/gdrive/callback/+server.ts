@@ -1,11 +1,19 @@
 import { error } from '@sveltejs/kit';
-import { exchangeCodeForTokens } from '../driveUtil';
+import { exchangeCodeForTokens, ownPage } from '../driveUtil';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, cookies }) => {
 	const code = url.searchParams.get('code');
 	const state = url.searchParams.get('state');
 	const errorParam = url.searchParams.get('error');
+
+	// They chose not to after all, so back to what they were doing
+	if (errorParam === 'access_denied') {
+		const returnUrl = ownPage(cookies.get('oauth_return'));
+		cookies.delete('oauth_state', { path: '/' });
+		cookies.delete('oauth_return', { path: '/' });
+		return new Response(null, { status: 302, headers: { Location: returnUrl } });
+	}
 
 	if (errorParam) {
 		error(400, `OAuth error: ${errorParam}`);
@@ -31,7 +39,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 	}
 
 	// Get the return URL from cookie
-	const returnUrl = cookies.get('oauth_return') || '/';
+	const returnUrl = ownPage(cookies.get('oauth_return'));
 
 	// Clear the one-time use cookies
 	cookies.delete('oauth_state', { path: '/' });

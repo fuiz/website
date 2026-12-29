@@ -72,6 +72,15 @@ export function lastGameOptions(): GameOptions {
 	}
 }
 
+const OPEN_GAME_KEY = 'open_game';
+
+/** The code of the game this browser is hosting, for a host who left it by mistake. */
+export const openGame = {
+	get: () => remembered.get(OPEN_GAME_KEY),
+	set: (code: string) => remembered.set(OPEN_GAME_KEY, code),
+	forget: () => remembered.forget(OPEN_GAME_KEY)
+};
+
 const MUSIC_KEY = 'music';
 
 /** Whether the music was left on; a host who mutes it doesn't want it back with the next game. */

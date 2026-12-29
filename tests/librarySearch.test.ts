@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import type { FuizInsertData } from '../src/lib/db/base';
 import { ftsQuery } from '../src/lib/db/search';
 import { SQLiteDatabase } from '../src/lib/db/sqlite';
+import { subjectNamed } from '../src/lib/subjectStyle';
 
 const schema = await Bun.file(`${import.meta.dir}/../src/schema.sql`).text();
 
@@ -48,11 +49,13 @@ const ids = async (term: string, filters = {}, limit = 24, offset = 0) =>
 
 describe('ftsQuery', () => {
 	it('requires every word and lets the last one be a prefix', () => {
-		expect(ftsQuery('roman hist')).toBe('"roman" "hist"*');
+		expect(ftsQuery('roman hist')).toBe('"roman" AND "hist"*');
 	});
 
 	it('leaves no FTS syntax through', () => {
-		expect(ftsQuery('title:x OR "y" NEAR(z)')).toBe('"title" "x" "OR" "y" "NEAR" "z"*');
+		expect(ftsQuery('title:x OR "y" NEAR(z)')).toBe(
+			'"title" AND "x" AND "OR" AND "y" AND "NEAR" AND "z"*'
+		);
 		expect(ftsQuery('*** ---')).toBeNull();
 	});
 });
@@ -76,6 +79,54 @@ describe('library search', () => {
 		await db.upsertFuiz(fuiz('ecole', { title: "L'école primaire", language: 'fr' }));
 		expect(await ids('ecole')).toEqual(['ecole']);
 		expect(await ids('École')).toEqual(['ecole']);
+	});
+
+	it('finds something close when nothing matches as typed', async () => {
+		await db.upsertFuiz(fuiz('volcano', { title: 'Volcano facts', keywords: '["lava"]' }));
+		await db.upsertFuiz(fuiz('dinosaur', { title: 'The last dinosaurs' }));
+		await db.upsertFuiz(fuiz('nature', { title: 'Naturwissenschaften', language: 'de' }));
+		for (const [typed, found] of [
+			['volcanoes', 'volcano'],
+			['dinosuar', 'dinosaur'],
+			['wissenschaft', 'nature'],
+			['volcano quiz', 'volcano'],
+			['quiz about dinosaurs', 'dinosaur']
+		]) {
+			const page = await db.search(typed, {}, 24);
+			expect(page.results.map((r) => r.id)).toEqual([found]);
+			expect(page.close).toBe(true);
+		}
+		expect((await db.search('volcano', {}, 24)).close).toBe(false);
+		expect((await db.search('volcanoes', { languages: ['de'] }, 24)).total).toBe(0);
+		expect((await db.search('zebra', {}, 24)).total).toBe(0);
+	});
+
+	it('finds words in languages written without spaces', async () => {
+		await db.upsertFuiz(fuiz('china', { title: '中国历史小测验', language: 'zh-cn' }));
+		expect(await ids('历史')).toEqual(['china']);
+		expect(await ids('中国 历史')).toEqual(['china']);
+		expect(await ids('地理')).toEqual([]);
+	});
+
+	it('takes ss and ß for the same', async () => {
+		await db.upsertFuiz(fuiz('ball', { title: 'Fußball', language: 'de' }));
+		expect(await ids('fussball')).toEqual(['ball']);
+		expect(await ids('Fußball')).toEqual(['ball']);
+	});
+
+	it('does not list everything for a search without letters', async () => {
+		await db.upsertFuiz(fuiz('plain'));
+		await db.upsertFuiz(fuiz('party', { title: 'Party 🎉' }));
+		expect(await ids('???')).toEqual([]);
+		expect(await ids('🎉')).toEqual(['party']);
+	});
+
+	it('also finds a subject by its name in the site language', async () => {
+		expect(subjectNamed('geschichte ', 'de')).toBe('History');
+		expect(subjectNamed('histoire', 'de')).toBeUndefined();
+		await db.upsertFuiz(fuiz('rome', { title: 'Römische Kaiser', subjects: '["History"]' }));
+		await db.upsertFuiz(fuiz('named', { title: 'Geschichte Algeriens' }));
+		expect((await ids('Geschichte', { named: 'History' })).toSorted()).toEqual(['named', 'rome']);
 	});
 
 	it('filters by language, subject and grade together with the term', async () => {

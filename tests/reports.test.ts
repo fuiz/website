@@ -4,6 +4,7 @@ import {
 	formatAccuracy,
 	hardestQuestion,
 	hasResponses,
+	headcount,
 	outcomeTotals,
 	overallAccuracy,
 	pivotResponses,
@@ -341,5 +342,77 @@ describe('hasResponses', () => {
 
 	it('is true once there is a log to export', () => {
 		expect(hasResponses(makeReport({ responses: [['Amina', ['Physics', '']]] }))).toBe(true);
+	});
+});
+
+describe('who left a question empty', () => {
+	const responses: [string, string[]][] = [
+		['Amina', ['energy', '']],
+		['Tomás', ['', '']],
+		['Priya', ['heat', '']]
+	];
+	const questions = [
+		{ title: 'What is ATP?', correct: 1, wrong: 2 },
+		{ title: 'Name the organelle', correct: 1, wrong: 2 }
+	];
+
+	it('is not counted as wrong, where the answers are on file', () => {
+		const report = makeReport({ questions, responses });
+		const [first, second] = questionRows(report);
+		expect(first).toMatchObject({ correct: 1, wrong: 1, unanswered: 1 });
+		// nobody's answer to this one was captured, so nothing is known
+		expect(second).toMatchObject({ correct: 1, wrong: 2, unanswered: 0 });
+		expect(outcomeTotals(report)).toEqual({ correct: 2, wrong: 3, unanswered: 1 });
+	});
+
+	it('is left out of it in a team game, whose counts are of teams', () => {
+		const report = makeReport({ questions, responses, teams: [['Reds', ['Amina', 'Tomás']]] });
+		expect(questionRows(report)[0]).toMatchObject({ wrong: 2, unanswered: 0 });
+	});
+});
+
+describe('a team game', () => {
+	const report = makeReport({
+		playerCount: 2,
+		results: [
+			['Reds', [1000, 0]],
+			['Blues', [0, 0]]
+		],
+		teams: [
+			['Reds', ['Amina', 'Tomás']],
+			['Blues', ['Priya']]
+		]
+	});
+
+	it('counts people rather than teams', () => {
+		expect(headcount(report)).toBe(3);
+		expect(headcount(makeReport())).toBe(3);
+	});
+
+	it('names who was in each team in the results', () => {
+		const [header, reds] = reportToCsv(report).split('\n');
+		expect(header.startsWith('Team,Players,1. ')).toBe(true);
+		expect(reds.startsWith('Reds,"Amina, Tomás",1000')).toBe(true);
+	});
+});
+
+describe('small things of the reports', () => {
+	it('says 100% and 0% only when it was so', () => {
+		expect(formatAccuracy(0.999)).toBe('99%');
+		expect(formatAccuracy(0.001)).toBe('1%');
+		expect(formatAccuracy(1)).toBe('100%');
+		expect(formatAccuracy(0)).toBe('0%');
+	});
+
+	it('lists numbered players in the order of their numbers', () => {
+		const csv = responsesToCsv(
+			makeReport({ responses: ['P 10', 'P 2', 'P 1'].map((name) => [name, ['x', 'y']]) })
+		);
+		expect(
+			csv
+				.split('\n')
+				.slice(1)
+				.map((row) => row.split(',')[0])
+		).toEqual(['P 1', 'P 2', 'P 10']);
 	});
 });

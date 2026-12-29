@@ -20,7 +20,7 @@
 </script>
 
 <div class="wrap">
-	<div class="note">{note}</div>
+	<div class="note" data-spoken>{note}</div>
 	<div class="board">
 		<ResponseList {responses} {emptyMessage} {badgeLabel} />
 	</div>
@@ -38,10 +38,17 @@
 	.note {
 		box-sizing: border-box;
 		min-height: 2.3em;
+		text-wrap: balance;
 		padding: 0.4em;
 		text-align: center;
 		opacity: 0.7;
 		font-family: var(--alternative-font);
+	}
+
+	@media (min-width: 601px) {
+		.note {
+			font-size: 1.2em;
+		}
 	}
 
 	.board {

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
 	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
+	import { draftPicks, keepDraft } from '$lib/question-types/player/draft';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import Check from '~icons/custom/check';
 
@@ -20,7 +21,14 @@
 		onanswer: (indices: number[]) => void;
 	} = $props();
 
-	let picked = $state<number[]>([]);
+	// svelte-ignore state_referenced_locally
+	const draft = keepDraft('Voting', questionText);
+	// svelte-ignore state_referenced_locally
+	let picked = $state<number[]>(draftPicks(draft.read(), ideas.length).slice(0, maxVotes));
+	$effect(() => draft.write(picked));
+
+	/** Nobody can give more votes than there are ideas. */
+	let votes = $derived(Math.min(maxVotes, ideas.length));
 
 	function toggle(index: number) {
 		if (picked.includes(index)) {
@@ -42,7 +50,7 @@
 		if (picked.length > 0) onanswer(picked);
 	}}
 >
-	<p class="hint" data-spoken>{m.brainstorm_vote_hint({ count: maxVotes })}</p>
+	<p class="hint" data-spoken>{m.brainstorm_vote_hint({ count: votes })}</p>
 	<ul class="ideas">
 		{#each ideas as idea, index (index)}
 			{@const chosen = picked.includes(index)}
@@ -68,7 +76,13 @@
 	</ul>
 	{#snippet footer()}
 		<FancyButton disabled={picked.length === 0}>
-			<div class="submit">{m.submit()}</div>
+			<div class="submit">
+				{m.submit()}
+				{#if votes > 1 && picked.length > 0}
+					<!-- The hint that says how many is out of sight down a long list. -->
+					<span dir="ltr">({picked.length}/{votes})</span>
+				{/if}
+			</div>
 		</FancyButton>
 	{/snippet}
 </AnswerStage>

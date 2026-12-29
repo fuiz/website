@@ -6,7 +6,7 @@
 </script>
 
 {#if slide.body}
-	<p class="body">{slide.body}</p>
+	<p class="body" dir="auto">{slide.body}</p>
 {/if}
 <div class="note">{m.info_slide_note()}</div>
 
@@ -15,6 +15,7 @@
 		margin: 0;
 		font-size: 0.9em;
 		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 	}
 
 	.note {

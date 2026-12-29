@@ -44,7 +44,7 @@
 			alt={m.prev_slide()}
 			disabled={previous === undefined}
 			onclick={() => previous && onview(previous.index)}
-			padding="0.2em"
+			padding="0.5em"
 		>
 			<ChevronLeft height="1.4em" width="1.4em" />
 		</IconButton>
@@ -53,7 +53,7 @@
 			alt={m.next_slide()}
 			disabled={next === undefined}
 			onclick={() => next && onview(next.index)}
-			padding="0.2em"
+			padding="0.5em"
 		>
 			<ChevronRight height="1.4em" width="1.4em" />
 		</IconButton>
@@ -95,7 +95,16 @@
 		align-items: center;
 		justify-content: space-between;
 		width: min(30em, 100%);
-		margin: 0 auto;
+		margin: -0.3em auto;
+	}
+
+	/* Larger to hit, with the arrows still in line with the card below. */
+	.nav > :global(:first-child) {
+		margin-inline-start: -0.3em;
+	}
+
+	.nav > :global(:last-child) {
+		margin-inline-end: -0.3em;
 	}
 
 	/* Previous sits on the right in a right-to-left language, so its arrow

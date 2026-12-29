@@ -54,12 +54,16 @@ export type SearchFilters = {
 	grades?: Grade[];
 	/** Only fuizzes people made, not generated ones */
 	community?: boolean;
+	/** The subject whose name was searched for: its fuizzes are found as well */
+	named?: Subject;
 };
 
 export type SearchPage = {
 	results: PublishedFuizDB[];
 	/** Number of matches over all pages */
 	total: number;
+	/** Nothing matched what was typed; these come close to it */
+	close: boolean;
 };
 
 /** A fuiz waiting to be synced from Git */

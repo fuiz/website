@@ -1,12 +1,12 @@
+import { isTrueFalse } from '$lib/question-types/trueFalse';
 import type { Slide } from '$lib/types';
 import { newId } from '$lib/typing';
 
 /** The key of the template a slide could have been made from */
-export function slideKind(slide: Slide, trueFalse: readonly [string, string]): string {
+export function slideKind(slide: Slide, trueFalse: readonly (readonly [string, string])[]): string {
 	if ('MultipleChoice' in slide) {
-		const texts = slide.MultipleChoice.answers.map(({ content }) => content.Text.trim());
-		const both = texts.length === 2 && trueFalse.every((text) => texts.includes(text));
-		return both ? 'true-false' : 'quiz';
+		const texts = slide.MultipleChoice.answers.map(({ content }) => content.Text);
+		return isTrueFalse(texts, trueFalse) ? 'true-false' : 'quiz';
 	}
 	if ('TypeAnswer' in slide) return 'type-answer';
 	if ('Slider' in slide) return 'slider';
@@ -54,15 +54,10 @@ export function slideBody(slide: Slide) {
 	return slide.InfoSlide;
 }
 
-/**
- * Turns a question into another type, keeping what both have: its text and picture, and its
- * times, points and answers where there is a place for them.
- * @param fresh an empty question of the new type
- * @param max the answers it can have
- */
-export function convertSlide(slide: Slide, fresh: Slide, max: number): Slide {
+/** Gives a question the text, picture, times and points of another, where it has a place for them. */
+function carryOver(slide: Slide, target: Slide): void {
 	const from = slideBody(slide);
-	const to = slideBody(fresh);
+	const to = slideBody(target);
 	to.title = from.title;
 	to.media = from.media;
 	if ('introduce_question' in from && 'introduce_question' in to) {
@@ -70,28 +65,77 @@ export function convertSlide(slide: Slide, fresh: Slide, max: number): Slide {
 	}
 	if ('time_limit' in from && 'time_limit' in to) to.time_limit = from.time_limit;
 	// Opinions are worth nothing, which says nothing about what a right answer should be.
-	if (isScored(slide) && isScored(fresh) && 'points_awarded' in from && 'points_awarded' in to) {
+	if (isScored(slide) && isScored(target) && 'points_awarded' in from && 'points_awarded' in to) {
 		to.points_awarded = from.points_awarded;
 	}
+}
+
+/** What a question was as the types it had before, for going back to one of them. */
+export type Forms = {
+	readonly byKind: Map<string, Slide>;
+	/** The answers it got from the last change of type */
+	given: Answer[];
+};
+
+const sameTexts = (a: Answer[], b: Answer[]) =>
+	a.length === b.length && a.every(({ text }, i) => text === b[i].text);
+
+/**
+ * Changes the type of a question as `convertSlide` does. Going back to a type it had brings back
+ * what the types in between had no place for, unless other answers were written since.
+ * @param from the type it has, and `to` the one it gets, as keys of their templates
+ */
+export function changeSlide(
+	slide: Slide,
+	from: string,
+	to: string,
+	fresh: Slide,
+	max: number,
+	forms: Forms
+): Slide {
+	if (!sameTexts(answersOf(slide), forms.given)) {
+		for (const [kind, form] of forms.byKind) {
+			if ('answers' in slideBody(form)) forms.byKind.delete(kind);
+		}
+	}
+	forms.byKind.set(from, slide);
+	const before = forms.byKind.get(to);
+	if (before) carryOver(slide, before);
+	const changed = before ?? convertSlide(slide, fresh, max);
+	forms.given = answersOf(changed);
+	return changed;
+}
+
+/**
+ * Turns a question into another type, keeping what both have: its text and picture, and its
+ * times, points and answers where there is a place for them.
+ * @param fresh an empty question of the new type
+ * @param max the answers it can have
+ */
+export function convertSlide(slide: Slide, fresh: Slide, max: number): Slide {
+	carryOver(slide, fresh);
 
 	const answers = answersOf(slide);
 	if (answers.length === 0) return fresh;
+	// There is nothing to choose from, or to put in order, with only one
+	const blank = { text: '', correct: false };
+	const choices = [...answers.slice(0, max), ...Array(Math.max(0, 2 - answers.length)).fill(blank)];
 	if ('MultipleChoice' in fresh) {
 		// True or false brings its own answers
 		if (fresh.MultipleChoice.answers.some(({ content }) => content.Text)) return fresh;
-		fresh.MultipleChoice.answers = answers
-			.slice(0, max)
-			.map(({ text, correct }) => ({ content: { Text: text }, correct, id: newId() }));
+		fresh.MultipleChoice.answers = choices.map(({ text, correct }) => ({
+			content: { Text: text },
+			correct,
+			id: newId()
+		}));
 		// Only true or false gets here from the same type: room for the choices it lacked
-		if ('MultipleChoice' in slide && answers.length < max) {
+		if ('MultipleChoice' in slide && choices.length < max) {
 			fresh.MultipleChoice.answers.push({ content: { Text: '' }, correct: false, id: newId() });
 		}
 	} else if ('Poll' in fresh) {
-		fresh.Poll.answers = answers
-			.slice(0, max)
-			.map(({ text }) => ({ content: { Text: text }, id: newId() }));
+		fresh.Poll.answers = choices.map(({ text }) => ({ content: { Text: text }, id: newId() }));
 	} else if ('Order' in fresh) {
-		fresh.Order.answers = answers.slice(0, max).map(({ text }) => ({ text, id: newId() }));
+		fresh.Order.answers = choices.map(({ text }) => ({ text, id: newId() }));
 	} else if ('TypeAnswer' in fresh) {
 		const right = answers.filter(({ correct }) => correct);
 		// Every answer listed there is accepted

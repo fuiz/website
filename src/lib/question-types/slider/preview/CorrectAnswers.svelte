@@ -8,13 +8,16 @@
 	let unit = $derived(slide.unit ?? undefined);
 </script>
 
+<!-- a sum, which reads left to right in every language -->
 <div class="answer">
-	<strong>{formatSliderValue(slide.correct, slide.range, unit)}</strong>
-	{#if slide.tolerance > 0}
-		<span class="tolerance">
-			± {formatSliderValue(slide.tolerance, slide.range, unit)}
-		</span>
-	{/if}
+	<bdi dir="ltr">
+		<strong>{formatSliderValue(slide.correct, slide.range, unit)}</strong>
+		{#if slide.tolerance > 0}
+			<span class="tolerance">
+				± {formatSliderValue(slide.tolerance, slide.range, unit)}
+			</span>
+		{/if}
+	</bdi>
 </div>
 <div class="range">
 	{m.range_label({
@@ -26,9 +29,6 @@
 <style>
 	.answer {
 		font-size: 1.05em;
-		display: flex;
-		align-items: baseline;
-		gap: 0.35em;
 	}
 
 	.tolerance {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getContext } from 'svelte';
+	import { getContext, onDestroy } from 'svelte';
 	import Modal from '$lib/feedback/Modal.svelte';
 	import { rememberMusic } from '$lib/gameOptions';
 	import Fullscreen from '$lib/layout/Fullscreen.svelte';
@@ -82,11 +82,29 @@
 	// would only repeat the chart already on the slide behind it.
 	let openable = $derived(hostResponses !== undefined);
 
+	let reading = $state(false);
+	let asking: ReturnType<typeof setTimeout> | undefined;
+
+	/** The list keeps up with new answers while it is open, but asks for them no more often. */
+	const ASK_MS = 1000;
+
+	$effect(() => {
+		void responses?.count;
+		if (!reading) return;
+		asking ??= setTimeout(() => {
+			asking = undefined;
+			if (reading) hostResponses?.request();
+		}, ASK_MS);
+	});
+
+	onDestroy(() => clearTimeout(asking));
+
 	function openResponses() {
 		// Asked for on open, so the largest payload of the game only crosses the
 		// wire when someone actually wants to read it.
 		hostResponses?.request();
 		responsesModal?.open();
+		reading = true;
 	}
 </script>
 
@@ -177,8 +195,15 @@
 
 <TeamRosters bind:this={teamRostersModal} />
 
-<Modal bind:this={responsesModal} width="min(46ch, calc(100vw - 2em))">
-	<h2 class="modal-title">{m.responses()}</h2>
+<Modal
+	bind:this={responsesModal}
+	width="min(46ch, calc(100vw - 2em))"
+	labelledby="responses-title"
+	onclose={() => {
+		reading = false;
+	}}
+>
+	<h2 id="responses-title" class="modal-title">{m.responses()}</h2>
 	{#if !players}
 		<div class="empty">{m.loading_responses()}</div>
 	{:else if players.length === 0}
@@ -355,6 +380,13 @@
 		white-space: nowrap;
 	}
 
+	/* Room for a class, so the buttons beside it stay put while answers come in. */
+	.responses span {
+		min-width: 2ch;
+		text-align: center;
+		font-variant-numeric: tabular-nums;
+	}
+
 	button.responses {
 		cursor: pointer;
 	}
@@ -382,7 +414,7 @@
 
 	.player-row {
 		display: grid;
-		grid-template-columns: minmax(6em, 12em) minmax(0, 1fr);
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
 		gap: 0.8em;
 		align-items: baseline;
 		padding: 0.15em 0;
@@ -415,6 +447,12 @@
 	}
 
 	@media (max-width: 600px) {
+		/* No width for the name beside the answer. */
+		.player-row {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0;
+		}
+
 		.topbar {
 			font-size: 1.25em;
 		}

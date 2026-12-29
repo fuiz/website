@@ -119,3 +119,6 @@ export const limits = {
 		maxImageSize: 20_000_000
 	}
 } as const;
+
+/** The most a share link or a quiz being published can hold, in bytes: what Cloudflare KV takes for one value */
+export const MAX_SHARED_BYTES = 25 * 1024 * 1024;

@@ -11,8 +11,8 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import { lintProblemMessages } from '$lib/question-types/lintMessages';
-	import { formatAccuracy, outcomeTotals, overallAccuracy } from '$lib/reports';
-	import { deleteCreation, type InternalReport, loadDatabase } from '$lib/storage';
+	import { formatAccuracy, headcount, outcomeTotals, overallAccuracy } from '$lib/reports';
+	import { deleteCreation, type InternalReport, loadLocalOnly } from '$lib/storage';
 	import { glideTiles } from '$lib/tileTransition';
 	import type { IdlessFullFuizConfig } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
@@ -49,8 +49,29 @@
 		data.quiz ? data.quiz.fuiz.config.title.trim() || m.untitled() : m.create_title()
 	);
 
+	/** What went wrong just now */
+	let failure = $state<string>();
+
+	async function download(config: IdlessFullFuizConfig) {
+		failure = undefined;
+		try {
+			await downloadFuiz(config);
+		} catch (error) {
+			console.error('Failed to download', error);
+			failure = m.download_failed();
+		}
+	}
+
 	async function remove() {
-		await deleteCreation(id, await loadDatabase());
+		failure = undefined;
+		try {
+			// Without waiting for the network: the create page's sync deletes it from a backup
+			await deleteCreation(id, await loadLocalOnly());
+		} catch (error) {
+			console.error('Failed to delete', error);
+			failure = m.delete_failed();
+			return;
+		}
 		// so the create page, shown again from what it last read, doesn't flash it back
 		if (galleryCache.status) {
 			galleryCache.status.creations = galleryCache.status.creations.filter((c) => c.id !== id);
@@ -63,8 +84,8 @@
 	let menuWrap = $state<HTMLDivElement>();
 
 	/** The menu closes on click, so copying needs its own confirmation. */
-	async function share(config: IdlessFullFuizConfig) {
-		outcome?.show(await shareAndCopyURL(config));
+	function share(config: IdlessFullFuizConfig) {
+		outcome?.during(shareAndCopyURL(config));
 	}
 
 	function menuItems(config: IdlessFullFuizConfig): OverflowItem[] {
@@ -79,7 +100,7 @@
 						}
 					]
 				: []),
-			{ label: m.download(), icon: Download, onclick: () => downloadFuiz(config) },
+			{ label: m.download(), icon: Download, onclick: () => download(config) },
 			{
 				label: m.delete_confirm(),
 				icon: DeleteOutline,
@@ -125,6 +146,9 @@
 						· {m.edited_on({ date: dateFormat.format(fuiz.lastEdited) })}
 					</div>
 
+					{#if failure}
+						<p class="failure" role="alert">{failure}</p>
+					{/if}
 					<div class="panel-actions">
 						<FancyButton onclick={() => goto(resolve(localizeHref(`/quiz/${id}/edit`)))}>
 							<div class="action"><Edit height="1.1em" width="1.1em" /> {m.edit()}</div>
@@ -163,7 +187,7 @@
 										<span class="run-players" title={m.number_of_players()}>
 											<span class="sr-only">{m.number_of_players()}:</span>
 											<Groups height="0.9em" width="0.9em" />
-											{report.playerCount}
+											{headcount(report)}
 										</span>
 										<span class="run-bar">
 											<OutcomeBar
@@ -277,6 +301,12 @@
 		font-size: 0.8em;
 		text-align: center;
 		opacity: 0.75;
+	}
+
+	.failure {
+		margin: 0 0 0.6em;
+		font-size: 0.8em;
+		color: var(--danger);
 	}
 
 	.action {

@@ -8,6 +8,8 @@ export type GalleryStatus = {
 	syncing: boolean;
 	/** Whether the last sync left something out of the backup */
 	syncFailed?: boolean;
+	/** Whether that was for being logged out of it */
+	signedOut?: boolean;
 	db: Database;
 };
 

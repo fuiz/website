@@ -65,17 +65,13 @@
 				answerText={answer.text}
 				correct={answer.correct}
 				{fit}
-				onclick={() => {
-					if (onanswer) onanswer(answer.index);
-				}}
+				onclick={onanswer && (() => onanswer(answer.index))}
 			/>
 		{/each}
 		{#each answersFiltered.unknownAnswers as { index } (index)}
 			<EmptyAnswerButton
 				{index}
-				onclick={() => {
-					if (onanswer) onanswer(index);
-				}}
+				onclick={onanswer && (() => onanswer(index))}
 			/>
 		{/each}
 	</div>

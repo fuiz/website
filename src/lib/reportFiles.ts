@@ -16,6 +16,7 @@ const sheet = (): ReportSheet => ({
 	separator: separator(),
 	name: m.nickname(),
 	team: m.team(),
+	players: m.section_players(),
 	total: m.total(),
 	correct: m.correct()
 });

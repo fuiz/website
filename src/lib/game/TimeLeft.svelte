@@ -52,6 +52,14 @@
 		animation: 500ms steps(1) 0s infinite alternate flash;
 	}
 
+	@media (prefers-reduced-motion: reduce) {
+		.container.flashing {
+			animation: none;
+			background: var(--primary);
+			color: var(--on-primary);
+		}
+	}
+
 	.hourglass {
 		position: relative;
 		width: 1.2em;

@@ -1,11 +1,13 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { addIds, playIdlessConfig, type StartProgress } from '$lib/clientOnly';
+	import { addIds, getFuizOrigin, playIdlessConfig, type StartProgress } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
-	import { lastGameOptions, rememberGameOptions } from '$lib/gameOptions';
+	import { checkGame } from '$lib/game/connection';
+	import { lastGameOptions, openGame, rememberGameOptions } from '$lib/gameOptions';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -21,6 +23,7 @@
 		type QuestionType
 	} from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
+	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import Stepper from '$lib/ui/Stepper.svelte';
@@ -54,6 +57,20 @@
 	let progress = $state<StartProgress | undefined>(undefined);
 
 	let errorMessage = $state('');
+
+	// Leaving while the pictures upload is a change of mind: the game shouldn't still open.
+	const left = new AbortController();
+	onDestroy(() => left.abort());
+
+	/**
+	 * The game of this quiz that is still on, if the host came back here from it. Starting
+	 * again would leave its players waiting in a game no one runs.
+	 */
+	async function findOpenGame(uniqueId: string): Promise<string | undefined> {
+		const code = openGame.get();
+		if (code === undefined || getFuizOrigin(code)?.uniqueId !== uniqueId) return undefined;
+		return (await checkGame(code)) === 'on' ? code : undefined;
+	}
 
 	let options = $state(lastGameOptions());
 
@@ -179,24 +196,27 @@
 					errorMessage = '';
 					loading = true;
 					progress = undefined;
+					// As they are now, whatever is switched while the pictures upload
+					const chosen = $state.snapshot(options);
 					playIdlessConfig(
 						config,
 						{
-							random_names: options.nameStyle,
-							show_answers: options.questionsOnPlayersDevices || options.teams,
-							no_leaderboard: !options.leaderboard,
-							profanity: options.censorNames ? 'Censor' : 'Allow',
-							...(options.teams && { teams: { size: options.teamSize, assign_random: options.assignRandom } }),
+							random_names: chosen.nameStyle,
+							show_answers: chosen.questionsOnPlayersDevices || chosen.teams,
+							no_leaderboard: !chosen.leaderboard,
+							profanity: chosen.censorNames ? 'Censor' : 'Allow',
+							...(chosen.teams && { teams: { size: chosen.teamSize, assign_random: chosen.assignRandom } }),
 							// The server picks the delays; the host can switch it during the game.
-							auto_advance: { enabled: options.autoAdvance },
-							presentation: { symbols: options.symbols }
+							auto_advance: { enabled: chosen.autoAdvance },
+							presentation: { symbols: chosen.symbols }
 						},
 						{ uniqueId, versionId },
 						(p) => (progress = p),
 						(ready) => hostPace(
-								shuffle(ready, options.shuffleSlides, options.shuffleAnswers),
-								options.hostPaced
-							)
+								shuffle(ready, chosen.shuffleSlides, chosen.shuffleAnswers),
+								chosen.hostPaced
+							),
+						left.signal
 					).then((err) => {
 						loading = false;
 						progress = undefined;
@@ -252,11 +272,13 @@
 								<ShortText height="1.2em" width="1.2em" />
 								{m.random_name_length()}
 							</Stepper>
-						{/if}
+						{:else}
+						<!-- Random names are never rude -->
 						<Switch id="censor" bind:checked={options.censorNames}>
 							<Gavel height="1.2em" width="1.2em" />
 							{m.censor_names()}
 						</Switch>
+						{/if}
 					</Card>
 				</div>
 
@@ -360,6 +382,15 @@
 						</div>
 					</FancyButton>
 				</div>
+				{#await findOpenGame(uniqueId) then code}
+					{#if code !== undefined}
+						<div class="start-row">
+							<FancyAnchorButton palette="tertiary" href={resolve(localizeHref(`/host/${code}`))}>
+								<div class="back">{m.back_to_game()} <bdi>{code}</bdi></div>
+							</FancyAnchorButton>
+						</div>
+					{/if}
+				{/await}
 			</form>
 		</TypicalPage>
 	{/if}
@@ -427,6 +458,12 @@
 		min-height: 1.3em;
 		font-family: var(--alternative-font);
 		font-variant-numeric: tabular-nums;
+	}
+
+	.back {
+		padding: 0.1em 0.5em;
+		text-align: center;
+		font-family: var(--alternative-font);
 	}
 
 	.style-grid {

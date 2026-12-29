@@ -47,13 +47,15 @@
 >
 	<div class="wrap">
 			<div class="stats">
-				{#if nps}
-					<div class="stat headline">
+				{#if results.total_count === 0}
+					<div class="none" data-spoken>{m.nobody_answered()}</div>
+				{:else if nps}
+					<div class="stat headline" data-spoken>
 						<span class="value" dir="ltr">{Math.round(nps.score)}</span>
 						<span class="caption">{m.nps_score()}</span>
 					</div>
 				{:else if results.average !== null}
-					<div class="stat headline">
+					<div class="stat headline" data-spoken>
 						<span class="value">{decimal(results.average)}</span>
 						<span class="caption">{m.average_rating()}</span>
 					</div>
@@ -108,9 +110,14 @@
 		font-size: 3em;
 	}
 
+	.none {
+		font-size: 1.4em;
+		opacity: 0.7;
+	}
+
 	.caption {
 		opacity: 0.7;
-		font-size: 0.9em;
+		font-size: 1.2em;
 	}
 
 	.area {

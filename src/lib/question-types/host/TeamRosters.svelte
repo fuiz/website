@@ -6,6 +6,8 @@
 
 	const teamRosters = getContext<HostTeamRosters | undefined>(HOST_TEAM_ROSTERS);
 
+	const id = $props.id();
+
 	let modal = $state<Modal>();
 	let refresh: ReturnType<typeof setInterval> | undefined;
 
@@ -34,8 +36,8 @@
 	let teams = $derived(teamRosters?.list);
 </script>
 
-<Modal bind:this={modal} width="min({(teams?.length ?? 0) > 4 ? 90 : 52}ch, calc(100vw - 2em))" {onclose}>
-	<h2 class="modal-title">{m.team_rosters()}</h2>
+<Modal bind:this={modal} width="min({(teams?.length ?? 0) > 4 ? 90 : 52}ch, calc(100vw - 2em))" labelledby="{id}-title" {onclose}>
+	<h2 class="modal-title" id="{id}-title">{m.team_rosters()}</h2>
 	{#if !teams}
 		<div class="empty">{m.loading_teams()}</div>
 	{:else if teams.length === 0}

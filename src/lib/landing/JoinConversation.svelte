@@ -109,7 +109,7 @@
 		background: color-mix(in srgb, var(--on-surface) 55%, transparent);
 	}
 
-	@media (prefers-reduced-motion: reduce) {
+	@media print, (prefers-reduced-motion: reduce) {
 		.message {
 			opacity: 1;
 			translate: 0 0;

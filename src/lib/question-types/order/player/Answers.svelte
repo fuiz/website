@@ -5,6 +5,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLook } from '$lib/presentation.svelte';
 	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
+	import { draftOrder, keepDraft } from '$lib/question-types/player/draft';
 	import { symbolFor } from '$lib/symbols';
 	import type { Media } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
@@ -39,7 +40,11 @@
 	const look = getLook();
 
 	// svelte-ignore state_referenced_locally
-	let items = $state<Item[]>(answers.map((answer, index) => ({ answer, id: index })));
+	const draft = keepDraft('Order', questionText + answers.join('\n'));
+	// svelte-ignore state_referenced_locally
+	const order = draftOrder(draft.read(), answers.length) ?? answers.map((_, i) => i);
+	let items = $state<Item[]>(order.map((id) => ({ answer: answers[id], id })));
+	$effect(() => draft.write(items.map(({ id }) => id)));
 
 	// Long answers are set smaller, so that more of the list is on the screen at once.
 	let long = $derived(Math.max(...answers.map((answer) => answer.length)) > 30);
@@ -79,7 +84,16 @@
 		scroll: number;
 		slots: Slot[];
 	}>();
-	let by = $derived(drag ? drag.y - drag.startY + drag.scroll - drag.startScroll : 0);
+	let by = $derived.by(() => {
+		if (!drag) return 0;
+		// It stays within the list, however far the finger goes.
+		const { slots, from } = drag;
+		const { top, height } = slots[from];
+		const last = slots[slots.length - 1];
+		const far = drag.y - drag.startY + drag.scroll - drag.startScroll;
+		const end = last.top + last.height - top - height;
+		return Math.max(slots[0].top - top, Math.min(end, far));
+	});
 	let to = $derived(drag ? placeOf(drag.slots, drag.from, by) : 0);
 	let shifts = $derived(
 		drag
@@ -131,7 +145,11 @@
 		let frame = requestAnimationFrame(function scroll() {
 			frame = requestAnimationFrame(scroll);
 			if (!drag || drag.y === drag.startY) return;
-			const { top, bottom } = box.getBoundingClientRect();
+			const { top } = box.getBoundingClientRect();
+			// The bottom of what can be seen of the list, above the button to send it.
+			const bottom =
+				box.querySelector('.footer')?.getBoundingClientRect().top ??
+				box.getBoundingClientRect().bottom;
 			const over = Math.max(0, drag.y - bottom + EDGE) - Math.max(0, top + EDGE - drag.y);
 			if (over === 0) return;
 			box.scrollTop += Math.max(-1, Math.min(1, over / EDGE)) * SPEED;

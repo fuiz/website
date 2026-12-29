@@ -8,7 +8,8 @@
 		centered = true,
 		lightText = false,
 		padding = '5px',
-		maxLength = undefined
+		maxLength = undefined,
+		maxBytes = undefined
 	}: {
 		value: string;
 		placeholder: string;
@@ -19,6 +20,8 @@
 		lightText?: boolean;
 		padding?: string;
 		maxLength?: number;
+		/** The most the game server takes, where it counts bytes: Arabic has two to a letter. */
+		maxBytes?: number;
 	} = $props();
 
 	let placeholderColor = $derived(
@@ -37,7 +40,7 @@
 
 <textarea
 	bind:this={editableElement}
-	{@attach oneLineField((text) => (value = text))}
+	{@attach oneLineField((text) => (value = text), maxBytes)}
 	{value}
 	class={['root', { centered }]}
 	dir="auto"

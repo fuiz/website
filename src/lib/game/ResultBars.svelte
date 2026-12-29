@@ -32,7 +32,7 @@
 		emptyMessage?: string | undefined;
 	} = $props();
 
-	let maxCount = $derived(Math.max(...bars.map((bar) => bar.count), 1));
+	let maxCount = $derived(Math.max(...bars.map((bar) => bar.count), 0));
 
 	function percentage(count: number): string | undefined {
 		if (!total) return undefined;
@@ -41,10 +41,11 @@
 </script>
 
 {#if bars.length === 0}
-	<div class="empty">{emptyMessage ?? m.no_responses()}</div>
+	<div class="empty" data-spoken>{emptyMessage ?? m.no_responses()}</div>
 {:else}
-	<div class="grid">
+	<ul class="grid" class:none={maxCount === 0}>
 		{#each bars as bar, index (index)}
+			<li data-spoken>
 			<div
 				class="label"
 				class:faded={bar.correct === false}
@@ -58,15 +59,16 @@
 				</span>
 			</div>
 			<div class={['bar-row', paletteClass(bar.palette ?? index)]} class:faded={bar.correct === false}>
-				<div class="bar" style:--width="{(bar.count / maxCount) * 100}%">
+				<div class="bar" style:--width="{(bar.count / Math.max(maxCount, 1)) * 100}%">
 					<span class="count">{bar.count}</span>
 				</div>
 				{#if percentage(bar.count)}
 					<span class="pct">{percentage(bar.count)}</span>
 				{/if}
 			</div>
+			</li>
 		{/each}
-	</div>
+	</ul>
 {/if}
 
 <style>
@@ -80,6 +82,17 @@
 		margin: 0 auto;
 		padding: 0.5em 0;
 		font-size: 1.35em;
+		list-style: none;
+	}
+
+	/* With no bars to compare, what is left goes in the middle. */
+	.grid.none {
+		grid-template-columns: auto auto;
+		justify-content: center;
+	}
+
+	li {
+		display: contents;
 	}
 
 	.label {
@@ -136,7 +149,7 @@
 	}
 
 	.pct {
-		font-size: 0.75em;
+		font-size: 0.85em;
 		opacity: 0.7;
 		font-family: var(--alternative-font);
 		flex: none;

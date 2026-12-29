@@ -1,5 +1,6 @@
 import type { Attachment } from 'svelte/attachments';
 import { prefersReducedMotion } from 'svelte/motion';
+import { localesByName } from '$lib/localeStrategies';
 import * as m from '$lib/paraglide/messages.js';
 import { getLocale, type Locale, locales } from '$lib/paraglide/runtime';
 
@@ -44,7 +45,7 @@ export class LocaleCycle {
 	};
 
 	next() {
-		this.cycling = locales[(locales.indexOf(this.cycling) + 1) % locales.length];
+		this.cycling = localesByName[(localesByName.indexOf(this.cycling) + 1) % localesByName.length];
 	}
 
 	point(locale: Locale | undefined) {

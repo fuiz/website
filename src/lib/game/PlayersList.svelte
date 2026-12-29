@@ -55,7 +55,10 @@
 		if (kind === 'mouse' && slidUnder) return;
 
 		const button = event.currentTarget;
-		const next = button.nextElementSibling ?? button.previousElementSibling;
+		// In a crowd, the names past what fits are there but hidden
+		const next = [button.nextElementSibling, button.previousElementSibling].find(
+			(other) => other !== null && getComputedStyle(other).visibility !== 'hidden'
+		);
 		const byKeyboard = button.matches(':focus-visible');
 		armed = undefined;
 		onkick?.(player);

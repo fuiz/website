@@ -133,9 +133,6 @@
 	/** In a crowd, no more names than this are drawn until the host asks for all of
 	 *  them; far fewer ever fit. */
 	const DRAWN = 150;
-	/** Past this many teams, their cards are packed closer to fit the screen. */
-	const MANY_TEAMS = 10;
-
 	const nextStage: Stage = $derived(
 		showingTeams
 			? 'rosters'
@@ -218,7 +215,7 @@
 		return {
 			arrive() {
 				for (const member of document.querySelectorAll<HTMLElement>('.lobby .member')) {
-					name(member, ids.get(member.textContent?.trim() ?? ''));
+					name(member, ids.get(member.querySelector('bdi')?.textContent ?? ''));
 				}
 			},
 			release() {
@@ -311,8 +308,16 @@
 		}
 	}
 
+	/** How small the teams' cards get to fit on the screen, and how large they are when too
+	 *  many do not fit even then. */
+	const SMALLEST_TEAMS = 0.4;
+	const ALL_TEAMS_TOO_MANY = 0.65;
+
 	/** The smallest a name is drawn, in pixels. */
 	const SMALLEST_TEXT = 12;
+
+	/** How far a crowd's names step down before the rest wait behind a button, in twentieths. */
+	const SMALLEST_IN_CROWD = 11;
 
 	/** The height the button under a crowd takes, in ems. */
 	const BUTTON_ROOM = 3;
@@ -343,7 +348,7 @@
 			// still be read. On a small phone the rest of the names then scroll.
 			node.style.setProperty('--fit', '1');
 			const readable = (SMALLEST_TEXT / parseFloat(getComputedStyle(node).fontSize)) * 20;
-			const smallest = Math.min(20, Math.max(crowd ? 14 : 10, Math.ceil(readable)));
+			const smallest = Math.min(20, Math.max(crowd ? SMALLEST_IN_CROWD : 10, Math.ceil(readable)));
 			let whole = false;
 			for (let steps = 20; steps >= smallest && !whole; steps--) {
 				node.style.setProperty('--fit', String(steps / 20));
@@ -425,10 +430,11 @@
 				<div id="hover-popover" popover="hint" class="fuiz-popover">{m.copy_clipboard()}</div>
 				<CopyOutcome bind:this={outcome} source={copyButton} />
 				<QrCode url={actualUrl} smallSize="var(--qr-size)">
+					<div class="scan-url" dir="auto">{m.join_at()} <bdi><b>{joinUrl.join('/')}</b></bdi></div>
 					<div class="scan-code">{code}</div>
 				</QrCode>
 			</div>
-			<div class="start-button">
+			<div class="start-button" data-next>
 				<FancyButton onclick={start} disabled={nextDisabled}>
 					<div class="start-label">{m.start()}</div>
 				</FancyButton>
@@ -474,7 +480,7 @@
 			</div>
 			<div class="players-area">
 				{#if stage === 'rosters'}
-					<div class={['players', { packed: count > MANY_TEAMS }]} {@attach shrinkToFit()}>
+					<div class="players" {@attach shrinkToFit(SMALLEST_TEAMS, ALL_TEAMS_TOO_MANY)}>
 						<div class="names">
 							<TeamsList teams={displayedTeams} />
 						</div>
@@ -623,6 +629,14 @@
 	}
 
 	/* Under the enlarged QR code, for those who can't scan it. */
+	.scan-url {
+		max-width: 76vmin;
+		margin: 0 auto 0.3em;
+		font-size: min(4vmin, 2.4rem);
+		line-height: 1.2;
+		overflow-wrap: anywhere;
+	}
+
 	.scan-code {
 		padding-bottom: 0.25em;
 		font-size: min(12vmin, 7rem);
@@ -768,15 +782,9 @@
 	/* Teams: their cards side by side across the screen, a size down when
 	   there are too many for the room under the header. */
 	.rosters .players {
-		max-width: 94%;
 		height: 100%;
 		align-items: safe center;
-		font-size: calc(1.5em * var(--fit, 1));
-	}
-
-	.rosters .players.packed {
-		max-width: 100%;
-		font-size: calc(1.1em * var(--fit, 1));
+		font-size: calc(1.54em * var(--fit, 1));
 	}
 
 	.rosters .names {
@@ -792,7 +800,7 @@
 
 	.many .players {
 		align-items: flex-start;
-		font-size: calc(1.15em * var(--fit, 1));
+		font-size: calc(1.5em * var(--fit, 1));
 	}
 
 	/* The rows behind the button take no room; ones on their way in or out still show. */
@@ -845,7 +853,7 @@
 	/* Between a phone and a wide screen, the code block with its QR code
 	   leaves too little room beside it for the way in and Start, so with
 	   players in, it takes a row of its own under them. */
-	@media (700px < width < 1200px) {
+	@media (700px < width < 1200px), (480px <= width <= 700px) and (height <= 480px) {
 		.lobby.few,
 		.lobby.group,
 		.lobby.many,
@@ -860,8 +868,40 @@
 		}
 	}
 
+	/* On a phone held sideways, empty, everything is on screen without scrolling. */
+	@media (height <= 480px) {
+		.empty .join-info {
+			font-size: 1.5em;
+		}
+
+		.empty .code-block {
+			font-size: 1em;
+			--qr-size: 38vh;
+		}
+
+		.waiting {
+			margin-block: 0.2em;
+			font-size: 1.2em;
+		}
+	}
+
+	@media (width <= 700px) and (height <= 480px) {
+		.lobby {
+			gap: 0.2em 1em;
+			padding-block: 0.3em;
+		}
+
+		.start-button {
+			font-size: 1.1em;
+		}
+
+		.lobby:not(.empty) .code-block {
+			font-size: 0.6em;
+		}
+	}
+
 	/* On a narrow screen the parts stack in one column. */
-	@media (width <= 700px) {
+	@media (width < 480px), (width <= 700px) and (height > 480px) {
 		.lobby,
 		.lobby.empty {
 			grid-template-columns: minmax(0, 1fr);
@@ -931,7 +971,7 @@
 		}
 
 		.many .players {
-			font-size: calc(1em * var(--fit, 1));
+			font-size: calc(1.2em * var(--fit, 1));
 		}
 	}
 </style>

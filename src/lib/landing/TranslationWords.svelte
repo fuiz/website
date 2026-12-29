@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { nativeLanguageName } from '$lib/contentLanguages';
-	import { chooseLocale } from '$lib/localeStrategies';
+	import { chooseLocale, localesByName } from '$lib/localeStrategies';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, locales } from '$lib/paraglide/runtime';
 	import Code from '~icons/material-symbols/code-rounded';
@@ -21,7 +21,7 @@
 	<TranslatedTitle center shown={cycle.shown} />
 	<p>{m.well_translated_desc({ count })}</p>
 	<ul>
-		{#each locales as locale (locale)}
+		{#each localesByName as locale (locale)}
 			<li>
 				<button
 					type="button"
@@ -52,8 +52,9 @@
 		/* Every language takes fonts for its own script, three quarters of all the page
 		   needs, so they wait until the section is near. */
 		content-visibility: auto;
-		/* Only a height: a width held open too made the whole page wider than a phone. */
-		contain-intrinsic-size: auto none auto 30em;
+		/* Only a height: a width held open too made the whole page wider than a phone. Close to
+		   its real one, or going back to the page lands beside where it was left. */
+		contain-intrinsic-size: auto none auto 18.2em;
 		display: grid;
 		justify-items: center;
 		gap: 0.8em;
@@ -66,6 +67,12 @@
 	@media (width <= 50em) {
 		.words {
 			padding-block: 4em;
+		}
+	}
+
+	@media (width <= 30em) {
+		.words {
+			contain-intrinsic-size: auto none auto 27.5em;
 		}
 	}
 

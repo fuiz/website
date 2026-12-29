@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import PageHead from '$lib/layout/PageHead.svelte';
@@ -14,8 +13,15 @@
 
 	let failed = $state(false);
 
+	/** Someone who goes elsewhere while a big quiz is saved isn't pulled into the editor */
+	let left = false;
+	onDestroy(() => {
+		left = true;
+	});
+
 	async function keep() {
-		const id = await copyOnce(`share_${page.params.id}`, async () => data.fuiz);
+		const id = await copyOnce(`share_${data.id}`, async () => data.fuiz);
+		if (left) return;
 
 		// In place of this page, or going back would land here and add the quiz again.
 		await goto(resolve(localizeHref(`/quiz/${id}/edit`)), { replaceState: true });
@@ -29,10 +35,17 @@
 	});
 </script>
 
-<PageHead title={data.fuiz.title || undefined} />
+<PageHead
+	title={`${data.fuiz.title.trim() || m.untitled()} | Fuiz`}
+	description={m.shared_quiz_desc()}
+/>
+<svelte:head>
+	<!-- Meant for whoever was given the link -->
+	<meta name="robots" content="noindex" />
+</svelte:head>
 
 {#if failed}
-	<ErrorPage title={m.quiz_not_saved()} />
+	<ErrorPage title={m.quiz_not_saved()} retry />
 {:else}
 	<Loading />
 {/if}

@@ -2,17 +2,13 @@ import type { RecapEntry } from './recap/context';
 
 /**
  * When each beat of a right answer's celebration lands, in milliseconds from
- * the result screen appearing. The colour floods out from the sign first; the
- * points rise from behind it and fly into the score; then the recap strip
- * takes the streak.
+ * the result screen appearing. The colour floods out from the sign first; then
+ * the recap strip takes the streak.
  */
 export const celebration = {
-	flood: 600,
-	rise: 450,
-	travel: 1000,
-	land: 1450,
-	chip: 1550,
-	join: 1650,
+	fill: 600,
+	chip: 700,
+	join: 800,
 	joinFor: 350
 } as const;
 

@@ -43,7 +43,7 @@
 >
 	<div class="content">
 		{#if results.total_count > 0}
-			<div class="summary">
+			<div class="summary" data-spoken>
 				{m.responses_from({ entries: results.total_entries, players: results.total_count })}
 			</div>
 		{/if}
@@ -68,8 +68,15 @@
 	.summary {
 		text-align: center;
 		padding: 0.4em;
+		text-wrap: balance;
 		opacity: 0.7;
 		font-family: var(--alternative-font);
+	}
+
+	@media (min-width: 601px) {
+		.summary {
+			font-size: 1.2em;
+		}
 	}
 
 	.body {

@@ -118,6 +118,8 @@
 				return m.publish_unavailable();
 			case 'invalid_cover':
 				return m.publish_bad_cover();
+			case 'too_big':
+				return m.publish_too_big();
 			default:
 				return m.publish_failed();
 		}

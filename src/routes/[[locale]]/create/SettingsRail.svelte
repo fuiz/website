@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import { trueFalsePairs } from '$lib/question-types/trueFalse';
 	import type { Slide } from '$lib/types';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
@@ -24,7 +25,7 @@
 	} = $props();
 
 	let template = $derived.by(() => {
-		const kind = slideKind(slide, [m.answer_true(), m.answer_false()]);
+		const kind = slideKind(slide, trueFalsePairs());
 		return slideTemplates.find(({ key }) => key === kind);
 	});
 

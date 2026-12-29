@@ -1,5 +1,10 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { getContext, type Snippet } from 'svelte';
+	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
+	import * as m from '$lib/paraglide/messages.js';
+	import { splitQuestion } from '$lib/typing';
+	import { LEFT_OUT, pasteAnswers } from './answerList';
+	import { PROBLEM } from './problem';
 
 	let {
 		media,
@@ -13,9 +18,28 @@
 
 	let editor = $state<HTMLElement>();
 
+	const problem = getContext<(() => string | undefined) | undefined>(PROBLEM);
+	let problemText = $derived(problem?.());
+
+	/** The answers there is room for, when more of them were pasted */
+	let room = $state<number>();
+
+	/** A question copied together with its answers fills in both, while there are none yet. */
+	function onpaste(event: ClipboardEvent) {
+		const field = event.target;
+		if (!editor || !(field instanceof HTMLTextAreaElement)) return;
+		const { value, selectionStart, selectionEnd } = field;
+		if (value.slice(0, selectionStart) + value.slice(selectionEnd)) return;
+		const copied = splitQuestion(event.clipboardData?.getData('text/plain') ?? '');
+		if (!copied || !pasteAnswers(editor, copied.answers)) return;
+		event.preventDefault();
+		field.value = field.maxLength < 0 ? copied.title : copied.title.slice(0, field.maxLength);
+		field.dispatchEvent(new Event('input', { bubbles: true }));
+	}
+
 	/** From the question on to its first answer. */
 	function onkeydown(event: KeyboardEvent) {
-		if (event.key !== 'Enter' || event.isComposing) return;
+		if (event.key !== 'Enter' || event.isComposing || event.ctrlKey || event.metaKey) return;
 		event.preventDefault();
 		const fields = ['textarea', 'input:not([type=checkbox])'].map((field) =>
 			editor?.querySelector<HTMLElement>(`:scope > :not(.header) ${field}`)
@@ -24,14 +48,31 @@
 	}
 </script>
 
-<div class="editor" bind:this={editor}>
+<div
+	class="editor"
+	bind:this={editor}
+	oninput={() => (room = undefined)}
+	{@attach (element) => {
+		const leftOut = (event: Event) => {
+			if (event instanceof CustomEvent) room = event.detail;
+		};
+		element.addEventListener(LEFT_OUT, leftOut);
+		return () => element.removeEventListener(LEFT_OUT, leftOut);
+	}}
+>
 	<div class="header">
 		<!-- Only listens to the field inside -->
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="title-cell" {onkeydown}>{@render title?.()}</div>
+		<div class="title-cell" {onkeydown} {onpaste}>{@render title?.()}</div>
 		<div class="media-cell">{@render media?.()}</div>
 	</div>
+	{#if problemText}
+		<div class="problem"><ErrorMessage errorMessage={problemText} /></div>
+	{/if}
 	{@render children?.()}
+	<p class="room" role="status">
+		{#if room !== undefined}{m.answers_left_out({ count: room })}{/if}
+	</p>
 </div>
 
 <style>
@@ -43,6 +84,30 @@
 		padding: 0.6em 0.4em 0.4em;
 		align-items: center;
 		justify-content: space-between;
+	}
+
+	/* In the room above the answers, so that nothing moves as it comes and goes */
+	.problem {
+		width: 100%;
+		margin-top: auto;
+	}
+
+	/* No such room on a phone, where it is the end of the question */
+	@media (max-width: 900px) {
+		.problem {
+			order: 1;
+			margin-top: 0;
+		}
+	}
+
+	.room {
+		margin: 0;
+		text-align: center;
+		font-size: 0.85em;
+	}
+
+	.room:empty {
+		display: none;
 	}
 
 	.header {

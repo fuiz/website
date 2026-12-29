@@ -1,0 +1,25 @@
+/** One thing players could have typed, and how many did. */
+export type Tally = { text: string; count: number; correct: boolean };
+
+/**
+ * Everything that was typed and every right answer, the most typed first. The server lowers
+ * the case of what was typed before it compares, so a right answer is shown the way the host
+ * wrote it, and once however many ways it was written.
+ */
+export function tally(
+	results: [text: string, count: number][],
+	answers: string[],
+	caseSensitive: boolean
+): Tally[] {
+	const key = (text: string) => (caseSensitive ? text.trim() : text.trim().toLowerCase());
+	const rows = new Map<string, Tally>();
+	for (const answer of answers) {
+		if (!rows.has(key(answer))) rows.set(key(answer), { text: answer, count: 0, correct: true });
+	}
+	for (const [text, count] of results) {
+		const row = rows.get(key(text));
+		if (row) row.count += count;
+		else rows.set(key(text), { text, count, correct: false });
+	}
+	return [...rows.values()].sort((a, b) => b.count - a.count);
+}

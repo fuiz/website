@@ -1,11 +1,9 @@
 <script lang="ts">
-	import { getContext } from 'svelte';
-	import PointsFlight from '$lib/feedback/PointsFlight.svelte';
 	import { getRecap, type RecapVerdict } from '$lib/feedback/recap/context';
 	import RecapStrip from '$lib/feedback/recap/RecapStrip.svelte';
 	import RecapView from '$lib/feedback/recap/RecapView.svelte';
 	import NiceBackground from '$lib/layout/NiceBackground.svelte';
-	import Topbar, { previousScore } from './Topbar.svelte';
+	import Topbar from './Topbar.svelte';
 
 	let {
 		name,
@@ -23,8 +21,8 @@
 		pendingVerdict?: RecapVerdict;
 		/**
 		 * Whether to celebrate a right answer. The screen floods with the
-		 * correct colour from the screen's `.placard`, the points earned fly
-		 * from it into the score, and the recap strip takes the streak.
+		 * correct colour from the screen's `.placard`, and the recap strip takes
+		 * the streak.
 		 */
 		celebrate?: boolean;
 		belowTopbar?: import('svelte').Snippet;
@@ -32,14 +30,6 @@
 	} = $props();
 
 	const recap = getRecap();
-
-	// The points this answer earned: what the score has come to since the last
-	// screen of the game showed it. Taken before this screen's topbar records
-	// the new score.
-	const gameCode = getContext<(() => string) | undefined>('gameCode')?.();
-	const before = previousScore(gameCode);
-	// svelte-ignore state_referenced_locally
-	const earned = score !== undefined && before !== undefined ? score - before : 0;
 
 	// Where the colour floods from: the middle of the sign.
 	let floodFrom = $state<string>();
@@ -70,7 +60,7 @@
 			<div class="stack">
 				<!-- On the page's own background, so with the recap below it the header
 				     reads as one, and a right answer colours the whole screen. -->
-				<Topbar {name} {score} {celebrate} />
+				<Topbar {name} {score} />
 				{#if recap}
 					<RecapStrip {recap} pending={pendingVerdict} {celebrate} />
 				{/if}
@@ -97,9 +87,6 @@
 			</div>
 		</NiceBackground>
 	</div>
-	{#if celebrate && earned > 0}
-		<PointsFlight points={earned} />
-	{/if}
 </div>
 
 <style>

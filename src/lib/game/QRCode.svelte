@@ -55,6 +55,11 @@
 	);
 
 	let dialogElement = $state<HTMLDialogElement>();
+
+	/** Closes it also where `closedby` isn't known, as in Safari. */
+	function pressedBeside(event: MouseEvent) {
+		if (event.target === dialogElement) dialogElement?.close();
+	}
 </script>
 
 <button
@@ -68,7 +73,7 @@
 	<img class="thumb-img" src={image} alt={m.qr_code()} />
 </button>
 
-<dialog class="modal" bind:this={dialogElement} closedby="any" aria-label={m.qr_code()}>
+<dialog class="modal" bind:this={dialogElement} closedby="any" aria-label={m.qr_code()} onclick={pressedBeside}>
 	<button type="button" class="modal-btn" title={m.close()} onclick={() => dialogElement?.close()}>
 		<img class="modal-img" src={image} alt={m.qr_code()} />
 		{@render children?.()}
@@ -118,7 +123,7 @@
 	.modal-img {
 		display: block;
 		margin: auto;
-		height: 76vmin;
+		height: 72vmin;
 		width: auto;
 		aspect-ratio: 1;
 		image-rendering: pixelated;

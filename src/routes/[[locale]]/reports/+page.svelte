@@ -12,11 +12,21 @@
 		type ReportId,
 		syncRemoteReports
 	} from '$lib/storage';
+	import { matchesSearch, SEARCHABLE } from '$lib/titleSearch';
 	import ReportCard from '$lib/ui/ReportCard.svelte';
+	import Textfield from '$lib/ui/Textfield.svelte';
 
 	let reports = $state.raw<[ReportId, InternalReport][]>();
 	/** Until a backup had its say, having none here may not mean there are none. */
 	let syncing = $state(true);
+
+	let term = $state('');
+	let searchable = $derived((reports?.length ?? 0) >= SEARCHABLE);
+	let shown = $derived(
+		searchable && term.trim()
+			? reports?.filter(([, { title }]) => matchesSearch(title.trim() || m.untitled(), term.trim()))
+			: reports
+	);
 
 	async function load() {
 		reports = await getLocalReports(await loadLocalOnly());
@@ -53,8 +63,23 @@
 					<div class="empty-detail">{m.no_reports_detail()}</div>
 				</div>
 			{:else}
+				{#if searchable}
+					<div class="search" role="search">
+						<Textfield
+							id="search"
+							required={false}
+							disabled={false}
+							bind:value={term}
+							placeholder={m.search()}
+							inputmode="search"
+						/>
+					</div>
+				{/if}
+				<p class="none" class:sr-only={shown?.length} role="status">
+					{shown?.length ? '' : m.no_reports_found()}
+				</p>
 				<ul class="list">
-					{#each reports as [id, report] (id)}
+					{#each shown as [id, report] (id)}
 						<li><ReportCard {id} {report} /></li>
 					{/each}
 				</ul>
@@ -93,6 +118,26 @@
 		font-size: 0.8em;
 		opacity: 0.7;
 		margin-top: 0.2em;
+	}
+
+	.search {
+		margin-bottom: 0.8em;
+	}
+
+	.none {
+		margin: 0;
+		padding: 1em;
+		text-align: center;
+		color: var(--on-surface-variant);
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
 	}
 
 	.list {

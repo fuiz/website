@@ -12,7 +12,8 @@
 		type LibraryRow,
 		libraryQueryString,
 		MAX_OFFSET,
-		MAX_TERM_LENGTH
+		MAX_TERM_LENGTH,
+		searchTerm
 	} from '$lib/libraryQuery';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
@@ -38,6 +39,7 @@
 		rows,
 		results,
 		total,
+		close = false,
 		failed = false
 	}: {
 		query: LibraryQuery;
@@ -46,6 +48,8 @@
 		rows: LibraryRow[] | null;
 		results: PublishedFuiz[];
 		total: number;
+		/** Nothing matched as typed, so these only come close */
+		close?: boolean;
 		/** The library couldn't be reached */
 		failed?: boolean;
 	} = $props();
@@ -65,7 +69,7 @@
 	function navigate(change: Partial<LibraryQuery>, replaceState = false) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolved above
 		const going = goto(hrefWith(change), { replaceState, keepFocus: true, noScroll: true });
-		sentTerm = term;
+		sentTerm = searchTerm(term);
 		wanted = { ...wanted, term, ...change };
 		return going;
 	}
@@ -84,7 +88,7 @@
 	const sendTerm = debounce(() => {
 		// Someone who types and then opens a fuiz right away isn't pulled back here
 		const leaving = navigating.to && navigating.to.url.pathname !== navigating.from?.url.pathname;
-		if (left || leaving || term === sentTerm) return;
+		if (left || leaving || searchTerm(term) === sentTerm) return;
 		navigate({}, true);
 	}, 400);
 	let left = false;
@@ -92,13 +96,13 @@
 		left = true;
 	});
 	$effect(() => {
-		if (term !== sentTerm) untrack(sendTerm);
+		if (searchTerm(term) !== sentTerm) untrack(sendTerm);
 	});
 
 	// Loading from the first keystroke, while the search waits for a pause in typing, until
 	// the results for what is typed arrive
 	let loading = $derived(
-		term.trim() !== query.term.trim() ||
+		searchTerm(term) !== query.term ||
 			(navigating.to !== null && navigating.to.url.pathname === navigating.from?.url.pathname)
 	);
 
@@ -142,15 +146,30 @@
 	 * SvelteKit restores the scroll before the snapshot, when the page is still only the
 	 * first page of results long, so the scroll is put back again once they are in.
 	 */
-	export function capture(): { more: PublishedFuiz[]; scrollY: number } {
-		return { more: $state.snapshot(more), scrollY: window.scrollY };
+	export function capture(): Saved {
+		const focused = document.activeElement?.closest<HTMLElement>('[data-fuiz]');
+		return {
+			more: $state.snapshot(more),
+			scrollY: window.scrollY,
+			opened: focused ? tiles().indexOf(focused) : -1
+		};
 	}
-	export async function restore(saved: { more: PublishedFuiz[]; scrollY: number }) {
-		if (!saved.more.length) return;
-		more = saved.more;
-		await tick();
-		window.scrollTo(window.scrollX, saved.scrollY);
+	export async function restore(saved: Saved) {
+		if (saved.more.length) {
+			more = saved.more;
+			await tick();
+			window.scrollTo(window.scrollX, saved.scrollY);
+		}
+		// The keyboard goes on from the fuiz that was opened, not from the top of the page
+		tiles()[saved.opened]?.focus({ preventScroll: true });
 	}
+	type Saved = {
+		more: PublishedFuiz[];
+		scrollY: number;
+		/** Which of the tiles had the focus, or -1 */
+		opened: number;
+	};
+	const tiles = () => [...document.querySelectorAll<HTMLElement>('.results [data-fuiz]')];
 
 	async function loadMore() {
 		const offset = results.length + more.length;
@@ -212,12 +231,18 @@
 		results.length + more.length < total && results.length + more.length <= MAX_OFFSET
 	);
 
+	/** What was typed can be in a script that runs the other way than the text around it */
+	const isolated = (text: string) => `\u2068${text}\u2069`;
+
 	/** Said by screen readers whenever the results change */
 	let announcement = $derived.by(() => {
 		if (loading || failed || rows?.length) return '';
-		return list.length
-			? m.results_shown_of_total({ shown: formatCount(list.length), total: formatCount(total) })
-			: m.no_quizzes_found();
+		if (!list.length) return m.no_quizzes_found();
+		const count = m.results_shown_of_total({
+			shown: formatCount(list.length),
+			total: formatCount(total)
+		});
+		return close ? `${m.close_matches({ query: isolated(query.term) })} ${count}` : count;
 	});
 </script>
 
@@ -423,6 +448,14 @@
 				{@render empty()}
 			{/each}
 		{:else if list.length}
+			{#if close}
+				<div class="close-matches">
+					<p>{m.close_matches({ query: isolated(query.term) })}</p>
+					{#if query.languages.length > 0}
+						{@render allLanguages()}
+					{/if}
+				</div>
+			{/if}
 			<div class="results-heading">
 				{m.results_shown_of_total({ shown: formatCount(list.length), total: formatCount(total) })}
 			</div>
@@ -470,11 +503,15 @@
 			<p>{m.no_quizzes_found_detail()}</p>
 		{/if}
 		{#if query.languages.length > 0}
-			<button type="button" class="load-more" onclick={() => navigate({ languages: [] })}>
-				{m.search_all_languages()}
-			</button>
+			{@render allLanguages()}
 		{/if}
 	</div>
+{/snippet}
+
+{#snippet allLanguages()}
+	<button type="button" class="load-more" onclick={() => navigate({ languages: [] })}>
+		{m.search_all_languages()}
+	</button>
 {/snippet}
 
 <style>
@@ -740,6 +777,23 @@
 		height: 1px;
 		overflow: hidden;
 		clip-path: inset(50%);
+	}
+
+	.close-matches {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.6em 1em;
+		margin-bottom: 0.9em;
+	}
+
+	.close-matches p {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.close-matches .load-more {
+		font-size: 0.85em;
 	}
 
 	.results-heading {

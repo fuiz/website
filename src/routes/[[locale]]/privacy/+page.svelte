@@ -258,4 +258,11 @@
 		opacity: 0.7;
 		margin-top: 0;
 	}
+
+	/* On paper, no heading is left behind at the foot of a page. */
+	h1,
+	h2,
+	h3 {
+		break-after: avoid;
+	}
 </style>

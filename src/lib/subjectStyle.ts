@@ -1,6 +1,6 @@
 import type { Component } from 'svelte';
 import * as m from '$lib/paraglide/messages.js';
-import { getLocale } from '$lib/paraglide/runtime';
+import { getLocale, type Locale } from '$lib/paraglide/runtime';
 import BusinessCenter from '~icons/material-symbols/business-center';
 import Calculate from '~icons/material-symbols/calculate';
 import Celebration from '~icons/material-symbols/celebration';
@@ -54,7 +54,7 @@ const ICONS: Record<Subject, Component> = {
 export const subjectIcon = (subject: string | undefined): Component =>
 	(subject && ICONS[subject as keyof typeof ICONS]) || Quiz;
 
-const LABELS: Record<Subject, () => string> = {
+const LABELS: Record<Subject, typeof m.subject_art> = {
 	Art: m.subject_art,
 	Business: m.subject_business,
 	'Computer Science': m.subject_computer_science,
@@ -84,3 +84,9 @@ export const subjectLabel = (subject: string): string => LABELS[subject as Subje
 /** The subjects in the site language's alphabetical order, to pick from */
 export const subjectsByLabel = (): Subject[] =>
 	subjects.toSorted((a, b) => subjectLabel(a).localeCompare(subjectLabel(b), getLocale()));
+
+/** The subject with this name in a site language, whatever its case and accents */
+export function subjectNamed(name: string, locale: Locale): Subject | undefined {
+	const same = new Intl.Collator(locale, { sensitivity: 'base', ignorePunctuation: true }).compare;
+	return subjects.find((subject) => same(LABELS[subject]({}, { locale }), name.trim()) === 0);
+}

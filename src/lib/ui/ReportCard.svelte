@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
-	import { formatAccuracy, overallAccuracy } from '$lib/reports';
+	import { formatAccuracy, headcount, overallAccuracy } from '$lib/reports';
 	import type { InternalReport, ReportId } from '$lib/storage';
 	import Card from '$lib/ui/Card.svelte';
 	import Groups from '~icons/material-symbols/groups-outline';
@@ -24,7 +24,7 @@
 		<span class="stat" title={m.number_of_players()}>
 			<span class="sr-only">{m.number_of_players()}:</span>
 			<Groups height="1em" width="1em" />
-			{report.playerCount}
+			{headcount(report)}
 		</span>
 		<span class="stat" title={m.slides_count({ count: report.questions.length })}>
 			<HelpCenter height="1em" width="1em" />

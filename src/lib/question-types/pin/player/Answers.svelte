@@ -2,6 +2,7 @@
 	import PinBoard from '$lib/game/PinBoard.svelte';
 	import TextBar from '$lib/game/TextBar.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import { keepDraft } from '$lib/question-types/player/draft';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
 	import type { Media, PinPoint } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
@@ -20,7 +21,11 @@
 		onanswer: (point: PinPoint) => void;
 	} = $props();
 
-	let pin = $state<PinPoint | undefined>(undefined);
+	// svelte-ignore state_referenced_locally
+	const draft = keepDraft('Pin', questionText);
+	const kept = draft.read() as PinPoint | undefined;
+	let pin = $state<PinPoint | undefined>(typeof kept?.x === 'number' ? kept : undefined);
+	$effect(() => draft.write(pin));
 
 	/** Where the pin is, for whoever moves it with the arrow keys without seeing it. */
 	let position = $derived(
@@ -72,6 +77,10 @@
 		gap: 0.6em;
 		padding: 0.6em 1em 1em;
 		font-size: 1.2em;
+		/* As wide as the controls of every other question. */
+		box-sizing: border-box;
+		width: min(30em, 100%);
+		margin-inline: auto;
 	}
 
 	.hint {

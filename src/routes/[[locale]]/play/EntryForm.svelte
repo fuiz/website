@@ -153,5 +153,23 @@
 			margin: 0;
 			font-size: 1.1em;
 		}
+
+		/* Side by side, there is room left for a problem of two lines. */
+		form {
+			display: grid;
+			grid-template-columns: 1fr auto;
+			align-content: center;
+			align-items: center;
+			width: min(30em, 100% - 2em);
+		}
+
+		.action {
+			padding-inline: 0.6em;
+		}
+
+		h1,
+		.problem > :global(*) {
+			grid-column: 1 / -1;
+		}
 	}
 </style>

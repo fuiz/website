@@ -9,6 +9,7 @@
 		value = $bindable(),
 		maxHeight = 'none',
 		maxLength = undefined,
+		maxBytes = undefined,
 		submitOnEnter = false
 	}: {
 		id: string;
@@ -19,6 +20,8 @@
 		/** Past this it scrolls; otherwise it grows with its text. */
 		maxHeight?: string;
 		maxLength?: number;
+		/** The most the game server takes, where it counts bytes: Arabic has two to a letter. */
+		maxBytes?: number;
 		/** Whether Enter sends the form, as it does in a one-line field. */
 		submitOnEnter?: boolean;
 	} = $props();
@@ -45,7 +48,7 @@
 	<textarea
 		style:--max-h={maxHeight}
 		bind:this={editableElement}
-		{@attach oneLineField((text) => (value = text))}
+		{@attach oneLineField((text) => (value = text), maxBytes)}
 		{id}
 		name={id}
 		dir="auto"

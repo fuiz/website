@@ -32,7 +32,7 @@
 	<div class="content" class:has-media={media}>
 		{#if media}
 			<div class="media">
-				<ZoomableImage {media} />
+				<ZoomableImage {media} hug />
 			</div>
 		{/if}
 		<TextBar text={questionText} fit />
@@ -77,8 +77,11 @@
 
 	/* Up to 40vh; gives up height before the rest is squeezed, down to 20dvh. */
 	.media {
-		flex: 0 1 40vh;
+		flex: 0 1 auto;
+		max-height: 40vh;
 		min-height: 20dvh;
+		/* Where the browser can tell, a wide picture isn't held open past its own height. */
+		min-height: calc-size(max-content, min(size, 20dvh));
 		padding: 0.5em;
 		box-sizing: border-box;
 	}
@@ -97,6 +100,7 @@
 
 		.has-media .media {
 			height: 75dvh;
+			max-height: none;
 		}
 	}
 </style>

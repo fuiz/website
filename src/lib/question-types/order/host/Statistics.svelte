@@ -7,6 +7,7 @@
 	import type { Media } from '$lib/types';
 	import Check from '~icons/custom/check';
 	import Close from '~icons/custom/close';
+	import { symbolsFrom } from '../shared/symbolsFrom';
 
 	let {
 		bindableGameInfo = $bindable(),
@@ -14,6 +15,7 @@
 		questionText,
 		axis_labels,
 		answers,
+		shown = undefined,
 		results,
 		media,
 		onnext,
@@ -24,11 +26,15 @@
 		questionText: string;
 		axis_labels: { from: string; to: string };
 		answers: string[];
+		/** The order players were given them in, if it is known. */
+		shown?: string[] | undefined;
 		results: [number, number];
 		media: Media | undefined;
 		onnext?: () => void;
 		onlock?: (locked: boolean) => void;
 	} = $props();
+
+	let symbols = $derived(symbolsFrom(shown, answers));
 </script>
 
 <StatisticsLayout
@@ -39,10 +45,14 @@
 	{onnext}
 	{onlock}
 	responses={{ count: results[0] + results[1] }}
+	tooLong={0.7}
 >
 	<VerticalSplit>
 		{#snippet top()}
-			<div class="score-row">
+			{#if results[0] + results[1] === 0}
+				<div class="none" data-spoken>{m.nobody_answered()}</div>
+			{:else}
+			<div class="score-row" data-spoken>
 				<div class="score">
 					{results[0]}
 					<Check height="1.25em" title={m.correct()} />
@@ -52,11 +62,12 @@
 					<Close height="1.25em" title={m.wrong()} />
 				</div>
 			</div>
+			{/if}
 		{/snippet}
 		{#snippet bottom()}
 			<div class="answer-area">
 				{#if axis_labels.from}
-					<div class="axis-label">{axis_labels.from}</div>
+					<div class="axis-label"><bdi>{axis_labels.from}</bdi></div>
 				{/if}
 				<div class="answer-row">
 					<div class="arrow">
@@ -65,12 +76,12 @@
 					</div>
 					<div class="answer-list">
 						{#each answers as answer, index (index)}
-							<TextAnswerButton answerText={answer} {index} correct={undefined} />
+							<TextAnswerButton answerText={answer} index={symbols[index]} correct={undefined} />
 						{/each}
 					</div>
 				</div>
 				{#if axis_labels.to}
-					<div class="axis-label">{axis_labels.to}</div>
+					<div class="axis-label"><bdi>{axis_labels.to}</bdi></div>
 				{/if}
 			</div>
 		{/snippet}
@@ -85,6 +96,11 @@
 		font-size: 2.5em;
 		gap: 1em;
 		padding: 0.2em;
+	}
+
+	.none {
+		font-size: 1.4em;
+		opacity: 0.7;
 	}
 
 	.score {
@@ -106,6 +122,7 @@
 		font-size: 1.5em;
 		font-family: var(--alternative-font);
 		font-weight: 600;
+		overflow-wrap: anywhere;
 	}
 
 	.answer-row {

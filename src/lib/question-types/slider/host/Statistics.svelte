@@ -1,5 +1,7 @@
 <script lang="ts">
 	import SliderTrack from '$lib/game/SliderTrack.svelte';
+	import { formatSliderValue, roundToStep } from '$lib/game/sliderFormat';
+	import * as m from '$lib/paraglide/messages.js';
 	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import type { Media, SliderRange, SliderResults } from '$lib/types';
@@ -46,6 +48,13 @@
 	     now, and a tally of who scored said less than the shape of the guesses
 	     already shows. The chart is the whole screen. -->
 	<div class="area">
+		<!-- The chart is a picture; this is what it says. -->
+		<p class="for-screen-readers" data-spoken>
+			{m.correct()}: {formatSliderValue(correct, range, unit)}.
+			{average === null
+				? m.nobody_answered()
+				: `${m.average_guess()}: ${formatSliderValue(roundToStep(average, range), range, unit)}`}
+		</p>
 		<SliderTrack
 			{range}
 			{unit}
@@ -59,7 +68,18 @@
 </StatisticsLayout>
 
 <style>
+	.for-screen-readers {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
 	.area {
+		position: relative;
 		height: 100%;
 		min-height: 0;
 		box-sizing: border-box;

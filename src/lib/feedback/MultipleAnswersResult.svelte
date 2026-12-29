@@ -86,7 +86,7 @@
 				{#if verdict === 'Correct'}
 					{m.thats_correct()}
 				{:else if verdict === 'Partial'}
-					{m.almost()}
+					{m.partly_correct()}
 				{:else if timedOut}
 					{m.unanswered()}
 				{:else}

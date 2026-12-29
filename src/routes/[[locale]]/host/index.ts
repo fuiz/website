@@ -77,6 +77,8 @@ type SlideState =
 			question?: string;
 			media?: Media;
 			answers?: string[];
+			/** With the results, the order players were given the answers in, if it is known. */
+			shown?: string[] | undefined;
 			answered_count?: number;
 			results?: [number, number];
 			axis_labels?: {

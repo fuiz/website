@@ -9,17 +9,20 @@
 
 	let {
 		code = undefined,
+		left = '',
 		problem = ''
 	}: {
 		/** The game that was tried, for the player to correct or try again. */
 		code?: string;
+		/** A game just come out of, to go back into. */
+		left?: string;
 		/** Why they are not in it. */
 		problem?: string;
 	} = $props();
 
 	let sending = $state(false);
 	// svelte-ignore state_referenced_locally
-	let gameCode = $state(code ?? '');
+	let gameCode = $state(code ?? left);
 	let errorMessage = $derived(problem);
 
 	async function submit() {

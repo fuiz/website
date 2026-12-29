@@ -62,10 +62,10 @@
 	/** Each band paired with how many points it covers, for the legend below. */
 	let bandSpans = $derived.by(() => {
 		if (style !== 'Nps') return [];
-		return NPS_BANDS.map((band) => ({
-			...band,
-			span: points.filter((point) => bandFor(point) === band).length
-		})).filter((band) => band.span > 0);
+		return NPS_BANDS.map((band) => {
+			const covered = points.filter((point) => bandFor(point) === band);
+			return { ...band, from: covered[0], span: covered.length };
+		}).filter((band) => band.span > 0);
 	});
 
 	/** A point's palette: its band on NPS, otherwise one colour throughout. */
@@ -159,6 +159,15 @@
 						</span>
 					{/each}
 				</div>
+				<!-- The names again where the bands are too short to hold them. -->
+				<ul class="legend">
+					{#each bandSpans as band (band.palette)}
+						<li class={`palette-${band.palette}`}>
+							<span class="swatch"></span>
+							<span>{band.label()} <span dir="ltr">{band.from}–{band.upTo}</span></span>
+						</li>
+					{/each}
+				</ul>
 			{/if}
 		</div>
 
@@ -258,6 +267,7 @@
 		font-family: var(--alternative-font);
 		font-weight: 700;
 		opacity: 0.75;
+		overflow-wrap: anywhere;
 	}
 
 	.end-high {
@@ -432,6 +442,32 @@
 		white-space: nowrap;
 	}
 
+	.legend {
+		display: none;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.1em 0.9em;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.75em;
+		font-weight: 700;
+		order: 2;
+	}
+
+	.legend li {
+		display: flex;
+		align-items: center;
+		gap: 0.35em;
+	}
+
+	.swatch {
+		width: 0.8em;
+		height: 0.8em;
+		border-radius: 0.2em;
+		background: var(--btn-bg);
+	}
+
 	.dense .point {
 		--point-size: 1em;
 		border-radius: 0.4em;
@@ -572,8 +608,19 @@
 		}
 
 		.dense.has-counts .tally {
-			font-size: 0.55em;
-			padding: 0.05em 0.15em;
+			font-size: min(0.55em, 42cqw);
+			padding: 0.05em 0;
+		}
+
+		.band {
+			height: 0.5em;
+			font-size: 1em;
+			padding: 0;
+			color: transparent;
+		}
+
+		.legend {
+			display: flex;
 		}
 	}
 </style>

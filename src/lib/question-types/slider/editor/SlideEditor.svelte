@@ -21,6 +21,13 @@
 	// The preview only makes sense on a range that actually spans something.
 	let usableRange = $derived(slide.range.max > slide.range.min && slide.range.step > 0);
 
+	// Halfway through typing a number the range may not, and the fields would jump without it.
+	let lastRange: SliderSlide['range'] | undefined;
+	let shownRange = $derived.by(() => {
+		if (usableRange) lastRange = { ...slide.range };
+		return lastRange;
+	});
+
 	let issue = $derived(lintSlider(slide));
 	let accepted = $derived(
 		(issue === undefined ? acceptedStops(slide) : undefined)?.map((stop) =>
@@ -45,10 +52,10 @@
 	{/snippet}
 
 	<div class="editor">
-		{#if usableRange}
+		{#if shownRange}
 			<div class="preview">
 				<SliderTrack
-					range={slide.range}
+					range={shownRange}
 					unit={slide.unit ?? undefined}
 					correct={slide.correct}
 					tolerance={slide.tolerance}

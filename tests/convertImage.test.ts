@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { isAnimated, prepareImage, unsupportedImageFormat } from '../src/lib/media/convertImage';
+import {
+	isAnimated,
+	isSvg,
+	isVastPng,
+	prepareImage,
+	unsupportedImageFormat
+} from '../src/lib/media/convertImage';
 
 function ftyp(...brands: string[]): Uint8Array<ArrayBuffer> {
 	const [major, ...compatible] = brands;
@@ -78,5 +84,27 @@ describe('isAnimated', () => {
 
 	it('leaves every GIF alone', () => {
 		expect(isAnimated(bytes('GIF89a'))).toBe(true);
+	});
+});
+
+describe('images the server would turn down', () => {
+	const bytes = (text: string) => new TextEncoder().encode(text);
+
+	it('knows an SVG by its start, and no other markup', () => {
+		expect(isSvg(bytes('<svg xmlns="x">'))).toBe(true);
+		expect(isSvg(bytes('\ufeff<?xml version="1.0"?>\n<!-- a --><svg\nwidth="1">'))).toBe(true);
+		expect(isSvg(bytes('<html><body>'))).toBe(false);
+	});
+
+	it('reads how many pixels a PNG has', () => {
+		const png = new Uint8Array(24);
+		png.set([0x89, 0x50, 0x4e, 0x47]);
+		const view = new DataView(png.buffer);
+		view.setUint32(16, 800);
+		view.setUint32(20, 600);
+		expect(isVastPng(png)).toBe(false);
+		view.setUint32(16, 10_000);
+		view.setUint32(20, 6000);
+		expect(isVastPng(png)).toBe(true);
 	});
 });

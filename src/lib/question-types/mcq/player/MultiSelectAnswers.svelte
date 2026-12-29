@@ -3,6 +3,7 @@
 	import { fly } from 'svelte/transition';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLook } from '$lib/presentation.svelte';
+	import { draftPicks, keepDraft } from '$lib/question-types/player/draft';
 	import { symbolFor } from '$lib/symbols';
 	import type { TextOrMedia } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
@@ -10,10 +11,12 @@
 	import Check from '~icons/custom/check';
 
 	let {
+		questionText,
 		answers,
 		showAnswers,
 		onsubmit
 	}: {
+		questionText: string;
 		answers: (TextOrMedia | undefined)[];
 		showAnswers: boolean;
 		onsubmit?: (answers: number[]) => void;
@@ -21,7 +24,11 @@
 
 	const look = getLook();
 
-	let selectedIndices = new SvelteSet<number>();
+	// svelte-ignore state_referenced_locally
+	const draft = keepDraft('MultipleChoice', questionText);
+	// svelte-ignore state_referenced_locally
+	let selectedIndices = new SvelteSet<number>(draftPicks(draft.read(), answers.length));
+	$effect(() => draft.write([...selectedIndices]));
 	let count = $derived(selectedIndices.size);
 	let texts = $derived(answers.map((a) => (showAnswers ? a?.Text : undefined)));
 	let fit = $derived(fitMetrics(texts.filter((text) => text !== undefined)));

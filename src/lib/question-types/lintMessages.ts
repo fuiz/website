@@ -31,6 +31,8 @@ export function lintIssueMessage(issue: LintIssue | undefined): string | undefin
 			return m.empty_slide();
 		case 'no_entries':
 			return m.no_entries();
+		case 'text_too_long':
+			return m.text_too_long();
 	}
 }
 
@@ -91,5 +93,7 @@ function problemDescription(issue: LintIssue): string {
 			return m.lint_empty_slide();
 		case 'no_entries':
 			return m.lint_no_entries();
+		case 'text_too_long':
+			return m.text_too_long();
 	}
 }

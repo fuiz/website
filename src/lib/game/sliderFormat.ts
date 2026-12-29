@@ -1,15 +1,38 @@
+import { getLocale } from '$lib/paraglide/runtime';
 import type { SliderRange } from '$lib/types';
 
+/** How many decimals a number is written with, leaving out the noise of floats. */
+function decimalsOf(value: number): number {
+	return (
+		value
+			.toFixed(6)
+			.replace(/\.?0+$/, '')
+			.split('.')[1]?.length ?? 0
+	);
+}
+
 /**
- * How many decimals a slider's labels need, taken from its step: a slider of
- * tenths should read "3.4", not "3.4000000000000004", and a whole-number
- * slider should read "3", not "3.0".
+ * How many decimals a slider's stops need, taken from its step and from where
+ * it starts: a slider of tenths should read "3.4", not "3.4000000000000004", and
+ * whole steps from 0.5 stop at 1.5, not at 2.
  */
-function decimalsFor(step: number): number {
-	const text = String(step);
-	const dot = text.indexOf('.');
-	if (dot === -1) return 0;
-	return Math.min(6, text.length - dot - 1);
+function decimalsFor(range: SliderRange): number {
+	return Math.max(decimalsOf(range.step), decimalsOf(range.min));
+}
+
+/** An average guess, no finer than the slider itself. */
+export function roundToStep(value: number, range: SliderRange): number {
+	return Number(value.toFixed(decimalsFor(range)));
+}
+
+/** Whether a guess scores, with the same sliver of a step the server allows for rounding. */
+export function isWithinTolerance(
+	value: number,
+	correct: number,
+	tolerance: number,
+	range: SliderRange
+): boolean {
+	return Math.abs(value - correct) <= tolerance + range.step * 1e-6;
 }
 
 /**
@@ -22,7 +45,7 @@ export function snapSliderValue(value: number, range: SliderRange): number {
 	let snapped = range.min + Math.round((clamped - range.min) / range.step) * range.step;
 	// A max that isn't on the grid can't be reached; stop on the last step before it.
 	if (snapped > range.max) snapped -= range.step;
-	return Number(snapped.toFixed(decimalsFor(range.step)));
+	return Number(snapped.toFixed(decimalsFor(range)));
 }
 
 /**
@@ -38,7 +61,15 @@ export function formatSliderValue(
 	range: SliderRange,
 	unit?: string | undefined
 ): string {
-	const rounded = value.toFixed(decimalsFor(range.step));
+	// A tolerance or the right answer can be finer than the steps, and has to say so.
+	const digits = Math.max(decimalsFor(range), decimalsOf(value));
+	// Zeros are only told apart in groups from five digits on; a year stays in one piece.
+	const rounded = (Number(value.toFixed(digits)) + 0).toLocaleString(getLocale(), {
+		minimumFractionDigits: digits,
+		maximumFractionDigits: digits,
+		useGrouping: Math.abs(value) >= 10_000,
+		numberingSystem: 'latn'
+	});
 	if (!unit) return isolate(rounded, '');
 	// "20 km" but "20%" and "20°C": a unit in letters needs a space to be told from the number.
 	return /^\p{L}/u.test(unit) ? isolate(rounded, `\u00a0${unit}`) : isolate(rounded, unit);

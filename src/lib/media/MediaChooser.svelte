@@ -5,6 +5,7 @@
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Media } from '$lib/types';
+	import { fitField } from '$lib/ui/oneLineField';
 	import AddPhotoAlternateOutline from '~icons/material-symbols/add-photo-alternate-outline';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
 	import EditOutline from '~icons/material-symbols/edit-outline';
@@ -161,7 +162,7 @@
 		class="file-input"
 		type="file"
 		name="image_input"
-		accept="image/png, image/jpeg, image/gif, image/webp, image/avif"
+		accept="image/png, image/jpeg, image/gif, image/webp, image/avif, image/svg+xml"
 		id="image_input"
 		onchange={(e) => {
 			const file = e.currentTarget.files?.item(0);
@@ -225,11 +226,15 @@
 					class="alt-input"
 					type="text"
 					maxlength={limits.fuiz.maxImageAltLength}
+					data-own-undo
+					oninputcapture={(e) => fitField(e.currentTarget, limits.fuiz.maxImageAltLength)}
 					bind:value={altDraft}
 					placeholder={m.image_alt()}
 					aria-label={m.image_alt()}
 					onblur={commitEditAlt}
 					onkeydown={(e) => {
+						// Also accepts a word being composed, as in Chinese
+						if (e.isComposing) return;
 						if (e.key === 'Enter') {
 							e.preventDefault();
 							leaveAlt(commitEditAlt);

@@ -1,13 +1,16 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
 	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
+	import { draftTexts, keepDraft } from '$lib/question-types/player/draft';
 	import EntryList from '$lib/question-types/player/EntryList.svelte';
+	import type { Media } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 
 	let {
 		questionText,
 		name,
 		score,
+		media,
 		maxIdeas,
 		maxIdeaLength,
 		onanswer
@@ -15,12 +18,17 @@
 		questionText: string;
 		name: string;
 		score: number;
+		media: Media | undefined;
 		maxIdeas: number;
 		maxIdeaLength: number;
 		onanswer: (ideas: string[]) => void;
 	} = $props();
 
-	let ideas = $state<string[]>(['']);
+	// svelte-ignore state_referenced_locally
+	const draft = keepDraft('Ideas', questionText);
+	// svelte-ignore state_referenced_locally
+	let ideas = $state<string[]>(draftTexts(draft.read(), maxIdeas) ?? ['']);
+	$effect(() => draft.write(ideas));
 
 	let filled = $derived(ideas.map((idea) => idea.trim()).filter((idea) => idea.length > 0));
 </script>
@@ -29,6 +37,7 @@
 	{name}
 	{score}
 	{questionText}
+	{media}
 	onsubmit={() => {
 		if (filled.length > 0) onanswer(filled);
 	}}
@@ -42,9 +51,11 @@
 		maxLength={maxIdeaLength}
 		multiline
 	/>
-	<FancyButton disabled={filled.length === 0}>
-		<div class="submit">{m.submit()}</div>
-	</FancyButton>
+	{#snippet footer()}
+		<FancyButton disabled={filled.length === 0}>
+			<div class="submit">{m.submit()}</div>
+		</FancyButton>
+	{/snippet}
 </AnswerStage>
 
 <style>

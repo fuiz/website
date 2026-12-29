@@ -41,12 +41,17 @@
 	{onnext}
 	{onlock}
 	responses={{ count: results.total_count }}
+	tooLong={0.7}
 >
 	<div class="results">
-		<div class="total">
-			<span class="value">{results.total_count}</span>
-			<span class="caption">{m.votes()}</span>
-		</div>
+		{#if results.total_count === 0}
+			<div class="none" data-spoken>{m.nobody_answered()}</div>
+		{:else}
+			<div class="total" data-spoken>
+				<span class="value">{results.total_count}</span>
+				<span class="caption">{m.votes()}</span>
+			</div>
+		{/if}
 		<ResultBars {bars} total={results.total_count} />
 	</div>
 </StatisticsLayout>
@@ -77,7 +82,14 @@
 		line-height: 1.1;
 	}
 
+	.none {
+		text-align: center;
+		font-size: 1.4em;
+		opacity: 0.7;
+	}
+
 	.caption {
 		opacity: 0.7;
+		font-size: 1.2em;
 	}
 </style>

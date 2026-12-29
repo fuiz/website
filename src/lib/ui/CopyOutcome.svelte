@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { ShareResult } from '$lib/clientOnly';
+	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 
 	let {
@@ -11,17 +13,31 @@
 	} = $props();
 
 	let popover = $state<HTMLDivElement>();
-	let copied = $state(true);
+	let result = $state<ShareResult>(true);
+	let working = $state(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
-	/** Says for a moment whether the copy went through. */
-	export function show(success: boolean) {
-		copied = success;
+	function open() {
 		try {
 			popover?.showPopover({ source });
 		} catch {
 			/* already shown */
 		}
+	}
+
+	/** Says that a link is on its way, which takes a moment with pictures, then how it went. */
+	export async function during(work: Promise<ShareResult>) {
+		working = true;
+		clearTimeout(timer);
+		timer = setTimeout(open, 300);
+		show(await work);
+	}
+
+	/** Says for a moment whether the copy went through. */
+	export function show(outcome: ShareResult) {
+		working = false;
+		result = outcome;
+		open();
 		clearTimeout(timer);
 		// a failure is news, and longer to read
 		timer = setTimeout(
@@ -32,7 +48,7 @@
 					/* already hidden */
 				}
 			},
-			copied ? 1500 : 4000
+			result === true ? 1500 : result === 'too-big' ? 8000 : 4000
 		);
 	}
 </script>
@@ -43,15 +59,30 @@
 	role="status"
 	class="fuiz-popover outcome"
 	class:below
-	class:failed={!copied}
+	class:failed={!working && result !== true}
 >
-	{copied ? m.copied() : m.copy_link_failed()}
+	{#if working}
+		<span class="spinner"><LoadingCircle borderWidth={2} /></span>
+		{m.making_link()}
+	{:else if result === 'too-big'}
+		{m.share_too_big()}
+	{:else}
+		{result ? m.copied() : m.copy_link_failed()}
+	{/if}
 </div>
 
 <style>
 	.outcome {
 		max-width: min(18em, 90vw);
 		position-try-fallbacks: flip-block, flip-inline;
+	}
+
+	.spinner {
+		display: inline-block;
+		vertical-align: -0.15em;
+		width: 1em;
+		height: 1em;
+		margin-inline-end: 0.2em;
 	}
 
 	.below {

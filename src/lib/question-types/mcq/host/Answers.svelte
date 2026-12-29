@@ -41,6 +41,7 @@
 	{media}
 	{onlock}
 	{onnext}
+	tooLong={0.7}
 >
 	<div class="answers-large">
 		<Answers

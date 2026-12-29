@@ -5,6 +5,7 @@
 	import { type DndEvent, dndzone } from 'svelte-dnd-action';
 	import { limits } from '$lib/clientOnly';
 	import * as m from '$lib/paraglide/messages.js';
+	import { trueFalsePairs } from '$lib/question-types/trueFalse';
 	import type { Slide } from '$lib/types';
 	import { newId } from '$lib/typing';
 	import IconButton from '$lib/ui/IconButton.svelte';
@@ -15,7 +16,7 @@
 	import ChevronRight from '~icons/material-symbols/chevron-right';
 	import FirstPage from '~icons/material-symbols/first-page';
 	import LastPage from '~icons/material-symbols/last-page';
-	import { convertSlide, slideKind } from './convert';
+	import { changeSlide, type Forms, slideKind } from './convert';
 	import type { SlideTemplate } from './slideTemplates';
 	import Thumbnail from './Thumbnail.svelte';
 	import TypePicker from './TypePicker.svelte';
@@ -134,20 +135,32 @@
 
 	/** Offers the kinds of question to add. */
 	export function add() {
-		picker?.open(m.add_slide(), addSlide);
+		const open = slides.at(selectedSlideIndex);
+		// Often the next question is of the same type
+		const start = open && slideKind(open, trueFalsePairs());
+		picker?.open(m.add_slide(), addSlide, { start });
 	}
+
+	/** What each question was before its type was changed, for as long as the quiz is open */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing on the page shows it
+	const forms = new Map<Slide['id'], Forms>();
 
 	/** Offers the types the open question could be instead. */
 	export function changeType() {
 		const slide = slides.at(selectedSlideIndex);
 		if (!slide) return;
-		const kind = slideKind(slide, [m.answer_true(), m.answer_false()]);
-		const change = ({ create }: SlideTemplate) => {
+		const kind = slideKind(slide, trueFalsePairs());
+		const change = ({ key, create }: SlideTemplate) => {
 			const fresh = create(slide.id);
 			const index = slides.findIndex(({ id }) => id === slide.id);
-			if (index !== -1) slides[index] = convertSlide(plainCopy(slide), fresh, maxAnswers(fresh));
+			if (index === -1) return;
+			const known = forms.get(slide.id) ?? { byKind: new Map(), given: [] };
+			forms.set(slide.id, known);
+			slides[index] = plainCopy(
+				changeSlide(plainCopy(slide), kind, key, fresh, maxAnswers(fresh), known)
+			);
 		};
-		picker?.open(m.question_type(), change, kind);
+		picker?.open(m.question_type(), change, { now: kind, start: kind });
 	}
 
 	function maxAnswers(slide: Slide): number {
@@ -181,7 +194,8 @@
 			await move(from, from + step);
 		} else if (event.key === 'Delete') {
 			event.preventDefault();
-			await remove(from);
+			// Held down, it would go through the whole quiz
+			if (!event.repeat) await remove(from);
 		} else if (event.key in steps) {
 			event.preventDefault();
 			await changeSelected(steps[event.key]);
@@ -271,7 +285,7 @@
 			{/if}
 		</div>
 		<span class="sr-only" role="status">{moved}</span>
-		<div id="add-button">
+		<div id="add-button" title="{m.add_slide()} (Ctrl+Enter)">
 			<QuietButton
 				disabled={slides.length >= limits.fuiz.maxSlidesCount}
 				onclick={add}
@@ -503,6 +517,13 @@
 			height: unset;
 			min-height: 0;
 			flex-direction: row;
+		}
+	}
+
+	/* Easier to hit with a finger, and to tell apart */
+	@media (pointer: coarse) {
+		.slide-wrap :global(.actions) {
+			--icon-pad: 0.3em;
 		}
 	}
 

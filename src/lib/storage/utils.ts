@@ -19,6 +19,7 @@ import {
 	updateLocalImagesDatabase,
 	updateReportLocal
 } from './local';
+import { inTurns } from './turns';
 
 /**
  * What was deleted since the page was opened. The backup may still have it, when it couldn't
@@ -187,9 +188,11 @@ export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
 		);
 	};
 
-	const outcomes = await Promise.allSettled([
-		...toDelete.map((c) => entity.deleteRemote(remoteDatabase, c.uniqueId)),
-		...onlyInRemote.map(async (c) => {
+	// A few at a time: each holds its pictures in memory, and Google turns away a crowd
+	const turn = inTurns(4);
+	const tasks: (() => Promise<void>)[] = [
+		...toDelete.map((c) => () => entity.deleteRemote(remoteDatabase, c.uniqueId)),
+		...onlyInRemote.map((c) => async () => {
 			const body = await entity.getRemote(remoteDatabase, c.uniqueId);
 			if (!body) return;
 
@@ -198,13 +201,14 @@ export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
 			await updateLocalImages(internal);
 			await entity.addLocal(internal, localDatabase);
 		}),
-		...onlyInExisting.map(async ([key]) => {
+		...onlyInExisting.map(([key]) => async () => {
 			const existing = await entity.getLocal(key, localDatabase);
 			if (!existing) return;
 			await pushImages(existing);
+			if (deletedHere.has(existing.uniqueId)) return;
 			await entity.createRemote(remoteDatabase, existing.uniqueId, existing);
 		}),
-		...remoteNewer.map(async ([c, localKey]) => {
+		...remoteNewer.map(([c, localKey]) => async () => {
 			const body = await entity.getRemote(remoteDatabase, c.uniqueId);
 			if (!body) return;
 
@@ -216,13 +220,14 @@ export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
 			if (!now || now.versionId >= c.versionId) return;
 			await entity.updateLocal(localKey, internal, localDatabase);
 		}),
-		...localNewer.map(async ([key]) => {
+		...localNewer.map(([key]) => async () => {
 			const existing = await entity.getLocal(key, localDatabase);
 			if (!existing) return;
 			await pushImages(existing);
 			await entity.updateRemote(remoteDatabase, existing.uniqueId, existing);
 		})
-	]);
+	];
+	const outcomes = await Promise.allSettled(tasks.map(turn));
 	// One that fails doesn't stop the others, but isn't kept quiet either
 	const failure = outcomes.find((outcome) => outcome.status === 'rejected');
 	if (failure) throw failure.reason;

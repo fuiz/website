@@ -183,6 +183,12 @@
 
 	function handlePointerDown(event: PointerEvent) {
 		if (drawing) {
+			// Neither a second finger nor the right button draws, and two fingers were no drag at all
+			if (!event.isPrimary) {
+				dragStart = undefined;
+				draft = undefined;
+			}
+			if (!event.isPrimary || event.button !== 0) return;
 			const point = pointFrom(event.clientX, event.clientY);
 			if (!point) return;
 			event.preventDefault();

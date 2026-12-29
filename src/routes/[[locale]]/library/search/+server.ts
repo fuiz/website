@@ -3,6 +3,7 @@ import { LIBRARY_PAGE_SIZE as PAGE_SIZE } from '$lib/db/search';
 import { MAX_OFFSET, readLibraryQuery } from '$lib/libraryQuery';
 import { getLocale } from '$lib/paraglide/runtime';
 import { fixPublish } from '$lib/serverOnlyUtils';
+import { subjectNamed } from '$lib/subjectStyle';
 import type { RequestHandler } from './$types';
 
 /** A further page of library results, for the same query string as the library page */
@@ -20,7 +21,8 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 			languages: query.languages,
 			subjects: query.subjects,
 			grades: query.grades,
-			community: query.community
+			community: query.community,
+			named: subjectNamed(query.term, getLocale())
 		},
 		PAGE_SIZE,
 		offset

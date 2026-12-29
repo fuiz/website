@@ -10,6 +10,9 @@ export const CONNECT_ATTEMPTS = 3;
 /** How long to wait for an answer, as a weak signal can leave a request hanging for minutes. */
 export const PATIENCE_MS = 10_000;
 
+/** How long a server that is there may take over a reply before something else is the matter. */
+export const SILENCE_MS = 4_000;
+
 /** Arabic, Persian and Devanagari digits, each as the first of its ten. */
 const ZEROS = ['\u0660', '\u06f0', '\u0966'].map((zero) => zero.charCodeAt(0));
 

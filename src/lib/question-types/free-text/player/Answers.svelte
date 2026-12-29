@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
 	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
+	import { draftTexts, keepDraft } from '$lib/question-types/player/draft';
 	import EntryList from '$lib/question-types/player/EntryList.svelte';
 	import type { FreeTextMode, Media } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
@@ -27,7 +28,11 @@
 		onanswer: (entries: string[]) => void;
 	} = $props();
 
-	let entries = $state<string[]>(['']);
+	// svelte-ignore state_referenced_locally
+	const draft = keepDraft('FreeText', questionText);
+	// svelte-ignore state_referenced_locally
+	let entries = $state<string[]>(draftTexts(draft.read(), maxEntries) ?? ['']);
+	$effect(() => draft.write(entries));
 
 	let filled = $derived(entries.map((entry) => entry.trim()).filter((entry) => entry.length > 0));
 
@@ -51,9 +56,11 @@
 		maxLength={maxEntryLength}
 		multiline={mode === 'OpenEnded'}
 	/>
-	<FancyButton disabled={filled.length === 0}>
-		<div class="submit">{m.submit()}</div>
-	</FancyButton>
+	{#snippet footer()}
+		<FancyButton disabled={filled.length === 0}>
+			<div class="submit">{m.submit()}</div>
+		</FancyButton>
+	{/snippet}
 </AnswerStage>
 
 <style>

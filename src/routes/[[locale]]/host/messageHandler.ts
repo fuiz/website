@@ -327,6 +327,7 @@ export function handleMultipleChoiceMessage(
 					media,
 					answer_mode: answer_mode ?? previous_state?.answer_mode,
 					answers,
+					answered_count: previous_state?.answered_count,
 					results
 				}
 			}
@@ -527,6 +528,10 @@ export function handleOrderMessage(
 					question,
 					media,
 					answers,
+					shown:
+						previous_state?.Order === 'AnswersResults'
+							? previous_state.shown
+							: previous_state?.answers,
 					results,
 					axis_labels: {
 						from: axis_labels?.from ?? previous_state?.axis_labels?.from,

@@ -38,9 +38,9 @@
 	<div class="content">
 		<div class="stats">
 			{#if results.total_count === 0}
-				<div class="none">{m.nobody_answered()}</div>
+				<div class="none" data-spoken>{m.nobody_answered()}</div>
 			{:else if results.correct_count !== null}
-				<div class="stat">
+				<div class="stat" data-spoken>
 					<span class="value">{results.correct_count}/{results.total_count}</span>
 					<span class="caption">
 						<Check height="0.9em" title={m.correct()} />
@@ -48,7 +48,7 @@
 					</span>
 				</div>
 			{:else}
-				<div class="stat">
+				<div class="stat" data-spoken>
 					<span class="value">{results.total_count}</span>
 					<span class="caption">{m.pins_dropped()}</span>
 				</div>
@@ -103,7 +103,7 @@
 		align-items: center;
 		gap: 0.25em;
 		opacity: 0.7;
-		font-size: 0.9em;
+		font-size: 1.2em;
 	}
 
 	.board {

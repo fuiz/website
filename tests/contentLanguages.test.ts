@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { matchesLanguage } from '../src/lib/contentLanguages';
+import { matchesLanguage, nativeLanguageName } from '../src/lib/contentLanguages';
 
 describe('finding a language', () => {
 	it('goes by its own name, its name here, and its code', () => {
@@ -17,5 +17,13 @@ describe('finding a language', () => {
 
 	it('finds everything with nothing typed', () => {
 		expect(matchesLanguage('  ', 'pl', 'en')).toBe(true);
+	});
+});
+
+describe('names of languages in themselves', () => {
+	it('names the language and not its country', () => {
+		expect(nativeLanguageName('id')).toBe('Bahasa Indonesia');
+		expect(nativeLanguageName('zh-cn')).toBe('简体中文');
+		expect(nativeLanguageName('zh-tw')).toBe('繁體中文');
 	});
 });

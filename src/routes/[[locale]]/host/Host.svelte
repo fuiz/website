@@ -1,15 +1,21 @@
 <script lang="ts">
-	import { onMount, setContext, untrack } from 'svelte';
+	import { onMount, setContext, tick, untrack } from 'svelte';
 	import { env } from '$env/dynamic/public';
 	import { getFuizOrigin } from '$lib/clientOnly';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import Reconnecting from '$lib/feedback/Reconnecting.svelte';
 	import Announcer from '$lib/game/Announcer.svelte';
-	import { CONNECT_ATTEMPTS, gameStatus, RECONNECT_ATTEMPTS } from '$lib/game/connection';
+	import {
+		CONNECT_ATTEMPTS,
+		gameStatus,
+		onReturn,
+		PATIENCE_MS,
+		RECONNECT_ATTEMPTS
+	} from '$lib/game/connection';
 	import { keepAwake } from '$lib/game/keepAwake';
 	import { finalStandings, hasWinner, type Standings } from '$lib/game/podium';
-	import { musicWasOn } from '$lib/gameOptions';
+	import { musicWasOn, openGame } from '$lib/gameOptions';
 	import * as m from '$lib/paraglide/messages.js';
 	import { type Presentation, setPresentation } from '$lib/presentation.svelte';
 	import BrainstormIdeas from '$lib/question-types/brainstorm/host/Ideas.svelte';
@@ -132,6 +138,8 @@
 
 	onMount(keepAwake);
 
+	$effect(() => openGame.set(code));
+
 	let { code }: { code: string } = $props();
 
 	let bindableGameInfo = $state<BindableGameInfo>({
@@ -141,8 +149,10 @@
 
 	function applyQuestionResult(result: QuestionMessageResult) {
 		if (result.newState !== undefined) {
+			const before = screenKey;
 			currentState = result.newState;
-			playerResponses = undefined;
+			// One more answer to the same slide leaves the list up, for whoever is reading it.
+			if (screenKey !== before) playerResponses = undefined;
 		}
 		if (result.timer !== undefined) {
 			startTimer(result.timer);
@@ -177,6 +187,31 @@
 	let reconnecting = $state(false);
 	let disconnect = () => {};
 
+	/** Whether the game was given up on for want of a connection, which may yet come back. */
+	let unreachable = $state(false);
+
+	/** Whether another tab has taken the game over. Loading this one again takes it back. */
+	let elsewhere = $state(false);
+
+	/** Takes the connection for lost unless the server says something soon. */
+	let expectReply = () => {};
+
+	// What had the focus loses it while nothing can be pressed.
+	let focused: Element | null = null;
+
+	$effect.pre(() => {
+		if (reconnecting) {
+			focused = document.activeElement;
+			return;
+		}
+		const before = focused;
+		focused = null;
+		if (!(before instanceof HTMLElement) || before === document.body) return;
+		tick().then(() => {
+			if (document.activeElement === document.body) before.focus({ preventScroll: true });
+		});
+	});
+
 	/** `attempt` is above zero when coming back to a game whose connection dropped. */
 	function connectServer(code: string, attempt = 0) {
 		let watcherId = remembered.get(code + '_host');
@@ -184,6 +219,20 @@
 
 		let finished = false;
 		let opened = false;
+		let heard = false;
+		/** Whether the end of this connection has been dealt with. */
+		let handled = false;
+
+		// A weak signal can leave a connection hanging, or cut it without the browser noticing.
+		let patience: ReturnType<typeof setTimeout> | undefined;
+		expectReply = () => {
+			clearTimeout(patience);
+			patience = setTimeout(() => {
+				socket.close();
+				dropped();
+			}, PATIENCE_MS);
+		};
+		expectReply();
 		if (attempt === 0) {
 			currentState = undefined;
 			capturedResponses = answersSoFar.load(code);
@@ -198,7 +247,12 @@
 
 		// Listen for messages
 		socket.addEventListener('message', (event) => {
+			if (handled) return;
 			let newMessage: IncomingMessage = JSON.parse(event.data);
+			clearTimeout(patience);
+			heard = true;
+			reconnecting = false;
+			unreachable = false;
 
 			if ('Game' in newMessage) {
 				const result = handleGameMessage(newMessage.Game, {
@@ -245,6 +299,7 @@
 				}
 				if (result.shouldMarkFinished) {
 					finished = true;
+					if (openGame.get() === code) openGame.forget();
 				}
 				if (result.shouldCloseSocket) {
 					socket.close();
@@ -284,20 +339,29 @@
 
 		let intentionallyClosed = false;
 
-		socket.addEventListener('close', async (closeEvent) => {
-			if (intentionallyClosed) return;
-
-			if (closeEvent.code === 4141) {
-				location.assign('/');
-				return;
+		socket.addEventListener('close', (closeEvent) => {
+			if (!intentionallyClosed && !handled && closeEvent.code === 4141) {
+				finished = true;
+				reconnecting = false;
+				elsewhere = true;
+				currentState = { Error: m.hosting_in_other_tab() };
 			}
-			if (finished || (currentState && 'Error' in currentState)) return;
+			dropped();
+		});
+
+		async function dropped() {
+			clearTimeout(patience);
+			if (intentionallyClosed || handled || finished) return;
+			// Behind a notice that the connection is lost, trying again is quiet.
+			const quiet = unreachable;
+			if (!quiet && currentState && 'Error' in currentState) return;
+			handled = true;
 
 			const joined = opened || attempt > 0;
-			const attempts = joined ? RECONNECT_ATTEMPTS : CONNECT_ATTEMPTS;
-			reconnecting = joined;
+			const attempts = joined && !quiet ? RECONNECT_ATTEMPTS : CONNECT_ATTEMPTS;
+			reconnecting = joined && !quiet;
 
-			let tried = opened ? 0 : attempt;
+			let tried = heard ? 0 : attempt;
 			let status: Awaited<ReturnType<typeof gameStatus>>;
 			do {
 				status = await gameStatus(code, tried++);
@@ -310,15 +374,16 @@
 			}
 			reconnecting = false;
 			if (status === 'over') {
+				unreachable = false;
 				currentState = { Error: joined ? m.game_ended() : m.code_not_exist() };
-			} else {
+			} else if (!quiet) {
 				currentState = { Error: joined ? m.connection_closed() : m.cannot_connect() };
+				unreachable = true;
 			}
-		});
+		}
 
 		socket.addEventListener('open', () => {
 			opened = true;
-			reconnecting = false;
 			if (watcherId === undefined) {
 				socket.send(JSON.stringify({ Ghost: 'DemandId' }));
 			} else {
@@ -333,6 +398,7 @@
 		closeEvent = () => {
 			intentionallyClosed = true;
 			reconnecting = false;
+			clearTimeout(patience);
 			socket.close();
 		};
 
@@ -345,9 +411,35 @@
 		return () => disconnect();
 	});
 
+	// A laptop opened again, or back online, may hold a connection that is long dead: who
+	// joined meanwhile would never show. The server always answers this question.
+	$effect(() => {
+		const gameCode = code;
+		return onReturn(() => {
+			if (unreachable) {
+				disconnect();
+				connectServer(gameCode, 1);
+			} else if (currentScreen !== undefined && currentScreen !== 'Summary' && !reconnecting) {
+				onrequestteamrosters();
+				expectReply();
+			}
+		});
+	});
+
 	// The screen the host is currently viewing, sent with each "Next" so the
 	// server can ignore a duplicate click made before the new screen rendered.
 	let currentScreen = $derived(hostScreenFromState(currentState));
+	let screenKey = $derived(JSON.stringify(currentScreen));
+
+	/** Nobody can have read a screen this new, so pressing "Next" was meant for the one before:
+	 *  a double click, or a press just as the time ran out. */
+	const TOO_SOON_MS = 400;
+	let shownAt = -Infinity;
+	$effect(() => {
+		void screenKey;
+		void closingPodium;
+		shownAt = performance.now();
+	});
 
 	// Serialized screen of the last "Next" we sent. While the live screen still
 	// equals it, the click hasn't taken effect yet, so "Next" stays disabled.
@@ -362,7 +454,7 @@
 	);
 
 	let nextDisabled = $derived(
-		lobbyEmpty || (lastSentScreen !== null && JSON.stringify(currentScreen) === lastSentScreen)
+		lobbyEmpty || (lastSentScreen !== null && screenKey === lastSentScreen)
 	);
 
 	// Every screen has its own "Next", so pressing one from the keyboard loses the button that
@@ -372,6 +464,8 @@
 	$effect(() => {
 		void currentScreen;
 		void closingPodium;
+		// The lobby stays up to show the teams, but its button was off for a moment.
+		void teamsFormed;
 		if (!byKeyboard) return;
 		// The last screen's button lets go of the focus only once the screen is drawn.
 		const timer = setTimeout(() => {
@@ -386,6 +480,9 @@
 	});
 
 	function onnext() {
+		if (performance.now() - shownAt < TOO_SOON_MS) return;
+		// Nor would there be time to read the teams.
+		if (currentScreen === 'Lobby' && performance.now() - formedAt < 1000) return;
 		byKeyboard = document.activeElement?.matches('button:focus-visible') ?? false;
 		if (closingPodium) {
 			closingPodium = undefined;
@@ -393,7 +490,8 @@
 		}
 		if (nextDisabled || currentScreen === undefined) return;
 		sendEvent(JSON.stringify({ Host: { Next: currentScreen } }));
-		lastSentScreen = JSON.stringify(currentScreen);
+		expectReply();
+		lastSentScreen = screenKey;
 	}
 
 	function onrequestresponses() {
@@ -413,7 +511,8 @@
 	setContext<HostResponses>(HOST_RESPONSES, {
 		request: () => onrequestresponses(),
 		get list() {
-			return playerResponses;
+			const index = resultsSlideIndex(currentState);
+			return playerResponses ?? (index === undefined ? undefined : capturedResponses[index]);
 		}
 	});
 
@@ -470,11 +569,14 @@
 			// With a modifier, it is a shortcut of the browser's, like switching tabs.
 			if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
 			// Presenter remotes send one or the other, depending on the make.
-			if (e.key !== 'PageDown' && e.key !== 'ArrowRight') return;
+			// The space bar is easily hit, so it only moves on what waits for the host anyway.
+			const isSpace =
+				e.key === ' ' &&
+				document.activeElement === document.body &&
+				document.querySelector('.layout [data-next]') !== null;
+			if (e.key !== 'PageDown' && e.key !== 'ArrowRight' && !isSpace) return;
 			// In an open dialog, the key scrolls its list.
-			if (document.querySelector('dialog[open]')) return;
-			// Pressed twice, a remote would skip the teams before anyone could read them.
-			if (currentScreen === 'Lobby' && performance.now() - formedAt < 1000) return;
+			if (document.querySelector('dialog[open], :popover-open')) return;
 			// Once the game is over, it scrolls the page.
 			if (currentScreen === undefined || (currentScreen === 'Summary' && !closingPodium)) return;
 			// Or the next screen would come up scrolled down.
@@ -505,7 +607,7 @@
 {#if currentState === undefined}
 	<Loading />
 {:else if 'Error' in currentState}
-	<ErrorPage title={currentState.Error} />
+	<ErrorPage title={currentState.Error} retry={unreachable || elsewhere} />
 {:else if 'Game' in currentState}
 	{#if 'WaitingScreen' in currentState.Game}
 		<Waiting
@@ -624,6 +726,7 @@
 					count: answerResult.count,
 					correct: answerResult.correct
 				}))}
+				answeredCount={slide.answer_mode === 'MultipleAnswers' ? answeredCount : undefined}
 				{media}
 			/>
 		{/if}
@@ -728,6 +831,7 @@
 				{gameInfo}
 				questionText={question || ''}
 				answers={answers || []}
+				shown={slide.shown}
 				results={results || [0, 0]}
 				axis_labels={{
 					from: axis_labels?.from || '',

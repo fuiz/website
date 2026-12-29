@@ -5,8 +5,8 @@
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import type { Media } from '$lib/types';
 	import { longestWord } from '$lib/ui/FitText.svelte';
-	import { toSorted } from '$lib/util';
 	import Check from '~icons/custom/check';
+	import { tally } from './tally';
 
 	let {
 		bindableGameInfo = $bindable(),
@@ -34,40 +34,9 @@
 		onnext?: () => void;
 	} = $props();
 
-	// The server lowers the case of what was typed before it compares, so a right answer is
-	// shown the way the host wrote it.
-	const asWritten = (text: string) =>
-		answers.find((answer) => matches(answer, text, caseSensitive)) ?? text;
-
-	let allAnswers = $derived(
-		toSorted(
-			results
-				.map(([text, count]): [string, number] => [asWritten(text), count])
-				.concat(
-					answers
-						.filter(
-							(possibleAnswer) =>
-								!results.some(([givenText]) => matches(givenText, possibleAnswer, caseSensitive))
-						)
-						.map((wrongAnswer) => [wrongAnswer, 0])
-				),
-			([, frequencyA], [, frequencyB]) => frequencyB - frequencyA
-		)
-	);
-
-	let maxCount = $derived(Math.max(...allAnswers.map(([, count]) => count), 1));
-
-	function matches(answerA: string, answerB: string, caseSensitive: boolean): boolean {
-		const trimmedA = answerA.trim();
-		const trimmedB = answerB.trim();
-		return caseSensitive
-			? trimmedA === trimmedB
-			: trimmedA.toLowerCase() === trimmedB.toLowerCase();
-	}
-
-	let isCorrect = $derived((text: string): boolean =>
-		answers.some((answer) => matches(answer, text, caseSensitive))
-	);
+	let rows = $derived(tally(results, answers, caseSensitive));
+	let maxCount = $derived(Math.max(...rows.map(({ count }) => count), 1));
+	let total = $derived(results.reduce((sum, [, count]) => sum + count, 0));
 </script>
 
 <StatisticsLayout
@@ -77,17 +46,19 @@
 	{media}
 	{onnext}
 	{onlock}
-	responses={{ count: results.reduce((total, [, count]) => total + count, 0) }}
+	responses={{ count: total }}
 >
 	<div class="content">
 		{#if timeLeft !== undefined && timeStarted !== undefined}
 			<TimeLeft {timeLeft} {timeStarted} />
 		{/if}
+		{#if total === 0}
+			<div class="nobody" data-spoken>{m.nobody_answered()}</div>
+		{/if}
 		<div class="answers-center">
-			<div class="answers-grid">
-				{#each allAnswers as [text, count] (text)}
-					{@const correct = isCorrect(text)}
-					<div class="label" class:faded={!correct} style:--longest={longestWord(text)}>
+			<div class="answers-grid" class:none={total === 0}>
+				{#each rows as { text, count, correct } (text)}
+					<div class="label" class:faded={!correct} data-spoken={correct ? '' : undefined} style:--longest={longestWord(text)}>
 						{#if correct}
 							<Check height="1em" title={m.correct()} />
 						{/if}
@@ -127,6 +98,19 @@
 		gap: 0.5em;
 		font-size: 1.6em;
 		width: min(40em, 90vw);
+	}
+
+	/* With no bars to compare, what is left goes in the middle. */
+	.answers-grid.none {
+		grid-template-columns: auto auto;
+		justify-content: center;
+	}
+
+	.nobody {
+		padding-bottom: 0.4em;
+		text-align: center;
+		font-size: 1.4em;
+		opacity: 0.7;
 	}
 
 	.label {
@@ -181,5 +165,11 @@
 	.bar-count {
 		font-family: var(--alternative-font);
 		font-weight: bold;
+	}
+
+	@media (max-width: 600px) {
+		.answers-grid {
+			font-size: 1.15em;
+		}
 	}
 </style>

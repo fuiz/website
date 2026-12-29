@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import type { ShareResult } from '$lib/clientOnly';
 	import { longPress } from '$lib/longPress';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -11,6 +12,7 @@
 	import OverflowMenu from '$lib/ui/OverflowMenu.svelte';
 	import RegularCheckbox from '$lib/ui/regular-checkbox.svelte';
 	import BarChart from '~icons/material-symbols/bar-chart';
+	import CheckBoxOutline from '~icons/material-symbols/check-box-outline';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
 	import Download from '~icons/material-symbols/download';
 	import Share from '~icons/material-symbols/share';
@@ -46,7 +48,7 @@
 		onplay: () => void;
 		ondownload: () => void;
 		/** Shares the quiz, and says whether its link was copied */
-		onshare: () => Promise<boolean>;
+		onshare: () => Promise<ShareResult>;
 		showShare?: boolean;
 	} = $props();
 
@@ -77,11 +79,20 @@
 	let items = $derived<OverflowItem[]>([
 		{ label: m.host(), icon: SlideshowOutlineSharp, onclick: onplay },
 		...(showShare
-			? [{ label: m.share(), icon: Share, onclick: async () => outcome?.show(await onshare()) }]
+			? [{ label: m.share(), icon: Share, onclick: () => outcome?.during(onshare()) }]
 			: []),
 		{ label: m.download(), icon: Download, onclick: ondownload },
+		// Holding a quiz selects it too, but nothing on a touch screen says so
+		...(selecting ? [] : [{ label: m.select(), icon: CheckBoxOutline, onclick: ontoggle }]),
 		{ label: m.delete_confirm(), icon: DeleteOutline, danger: true, onclick: ondelete }
 	]);
+
+	/** Once some are selected, tapping another adds it, where there is no pointer to aim with. */
+	function onclick(event: MouseEvent) {
+		if (!selecting || !matchMedia('(hover: none)').matches) return;
+		event.preventDefault();
+		ontoggle();
+	}
 </script>
 
 <Card padding="0" {selected} data-fuiz={id}>
@@ -113,6 +124,7 @@
 			class="main"
 			href={quizHref}
 			aria-label={title}
+			{onclick}
 			use:longPress={{ onlongpress: ontoggle }}
 			data-transition="cover"
 		>
@@ -125,7 +137,13 @@
 			place, out of the tab order so the card is still one stop.
 		-->
 		<div class="foot">
-			<a class="foot-text" href={quizHref} tabindex="-1" use:longPress={{ onlongpress: ontoggle }}>
+			<a
+				class="foot-text"
+				href={quizHref}
+				tabindex="-1"
+				{onclick}
+				use:longPress={{ onlongpress: ontoggle }}
+			>
 				<span class="name-slot">
 					<span class="name" dir="auto" {title} data-transition="title">{title}</span>
 				</span>

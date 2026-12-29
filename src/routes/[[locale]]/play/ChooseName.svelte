@@ -2,6 +2,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import EntryForm from './EntryForm.svelte';
+	import { charactersOver } from './playerName';
 
 	let {
 		sending,
@@ -13,15 +14,27 @@
 		setName: (name: string) => void;
 	} = $props();
 	let name = $state('');
+
+	/** What is wrong with the name before the server has even seen it. */
+	let mistake = $state('');
+
+	function submit() {
+		// Phone keyboards leave a space behind a word they completed.
+		const wanted = name.trim();
+		const over = charactersOver(wanted);
+		mistake = wanted === '' ? m.cannot_empty() : over > 0 ? m.name_too_long({ count: over }) : '';
+		if (mistake === '') setName(wanted);
+		else document.getElementById('name')?.focus();
+	}
 </script>
 
 <EntryForm
 	title={m.whats_your_name()}
 	action={m.lets_start()}
 	{sending}
-	{errorMessage}
+	errorMessage={mistake || errorMessage}
 	focus
-	onsubmit={() => setName(name)}
+	onsubmit={submit}
 >
 	<Textfield
 		id="name"

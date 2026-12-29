@@ -5,7 +5,12 @@
 	import Check from '~icons/custom/check';
 	import Add from '~icons/material-symbols/add';
 	import Remove from '~icons/material-symbols/remove';
-	import { formatSliderValue, snapSliderValue } from './sliderFormat';
+	import {
+		formatSliderValue,
+		isWithinTolerance,
+		roundToStep,
+		snapSliderValue
+	} from './sliderFormat';
 
 	/**
 	 * The slider, shared by the player (choosing a value) and the host (showing
@@ -69,6 +74,12 @@
 		return Math.max(0, Math.min(tickCount - 1, Math.round(ratio * (tickCount - 1))));
 	}
 
+	/** How far along the row a value is, as ticks stand in the middle of their columns. */
+	function along(at: number): string {
+		const ratio = Math.max(0, Math.min(1, (at - range.min) / span));
+		return `${((ratio * (tickCount - 1) + 0.5) / tickCount) * 100}%`;
+	}
+
 	/** Guesses folded onto the ticks that represent them. */
 	let counts = $derived.by(() => {
 		const buckets = new Array<number>(tickCount).fill(0);
@@ -91,7 +102,7 @@
 	/** Ticks close enough to the correct value to score. */
 	function withinMargin(index: number): boolean {
 		if (correct === undefined || tolerance <= 0) return false;
-		return Math.abs(tickValue(index) - correct) <= tolerance;
+		return isWithinTolerance(tickValue(index), correct, tolerance, range);
 	}
 
 	let format = $derived((at: number) => formatSliderValue(at, range, unit));
@@ -106,6 +117,9 @@
 	let bubbleIndex = $derived(targetIndex ?? pickedIndex);
 	let bubbleValue = $derived(correct ?? effectiveValue);
 	let showBubble = $derived(bubbleValue !== undefined && bubbleIndex !== undefined);
+
+	/** Over the bars rather than on the answer's own, where it would cover taller ones beside it. */
+	let answerOnTop = $derived(hasResults && correct !== undefined);
 
 	let rail = $state<HTMLDivElement>();
 	let control = $state<HTMLInputElement>();
@@ -193,7 +207,7 @@
 	</button>
 {/snippet}
 
-<div class="track" class:has-results={hasResults} class:fill>
+<div class="track" class:has-results={hasResults} class:fill style:--n={tickCount}>
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<!-- The input inside is the accessible control; this only handles pointers. -->
 	<div
@@ -209,12 +223,15 @@
 			     Ahead of the ticks, so it passes behind them and the answer's label. -->
 			<span
 				class="average"
-				style:--along="{(tickIndex(average) / (tickCount - 1)) * 100}%"
-				title="{m.average_guess()}: {format(average)}"
+				style:--along={along(average)}
+				title="{m.average_guess()}: {format(roundToStep(average, range))}"
 			></span>
 		{/if}
+		{#if answerOnTop && targetIndex !== undefined}
+			<span class="stem" style:--along={along(tickValue(targetIndex))}></span>
+		{/if}
 
-		<div class="ticks" style:--n={tickCount}>
+		<div class="ticks">
 			{#each { length: tickCount } as _, index (index)}
 				<span
 					class="tick"
@@ -223,9 +240,9 @@
 					class:in-margin={withinMargin(index)}
 					class:empty={hasResults && counts[index] === 0}
 					style:--h="{hasResults ? (counts[index] / maxCount) * 100 : 0}%"
-					title={hasResults ? `${format(tickValue(index))} — ${counts[index]}` : undefined}
+					title={hasResults ? `${format(snapSliderValue(tickValue(index), range))} — ${counts[index]}` : undefined}
 				>
-					{#if showBubble && index === bubbleIndex && bubbleValue !== undefined}
+					{#if showBubble && !answerOnTop && index === bubbleIndex && bubbleValue !== undefined}
 						<!-- Rides its own tick rather than a row of its own, so it points at
 						     the bar it names however tall that bar happens to be. -->
 						<span
@@ -242,6 +259,13 @@
 				</span>
 			{/each}
 		</div>
+
+		{#if answerOnTop && targetIndex !== undefined && correct !== undefined}
+			<span class="bubble correct on-top" style:--along={along(tickValue(targetIndex))}>
+				<Check height="0.85em" title={m.correct()} />
+				{format(correct)}
+			</span>
+		{/if}
 
 		{#if interactive}
 			<!-- The real control sits invisibly over the ticks, so the keyboard and
@@ -270,9 +294,9 @@
 		<div class="average-row">
 			<span
 				class="bubble average-bubble"
-				style:--along="{(tickIndex(average) / (tickCount - 1)) * 100}%"
+				style:--along={along(average)}
 			>
-				<span class="bubble-value">{format(average)}</span>
+				<span class="bubble-value">{format(roundToStep(average, range))}</span>
 				<span class="bubble-label">{m.average_guess()}</span>
 			</span>
 		</div>
@@ -299,22 +323,25 @@
 
 	/* How far along the scale a mark is, from the left whichever way the page runs. */
 	.average,
+	.stem,
 	.bubble {
 		--x: var(--along);
 	}
 
 	.average:dir(rtl),
+	.stem:dir(rtl),
 	.bubble:dir(rtl) {
 		--x: calc(100% - var(--along));
 	}
 
 	/* A label reaches as far to either side of its mark as the mark is along the scale, so
-	   one at an end stays on the screen. */
+	   one at an end stays on the screen. It always reaches the width of its tail, which is
+	   right at the mark. */
 	.bubble {
 		position: absolute;
 		left: 50%;
 		bottom: calc(100% + 0.4em);
-		translate: calc(-1 * var(--x));
+		translate: calc(-1 * clamp(0.7em, var(--x), 100% - 0.7em));
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25em;
@@ -330,6 +357,24 @@
 	.bubble.correct {
 		background: var(--correct);
 		color: var(--palette-light);
+	}
+
+	.bubble.on-top {
+		left: var(--x);
+		top: 0;
+		bottom: auto;
+	}
+
+	/* Ties the label to the answer's bar, wherever that ends. */
+	.stem {
+		position: absolute;
+		left: var(--x);
+		top: 2.6em;
+		bottom: 0;
+		width: 0.14em;
+		translate: -50%;
+		background: var(--correct);
+		pointer-events: none;
 	}
 
 	/* The tail that ties the label to its tick. */
@@ -359,11 +404,15 @@
 
 	.track.fill .rail {
 		flex: 1;
-		min-height: 0;
+		/* Room for the answer's label and the smallest bars, so it never runs up into the
+		   question. */
+		min-height: 5.6em;
 	}
 
 	.track.fill .ticks {
-		height: 100%;
+		position: absolute;
+		inset: 0;
+		height: auto;
 	}
 
 	.ticks {
@@ -460,14 +509,21 @@
 	/* Mirrors the answer's bubble, hanging under the axis instead of over it, and
 	   outlined rather than filled so the answer stays the louder of the two. */
 	.average-row {
-		position: relative;
-		height: 2.75em;
+		padding-top: 0.45em;
+		/* The label is moved from the left whichever way the page runs. */
+		direction: ltr;
 	}
 
+	/* A name longer than the screen is wide takes two lines. */
 	.average-bubble {
-		position: absolute;
+		position: relative;
+		display: flex;
+		width: max-content;
+		max-width: 100%;
+		box-sizing: border-box;
+		white-space: normal;
+		text-align: center;
 		left: var(--x);
-		top: 0.45em;
 		bottom: auto;
 		/* Solid grey rather than an outline: it should read as a second marker,
 		   not as a disabled version of the answer. */
@@ -508,6 +564,9 @@
 		font-weight: 700;
 		font-size: 0.9em;
 		margin-top: 0.3em;
+		/* Under the first and the last tick, which stand well in from the edges when there are
+		   only a few. */
+		padding-inline: max(0em, 50% / var(--n) - 0.6em);
 	}
 
 	.ends > span {
@@ -518,6 +577,7 @@
 	}
 
 	.ends.wide {
+		padding-inline: 0;
 		flex-wrap: wrap;
 		row-gap: 0;
 	}
@@ -575,6 +635,7 @@
 	/* The ticks are nothing but fills, which forced colors would drop. */
 	@media (forced-colors: active) {
 		.tick,
+		.stem,
 		.bubble:not(.average-bubble) {
 			forced-color-adjust: none;
 		}
@@ -586,6 +647,7 @@
 
 		.tick.target,
 		.tick.picked,
+		.stem,
 		.bubble:not(.average-bubble) {
 			background: Highlight;
 			color: HighlightText;

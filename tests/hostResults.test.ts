@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'bun:test';
+import { symbolsFrom } from '../src/lib/question-types/order/shared/symbolsFrom';
+import { tally } from '../src/lib/question-types/type-answer/host/tally';
+
+describe('tally', () => {
+	it('shows right answers as the host wrote them, most typed first', () => {
+		expect(
+			tally(
+				[
+					['london', 4],
+					['paris', 2]
+				],
+				['Paris', 'Lutetia'],
+				false
+			)
+		).toEqual([
+			{ text: 'london', count: 4, correct: false },
+			{ text: 'Paris', count: 2, correct: true },
+			{ text: 'Lutetia', count: 0, correct: true }
+		]);
+	});
+
+	it('lists an answer once, however many times the host wrote it', () => {
+		expect(tally([], ['Lyon', 'Lyon', ' lyon'], false)).toEqual([
+			{ text: 'Lyon', count: 0, correct: true }
+		]);
+	});
+
+	it('keeps the case apart where it counts', () => {
+		expect(tally([['paris', 3]], ['Paris'], true)).toEqual([
+			{ text: 'paris', count: 3, correct: false },
+			{ text: 'Paris', count: 0, correct: true }
+		]);
+	});
+});
+
+describe('symbolsFrom', () => {
+	it('gives every answer the symbol it had while being sorted', () => {
+		expect(symbolsFrom(['Dog', 'Whale', 'Mouse'], ['Mouse', 'Dog', 'Whale'])).toEqual([2, 0, 1]);
+	});
+
+	it('tells equal answers apart', () => {
+		expect(symbolsFrom(['B', 'A', 'A'], ['A', 'A', 'B'])).toEqual([1, 2, 0]);
+	});
+
+	it('goes by the right order when the other is not known', () => {
+		expect(symbolsFrom(undefined, ['A', 'B'])).toEqual([0, 1]);
+		expect(symbolsFrom(['X', 'Y'], ['A', 'B'])).toEqual([0, 1]);
+	});
+});

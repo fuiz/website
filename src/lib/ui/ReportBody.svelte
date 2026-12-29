@@ -5,6 +5,8 @@
 		averageScore,
 		formatAccuracy,
 		hardestQuestion,
+		headcount,
+		outcomeTotals,
 		overallAccuracy,
 		playerRows,
 		questionMaxima,
@@ -15,13 +17,17 @@
 	import OutcomeBar from '$lib/ui/OutcomeBar.svelte';
 	import ResultsGrid from '$lib/ui/ResultsGrid.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
-	import { toSorted } from '$lib/util';
+	import { isolate, toSorted } from '$lib/util';
 	import Groups from '~icons/material-symbols/groups-outline';
 	import Scoreboard from '~icons/material-symbols/scoreboard-outline';
 	import Target from '~icons/material-symbols/target';
 	import TrendingDown from '~icons/material-symbols/trending-down';
 
 	let { report }: { report: ReportBody } = $props();
+
+	// Not a sentence with an "and" in it, which Arabic would attach to a name in another script
+	const comma = { ar: '، ', 'zh-cn': '、' }[getLocale() as string] ?? ', ';
+	const list = (names: string[]) => names.map(isolate).join(comma);
 
 	let rows = $derived(playerRows(report));
 	let maxima = $derived(questionMaxima(report));
@@ -35,13 +41,14 @@
 			(a, b) => Number(b.scored) - Number(a.scored) || (a.scored ? a.accuracy - b.accuracy : 0)
 		)
 	);
+	let totals = $derived(outcomeTotals(report));
 	let titles = $derived(report.questions.map((q) => q.title));
 </script>
 
 <div class="metrics">
 	<div class="metric">
 		<span class="metric-label"><Groups height="1em" width="1em" />{m.number_of_players()}</span>
-		<span class="metric-value">{report.playerCount}</span>
+		<span class="metric-value">{headcount(report)}</span>
 	</div>
 	<div class="metric">
 		<span class="metric-label"><Target height="1em" width="1em" />{m.accuracy()}</span>
@@ -61,8 +68,26 @@
 	</div>
 </div>
 
-<SectionLabel as="h3" --section-label-margin="1.2em 0 0.4em">{m.scores()}</SectionLabel>
-<ResultsGrid {rows} {maxima} questionTitles={titles} scored={questions.map((q) => q.scored)} />
+{#if anyScored}
+	<SectionLabel as="h3" --section-label-margin="1.2em 0 0.4em">{m.scores()}</SectionLabel>
+	<ResultsGrid {rows} {maxima} questionTitles={titles} scored={questions.map((q) => q.scored)} />
+{:else if !report.teams?.length && rows.length > 0}
+	<!-- With nothing to win, everyone would share the first place with no points -->
+	<SectionLabel as="h3" --section-label-margin="1.2em 0 0.4em">{m.section_players()}</SectionLabel>
+	<p class="names">{list(rows.map((row) => row.name))}</p>
+{/if}
+
+{#if report.teams?.length}
+	<SectionLabel as="h3" --section-label-margin="1.2em 0 0.4em">{m.teams()}</SectionLabel>
+	<ul class="teams">
+		{#each report.teams as [team, members], index (index)}
+			<li>
+				<span class="team" dir="auto">{team}</span>
+				<span class="members">{list(members)}</span>
+			</li>
+		{/each}
+	</ul>
+{/if}
 
 <SectionLabel as="h3" --section-label-margin="1.2em 0 0.4em">
 	{m.questions_title()}
@@ -70,6 +95,16 @@
 		{#if anyScored}<span class="hint">{m.sorted_by_hardest()}</span>{/if}
 	{/snippet}
 </SectionLabel>
+<!-- Above them, as those with a bar come first and the list can be long -->
+{#if anyScored}
+	<div class="legend">
+		<span class="key"><i class="swatch correct"></i>{m.correct()}</span>
+		<span class="key"><i class="swatch wrong"></i>{m.wrong()}</span>
+		{#if totals.unanswered > 0}
+			<span class="key"><i class="swatch none"></i>{m.no_answer()}</span>
+		{/if}
+	</div>
+{/if}
 <div class="questions">
 	{#each ordered as question (question.index)}
 		<div class="question">
@@ -90,13 +125,6 @@
 		</div>
 	{/each}
 </div>
-{#if anyScored}
-<div class="legend">
-	<span class="key"><i class="swatch correct"></i>{m.correct()}</span>
-	<span class="key"><i class="swatch wrong"></i>{m.wrong()}</span>
-	<span class="key"><i class="swatch none"></i>{m.no_answer()}</span>
-</div>
-{/if}
 
 <style>
 	.metrics {
@@ -228,10 +256,42 @@
 		}
 	}
 
+	.teams {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5em;
+		font-size: 0.85em;
+	}
+
+	.teams li {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 0.6em;
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+	}
+
+	.names {
+		margin: 0;
+		font-size: 0.85em;
+		overflow-wrap: anywhere;
+	}
+
+	.team {
+		font-weight: 600;
+	}
+
+	.members {
+		color: var(--on-surface-variant);
+	}
+
 	.legend {
 		display: flex;
 		gap: 0.8em;
-		margin-top: 0.5em;
+		margin-bottom: 0.7em;
 		font-size: 0.7em;
 		/* Not faded as a whole: the swatches have to match the bars. */
 		color: var(--on-surface-variant);
@@ -268,7 +328,8 @@
 	}
 
 	@media print {
-		.question {
+		.question,
+		.teams li {
 			break-inside: avoid;
 		}
 	}

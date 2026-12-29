@@ -15,7 +15,13 @@ import {
 	type SearchPage,
 	type SyncQueueStatus
 } from './base';
-import { buildSearchQuery, buildSubjectCountQuery, FUIZ_COLUMNS, type Statement } from './search';
+import {
+	buildSearchQuery,
+	buildSubjectCountQuery,
+	FUIZ_COLUMNS,
+	type Statement,
+	searchMatches
+} from './search';
 
 const INSERT_COLUMNS = [
 	'id',
@@ -88,12 +94,16 @@ export abstract class SqlDatabase extends BaseDatabase {
 		limit: number,
 		offset = 0
 	): Promise<SearchPage> {
-		const { page, count } = buildSearchQuery(term, filters, limit, offset);
-		const [results, total] = await Promise.all([
-			this.all<PublishedFuizDB>(page),
-			this.first<{ n: number }>(count)
-		]);
-		return { results, total: total?.n ?? 0 };
+		const matches = term.trim() ? searchMatches(term, filters.named) : [undefined];
+		for (const match of matches) {
+			const { page, count } = buildSearchQuery(match?.by ?? null, filters, limit, offset);
+			const [results, total] = await Promise.all([
+				this.all<PublishedFuizDB>(page),
+				this.first<{ n: number }>(count)
+			]);
+			if (total?.n) return { results, total: total.n, close: match?.close ?? false };
+		}
+		return { results: [], total: 0, close: false };
 	}
 
 	async subjectCounts(filters: SearchFilters): Promise<{ subject: string; count: number }[]> {

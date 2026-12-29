@@ -1,13 +1,28 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import LoadingCircle from './LoadingCircle.svelte';
+
+	/** A dropped connection that is back at once needs no note, seen or heard. */
+	const BLIP_MS = 700;
+	let shown = $state(false);
+
+	// Added to a box that is already there, as screen readers skip one that arrives full.
+	onMount(() => {
+		const timer = setTimeout(() => {
+			shown = true;
+		}, BLIP_MS);
+		return () => clearTimeout(timer);
+	});
 </script>
 
 <!-- Over the game rather than in place of it: the screen everyone was on stays up, and
      picks up where it was once the connection is back. -->
-<div class="note" role="status">
-	<span class="spinner"><LoadingCircle borderWidth={2} /></span>
-	{m.reconnecting()}
+<div class={{ note: shown }} role="status">
+	{#if shown}
+		<span class="spinner"><LoadingCircle borderWidth={2} /></span>
+		{m.reconnecting()}
+	{/if}
 </div>
 
 <style>
@@ -29,8 +44,7 @@
 		background: var(--on-surface);
 		color: var(--surface);
 		font-weight: 700;
-		/* A dropped connection that is back at once needs no note. */
-		animation: appear 200ms 700ms backwards;
+		animation: appear 200ms;
 	}
 
 	.spinner {

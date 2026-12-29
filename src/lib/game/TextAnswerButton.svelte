@@ -18,7 +18,8 @@
 		answerText: string;
 		correct: boolean | undefined;
 		fit?: FitMetrics;
-		onclick?: () => void;
+		/** Left out on the big screen, where the answers are only shown. */
+		onclick?: (() => void) | undefined;
 	} = $props();
 
 	const look = getLook();
@@ -27,7 +28,7 @@
 </script>
 
 <div class="root" style:--opacity={opacity}>
-	<FancyButton type="button" {onclick} palette={index} height="100%">
+	<FancyButton type="button" active={onclick !== undefined} {onclick} palette={index} height="100%">
 		<div class="row" data-spoken>
 			<div class="icon">
 				<symbol.icon title={symbol.label()} height="1em" width="1em" />
@@ -79,6 +80,7 @@
 		display: flex;
 		justify-content: center;
 		align-items: center;
+		text-align: center;
 		/* The symbol keeps the other end off the edge. */
 		padding-inline-end: 0.3em;
 		word-break: break-word;

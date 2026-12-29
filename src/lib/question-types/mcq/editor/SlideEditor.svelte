@@ -26,6 +26,7 @@
 			required={false}
 			disabled={false}
 			maxLength={limits.fuiz.multipleChoice.maxTitleLength}
+			maxBytes={limits.fuiz.multipleChoice.maxTitleLength}
 		/>
 	{/snippet}
 	<Answers bind:answers={slide.answers} />

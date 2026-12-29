@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, setContext, untrack } from 'svelte';
+	import { setContext, untrack } from 'svelte';
 	import { browser } from '$app/environment';
 	import { env } from '$env/dynamic/public';
 	import Loading from '$lib/feedback/Loading.svelte';
@@ -9,10 +9,12 @@
 	import Announcer from '$lib/game/Announcer.svelte';
 	import {
 		CONNECT_ATTEMPTS,
+		checkGame,
 		gameStatus,
 		onReturn,
 		PATIENCE_MS,
-		RECONNECT_ATTEMPTS
+		RECONNECT_ATTEMPTS,
+		SILENCE_MS
 	} from '$lib/game/connection';
 	import { keepAwake } from '$lib/game/keepAwake';
 	import PinBoard from '$lib/game/PinBoard.svelte';
@@ -41,6 +43,7 @@
 	import ChooseTeammates from './ChooseTeammates.svelte';
 	import FindTeam from './FindTeam.svelte';
 	import Join from './Join.svelte';
+	import { readSummary, writeSummary } from './keptSummary';
 	import Leaderboard from './Leaderboard.svelte';
 	import {
 		handleBrainstormMessage,
@@ -80,18 +83,33 @@
 	let { code }: { code: string } = $props();
 
 	setContext('gameCode', () => code);
+	setContext('slideIndex', () =>
+		currentState && 'Slide' in currentState ? currentState.index : undefined
+	);
+
+	let recapEntries = $state<RecapEntry[]>([]);
 
 	// The server says what each question is worth only as it comes up, so whether the game
 	// has points at all is known from the first one worth any.
 	let hasPoints = $state(false);
-	setContext('hasPoints', () => hasPoints);
+	// A game that keeps its scores to itself leaves the points out of the recap.
+	let hidesScores = $derived(
+		recapEntries.length > 0 && recapEntries.every((entry) => typeof entry.points !== 'number')
+	);
+	setContext(
+		'hasPoints',
+		() =>
+			!hidesScores &&
+			(hasPoints ||
+				recapEntries.some((entry) => entry.graded) ||
+				(currentState !== undefined && 'score' in currentState && currentState.score > 0))
+	);
 	$effect(() => {
 		if (!currentState || !('Slide' in currentState)) return;
 		const slide = currentState.Slide;
 		if ('points_awarded' in slide && (slide.points_awarded ?? 0) > 0) hasPoints = true;
 	});
 
-	let recapEntries = $state<RecapEntry[]>([]);
 	let recapViewing = $state<number>();
 
 	setRecap({
@@ -223,6 +241,28 @@
 		if (answer !== undefined) keep(answer);
 	});
 
+	$effect(() => {
+		if (currentState && 'Game' in currentState && 'Summary' in currentState.Game) {
+			writeSummary({ code, state: currentState, recap: recapEntries });
+		}
+	});
+
+	/** Shows what is left of a game that is over: its results if this tab has them. */
+	function showOver(problem: string) {
+		reconnecting = false;
+		const summary = readSummary(code);
+		if (summary) {
+			podiumFirst = false;
+			recapEntries = summary.recap;
+			currentState = summary.state;
+		} else {
+			currentState = { Error: problem };
+		}
+	}
+
+	/** Finds out why the server has gone quiet, on the connection now open. */
+	let askWhy = () => {};
+
 	/** Whether the server has said anything about this game yet. */
 	let everHeard = false;
 
@@ -250,6 +290,8 @@
 		const socket = new WebSocket(
 			env.PUBLIC_WS_URL + '/watch/' + code + '/' + (watcherId ?? 'none')
 		);
+		/** Whether this phone has been in the game before, so the code was once right. */
+		const returning = watcherId !== undefined;
 		let finished = false;
 		let opened = false;
 		// Until the server has said where the game is now, what is on screen is from before
@@ -268,11 +310,40 @@
 			dropped();
 		}, PATIENCE_MS);
 
+		/** Whether the server has said what to show. */
+		let settled = false;
+		let silence: ReturnType<typeof setTimeout> | undefined;
+
+		// The server says nothing to someone without a name once the game is locked, and
+		// nothing to anyone about a game it has forgotten.
+		async function explainSilence() {
+			const asked = currentState;
+			const status = await checkGame(code);
+			if (intentionallyClosed || handled || finished || currentState !== asked) return;
+			if (status === 'unreachable') {
+				socket.close();
+				dropped();
+				return;
+			}
+			finished = true;
+			socket.close();
+			if (status === 'over') {
+				showOver(returning ? m.game_ended() : m.code_not_exist());
+			} else {
+				reconnecting = false;
+				currentState = { Error: m.game_locked() };
+			}
+		}
+		askWhy = explainSilence;
+
 		// Listen for messages
 		socket.addEventListener('message', (event) => {
 			let newMessage: IncomingMessage = JSON.parse(event.data);
 			heard = true;
 			everHeard = true;
+			silence ??= setTimeout(() => {
+				if (!settled) explainSilence();
+			}, SILENCE_MS);
 			const shown = currentState;
 			const known = stale ? undefined : currentState;
 
@@ -431,6 +502,7 @@
 
 			if (currentState !== shown && currentState !== undefined) {
 				stale = false;
+				settled = true;
 				// Nothing can be answered before the screen is the game's own again.
 				reconnecting = false;
 				if ('Game' in currentState && 'NameChoose' in currentState.Game) {
@@ -463,8 +535,7 @@
 			handled = true;
 
 			if (last) {
-				reconnecting = false;
-				currentState = { Error: m.game_ended() };
+				showOver(m.game_ended());
 				return;
 			}
 			if (kept !== undefined && !arrived(kept, Date.now())) keep(undefined);
@@ -491,10 +562,10 @@
 				connectServer(code, Math.max(tried, 1), true);
 				return;
 			}
-			reconnecting = false;
 			if (status === 'over') {
-				currentState = { Error: joined ? m.game_ended() : m.code_not_exist() };
+				showOver(joined || returning ? m.game_ended() : m.code_not_exist());
 			} else {
+				reconnecting = false;
 				currentState = { Error: joined ? m.connection_lost_join() : m.cannot_connect() };
 				unreachable = true;
 			}
@@ -517,6 +588,7 @@
 			intentionallyClosed = true;
 			reconnecting = false;
 			clearTimeout(patience);
+			clearTimeout(silence);
 			socket.close();
 		};
 	}
@@ -538,10 +610,17 @@
 		});
 	});
 
-	onMount(keepAwake);
+	// Once the game is over there is nothing to stay awake for.
+	let over = $derived(
+		currentState !== undefined &&
+			('Error' in currentState || ('Game' in currentState && 'Summary' in currentState.Game))
+	);
+	$effect(() => {
+		if (!over) return keepAwake();
+	});
 
 	function requestName(name: string) {
-		currentState = {
+		const asking: State = {
 			Game: {
 				NameChoose: {
 					sending: true,
@@ -549,7 +628,12 @@
 				}
 			}
 		};
+		currentState = asking;
+		const request = currentState;
 		sendEvent(JSON.stringify({ Unassigned: { NameRequest: name } }));
+		setTimeout(() => {
+			if (currentState === request) askWhy();
+		}, SILENCE_MS);
 	}
 
 	function sendAnswer(index: number) {
@@ -812,7 +896,7 @@
 		{@const { points, position, behind, next, tied } = slide.Score}
 		{@const final = index + 1 === count}
 		{#snippet leaderboard()}
-			<Leaderboard {name} score={points} {position} {behind} {next} {tied} {final} />
+			<Leaderboard {name} score={points} {position} {behind} {next} {tied} {final} earned={recapEntries.find((entry) => entry.index === index)?.points} />
 		{/snippet}
 		{#if final && hasPodium(slide.Score)}
 			<AwaitPodium place={slide.Score.position} {name} score={points}>
@@ -944,7 +1028,7 @@
 				answered={answered !== undefined}
 				correct={answered !== undefined &&
 					correct !== undefined &&
-					Math.abs(answered - correct) <= (tolerance ?? 0) + Number.EPSILON}
+					Math.abs(answered - correct) <= (tolerance ?? 0) + (range?.step ?? 1) * 1e-6}
 			>
 				{#if answered !== undefined}
 					{formatSliderValue(answered, range ?? { min: 0, max: 100, step: 1 }, unit)}
@@ -1139,6 +1223,7 @@
 				<BrainstormIdeas
 					onanswer={sendBrainstormIdeas}
 					questionText={question || ''}
+					media={showAnswers ? media : undefined}
 					{name}
 					{score}
 					maxIdeas={slide.max_ideas ?? 1}

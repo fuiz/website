@@ -1,7 +1,13 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { type InternalReport, loadDatabase, type ReportId, updateReport } from '$lib/storage';
+	import {
+		type InternalReport,
+		loadDatabase,
+		loadLocalOnly,
+		type ReportId,
+		updateReport
+	} from '$lib/storage';
 	import Textbox from '$lib/ui/Textbox.svelte';
 	import { debounce } from '$lib/util';
 	import Edit from '~icons/material-symbols/edit-outline';
@@ -15,9 +21,12 @@
 	// The stored record is tracked here so each save builds on the version it produced;
 	// the prop is only ever the starting point, so the initial read is deliberate.
 	let current = untrack(() => report);
-	const opened = loadDatabase();
-	// said where it is used; without this it would also count as unhandled
-	opened.catch(() => {});
+	// Kept here at once, and in the backup when the network has said whether there is one
+	const local = loadLocalOnly();
+	const backup = loadDatabase();
+	// said where they are used; without this they would also count as unhandled
+	local.catch(() => {});
+	backup.catch(() => {});
 
 	/** One save at a time, or two would build on the same version. */
 	let saving: Promise<void> = Promise.resolve();
@@ -25,8 +34,12 @@
 	async function save() {
 		if (title === current.title) return;
 		try {
-			current = await updateReport(id, { ...current, title }, await opened);
+			const updated = await updateReport(id, { ...current, title }, await local);
+			current = updated;
 			failed = false;
+			backup
+				.then(({ remote }) => remote?.updateReport(updated.uniqueId, updated))
+				.catch((error) => console.error('Failed to back up', error));
 		} catch (error) {
 			console.error('Failed to rename report', error);
 			failed = true;

@@ -8,7 +8,7 @@
 		onclick
 	}: {
 		index: number;
-		onclick?: () => void;
+		onclick?: (() => void) | undefined;
 	} = $props();
 
 	const look = getLook();
@@ -16,7 +16,7 @@
 </script>
 
 <div class="wrapper">
-	<FancyButton {onclick} palette={index} height="100%">
+	<FancyButton active={onclick !== undefined} {onclick} palette={index} height="100%">
 		<div class="content" data-spoken>
 			<div class="icon">
 				<symbol.icon title={symbol.label()} height="100%" width="100%" />

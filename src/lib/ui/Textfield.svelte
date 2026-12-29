@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { FullAutoFill } from 'svelte/elements';
 	import * as m from '$lib/paraglide/messages.js';
-
 	import ErrorOutline from '~icons/material-symbols/error-outline';
+	import { fitField } from './oneLineField';
 
 	let {
 		id,
@@ -14,6 +14,7 @@
 		textTransform = '',
 		autocomplete = 'off',
 		maxLength = undefined,
+		maxBytes = undefined,
 		minLength = undefined,
 		showInvalid = true,
 		inputmode = undefined,
@@ -30,6 +31,8 @@
 		textTransform?: string;
 		autocomplete?: FullAutoFill | null;
 		maxLength?: number;
+		/** The most the game server takes, where it counts bytes: Arabic has two to a letter. */
+		maxBytes?: number;
 		minLength?: number;
 		showInvalid?: boolean;
 		inputmode?: 'text' | 'search' | 'none' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal';
@@ -50,6 +53,9 @@
 		{required}
 		{disabled}
 		placeholder={hint ?? ''}
+		oninputcapture={(event) => {
+			if (maxBytes !== undefined) fitField(event.currentTarget, maxBytes);
+		}}
 		bind:value
 		maxlength={maxLength}
 		minlength={minLength}

@@ -1,6 +1,7 @@
 import { type Cookies, error } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import type { InternalFuizMetadataStrings } from '$lib/storage';
+import { toSorted } from '$lib/util';
 
 export interface OAuthTokens {
 	access_token: string;
@@ -30,6 +31,15 @@ export function generateAuthUrl(state: string): string {
 		state
 	});
 	return `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
+}
+
+/** Where to go afterwards: only a page of this site, never another one's. */
+export function ownPage(requested: string | null | undefined): string {
+	const site = 'http://fuiz.invalid';
+	if (!requested || !URL.canParse(requested, site)) return '/';
+	const { origin, pathname, search } = new URL(requested, site);
+	// Two slashes at the start, as `/.//` leaves behind, would name another site again
+	return origin === site ? pathname.replace(/^\/+/, '/') + search : '/';
 }
 
 export async function exchangeCodeForTokens(code: string): Promise<OAuthTokens> {
@@ -136,6 +146,8 @@ class Drive {
 				return doFetch(refreshed.access_token);
 			}
 		}
+		// Told apart from other failures, as trying again doesn't help until they log in again
+		if (response.status === 401) error(401, 'no longer logged in to Google');
 
 		return response;
 	}
@@ -275,11 +287,21 @@ export function getDrive(cookies: Cookies) {
 	return new Drive(getToken(cookies), cookies);
 }
 
+/**
+ * The files called `name`, newest version first. There can be more than one, as Drive lets two
+ * tabs or devices each create it, and then the listing goes by the newest too.
+ */
 export async function getFilesIdFromName(
 	service: Drive,
 	name: string
 ): Promise<File[] | undefined> {
-	return await service.file<{ id: string }>(['id'], { name });
+	const files = await service.file<{ id: string; properties: { versionId: string } }>(
+		['id', 'properties'],
+		{ name }
+	);
+	const version = (file: { properties?: { versionId: string } }) =>
+		Number(file.properties?.versionId ?? 0);
+	return files && toSorted(files, (a, b) => version(b) - version(a)).map(({ id }) => ({ id }));
 }
 
 /**

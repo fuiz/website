@@ -5,7 +5,7 @@
 </script>
 
 {#if slide.axis_labels.from}
-	<div class="axis-label">{slide.axis_labels.from}</div>
+	<div class="axis-label"><bdi>{slide.axis_labels.from}</bdi></div>
 {/if}
 <ol>
 	{#each slide.answers as answer (answer.id)}
@@ -13,7 +13,7 @@
 	{/each}
 </ol>
 {#if slide.axis_labels.to}
-	<div class="axis-label">{slide.axis_labels.to}</div>
+	<div class="axis-label"><bdi>{slide.axis_labels.to}</bdi></div>
 {/if}
 
 <style>
@@ -23,6 +23,7 @@
 		margin: 0;
 		padding-inline-start: 1.4em;
 		font-size: 0.95em;
+		overflow-wrap: anywhere;
 	}
 
 	.axis-label {

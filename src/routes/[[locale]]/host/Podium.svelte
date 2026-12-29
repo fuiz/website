@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
 	import { NAME_DELAY, type Placed, podiumReveal, type Standings } from '$lib/game/podium';
 	import TextBar from '$lib/game/TextBar.svelte';
@@ -41,6 +43,18 @@
 		open = value;
 	};
 
+	// Read out once everyone is up, or it would give away the winner first.
+	let revealed = $state(false);
+	onMount(() => {
+		const timer = setTimeout(
+			() => {
+				revealed = true;
+			},
+			prefersReducedMotion.current ? 0 : rest
+		);
+		return () => clearTimeout(timer);
+	});
+
 	const points = (score: number) => score.toLocaleString(getLocale());
 </script>
 
@@ -67,14 +81,17 @@
 						style:--at="{at}ms"
 						style:--name-at="{at + NAME_DELAY}ms"
 					>
-						<div class="who">
+						{#if revealed}
+							<span class="for-screen-readers" data-spoken>{place + 1}. {name}: {points(score)}</span>
+						{/if}
+						<div class="who" aria-hidden="true">
 							{#if place === 0}
 								<div class="crown"><Crown height="1em" width="1em" aria-hidden="true" /></div>
 							{/if}
 							<div class="name" dir="auto"><FitText text={name} metrics={metricsOf(place)} contained={false} /></div>
 							<div class="score">{points(score)}</div>
 						</div>
-						<div class="rise">
+						<div class="rise" aria-hidden="true">
 							<div class="block">{place + 1}</div>
 						</div>
 					</li>
@@ -138,7 +155,17 @@
 		gap: var(--gap);
 	}
 
+	.for-screen-readers {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
 	.place {
+		position: relative;
 		width: var(--width);
 		display: flex;
 		flex-direction: column;

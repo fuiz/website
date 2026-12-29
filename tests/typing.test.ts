@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import { newId, oneLine, parseNumber, splitList } from '../src/lib/typing';
+import {
+	byteLength,
+	fitBytes,
+	newId,
+	oneLine,
+	parseNumber,
+	splitList,
+	splitQuestion
+} from '../src/lib/typing';
 
 describe('oneLine', () => {
 	it('keeps the words of pasted lines apart', () => {
@@ -26,6 +34,29 @@ describe('splitList', () => {
 	});
 });
 
+describe('splitQuestion', () => {
+	it('tells a question from its answers', () => {
+		const expected = { title: 'Capital of France?', answers: ['Paris', 'Rome'] };
+		expect(splitQuestion('1. Capital of France?\n a) Paris\n b) Rome\n')).toEqual(expected);
+		expect(splitQuestion('Capital of France?\tParis\tRome')).toEqual(expected);
+	});
+	it('leaves other text alone', () => {
+		expect(splitQuestion('Capital of\nFrance?')).toBeUndefined();
+		expect(splitQuestion('5. May is\nPublic\nNormal')?.title).toBe('5. May is');
+	});
+	it('takes the cells of a row as answers', () => {
+		expect(splitList('Paris\tRome\t\tBerlin')).toEqual(['Paris', 'Rome', 'Berlin']);
+	});
+});
+
+describe('fitBytes', () => {
+	it('drops what was just typed, a letter at a time', () => {
+		expect(fitBytes('abc', 3)).toBe('abc');
+		expect(fitBytes('aششb', 4, 3)).toBe('aشb');
+		expect(byteLength(fitBytes('🎉'.repeat(9), 10))).toBe(8);
+	});
+});
+
 describe('parseNumber', () => {
 	it('waits for a number', () => {
 		for (const text of ['', '-', '.', 'abc', '1e5', '1.2.3']) {
@@ -44,6 +75,9 @@ describe('parseNumber', () => {
 		expect(parseNumber('2,5', '.')).toBe(2.5);
 		expect(parseNumber('1,000', '.')).toBe(1000);
 		expect(parseNumber('1,125', ',')).toBe(1.125);
+		expect(parseNumber('1.000', ',')).toBe(1000);
+		expect(parseNumber('0.125', ',')).toBe(0.125);
+		expect(parseNumber('1\u202f000', ',')).toBe(1000);
 	});
 
 	it('reads Arabic digits', () => {

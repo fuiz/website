@@ -16,4 +16,5 @@
 	detail={expired
 		? m.share_link_expired_detail({ days: 30 })
 		: m.error_code({ code: page.status })}
+	retry={!expired}
 />

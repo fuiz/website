@@ -1,7 +1,7 @@
 import { tick } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { limits } from '$lib/limits';
-import { splitList } from '$lib/typing';
+import { fitBytes, splitList } from '$lib/typing';
 
 export type AnswerList = {
 	/** The answers as they are now */
@@ -14,6 +14,12 @@ export type AnswerList = {
 	max: number;
 };
 
+/** Tells that more answers were pasted than there is room for, with how many there is */
+export const LEFT_OUT = 'answersleftout';
+
+/** The answers a list on the page is for */
+const lists = new WeakMap<Element, AnswerList>();
+
 /** The fields of the answers there are, without those still on their way out */
 const fields = (list: HTMLElement) =>
 	[...list.querySelectorAll('textarea')].filter((field) => !field.closest('[inert]'));
@@ -21,6 +27,31 @@ const fields = (list: HTMLElement) =>
 /** Takes an item of a list to another place in it. */
 export function moveItem<T>(items: T[], from: number, to: number) {
 	items.splice(to, 0, ...items.splice(from, 1));
+}
+
+/** Puts answers into the empty ones from `at` on, then into new ones, and goes to the last. */
+async function fill(list: HTMLElement, answers: AnswerList, lines: string[], at = 0) {
+	let left = 0;
+	for (const line of lines) {
+		const text = fitBytes(line, limits.fuiz.maxAnswerTextLength);
+		while (at < answers.texts().length && answers.texts()[at]) at++;
+		if (at < answers.texts().length) answers.set(at, text);
+		else if (answers.texts().length < answers.max) answers.add(text);
+		else left++;
+	}
+	await tick();
+	fields(list).at(-1)?.focus();
+	if (left > 0)
+		list.dispatchEvent(new CustomEvent(LEFT_OUT, { bubbles: true, detail: answers.max }));
+}
+
+/** Fills in the answers of the question in `editor`, if it has any and none are written yet. */
+export function pasteAnswers(editor: HTMLElement, lines: string[]): boolean {
+	const list = editor.querySelector<HTMLElement>('[data-answers]');
+	const answers = list && lists.get(list);
+	if (!answers || answers.texts().some((text) => text.trim())) return false;
+	fill(list, answers, lines);
+	return true;
 }
 
 /** Adds an answer and goes to it. */
@@ -76,7 +107,7 @@ export function answerList(answers: AnswerList): Attachment<HTMLElement> {
 				return;
 			}
 			// Enter also accepts a word being composed, as in Chinese
-			if (event.key !== 'Enter' || event.isComposing) return;
+			if (event.key !== 'Enter' || event.isComposing || event.ctrlKey || event.metaKey) return;
 			const index = indexOf(event.target);
 			if (index === -1) return;
 			event.preventDefault();
@@ -100,23 +131,20 @@ export function answerList(answers: AnswerList): Attachment<HTMLElement> {
 
 		const paste = async (event: ClipboardEvent) => {
 			const index = indexOf(event.target);
-			if (index === -1 || answers.texts()[index]) return;
-			const lines = splitList(event.clipboardData?.getData('text/plain') ?? '').map((line) =>
-				line.slice(0, limits.fuiz.maxAnswerTextLength)
-			);
+			const field = event.target;
+			if (index === -1 || !(field instanceof HTMLTextAreaElement)) return;
+			// Over an answer that is selected whole it goes too
+			const { value, selectionStart, selectionEnd } = field;
+			if (value.slice(0, selectionStart) + value.slice(selectionEnd)) return;
+			const lines = splitList(event.clipboardData?.getData('text/plain') ?? '');
 			if (lines.length < 2) return;
 			event.preventDefault();
-			// Into the empty answers from here on, then into new ones
-			let at = index;
-			for (const line of lines) {
-				while (at < answers.texts().length && answers.texts()[at]) at++;
-				if (at < answers.texts().length) answers.set(at, line);
-				else if (answers.texts().length < answers.max) answers.add(line);
-			}
-			await tick();
-			fields(list).at(-1)?.focus();
+			answers.set(index, '');
+			await fill(list, answers, lines, index);
 		};
 
+		lists.set(list, answers);
+		list.dataset.answers = '';
 		list.addEventListener('keydown', keydown);
 		list.addEventListener('paste', paste);
 		list.addEventListener('focusout', focusout);

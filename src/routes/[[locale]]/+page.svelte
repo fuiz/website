@@ -23,7 +23,7 @@
 	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
 	import Palette from '~icons/material-symbols/palette';
 
-	let { data = $bindable() } = $props();
+	let { data } = $props();
 
 	const title = m.main_title();
 	const description = m.main_desc();
@@ -91,120 +91,120 @@
 <div class="home">
 	<MainHeader showLibrary={data.showLibrary} selfHosted={data.selfHosted} />
 	<main>
-	<section>
-		<div>
-			<!-- Shown at once rather than faded in: it is the page's largest content, and a
-			     fade would hold back its first paint until the page has finished starting -->
-			<h1 class="hero-title">{m.greeting()}<br />{m.create_with()}</h1>
-			<p class="subtitle hero-enter" style:--hero-delay="120ms">{m.about_fuiz_desc()}</p>
-			{#if data.gamesPlayed !== undefined && data.playersJoined !== undefined}
-				<div class="hero-stats hero-enter" style:--hero-delay="240ms">
-					<div class="hero-stat">
-						<span class="hero-stat-number">{data.gamesPlayed.toLocaleString(getLocale())}</span>
-						<span class="hero-stat-label">{m.total_games()}</span>
+		<section>
+			<div>
+				<!-- Shown at once rather than faded in: it is the page's largest content, and a
+				     fade would hold back its first paint until the page has finished starting -->
+				<h1 class="hero-title">{m.greeting()}<br />{m.create_with()}</h1>
+				<p class="subtitle hero-enter" style:--hero-delay="120ms">{m.about_fuiz_desc()}</p>
+				{#if data.gamesPlayed !== undefined && data.playersJoined !== undefined}
+					<div class="hero-stats hero-enter" style:--hero-delay="240ms">
+						<div class="hero-stat">
+							<span class="hero-stat-number">{data.gamesPlayed.toLocaleString(getLocale())}</span>
+							<span class="hero-stat-label">{m.total_games()}</span>
+						</div>
+						<div class="hero-stat-divider" aria-hidden="true"></div>
+						<div class="hero-stat">
+							<span class="hero-stat-number">{data.playersJoined.toLocaleString(getLocale())}</span>
+							<span class="hero-stat-label">{m.total_players()}</span>
+						</div>
 					</div>
-					<div class="hero-stat-divider" aria-hidden="true"></div>
-					<div class="hero-stat">
-						<span class="hero-stat-number">{data.playersJoined.toLocaleString(getLocale())}</span>
-						<span class="hero-stat-label">{m.total_players()}</span>
-					</div>
+				{/if}
+				<div class="hero-cta hero-enter" style:--hero-delay="360ms">
+					<FancyAnchorButton href={resolve(localizeHref('/create'))}>
+						<div class="hero-cta-inner">
+							<Palette height="1.2em" aria-hidden="true" />
+							<div>{m.create()}</div>
+						</div>
+					</FancyAnchorButton>
 				</div>
-			{/if}
-			<div class="hero-cta hero-enter" style:--hero-delay="360ms">
-				<FancyAnchorButton href={resolve(localizeHref('/create'))}>
-					<div class="hero-cta-inner">
-						<Palette height="1.2em" aria-hidden="true" />
-						<div>{m.create()}</div>
-					</div>
-				</FancyAnchorButton>
-			</div>
-			<div
-				class="slide-container hero-enter"
-				style:--hero-delay="480ms"
-				bind:this={demo}
-				{@attach noExit}
-			>
-				<Card padding="0" class="slide">
-					{#if answered !== undefined}
-						<QuestionStatistics
-							questionText={m.which_feature()}
-							answers={[
-								{
-									text: m.open_source(),
-									count: Number(answered === 'open'),
-									correct: true
-								},
-								{
-									text: m.beautiful_design(),
-									count: Number(answered === 'design'),
-									correct: true
-								},
-								{
-									text: m.lightweight(),
-									count: Number(answered === 'lightweight'),
-									correct: true
-								},
-								{
-									text: m.privacy_friendly(),
-									count: Number(answered === 'privacy'),
-									correct: true
-								}
-							]}
-							{bindableGameInfo}
-							gameInfo={{
-								gameCode: 'Survey',
-								questionIndex: 0,
-								questionTotalCount: 1
-							}}
-							onnext={askAgain}
-						/>
-					{:else}
-						<QuestionAnswers
-							onanswer={onChooseFavoriteFeature}
-							questionText={m.which_feature()}
-							timeLeft={null}
-							timeStarted={null}
-							answers={[
-								m.open_source(),
-								m.beautiful_design(),
-								m.lightweight(),
-								m.privacy_friendly()
-							]}
-							answeredCount={0}
-							{bindableGameInfo}
-							gameInfo={{
-								gameCode: 'Survey',
-								questionIndex: 0,
-								questionTotalCount: 1,
-								// nothing to skip to until it is answered
-								nextDisabled: true
-							}}
-							media={{
-								Image: {
-									Url: {
-										url: logo,
-										alt: m.logo_alt()
+				<div
+					class="slide-container hero-enter"
+					style:--hero-delay="480ms"
+					bind:this={demo}
+					{@attach noExit}
+				>
+					<Card padding="0" class="slide">
+						{#if answered !== undefined}
+							<QuestionStatistics
+								questionText={m.which_feature()}
+								answers={[
+									{
+										text: m.open_source(),
+										count: Number(answered === 'open'),
+										correct: true
+									},
+									{
+										text: m.beautiful_design(),
+										count: Number(answered === 'design'),
+										correct: true
+									},
+									{
+										text: m.lightweight(),
+										count: Number(answered === 'lightweight'),
+										correct: true
+									},
+									{
+										text: m.privacy_friendly(),
+										count: Number(answered === 'privacy'),
+										correct: true
 									}
-								}
-							}}
-						/>
-					{/if}
-				</Card>
+								]}
+								bind:bindableGameInfo
+								gameInfo={{
+									gameCode: m.poll(),
+									questionIndex: 0,
+									questionTotalCount: 1
+								}}
+								onnext={askAgain}
+							/>
+						{:else}
+							<QuestionAnswers
+								onanswer={onChooseFavoriteFeature}
+								questionText={m.which_feature()}
+								timeLeft={null}
+								timeStarted={null}
+								answers={[
+									m.open_source(),
+									m.beautiful_design(),
+									m.lightweight(),
+									m.privacy_friendly()
+								]}
+								answeredCount={0}
+								bind:bindableGameInfo
+								gameInfo={{
+									gameCode: m.poll(),
+									questionIndex: 0,
+									questionTotalCount: 1,
+									// nothing to skip to until it is answered
+									nextDisabled: true
+								}}
+								media={{
+									Image: {
+										Url: {
+											url: logo,
+											alt: m.logo_alt()
+										}
+									}
+								}}
+							/>
+						{/if}
+					</Card>
+				</div>
 			</div>
-		</div>
-	</section>
-	{#if !data.selfHosted}
-		<!-- Side-by-side sections, alternating which side the words are on, take
-		     turns with centred ones, and the last leads into joining the
-		     community. -->
-		<PlayersGrid count={limits.fuiz.maxPlayerCount} />
-		<TeamworkDivide />
-		<FreeZero />
-		<TranslationWords />
-		<OpenSourceCommand />
-		<CommunityLibrary showLibrary={data.showLibrary} />
-		<JoinConversation />
-	{/if}
+		</section>
+		{#if !data.selfHosted}
+			<!-- Side-by-side sections, alternating which side the words are on, take
+			     turns with centred ones, and the last leads into joining the
+			     community. -->
+			<PlayersGrid count={limits.fuiz.maxPlayerCount} />
+			<TeamworkDivide />
+			<FreeZero />
+			<TranslationWords />
+			<OpenSourceCommand />
+			<CommunityLibrary showLibrary={data.showLibrary} />
+			<JoinConversation />
+		{/if}
 	</main>
 	<footer>
 		<Footer />
@@ -269,6 +269,13 @@
 		line-height: 1.15;
 		letter-spacing: -0.02em;
 		margin: 0 0 0.4em;
+	}
+
+	/* A phone on its side: smaller, so the button under it is in view. */
+	@media (max-height: 30em) and (min-width: 35em) {
+		.hero-title {
+			font-size: 1.8em;
+		}
 	}
 
 	.subtitle {
@@ -354,6 +361,25 @@
 			aspect-ratio: auto;
 			/* 4:5, but the smallest phones still need room for four answers */
 			height: max(125cqi, 42em);
+		}
+	}
+
+	/* Without their colours the buttons print as pale words in empty boxes. */
+	@media print {
+		.home {
+			background: none;
+			print-color-adjust: exact;
+		}
+
+		.home main > :global(section) {
+			padding-block: 2em;
+			break-inside: avoid;
+		}
+
+		/* Nothing on paper can be tapped */
+		.slide-container,
+		footer {
+			display: none;
 		}
 	}
 </style>

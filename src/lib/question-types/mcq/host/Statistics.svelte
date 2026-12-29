@@ -18,6 +18,7 @@
 		gameInfo,
 		questionText,
 		answers,
+		answeredCount = undefined,
 		timeLeft = undefined,
 		timeStarted = undefined,
 		media,
@@ -28,6 +29,8 @@
 		gameInfo: SharedGameInfo;
 		questionText: string;
 		answers: { text: string; count: number; correct: boolean }[];
+		/** The count last heard while players could pick several, which may miss the last one. */
+		answeredCount?: number | undefined;
 		timeLeft?: number;
 		timeStarted?: number;
 		media?: Media | undefined;
@@ -38,8 +41,10 @@
 	const hostResponses = getContext<HostResponses | undefined>(HOST_RESPONSES);
 
 	// Where players may pick several answers, the bars add up to more than the players.
-	let answeredCount = $derived(
-		hostResponses?.list?.length ?? answers.reduce((total, answer) => total + answer.count, 0)
+	let players = $derived(
+		hostResponses?.list?.length ??
+			answeredCount ??
+			answers.reduce((total, answer) => total + answer.count, 0)
 	);
 </script>
 
@@ -50,7 +55,8 @@
 	{media}
 	{onnext}
 	{onlock}
-	responses={{ count: answeredCount }}
+	responses={{ count: players }}
+	tooLong={0.7}
 >
 	<VerticalSplit>
 		{#snippet top()}
