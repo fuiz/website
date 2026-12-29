@@ -147,7 +147,7 @@
 	}
 
 	/* On its side, a phone has no height for both, so they sit next to each other. */
-	@media (max-height: 30rem) and (min-width: 40rem) {
+	@media (max-height: 30rem) and (min-width: 25rem) and (min-aspect-ratio: 3 / 2) {
 		.stage {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

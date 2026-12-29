@@ -82,7 +82,7 @@
 	}
 
 	.back {
-		background-color: var(--btn-deep, color-mix(in srgb, var(--primary) 80%, black));
+		background-color: var(--btn-deep, var(--primary-deep));
 		transition: background-color var(--quick) var(--ease-out);
 		border-radius: 0.7em;
 		transform: translateY(0);
@@ -92,7 +92,7 @@
 
 	.front {
 		background-color: var(--btn-bg, var(--primary));
-		border: 0.1em solid var(--btn-deep, color-mix(in srgb, var(--primary) 80%, black));
+		border: 0.1em solid var(--btn-deep, var(--primary-deep));
 		border-radius: 0.7em;
 		box-sizing: border-box;
 		color: var(--btn-fg, #ffffff);

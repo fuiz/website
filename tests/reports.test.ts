@@ -252,6 +252,12 @@ describe('spreadsheet safety', () => {
 		}
 	});
 
+	it('leaves dates in words as they were typed', () => {
+		for (const typed of ['july 4', '4. Juli', 'May 1950', '1:30 pm']) {
+			expect(nameCell(typed)).toBe(typed);
+		}
+	});
+
 	it('leaves amounts below zero as numbers', () => {
 		expect(nameCell('-5')).toBe('-5');
 		expect(nameCell('-5.5 °C')).toBe('-5.5 °C');

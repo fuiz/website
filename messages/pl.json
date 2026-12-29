@@ -372,7 +372,7 @@
 	"unit": "Jednostka",
 	"unit_placeholder": "np. %, kg, °C",
 	"tolerance": "Tolerancja",
-	"too_many_stops": "Za dużo kroków — zejdź poniżej {count}",
+	"too_many_stops": "Za dużo pozycji. Użyj większego kroku, aby było ich najwyżej {count}.",
 	"correct_out_of_range": "Poprawna wartość jest poza zakresem",
 	"empty_range": "Zakres potrzebuje maksimum większego niż minimum",
 	"slider_accepts": "Akceptuje od {from} do {to}",
@@ -452,7 +452,16 @@
 			}
 		}
 	],
-	"open_ended_editor_hint": "Każdy gracz pisze jedną odpowiedź, pokazywaną potem wszystkim.",
+	"open_ended_editor_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Każdy gracz pisze jedną odpowiedź, pokazywaną potem wszystkim.",
+				"countPlural=*": "Każdy gracz pisze do {count} odpowiedzi, pokazywanych potem wszystkim."
+			}
+		}
+	],
 	"entries_per_player": "Wpisy na osobę",
 	"waiting_for_ideas": "Czekamy na pomysły…",
 	"brainstorm_prompt": "Pomysły na jaki temat?",
@@ -612,7 +621,7 @@
 	"shared_place": "Miejsce ex aequo",
 	"answer_from": "Odpowiedź gracza {name}",
 	"first_answer_counts": "Liczy się pierwsza odpowiedź twojej drużyny",
-	"not_an_image": "Ten plik nie jest obrazem.",
+	"not_an_image": "Ten plik nie jest obrazem lub jest uszkodzony.",
 	"files_without_quiz": "Nie znaleziono quizu w {files}",
 	"share_link_expired": "Ten link już nie działa",
 	"share_link_expired_detail": "Udostępnione quizy są dostępne przez {days} dni. Poproś o nowy link.",
@@ -638,7 +647,7 @@
 	"slider_accepts_only": "Akceptuje tylko {value}",
 	"correct_between_stops": "Suwak nie może zatrzymać się na poprawnej odpowiedzi. Zmień krok lub tolerancję.",
 	"lint_between_stops": "Suwak nie może zatrzymać się na poprawnej odpowiedzi",
-	"lint_too_many_stops": "Za dużo kroków na suwaku",
+	"lint_too_many_stops": "Za dużo pozycji na suwaku",
 	"pin_keys_hint": "Strzałki przesuwają obszar. Z klawiszem Shift zmieniają jego rozmiar.",
 	"image_too_large": "Ten obraz jest za duży. Użyj mniejszego niż {size} MB.",
 	"loading": "Ładowanie…",
@@ -683,7 +692,7 @@
 	"teammate_is_you": "To ty! Nikt inny nie ma takiego imienia",
 	"answers_alike": "„{first}” i „{second}” to ta sama odpowiedź. Wystarczy jedna.",
 	"other_version": "{title} (inna wersja)",
-	"kept_both_versions": "Edytowano na dwóch urządzeniach, więc zachowano obie wersje. Druga nazywa się {titles}.",
+	"kept_both_versions": "Edytowano na dwóch urządzeniach lub w dwóch kartach, więc zachowano obie wersje. Druga nazywa się {titles}.",
 	"pin_area_position": "Poprawny obszar jest około {x}% od lewej i {y}% od góry",
 	"pin_arrow_keys": "Strzałki przesuwają twoją pinezkę",
 	"votes_cast": [
@@ -697,5 +706,7 @@
 				"countPlural=*": "Głosu"
 			}
 		}
-	]
+	],
+	"wrong_pick_cancels": "Każdy błędny wybór znosi jeden poprawny",
+	"free_no_account": "Za darmo i nikt nie potrzebuje konta."
 }

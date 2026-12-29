@@ -386,7 +386,7 @@
 	"unit": "Unidad",
 	"unit_placeholder": "p. ej. %, kg, °C",
 	"tolerance": "Tolerancia",
-	"too_many_stops": "Demasiados pasos: mantenlo por debajo de {count}",
+	"too_many_stops": "Demasiadas posiciones. Usa un paso mayor para que haya como máximo {count}.",
 	"correct_out_of_range": "El valor correcto está fuera del rango",
 	"empty_range": "El rango necesita un máximo mayor que su mínimo",
 	"slider_accepts": "Acepta de {from} a {to}",
@@ -489,7 +489,16 @@
 			}
 		}
 	],
-	"open_ended_editor_hint": "Cada jugador escribe una respuesta, que después se muestra a todos.",
+	"open_ended_editor_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Cada jugador escribe una respuesta, que después se muestra a todos.",
+				"countPlural=*": "Cada jugador escribe hasta {count} respuestas, que después se muestran a todos."
+			}
+		}
+	],
 	"entries_per_player": "Entradas por persona",
 	"waiting_for_ideas": "Esperando ideas…",
 	"brainstorm_prompt": "¿Sobre qué proponer ideas?",
@@ -710,7 +719,7 @@
 	"shared_place": "Puesto compartido",
 	"answer_from": "Respuesta de {name}",
 	"first_answer_counts": "Cuenta la primera respuesta de tu equipo",
-	"not_an_image": "Ese archivo no es una imagen.",
+	"not_an_image": "Ese archivo no es una imagen o está dañado.",
 	"files_without_quiz": "No se encontró ningún quiz en {files}",
 	"share_link_expired": "Este enlace ya no funciona",
 	"share_link_expired_detail": "Los quizzes compartidos duran {days} días. Pide un enlace nuevo.",
@@ -736,7 +745,7 @@
 	"slider_accepts_only": "Acepta solo {value}",
 	"correct_between_stops": "El deslizador no puede detenerse en la respuesta correcta. Cambia el paso o la tolerancia.",
 	"lint_between_stops": "El deslizador no puede detenerse en la respuesta correcta",
-	"lint_too_many_stops": "Demasiados pasos en el deslizador",
+	"lint_too_many_stops": "Demasiadas posiciones en el deslizador",
 	"pin_keys_hint": "Las flechas mueven el área. Con Mayús, cambian su tamaño.",
 	"image_too_large": "La imagen es demasiado grande. Usa una de menos de {size} MB.",
 	"loading": "Cargando…",
@@ -781,7 +790,7 @@
 	"teammate_is_you": "¡Eres tú! Nadie más tiene un nombre así",
 	"answers_alike": "«{first}» y «{second}» cuentan como la misma respuesta. Basta con una.",
 	"other_version": "{title} (otra versión)",
-	"kept_both_versions": "Se editó en dos dispositivos, así que se conservaron ambas versiones. La otra se llama {titles}.",
+	"kept_both_versions": "Se editó en dos dispositivos o en dos pestañas, así que se conservaron ambas versiones. La otra se llama {titles}.",
 	"pin_area_position": "El área correcta está a un {x} % de la izquierda y un {y} % de arriba, más o menos",
 	"pin_arrow_keys": "Las flechas mueven tu pin",
 	"votes_cast": [
@@ -793,5 +802,7 @@
 				"countPlural=*": "Votos"
 			}
 		}
-	]
+	],
+	"wrong_pick_cancels": "Cada elección incorrecta anula una correcta",
+	"free_no_account": "Gratis, y nadie necesita una cuenta."
 }

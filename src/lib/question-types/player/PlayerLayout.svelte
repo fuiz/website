@@ -165,6 +165,37 @@
 		min-height: 0;
 	}
 
+	/* On its side with the text set large, a phone would show the sign and nothing of what was
+	   answered, so on the screens after an answer they go next to each other. */
+	@media (max-height: 20rem) and (min-width: 25rem) and (min-aspect-ratio: 3 / 2) {
+		.body :global([data-keep='group']) {
+			display: grid;
+			grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+			align-items: center;
+			justify-items: center;
+			gap: 0 1em;
+		}
+
+		.body :global([data-keep='group'] > :first-child) {
+			grid-area: 1 / 1 / span 5;
+			/* In sight beside a card that runs past the screen. */
+			align-self: start;
+			position: sticky;
+			top: 0;
+			flex-direction: column;
+			gap: 0.5em;
+			text-align: center;
+		}
+
+		.body :global([data-keep='group'] > :not(:first-child)) {
+			grid-column: 2;
+		}
+
+		.body :global([data-keep='group'] > :nth-child(n + 3)) {
+			margin-top: 0.6em;
+		}
+	}
+
 	.center {
 		height: 100%;
 		display: flex;

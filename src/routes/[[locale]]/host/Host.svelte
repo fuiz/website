@@ -13,12 +13,14 @@
 		gameStatus,
 		onReturn,
 		PATIENCE_MS,
-		RECONNECT_ATTEMPTS
+		RECONNECT_ATTEMPTS,
+		SILENCE_MS
 	} from '$lib/game/connection';
 	import { keepAwake } from '$lib/game/keepAwake';
 	import { finalStandings, hasWinner, type Standings } from '$lib/game/podium';
 	import { musicWasOn, openGame } from '$lib/gameOptions';
 	import * as m from '$lib/paraglide/messages.js';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { type Presentation, setPresentation } from '$lib/presentation.svelte';
 	import BrainstormIdeas from '$lib/question-types/brainstorm/host/Ideas.svelte';
 	import BrainstormStatistics from '$lib/question-types/brainstorm/host/Statistics.svelte';
@@ -52,7 +54,7 @@
 	import SliderStatistics from '$lib/question-types/slider/host/Statistics.svelte';
 	import TypeAnswerStatistics from '$lib/question-types/type-answer/host/Statistics.svelte';
 	import { remembered } from '$lib/remembered';
-	import { zip } from '$lib/util';
+	import { toSorted, zip } from '$lib/util';
 	import {
 		type AutoAdvanceStatus,
 		hostScreenFromState,
@@ -254,6 +256,32 @@
 		});
 	});
 
+	/** Gives the connection up at once, without waiting for an answer that can't come. */
+	let cutOff = () => {};
+
+	/** How soon a server that is there says something, once the browser says it's offline. */
+	const OFFLINE_MS = 1_000;
+
+	// Browsers are mistaken about it at times, as when a VPN comes and goes or the server is on
+	// this very network, and a game that goes on fine must not stop for it.
+	onMount(() => {
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const offline = () => {
+			const asked = performance.now();
+			const cut = cutOff;
+			checkConnection();
+			clearTimeout(timer);
+			timer = setTimeout(() => {
+				if (heardAt < asked) cut();
+			}, OFFLINE_MS);
+		};
+		window.addEventListener('offline', offline);
+		return () => {
+			clearTimeout(timer);
+			window.removeEventListener('offline', offline);
+		};
+	});
+
 	/** `attempt` is above zero when coming back to a game whose connection dropped. */
 	function connectServer(code: string, attempt = 0) {
 		tabs?.postMessage(code);
@@ -267,7 +295,18 @@
 
 		// A weak signal can leave a connection hanging, or cut it without the browser noticing.
 		let patience: ReturnType<typeof setTimeout> | undefined;
+		let silence: ReturnType<typeof setTimeout> | undefined;
+		const stopWaiting = () => {
+			clearTimeout(patience);
+			clearTimeout(silence);
+			patience = undefined;
+			silence = undefined;
+		};
 		expectReply = () => {
+			// Said well before giving up, or "Next" would seem to do nothing.
+			silence ??= setTimeout(() => {
+				if (joined && !unreachable) reconnecting = true;
+			}, SILENCE_MS);
 			// From the first question left unanswered, however many are asked after it.
 			patience ??= setTimeout(() => {
 				socket.close();
@@ -293,8 +332,7 @@
 		socket.addEventListener('message', (event) => {
 			if (handled || intentionallyClosed) return;
 			let newMessage: IncomingMessage = JSON.parse(event.data);
-			clearTimeout(patience);
-			patience = undefined;
+			stopWaiting();
 			joined = true;
 			askedResults = false;
 			heardAt = performance.now();
@@ -408,7 +446,7 @@
 		});
 
 		async function dropped() {
-			clearTimeout(patience);
+			stopWaiting();
 			if (intentionallyClosed || handled || finished) return;
 			// Behind a notice that the connection is lost, trying again is quiet.
 			const quiet = unreachable;
@@ -461,8 +499,13 @@
 		closeEvent = () => {
 			intentionallyClosed = true;
 			reconnecting = false;
-			clearTimeout(patience);
+			stopWaiting();
 			socket.close();
+		};
+
+		cutOff = () => {
+			socket.close();
+			dropped();
 		};
 
 		disconnect = closeEvent;
@@ -600,11 +643,16 @@
 		untrack(() => onrequestresponses());
 	});
 
+	// The server has "ben" after "Zoe", where nobody looking for one name would.
+	const { compare: byName } = new Intl.Collator(getLocale(), { numeric: true });
+
 	setContext<HostResponses>(HOST_RESPONSES, {
 		request: () => onrequestresponses(),
 		get list() {
 			const index = resultsSlideIndex(currentState);
-			return playerResponses ?? (index === undefined ? undefined : capturedResponses[index]);
+			const answers =
+				playerResponses ?? (index === undefined ? undefined : capturedResponses[index]);
+			return answers && toSorted(answers, (a, b) => byName(a.name, b.name));
 		}
 	});
 

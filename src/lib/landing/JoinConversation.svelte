@@ -108,14 +108,15 @@
 		display: grid;
 		gap: 0.45em;
 		padding: 0.8em 1em;
-		border: 2px solid color-mix(in srgb, var(--on-surface) 28%, transparent);
+		border: 2px solid var(--outline);
 		border-radius: 0.3em 1em 1em 1em;
 	}
 
 	.line {
 		height: 0.42em;
 		border-radius: 1em;
-		background: color-mix(in srgb, var(--on-surface) 55%, transparent);
+		background: var(--on-surface);
+		opacity: 0.55;
 	}
 
 	@media print, (prefers-reduced-motion: reduce) {

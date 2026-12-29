@@ -1,9 +1,10 @@
 import type { Attachment } from 'svelte/attachments';
 
-const FIELDS = 'input[type="text"], textarea';
+const FIELDS = 'input[type="text"], textarea, input[type="range"], [role="application"]';
 
 /**
- * Puts the cursor in a form's first text field, so a player at a keyboard can type right away.
+ * Goes to the first field, slider or picture to answer on, so a player at a keyboard can type or
+ * use the arrow keys right away.
  * Not on phones, where the on-screen keyboard would cover half of the question unasked.
  *
  * The game is `inert` while the connection is down, which takes the cursor out of the field,

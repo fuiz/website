@@ -386,7 +386,7 @@
 	"unit": "Unité",
 	"unit_placeholder": "ex. %, kg, °C",
 	"tolerance": "Tolérance",
-	"too_many_stops": "Trop de crans — restez sous {count}",
+	"too_many_stops": "Trop de crans. Choisissez un pas plus grand, pour en avoir {count} au maximum.",
 	"correct_out_of_range": "La bonne valeur est hors de la plage",
 	"empty_range": "La plage a besoin d'un maximum supérieur à son minimum",
 	"slider_accepts": "Accepte de {from} à {to}",
@@ -489,7 +489,16 @@
 			}
 		}
 	],
-	"open_ended_editor_hint": "Chaque joueur écrit une réponse, montrée ensuite à tout le monde.",
+	"open_ended_editor_hint": [
+		{
+			"declarations": ["input count"],
+			"selectors": ["count"],
+			"match": {
+				"count=1": "Chaque joueur écrit une réponse, montrée ensuite à tout le monde.",
+				"count=*": "Chaque joueur écrit jusqu'à {count} réponses, montrées ensuite à tout le monde."
+			}
+		}
+	],
 	"entries_per_player": "Réponses par joueur",
 	"waiting_for_ideas": "En attente d'idées…",
 	"brainstorm_prompt": "Des idées sur quel sujet ?",
@@ -710,7 +719,7 @@
 	"shared_place": "Place partagée",
 	"answer_from": "Réponse de {name}",
 	"first_answer_counts": "La première réponse de votre équipe compte",
-	"not_an_image": "Ce fichier n'est pas une image.",
+	"not_an_image": "Ce fichier n'est pas une image, ou il est endommagé.",
 	"files_without_quiz": "Aucun quiz trouvé dans {files}",
 	"share_link_expired": "Ce lien de partage ne fonctionne plus",
 	"share_link_expired_detail": "Les quiz partagés restent disponibles {days} jours. Demandez un nouveau lien.",
@@ -781,7 +790,7 @@
 	"teammate_is_you": "C'est vous ! Personne d'autre n'a un nom comme ça",
 	"answers_alike": "« {first} » et « {second} » comptent comme la même réponse. Une seule suffit.",
 	"other_version": "{title} (autre version)",
-	"kept_both_versions": "Modifié sur deux appareils : les deux versions ont été conservées. L'autre s'appelle {titles}.",
+	"kept_both_versions": "Modifié sur deux appareils ou dans deux onglets : les deux versions ont été conservées. L'autre s'appelle {titles}.",
 	"pin_area_position": "La zone correcte est à environ {x} % de la gauche et {y} % du haut",
 	"pin_arrow_keys": "Les flèches déplacent votre épingle",
 	"votes_cast": [
@@ -793,5 +802,7 @@
 				"countPlural=*": "Votes"
 			}
 		}
-	]
+	],
+	"wrong_pick_cancels": "Chaque mauvais choix annule un bon choix",
+	"free_no_account": "Gratuit, et personne n'a besoin de compte."
 }

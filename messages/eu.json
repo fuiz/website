@@ -350,7 +350,7 @@
 	"unit": "Unitatea",
 	"unit_placeholder": "adib. %, kg, °C",
 	"tolerance": "Tolerantzia",
-	"too_many_stops": "Urrats gehiegi — mantendu {count} azpitik",
+	"too_many_stops": "Posizio gehiegi. Erabili urrats handiago bat, gehienez {count} izan daitezen.",
 	"correct_out_of_range": "Balio zuzena tartetik kanpo dago",
 	"empty_range": "Tarteak gutxienekoa baino gehieneko handiagoa behar du",
 	"slider_accepts": "{from} eta {to} artekoak onartzen ditu",
@@ -410,7 +410,16 @@
 	"word_cloud_preview": "Hitz-hodeia · bakoitzak {count} hitz arte",
 	"open_ended_preview": "Erantzun irekiak",
 	"word_cloud_editor_hint": "Jokalari bakoitzak {count} hitz labur arte bidaltzen ditu, hodei batean bilduta.",
-	"open_ended_editor_hint": "Jokalari bakoitzak erantzun bat idazten du, gero denei erakusten zaiena.",
+	"open_ended_editor_hint": [
+		{
+			"declarations": ["input count"],
+			"selectors": ["count"],
+			"match": {
+				"count=1": "Jokalari bakoitzak erantzun bat idazten du, gero denei erakusten zaiena.",
+				"count=*": "Jokalari bakoitzak {count} erantzun arte idazten ditu, gero denei erakusten zaizkienak."
+			}
+		}
+	],
 	"entries_per_player": "Sarrerak pertsonako",
 	"waiting_for_ideas": "Ideien zain…",
 	"brainstorm_prompt": "Zeri buruzko ideiak?",
@@ -552,7 +561,7 @@
 	"shared_place": "Postu partekatua",
 	"answer_from": "{name} jokalariaren erantzuna",
 	"first_answer_counts": "Zure taldearen lehen erantzunak balio du",
-	"not_an_image": "Fitxategi hori ez da irudia.",
+	"not_an_image": "Fitxategi hori ez da irudia, edo hondatuta dago.",
 	"files_without_quiz": "Ez da quizik aurkitu hemen: {files}",
 	"share_link_expired": "Partekatzeko esteka honek ez du jada balio",
 	"share_link_expired_detail": "Partekatutako quizek {days} egun irauten dute. Eskatu esteka berri bat.",
@@ -578,7 +587,7 @@
 	"slider_accepts_only": "{value} bakarrik onartzen du",
 	"correct_between_stops": "Graduatzailea ezin da erantzun zuzenean gelditu. Aldatu urratsa edo tolerantzia.",
 	"lint_between_stops": "Graduatzailea ezin da erantzun zuzenean gelditu",
-	"lint_too_many_stops": "Urrats gehiegi graduatzailean",
+	"lint_too_many_stops": "Posizio gehiegi graduatzailean",
 	"pin_keys_hint": "Gezi-teklek eremua mugitzen dute. Maius sakatuta, tamaina aldatzen dute.",
 	"image_too_large": "Irudia handiegia da. Erabili {size} MB baino txikiagoa.",
 	"loading": "Kargatzen…",
@@ -623,8 +632,10 @@
 	"teammate_is_you": "Zeu zara! Beste inork ez du horrelako izenik",
 	"answers_alike": "«{first}» eta «{second}» erantzun beratzat hartzen dira. Bat nahikoa da.",
 	"other_version": "{title} (beste bertsioa)",
-	"kept_both_versions": "Bi gailutan editatu denez, bi bertsioak gorde dira. Bestearen izena: {titles}.",
+	"kept_both_versions": "Bi gailutan edo bi fitxatan editatu denez, bi bertsioak gorde dira. Bestearen izena: {titles}.",
 	"pin_area_position": "Eremu zuzena, gutxi gorabehera: ezkerretik % {x}, goitik % {y}",
 	"pin_arrow_keys": "Gezi-teklek zure orratza mugitzen dute",
-	"votes_cast": "Boto"
+	"votes_cast": "Boto",
+	"wrong_pick_cancels": "Aukera oker bakoitzak zuzen bat baliogabetzen du",
+	"free_no_account": "Doakoa, eta inork ez du konturik behar."
 }

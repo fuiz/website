@@ -1,6 +1,7 @@
 <script lang="ts">
 	import PinBoard from '$lib/game/PinBoard.svelte';
 	import { formatSliderValue } from '$lib/game/sliderFormat';
+	import { getTextDirection } from '$lib/paraglide/runtime';
 	import { isPinOnTarget } from '$lib/question-types/pin/shared/correctness';
 	import { isolate } from '$lib/util';
 	import type { State } from '.';
@@ -29,11 +30,11 @@
 
 {#if 'MultipleChoice' in slide}
 	{#if slide.answered !== undefined}
-		<div class="tiles">
+		<ul role="list" class="tiles">
 			{#each [slide.answered].flat().toSorted((a, b) => a - b) as index (index)}
-				<AnswerTile {index} text={wordsOf(slide.answers?.[index])} mine />
+				<li><AnswerTile {index} text={wordsOf(slide.answers?.[index])} mine /></li>
 			{/each}
-		</div>
+		</ul>
 	{/if}
 {:else if 'Poll' in slide}
 	{#if slide.answered !== undefined}
@@ -42,9 +43,12 @@
 {:else if 'TypeAnswer' in slide}
 	<span class="words" data-keep="mine">{slide.answered}</span>
 {:else if 'Order' in slide}
-	<ol>
+	<!-- The numbers stay on the side of the page the list is on, whichever way the answers run. -->
+	<ol dir={getTextDirection()}>
 		{#each slide.answered ?? [] as item, index (index)}
-			<li data-keep="item-{index}">{item}</li>
+			<li data-keep="item-{index}">
+				<bdi class:in-place={isOver && slide.answers?.[index] === item}>{item}</bdi>
+			</li>
 		{/each}
 	</ol>
 {:else if 'Slider' in slide}
@@ -54,7 +58,10 @@
 		</span>
 	{/if}
 {:else if 'Scale' in slide}
-	<span class="point" data-keep="point-{slide.answered}">{slide.answered}</span>
+	{@const { answered, points, labels } = slide}
+	{@const end = answered === points?.[0] ? labels?.low : answered === points?.at(-1) ? labels?.high : undefined}
+	<span class="point" data-keep="point-{answered}">{answered}</span>
+	{#if end}<bdi class="end">{end}</bdi>{/if}
 {:else if 'Pin' in slide}
 	{@const { correct_area: target, answered } = slide}
 	<div class="pin">
@@ -73,7 +80,7 @@
 	{@const { contributed, answered, ideas } = slide}
 	{#if answered !== undefined && (slide.Brainstorm === 'VotingAnnouncement' || contributed === undefined)}
 		{#each answered as picked (picked)}
-			<p data-keep="idea-{picked}">{ideas?.[picked] ?? ''}</p>
+			<p data-keep="idea-{picked}"><bdi>{ideas?.[picked] ?? ''}</bdi></p>
 		{/each}
 	{:else}
 		<span class="words" data-keep="mine">{contributed?.map(isolate).join(' · ')}</span>
@@ -86,6 +93,25 @@
 		flex-wrap: wrap;
 		justify-content: inherit;
 		gap: 0.4em;
+		max-width: 100%;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.tiles li {
+		display: flex;
+		max-width: 100%;
+	}
+
+	/* An item that was put right isn't crossed out with the others: a box like this doesn't take
+	   over the line. */
+	.in-place {
+		display: inline-block;
+		/* Beside its number from the first line on. */
+		vertical-align: top;
+		max-width: 100%;
+		font-weight: 600;
 	}
 
 	/* What moves needs a box of its own, with room around the words for the colour it had. */
@@ -112,6 +138,10 @@
 		color: var(--on-primary);
 		font-family: var(--alternative-font);
 		font-weight: 800;
+	}
+
+	.end {
+		margin-inline-start: 0.3em;
 	}
 
 	.pin {

@@ -124,6 +124,20 @@
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			font-size: min(1em, 4.4vw);
 		}
+
+		/* An odd one, as where there is no library, takes a row of its own */
+		nav > div:last-child:nth-child(odd) {
+			grid-column: 1 / -1;
+		}
+	}
+
+	/* A phone set to large text has no room for them beside the logo. */
+	@media (max-width: 19em) {
+		.switchers {
+			position: static;
+			justify-content: center;
+			margin: 0;
+		}
 	}
 
 	@media print {

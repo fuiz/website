@@ -32,16 +32,20 @@
 	/** What was last searched for, which the server's reply is about. */
 	let searched = $state('');
 
-	function submitSearch() {
-		const value = query.trim();
-		if (value.length === 0) return;
+	/** Whether the server still has to say what came of a search. */
+	let asked = false;
+
+	function ask(value: string) {
 		searched = value;
+		asked = true;
+		noteKeyboard();
 		onsearch(value);
 	}
 
-	function pickSuggestion(suggestion: string) {
-		searched = suggestion;
-		onsearch(suggestion);
+	function submitSearch() {
+		const value = query.trim();
+		if (value.length === 0) return;
+		ask(value);
 	}
 
 	let foundSelf = $derived(
@@ -61,20 +65,28 @@
 	// top of the page. A finger needs no focus, and would get the phone's keyboard instead.
 	let byKeyboard = false;
 
-	function remove(teammate: string) {
+	function noteKeyboard() {
 		byKeyboard = document.activeElement?.matches(':focus-visible') ?? false;
+	}
+
+	function remove(teammate: string) {
+		noteKeyboard();
 		ondeselect(teammate);
 	}
 
 	// Found and chosen, so the field is free for the next name. A name nobody has stays,
-	// to be corrected.
+	// to be corrected, and so does one half typed when the phone comes back to the game.
 	// svelte-ignore state_referenced_locally
 	let before = selected;
 	$effect(() => {
-		if (selected === before) return;
-		// The same number for someone who was chosen already
-		if (selected.length >= before.length) query = '';
-		else if (byKeyboard) screen?.querySelector('input')?.focus();
+		void suggestions;
+		const chosen = selected !== before;
+		if (chosen && asked && selected.length >= before.length) query = '';
+		if (chosen && byKeyboard) {
+			(screen?.querySelector('input') ?? screen?.querySelector<HTMLElement>('.note'))?.focus();
+		}
+		if (chosen) byKeyboard = false;
+		asked = false;
 		before = selected;
 	});
 </script>
@@ -136,7 +148,7 @@
 							<button
 								class="suggestion"
 								type="button"
-								onclick={() => pickSuggestion(suggestion)}
+								onclick={() => ask(suggestion)}
 							>
 								<bdi data-spoken data-keep={`mate:${suggestion}`}>{suggestion}</bdi>
 							</button>
@@ -147,7 +159,7 @@
 			{:else}
 				<!-- Everyone is chosen, and nothing left to do -->
 				<div class="below">
-					<div class="note" data-spoken>{m.waiting_host()}</div>
+					<div class="note" data-spoken tabindex="-1">{m.waiting_host()}</div>
 				</div>
 			{/if}
 		</div>
@@ -209,6 +221,10 @@
 		overflow-y: auto;
 	}
 
+	.note:focus {
+		outline: none;
+	}
+
 	.note {
 		color: var(--on-surface-variant);
 		text-wrap: balance;
@@ -218,7 +234,8 @@
 		margin: 0;
 		font-weight: bold;
 		font-family: var(--alternative-font);
-		font-size: 1.5em;
+		/* With the browser's text at its largest, a long word still fits a phone. */
+		font-size: min(1.5em, 8.5vw);
 		line-height: 1.2;
 		text-wrap: balance;
 	}
@@ -243,8 +260,14 @@
 		font-size: 1.2em;
 	}
 
+	/* Never wraps, so with large text it would be wider than the field. */
+	.search-form :global(label) {
+		font-size: min(1em, 5vw);
+	}
+
 	.action {
 		font-family: var(--alternative-font);
+		font-size: min(1em, 7.5vw);
 	}
 
 	.suggestions {

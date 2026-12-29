@@ -98,8 +98,11 @@
 					</li>
 				{/each}
 			</ul>
+			{#if review.foundCount > 0 && review.wrongCount > 0}
+				<div class="question note" data-spoken data-appear>{m.wrong_pick_cancels()}</div>
+			{/if}
 			{#if recap?.inTeam}
-				<div class="question team">{m.first_answer_counts()}</div>
+				<div class="question note">{m.first_answer_counts()}</div>
 			{/if}
 		</div>
 	</div>
@@ -151,7 +154,7 @@
 		overflow-wrap: anywhere;
 	}
 
-	.team {
+	.note {
 		font-size: 0.75em;
 	}
 
@@ -163,6 +166,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.5em;
+		container-type: inline-size;
 	}
 
 	.row {
@@ -197,6 +201,28 @@
 		color: color-mix(in srgb, var(--c) 55%, var(--on-surface));
 		max-width: 7em;
 		text-align: end;
+	}
+
+	/* With the text set very large, the answer gets the row to itself, and what came of it goes
+	   under it. */
+	@container (max-width: 15em) {
+		.row {
+			flex-wrap: wrap;
+			row-gap: 0.2em;
+		}
+
+		.row .text {
+			/* What the mark leaves of the row. */
+			flex-basis: calc(100% - 2.4em);
+		}
+
+		.row .tag {
+			flex-basis: 100%;
+			max-width: none;
+			/* In line with the answer: the mark and the gap, in this smaller size. */
+			margin-inline-start: 3.2em;
+			text-align: start;
+		}
 	}
 
 	.badge {

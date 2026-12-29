@@ -19,6 +19,7 @@
 		onlock,
 		onnext,
 		tooLong = undefined,
+		smallest = undefined,
 		children
 	}: {
 		bindableGameInfo: BindableGameInfo;
@@ -31,6 +32,8 @@
 		media: Media | undefined;
 		/** The text's scale when it doesn't fit at any size and the screen has to scroll. */
 		tooLong?: number | undefined;
+		/** The size of the smallest text to read, in em; see `shrinkToFit`. */
+		smallest?: number | undefined;
 		onlock?: (locked: boolean) => void;
 		onnext?: () => void;
 		children: import('svelte').Snippet;
@@ -46,7 +49,7 @@
 	responses={answeredCount === undefined ? undefined : { count: answeredCount }}
 	scrolls
 >
-	<div class="fit" {@attach shrinkToFit(undefined, tooLong)}>
+	<div class="fit" {@attach shrinkToFit(undefined, tooLong, smallest)}>
 		<QuestionHeader {questionText} {timeLeft} {timeStarted} {onnext} />
 		<div class="body">
 			{#if media}
@@ -84,5 +87,12 @@
 		align-items: center;
 		justify-content: center;
 		position: relative;
+	}
+
+	/* Older iPads have no such unit, and the picture would get no height at all. */
+	@supports not (height: 1cqh) {
+		.media-area {
+			flex: 1 0 26vh;
+		}
 	}
 </style>

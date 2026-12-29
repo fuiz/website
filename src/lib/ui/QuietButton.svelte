@@ -5,11 +5,27 @@
 	let {
 		children,
 		disabled = false,
+		done = false,
 		onclick
-	}: { children: Snippet; disabled?: boolean; onclick?: () => void } = $props();
+	}: {
+		children: Snippet;
+		disabled?: boolean;
+		/** Nothing is left for it to do. It keeps the keyboard's focus, which a disabled one drops. */
+		done?: boolean;
+		onclick?: () => void;
+	} = $props();
 </script>
 
-<button type="button" {disabled} {onclick}>{@render children()}</button>
+<button
+	type="button"
+	{disabled}
+	aria-disabled={done || undefined}
+	onclick={() => {
+		if (!done) onclick?.();
+	}}
+>
+	{@render children()}
+</button>
 
 <style>
 	button {
@@ -39,11 +55,11 @@
 		flex-shrink: 0;
 	}
 
-	button:hover:not(:disabled) {
+	button:hover:not(:disabled, [aria-disabled]) {
 		background-image: linear-gradient(var(--hover), var(--hover));
 	}
 
-	button:active:not(:disabled) {
+	button:active:not(:disabled, [aria-disabled]) {
 		background-image: linear-gradient(var(--pressed), var(--pressed));
 	}
 
@@ -52,7 +68,8 @@
 		outline-offset: 2px;
 	}
 
-	button:disabled {
+	button:disabled,
+	button[aria-disabled] {
 		opacity: 0.5;
 		cursor: default;
 	}

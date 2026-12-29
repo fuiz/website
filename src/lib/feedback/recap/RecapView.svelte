@@ -65,6 +65,7 @@
 			answer={entry.answer}
 			answeredBy={entry.answered_by}
 			correctAnswer={entry.correct_answer}
+			choices={entry.choices}
 			points={entry.graded ? entry.points : undefined}
 			footer
 		/>

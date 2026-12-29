@@ -6,6 +6,7 @@
 	import { isolate } from '$lib/util';
 	import type { RecapVerdict } from './context';
 	import RecapDot from './RecapDot.svelte';
+	import { type Choice, replyParts } from './replyParts';
 	import { verdictLabel } from './verdict';
 
 	/**
@@ -21,6 +22,7 @@
 		answer,
 		answeredBy,
 		correctAnswer,
+		choices,
 		eyebrow,
 		question,
 		points,
@@ -33,6 +35,8 @@
 		answeredBy?: string;
 		/** Shown only when the player's answer was not it. */
 		correctAnswer?: string | Snippet | null;
+		/** What there was to pick from, where several could be. */
+		choices?: Choice[];
 		/** A quiet line above everything, like the question number. */
 		eyebrow?: string;
 		question?: string;
@@ -44,6 +48,12 @@
 
 	let showCorrect = $derived(
 		correctAnswer !== undefined && correctAnswer !== null && verdict !== 'Correct'
+	);
+
+	let parts = $derived(
+		typeof answer === 'string' && (verdict === 'Incorrect' || verdict === 'Partial')
+			? replyParts(answer, typeof correctAnswer === 'string' ? correctAnswer : undefined, choices)
+			: undefined
 	);
 
 	// Opinion slides score nothing, so points there would read as a miss.
@@ -80,8 +90,12 @@
 						? m.your_answer()
 						: m.answer_from({ name: isolate(answeredBy) })}
 				</div>
-				<div class="value" dir="auto" class:struck={verdict === 'Incorrect'}>
-					{@render text(answer)}
+				<div class="value" dir="auto" class:struck={verdict === 'Incorrect' && !parts}>
+					{#if parts}
+						{#each parts as part, i (i)}{#if part.wrong}<s class="struck">{part.text}</s>{:else}{part.text}{/if}{/each}
+					{:else}
+						{@render text(answer)}
+					{/if}
 				</div>
 			</div>
 		</div>

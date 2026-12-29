@@ -6,11 +6,14 @@ const quiz = {
 	slides: [{ InfoSlide: { title: 'One' } }, { InfoSlide: { title: 'Two' } }]
 } as unknown as Parameters<typeof wholeQuiz.keep>[1];
 
-afterEach(() => Reflect.deleteProperty(globalThis, 'sessionStorage'));
+afterEach(() => {
+	Reflect.deleteProperty(globalThis, 'sessionStorage');
+	Reflect.deleteProperty(globalThis, 'localStorage');
+});
 
-function store() {
+function store(name = 'sessionStorage') {
 	const kept = new Map<string, string>();
-	Object.defineProperty(globalThis, 'sessionStorage', {
+	Object.defineProperty(globalThis, name, {
 		configurable: true,
 		value: {
 			getItem: (key: string) => kept.get(key) ?? null,
@@ -31,6 +34,14 @@ describe('playing again after ending early', () => {
 		wholeQuiz.keep('123456', quiz);
 		expect(wholeQuiz.of('123456', 2)).toBeUndefined();
 		expect(wholeQuiz.of('654321', 1)).toBeUndefined();
+	});
+
+	it('finds it from another tab', () => {
+		store();
+		store('localStorage');
+		wholeQuiz.keep('123456', quiz);
+		store();
+		expect(wholeQuiz.of('123456', 1)).toEqual(quiz);
 	});
 
 	it('does without where storage is blocked', () => {

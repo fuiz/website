@@ -30,6 +30,16 @@ describe('splitList', () => {
 		expect(splitList('• Paris\n• Rome')).toEqual(['Paris', 'Rome']);
 		expect(splitList('A) Paris\nB) Rome')).toEqual(['Paris', 'Rome']);
 		expect(splitList('1. Paris\n2. Rome')).toEqual(['Paris', 'Rome']);
+		expect(splitList('1- Paris\n2- Rome')).toEqual(['Paris', 'Rome']);
+	});
+
+	it('knows Arabic letters and digits as marks', () => {
+		const cities = ['باريس', 'روما', 'لندن', 'مدريد', 'برلين'];
+		const list = (marks: string[]) => marks.map((mark, i) => `${mark} ${cities[i]}`).join('\n');
+		expect(splitList(list(['أ)', 'ب)', 'ج)', 'د)', 'هـ)']))).toEqual(cities);
+		expect(splitList(list(['أ.', 'ب.', 'ت.', 'ث.', 'ج.']))).toEqual(cities);
+		expect(splitList(list(['١-', '٢-', '٣-', '٤-', '٥-']))).toEqual(cities);
+		expect(splitList('و) باريس\nب) روما')).toEqual(['و) باريس', 'ب) روما']);
 	});
 
 	it('knows the marks of Word, and numbers in a column', () => {
@@ -83,6 +93,8 @@ describe('unquoteCells', () => {
 describe('typeable', () => {
 	it('has only what can be typed', () => {
 		expect(typeable('New\u00a0York\u200b')).toBe('New York');
+		expect(typeable('\u22125')).toBe('-5');
+		expect(typeable('1914\u20131918')).toBe('1914-1918');
 	});
 });
 
@@ -106,6 +118,14 @@ describe('parseNumber', () => {
 		expect(parseNumber('-20', '.')).toBe(-20);
 		expect(parseNumber('1.', '.')).toBe(1);
 		expect(parseNumber('\u221220', '.')).toBe(-20);
+		expect(parseNumber('1/2', '.')).toBe(0.5);
+		expect(parseNumber('-1 1/4', ',')).toBe(-1.25);
+		expect(parseNumber('2/3', '.')).toBe(0.666667);
+		expect(parseNumber('1½', '.')).toBe(1.5);
+		expect(parseNumber('- ¾', '.')).toBe(-0.75);
+		expect(parseNumber('١/٢', '.')).toBe(0.5);
+		expect(parseNumber('1/0', '.')).toBeUndefined();
+		expect(parseNumber('1/', '.')).toBeUndefined();
 	});
 
 	it('reads the commas of either kind of language', () => {

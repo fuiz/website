@@ -46,7 +46,7 @@
 	{@render children()}
 	{#if shareable}
 		<div class="share">
-			<QuietButton disabled={followsAll(slides, slide)} onclick={() => applyToAll(slides, slide)}>
+			<QuietButton done={followsAll(slides, slide)} onclick={() => applyToAll(slides, slide)}>
 				{isScored(slide) ? m.same_times_points_everywhere() : m.same_times_everywhere()}
 			</QuietButton>
 		</div>
@@ -136,7 +136,7 @@
 			clip-path: inset(50%);
 		}
 
-		.share:has(> :global(:disabled)) {
+		.share:has(> :global([aria-disabled])) {
 			display: none;
 		}
 	}

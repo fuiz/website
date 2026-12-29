@@ -10,6 +10,7 @@
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import { copyOnce } from '$lib/libraryCopies';
 	import { licenseUrl } from '$lib/licenses';
+	import { openedFrom } from '$lib/listPlace';
 	import { fitTransparent } from '$lib/media/fitTransparent';
 	import { getImageInfo } from '$lib/media/imageInfo';
 	import MediaFallback from '$lib/media/MediaFallback.svelte';
@@ -116,8 +117,8 @@
 
 	/** Whether this page was opened from the library listing, within the app */
 	let fromLibrary = $state(false);
-	afterNavigate(({ from }) => {
-		fromLibrary = from?.route.id === '/[[locale]]/library';
+	afterNavigate((navigation) => {
+		fromLibrary = openedFrom('/[[locale]]/library', navigation);
 	});
 
 	/** Coming from the library, go back in history so it reopens where it was scrolled to */

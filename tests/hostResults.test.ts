@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { symbolsFrom } from '../src/lib/question-types/order/shared/symbolsFrom';
 import { shortlist, tally } from '../src/lib/question-types/type-answer/host/tally';
-import { isTypedAnswerCorrect } from '../src/lib/question-types/type-answer/shared';
+import { answerKey, isTypedAnswerCorrect } from '../src/lib/question-types/type-answer/shared';
 
 describe('tally', () => {
 	it('shows right answers as the host wrote them, most typed first', () => {
@@ -44,6 +44,20 @@ describe('typed answers', () => {
 		}
 		expect(isTypedAnswerCorrect("don't", ["Don't"], true)).toBe(false);
 		expect(isTypedAnswerCorrect(undefined, ["Don't"], false)).toBe(false);
+	});
+
+	it('is compared the way the server does it', () => {
+		for (const [typed, meant] of [
+			['  New\u00A0 \t York\n', 'New York'],
+			['\uFEFFPar\u00ADis\u200B', 'Paris'],
+			['An\u200Cn\u200D', 'Ann'],
+			['\u22125', '-5'],
+			['1914\u201318', '1914-18'],
+			['\u{1F468}\u200D\u{1F469}', '\u{1F468}\u200D\u{1F469}'],
+			['\u0645\u06CC\u200C\u062E', '\u0645\u06CC\u200C\u062E']
+		]) {
+			expect(answerKey(typed, true)).toBe(meant);
+		}
 	});
 
 	it('takes an accent typed after its letter', () => {

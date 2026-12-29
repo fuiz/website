@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cardSize } from '$lib/game/ResponseList.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
@@ -34,6 +35,7 @@
 	{onnext}
 	{onlock}
 	responses={{ count: results.contributor_count }}
+	smallest={cardSize(responses.length)}
 >
 	<Board
 		{responses}

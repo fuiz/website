@@ -72,7 +72,8 @@
 	h1 {
 		margin: 0;
 		font-family: var(--alternative-font);
-		font-size: 1.6em;
+		/* smaller only where large text would run off a phone */
+		font-size: min(1.6em, 11vw);
 		line-height: 1.2;
 		text-wrap: balance;
 	}

@@ -386,7 +386,7 @@
 	"unit": "Unidade",
 	"unit_placeholder": "ex.: %, kg, °C",
 	"tolerance": "Tolerância",
-	"too_many_stops": "Posições demais — use no máximo {count}",
+	"too_many_stops": "Posições demais. Use um incremento maior, para ter no máximo {count}.",
 	"correct_out_of_range": "O valor correto está fora do intervalo",
 	"empty_range": "O valor máximo deve ser maior que o mínimo",
 	"slider_accepts": "Aceita de {from} a {to}",
@@ -484,7 +484,16 @@
 			}
 		}
 	],
-	"open_ended_editor_hint": "Cada jogador escreve uma resposta, que depois aparece para todo o grupo.",
+	"open_ended_editor_hint": [
+		{
+			"declarations": ["input count"],
+			"selectors": ["count"],
+			"match": {
+				"count=1": "Cada jogador escreve uma resposta, que depois aparece para todo o grupo.",
+				"count=*": "Cada jogador escreve até {count} respostas, que depois aparecem para todo o grupo."
+			}
+		}
+	],
 	"entries_per_player": "Respostas por jogador",
 	"waiting_for_ideas": "Aguardando ideias…",
 	"brainstorm_prompt": "Ideias sobre qual tema?",
@@ -693,7 +702,7 @@
 	"shared_place": "Posição dividida",
 	"answer_from": "Resposta de {name}",
 	"first_answer_counts": "Vale a primeira resposta da sua equipe",
-	"not_an_image": "Esse arquivo não é uma imagem.",
+	"not_an_image": "Esse arquivo não é uma imagem ou está danificado.",
 	"files_without_quiz": "Nenhum quiz encontrado em {files}",
 	"share_link_expired": "Este link não funciona mais",
 	"share_link_expired_detail": "Os quizzes compartilhados ficam disponíveis por {days} dias. Peça um novo link.",
@@ -764,7 +773,7 @@
 	"teammate_is_you": "É você! Ninguém mais tem um nome assim",
 	"answers_alike": "“{first}” e “{second}” contam como a mesma resposta. Basta uma.",
 	"other_version": "{title} (outra versão)",
-	"kept_both_versions": "Editado em dois dispositivos, então as duas versões foram mantidas. A outra se chama {titles}.",
+	"kept_both_versions": "Editado em dois dispositivos ou em duas abas, então as duas versões foram mantidas. A outra se chama {titles}.",
 	"pin_area_position": "A área correta está a cerca de {x}% da esquerda e {y}% do topo",
 	"pin_arrow_keys": "As setas movem o seu marcador",
 	"votes_cast": [
@@ -776,5 +785,7 @@
 				"countPlural=*": "Votos"
 			}
 		}
-	]
+	],
+	"wrong_pick_cancels": "Cada opção errada anula uma certa",
+	"free_no_account": "Grátis, e ninguém precisa de conta."
 }

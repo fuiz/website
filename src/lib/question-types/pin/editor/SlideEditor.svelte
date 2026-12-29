@@ -1,3 +1,10 @@
+<script module lang="ts">
+	import type { PinSlide as Pin, PinShape as Shape } from '$lib/types';
+
+	/** What a question's target was before it was switched off, for as long as the quiz is open */
+	const switchedOff = new WeakMap<Pin, { shape: Shape; points: number }>();
+</script>
+
 <script lang="ts">
 	import { tick } from 'svelte';
 	import PinBoard from '$lib/game/PinBoard.svelte';
@@ -39,10 +46,11 @@
 		return { Ellipse: { center: { x: 0.5, y: 0.5 }, radius_x: 0.15, radius_y: 0.2 } };
 	}
 
+	const before = switchedOff.get(slide);
+
 	/** The shape there is already is the one to go on with */
-	let tool = $state<PinTool>(
-		pinTools.find((name) => slide.correct_area && name in slide.correct_area) ?? 'Ellipse'
-	);
+	const first = slide.correct_area ?? before?.shape ?? defaultShape();
+	let tool = $state<PinTool>(pinTools.find((name) => name in first) ?? 'Ellipse');
 
 	/** Whether the keyboard is on the target, which then says what the keys do */
 	let byKeyboard = $state(false);
@@ -83,10 +91,10 @@
 
 	// Remembered so toggling scoring off and back on restores the author's work
 	// rather than dropping a fresh blob in the middle of the image.
-	let lastShape = $state<PinShape>(slide.correct_area ?? defaultShape());
+	let lastShape = $state<PinShape>(first);
 
 	/** The same for what it was worth */
-	let lastPoints = slide.points_awarded || limits.fuiz.pin.pointsAwarded;
+	let lastPoints = slide.points_awarded || before?.points || limits.fuiz.pin.pointsAwarded;
 
 	let scored = $derived(slide.correct_area != null);
 	let needsRedraw = $derived(scored && isDegenerateShape(slide.correct_area));
@@ -101,6 +109,7 @@
 			// Nothing can be right, so nothing can be scored.
 			lastPoints = slide.points_awarded || lastPoints;
 			slide.points_awarded = 0;
+			switchedOff.set(slide, { shape: $state.snapshot(lastShape), points: lastPoints });
 		}
 	}
 </script>
@@ -213,7 +222,7 @@
 				<p class="hint">{m.drop_pin_hint()}</p>
 			{:else if needsRedraw}
 				<p class="warn" data-problem tabindex="-1">{m.no_target()}</p>
-			{:else}
+			{:else if slide.media}
 				<p class="hint">
 					{byKeyboard ? m.pin_keys_hint() : m.pin_draw_hint({ tool: TOOL_LABELS[tool]() })}
 				</p>

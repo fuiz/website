@@ -12,8 +12,11 @@
 	import { navigating, page } from '$app/state';
 	import { openPopoversFromTheirButtons } from '$lib/animation/openFrom';
 	import { siteStarted } from '$lib/firstPage';
+	import { fillInForOlderBrowsers } from '$lib/olderBrowsers';
 	import * as m from '$lib/paraglide/messages.js';
 	import { glideBetweenPages } from '$lib/tileTransition';
+	import { restoreTypedFields } from '$lib/typedFields';
+	import { clearOldGames } from './[[locale]]/host/answersSoFar';
 
 	let { children }: { children?: Snippet } = $props();
 
@@ -70,8 +73,13 @@
 
 	$effect(openPopoversFromTheirButtons);
 	$effect(siteStarted);
+	$effect(restoreTypedFields);
+	// What a class answered shouldn't stay on a shared computer
+	$effect(() => clearOldGames());
 
 	glideBetweenPages();
+
+	if (browser) fillInForOlderBrowsers();
 
 	// Only for browsers from before 2024
 	if (browser && !('popover' in HTMLElement.prototype)) import('@oddbird/popover-polyfill');
@@ -162,7 +170,9 @@
 		--on-surface: #241f31;
 		--surface-variant: #ede7df;
 		--on-surface-variant: #4d4843;
-		--outline: color-mix(in srgb, var(--on-surface) 25%, transparent);
+		/* As plain colours, for browsers from before color-mix(): without its outline a field
+		   there would look like plain text. */
+		--outline: rgb(36 31 49 / 25%);
 
 		/* Tonal steps between surface and surface-variant, for regions that separate by
 		   fill instead of an outline: low for side panels, the plain container for dialogs,
@@ -175,7 +185,7 @@
 		   --raised-hover is a lighter --hover, which turns white to a disabled-looking gray. */
 		--surface-raised: #ffffff;
 		--on-raised-fill: #e7e0d7;
-		--raised-hover: color-mix(in srgb, var(--on-surface) 5%, transparent);
+		--raised-hover: rgb(36 31 49 / 5%);
 		--shadow-color: rgb(36 31 49);
 		--raised-shadow:
 			0 0 0 1px color-mix(in srgb, var(--shadow-color) 3%, transparent),
@@ -190,12 +200,13 @@
 		--on-danger-container: #410e0b;
 		/* Washes laid over an item's own background: hover, press, and the chosen item in
 		   a list, like the current language. */
-		--hover: color-mix(in srgb, var(--on-surface) 8%, transparent);
-		--pressed: color-mix(in srgb, var(--on-surface) 12%, transparent);
-		--selected: color-mix(in srgb, var(--on-surface) 14%, transparent);
+		--hover: rgb(36 31 49 / 8%);
+		--pressed: rgb(36 31 49 / 12%);
+		--selected: rgb(36 31 49 / 14%);
 
 		/* primary (brand red) */
 		--primary: #d4131b;
+		--primary-deep: #aa0f16;
 		--on-primary: #ffffff;
 		--primary-container: #ffdad6;
 		--on-primary-container: #410002;
@@ -281,13 +292,16 @@
 			--on-surface: #fffbf5;
 			--surface-variant: #3c3a42;
 			--on-surface-variant: #c9c4bf;
-			--outline: color-mix(in srgb, var(--on-surface) 25%, transparent);
+			--outline: rgb(255 251 245 / 25%);
 			--surface-container-low: #2a2831;
 			--surface-container: #323039;
 			--surface-container-high: #3c3a43;
 			--surface-raised: #3c3a43;
 			--on-raised-fill: #4a4852;
-			--raised-hover: color-mix(in srgb, var(--on-surface) 8%, transparent);
+			--raised-hover: rgb(255 251 245 / 8%);
+			--hover: rgb(255 251 245 / 8%);
+			--pressed: rgb(255 251 245 / 12%);
+			--selected: rgb(255 251 245 / 14%);
 			--shadow-color: #000;
 			/* The darkest answers get an edge lighter than their face: a darker one is lost on the page. */
 			--btn-deep-1: hsl(205, 70%, 44%);
@@ -330,13 +344,16 @@
 		--on-surface: #241f31;
 		--surface-variant: #ede7df;
 		--on-surface-variant: #4d4843;
-		--outline: color-mix(in srgb, var(--on-surface) 25%, transparent);
+		--outline: rgb(36 31 49 / 25%);
 		--surface-container-low: #f6f0e8;
 		--surface-container: #efe9e1;
 		--surface-container-high: #e7e0d7;
 		--surface-raised: #ffffff;
 		--on-raised-fill: #e7e0d7;
-		--raised-hover: color-mix(in srgb, var(--on-surface) 5%, transparent);
+		--raised-hover: rgb(36 31 49 / 5%);
+		--hover: rgb(36 31 49 / 8%);
+		--pressed: rgb(36 31 49 / 12%);
+		--selected: rgb(36 31 49 / 14%);
 		--shadow-color: rgb(36 31 49);
 		--danger: #b3101a;
 		/* Material 3's error container: a soft fill for problems, no outline */
@@ -368,13 +385,16 @@
 			--on-surface: #fffbf5;
 			--surface-variant: #3c3a42;
 			--on-surface-variant: #c9c4bf;
-			--outline: color-mix(in srgb, var(--on-surface) 25%, transparent);
+			--outline: rgb(255 251 245 / 25%);
 			--surface-container-low: #2a2831;
 			--surface-container: #323039;
 			--surface-container-high: #3c3a43;
 			--surface-raised: #3c3a43;
 			--on-raised-fill: #4a4852;
-			--raised-hover: color-mix(in srgb, var(--on-surface) 8%, transparent);
+			--raised-hover: rgb(255 251 245 / 8%);
+			--hover: rgb(255 251 245 / 8%);
+			--pressed: rgb(255 251 245 / 12%);
+			--selected: rgb(255 251 245 / 14%);
 			--shadow-color: #000;
 			/* The darkest answers get an edge lighter than their face: a darker one is lost on the page. */
 			--btn-deep-1: hsl(205, 70%, 44%);
@@ -471,6 +491,8 @@
 		/* 20px, or more for people who have set their browser to larger text */
 		font-size: 125%;
 		color: var(--on-surface);
+		/* With large text on a phone one long word would make the whole page scroll sideways. */
+		overflow-wrap: break-word;
 	}
 
 	:global(html) {
@@ -524,12 +546,12 @@
 	/* named (non-numbered) palettes for CTAs that aren't part of the 8-color answer set */
 	:global(.palette-secondary) {
 		--btn-bg: var(--secondary);
-		--btn-deep: color-mix(in srgb, var(--secondary) 80%, black);
+		--btn-deep: #3b4060;
 		--btn-fg: var(--on-secondary);
 	}
 	:global(.palette-tertiary) {
 		--btn-bg: var(--tertiary);
-		--btn-deep: color-mix(in srgb, var(--tertiary) 80%, black);
+		--btn-deep: #605c57;
 		--btn-fg: var(--on-tertiary);
 	}
 	:global(.palette-gitlab) {

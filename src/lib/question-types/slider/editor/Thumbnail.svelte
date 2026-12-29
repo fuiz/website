@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { formatSliderValue } from '$lib/game/sliderFormat';
 	import ThumbnailLayout from '$lib/question-types/editor/ThumbnailLayout.svelte';
 	import { lintSlider } from '$lib/question-types/lint';
 	import { lintIssueMessage } from '$lib/question-types/lintMessages';
 	import type { SliderSlide } from '$lib/types';
-	import { writeNumber } from '$lib/typing';
 
 	let {
 		slide
@@ -24,8 +24,8 @@
 		<span class="mark" style:--x="{correctOffset}%"></span>
 	</div>
 	<div class="ends">
-		<span>{writeNumber(slide.range.min)}</span>
-		<span>{writeNumber(slide.range.max)}</span>
+		<span>{formatSliderValue(slide.range.min, slide.range)}</span>
+		<span>{formatSliderValue(slide.range.max, slide.range)}</span>
 	</div>
 </ThumbnailLayout>
 

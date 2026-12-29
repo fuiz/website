@@ -94,6 +94,13 @@
 		margin: 0.5em;
 	}
 
+	/* Older iPads have no such unit, and the picture would get no height at all. */
+	@supports not (height: 1cqh) {
+		.media {
+			flex: 1 0 26vh;
+		}
+	}
+
 	.progress {
 		height: 0.15em;
 	}

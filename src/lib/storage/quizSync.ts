@@ -134,6 +134,17 @@ function copyTitle(title: string, others: InternalFuiz[]): string {
 	return unique;
 }
 
+/** A version of a quiz as one of its own, for when another one takes its place here. */
+export async function asCopy(aside: InternalFuiz, local: LocalDatabase): Promise<InternalFuiz> {
+	const others = (await getAllCreationsLocal(local)).map(([, quiz]) => quiz);
+	return {
+		uniqueId: copyId(aside.uniqueId, markOf(aside)),
+		versionId: 0,
+		lastEdited: aside.lastEdited,
+		config: { ...aside.config, title: copyTitle(aside.config.title, others) }
+	};
+}
+
 /** Being sent matters more than remembering it: with a full disk, the backup is all there is. */
 async function note(id: CreationId, state: BackupState, local: LocalDatabase): Promise<void> {
 	try {

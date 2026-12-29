@@ -46,3 +46,40 @@ export function redo<T>({ past, current, future }: Steps<T>): Steps<T> {
 		future: future.slice(0, -1)
 	};
 }
+
+/** Changes every state, and leaves out those that are then the same as the one after or before. */
+export function amend<T>({ past, current, future }: Steps<T>, change: (state: T) => T): Steps<T> {
+	const now = change(current);
+	const nearest = (states: readonly T[]) => {
+		let last = now;
+		const kept: T[] = [];
+		for (const state of states.map(change).reverse()) {
+			if (!same(state, last)) kept.unshift(state);
+			last = state;
+		}
+		return kept;
+	};
+	return { past: nearest(past), current: now, future: nearest(future) };
+}
+
+type Item = { id: unknown };
+
+/**
+ * Which item to show once a list was brought to another state: the one that is different. The
+ * `open` one stays when it was moved itself, or when many are different, as after they all got
+ * the same times.
+ */
+export function whereChanged(before: Item[], after: Item[], open: number): number {
+	const clamped = Math.max(0, Math.min(open, after.length - 1));
+	const changed = after.flatMap((item, i) => (same(item, before[i]) ? [] : [i]));
+	const ids = (items: Item[], without?: unknown) =>
+		items.map(({ id }) => id).filter((id) => id !== without);
+	const [was, now] = [ids(before), ids(after)];
+	if (same(was, now)) return changed.length === 1 ? changed[0] : clamped;
+	if (was.length === now.length) {
+		const isMoved = (id: unknown) => same(ids(before, id), ids(after, id));
+		const moved = [was[open], ...now].find((id) => now.includes(id) && isMoved(id));
+		if (moved !== undefined) return now.indexOf(moved);
+	}
+	return changed[0] ?? clamped;
+}

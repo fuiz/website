@@ -20,11 +20,14 @@
 	 * a grid, with the tapped slide's card beneath it.
 	 */
 	let {
+		name,
 		score,
 		recap,
 		points,
 		config
 	}: {
+		/** Whose results these are, for whoever is sent a picture of them. */
+		name?: string;
 		score: Score;
 		recap: RecapEntry[];
 		/** Points earned on each slide, from the summary itself. */
@@ -94,6 +97,14 @@
 	// a recap that never arrived, the quiz itself can show it.
 	let selectedSlide = $derived(selected && config.slides.at(selected.index));
 
+	function choicesOf(slide: typeof selectedSlide) {
+		if (!slide || !('MultipleChoice' in slide)) return undefined;
+		return slide.MultipleChoice.answers.map(({ content, correct }) => ({
+			text: content.Text ?? '',
+			correct
+		}));
+	}
+
 	// Opinion slides have nothing to get right, so they sit outside the count.
 	let graded = $derived(entries.filter((entry) => entry.graded));
 	let correctCount = $derived(graded.filter((entry) => entry.verdict === 'Correct').length);
@@ -101,6 +112,9 @@
 
 <TypicalPage>
 	<div id="summary">
+		{#if name}
+			<h1><bdi data-keep={`name:${name}`}>{name}</bdi></h1>
+		{/if}
 		{#if hasPoints && !hidesScores}
 		<Card
 			padding="0.7em 1em"
@@ -167,6 +181,7 @@
 						answeredBy={selected.answered_by}
 						correctAnswer={selected.correct_answer ??
 							(selected.graded && selectedSlide ? fullCorrectAnswer : undefined)}
+						choices={selected.choices ?? choicesOf(selectedSlide)}
 						points={selected.graded ? selected.points : undefined}
 						footer
 					/>
@@ -189,6 +204,17 @@
 		max-width: min(40ch, 90vw);
 		padding: 0.4em;
 		box-sizing: border-box;
+	}
+
+	h1 {
+		/* What comes over from the screen before has to be a box to move. */
+		display: flex;
+		margin: 0;
+		padding: 0 0.3em;
+		font-family: var(--alternative-font);
+		font-size: 1.1em;
+		line-height: 1.2;
+		overflow-wrap: anywhere;
 	}
 
 	#summary :global(.placement) {

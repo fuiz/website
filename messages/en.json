@@ -377,7 +377,7 @@
 	"unit": "Unit",
 	"unit_placeholder": "e.g. %, kg, °C",
 	"tolerance": "Tolerance",
-	"too_many_stops": "Too many stops — keep it under {count}",
+	"too_many_stops": "Too many stops. Use a larger step, so that there are at most {count}.",
 	"correct_out_of_range": "The correct value is outside the range",
 	"empty_range": "The range needs a maximum above its minimum",
 	"slider_accepts": "Accepts {from} to {to}",
@@ -480,7 +480,16 @@
 			}
 		}
 	],
-	"open_ended_editor_hint": "Each player writes one response, shown to the room afterwards.",
+	"open_ended_editor_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Each player writes one response, shown to the room afterwards.",
+				"countPlural=*": "Each player writes up to {count} responses, shown to the room afterwards."
+			}
+		}
+	],
 	"entries_per_player": "Entries each",
 	"waiting_for_ideas": "Waiting for ideas…",
 	"brainstorm_prompt": "What should everyone brainstorm?",
@@ -696,7 +705,7 @@
 	"shared_place": "Shared place",
 	"answer_from": "Answer from {name}",
 	"first_answer_counts": "The first answer from your team counts",
-	"not_an_image": "That file isn't an image.",
+	"not_an_image": "That file isn't an image, or it is damaged.",
 	"files_without_quiz": "No quiz found in {files}",
 	"share_link_expired": "This share link no longer works",
 	"share_link_expired_detail": "Shared quizzes stay up for {days} days. Ask for a new link.",
@@ -767,7 +776,7 @@
 	"teammate_is_you": "That's you! Nobody else has a name like that",
 	"answers_alike": "“{first}” and “{second}” count as the same answer. One of them is enough.",
 	"other_version": "{title} (other version)",
-	"kept_both_versions": "Edited on two devices, so both versions were kept. The other one is called {titles}.",
+	"kept_both_versions": "Edited on two devices or in two tabs, so both versions were kept. The other one is called {titles}.",
 	"pin_area_position": "The correct area is around {x}% from the left and {y}% from the top",
 	"pin_arrow_keys": "The arrow keys move your pin",
 	"votes_cast": [
@@ -779,5 +788,7 @@
 				"countPlural=*": "Votes"
 			}
 		}
-	]
+	],
+	"wrong_pick_cancels": "Each wrong pick cancels out a right one",
+	"free_no_account": "Free, and nobody needs an account."
 }

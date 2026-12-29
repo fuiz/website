@@ -177,6 +177,8 @@
 
 	h1 {
 		font-family: var(--alternative-font);
+		/* smaller only where large text would break its words */
+		font-size: min(2em, 14vw);
 		margin-bottom: 0.25em;
 		line-height: 1.2;
 	}

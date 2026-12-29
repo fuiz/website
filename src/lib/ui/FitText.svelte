@@ -1,8 +1,9 @@
 <script module lang="ts">
+	import { letters, longestWord } from './textWidth';
+
 	export type FitMetrics = { length: number; longestWord: number };
 
-	export const longestWord = (text: string): number =>
-		Math.max(1, ...text.split(/\s+/).map((word) => word.length));
+	export { longestWord };
 
 	/**
 	 * Size metrics for a set of texts that should share one font size: the longest text and the
@@ -10,7 +11,7 @@
 	 */
 	export function fitMetrics(texts: string[]): FitMetrics {
 		return {
-			length: Math.max(1, ...texts.map((t) => t.length)),
+			length: Math.max(1, ...texts.map(letters)),
 			longestWord: Math.max(...texts.map(longestWord), 1)
 		};
 	}

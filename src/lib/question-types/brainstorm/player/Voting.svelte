@@ -2,6 +2,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
 	import { draftPicks, keepDraft } from '$lib/question-types/player/draft';
+	import { ignoreDoubleTaps } from '$lib/question-types/player/earlyTaps';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import Check from '~icons/custom/check';
 
@@ -51,7 +52,7 @@
 	}}
 >
 	<p class="hint" data-spoken>{m.brainstorm_vote_hint({ count: votes })}</p>
-	<ul class="ideas">
+	<ul class="ideas" {@attach ignoreDoubleTaps}>
 		{#each ideas as idea, index (index)}
 			{@const chosen = picked.includes(index)}
 			<li data-keep="idea-{index}">

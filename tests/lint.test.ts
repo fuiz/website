@@ -61,6 +61,11 @@ describe('slider', () => {
 		expect(slider({ min: 0, max: 5, step: 0.1 }, 2.3)).toEqual([]);
 	});
 
+	it('asks for a step that fits in the range', () => {
+		expect(slider({ min: 0, max: 0.5, step: 1 }, 0, 5)).toEqual(['correct_between_stops']);
+		expect(slider({ min: -1, max: 1, step: 0.01 }, 0.3, 0)).toEqual([]);
+	});
+
 	it('refuses more stops than the game takes', () => {
 		expect(slider({ min: 0, max: 100000, step: 1 }, 5, 0)).toEqual(['too_many_stops']);
 	});

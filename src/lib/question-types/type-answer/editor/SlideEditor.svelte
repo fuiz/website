@@ -27,12 +27,30 @@
 
 	let answers = $state<HTMLElement>();
 
+	/** What players write has one space at most between its words, so an answer with two is never met. */
+	const plain = (text: string) => typeable(text).replace(/\s+/g, ' ');
+
+	/**
+	 * Tidies what was typed before anybody reads it, with the caret where it was. A word being
+	 * composed, as in Japanese, would break off by that, and waits until the field is left.
+	 */
+	function tidy(event: Event) {
+		const field = event.target;
+		if (!(field instanceof HTMLTextAreaElement)) return;
+		if (event instanceof InputEvent && event.isComposing) return;
+		const text = typeable(field.value);
+		if (text === field.value) return;
+		const caret = typeable(field.value.slice(0, field.selectionStart)).length;
+		field.value = text;
+		field.setSelectionRange(caret, caret);
+	}
+
 	const list: AnswerList = {
 		texts: () => slide.answers.map((answer) => answer.text),
 		set: (index, text) => {
-			slide.answers[index].text = typeable(text);
+			slide.answers[index].text = plain(text);
 		},
-		add: (text) => slide.answers.push({ text: typeable(text), id: newId() }),
+		add: (text) => slide.answers.push({ text: plain(text), id: newId() }),
 		remove: (index) => slide.answers.splice(index, 1),
 		max: limits.fuiz.typeAnswer.maxAnswerCount
 	};
@@ -61,9 +79,18 @@
 	{/snippet}
 	<div class="answers" bind:this={answers} {@attach answerList(list)}>
 		{#each slide.answers as answer, index (answer.id)}
-			<div class="answer-row" in:appear out:vanish animate:glide>
+			<div
+				class="answer-row"
+				in:appear
+				out:vanish
+				animate:glide
+				oninputcapture={tidy}
+				onfocusout={() => {
+					if (plain(answer.text) !== answer.text) answer.text = plain(answer.text);
+				}}
+			>
 				<Textarea
-					bind:value={() => answer.text, (text) => (answer.text = typeable(text ?? ''))}
+					bind:value={answer.text}
 					placeholder={m.answer_text()}
 					id="answer-{answer.id}"
 					required={false}

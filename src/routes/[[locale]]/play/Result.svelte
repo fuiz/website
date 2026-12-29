@@ -12,6 +12,7 @@
 		correct,
 		questionText,
 		answered,
+		isExact = true,
 		children,
 		correctAnswer
 	}: {
@@ -21,9 +22,11 @@
 		questionText: string;
 		/** Whether the player answered before time ran out. */
 		answered: boolean;
+		/** Whether a right answer was right on the spot, and not only close enough to count. */
+		isExact?: boolean;
 		/** What the player answered. */
 		children: Snippet;
-		/** What would have been right, shown only when the player wasn't. */
+		/** What would have been right, shown only when the player wasn't, or not quite. */
 		correctAnswer?: Snippet;
 	} = $props();
 
@@ -58,6 +61,12 @@
 					<div class="tag" data-keep="given" data-appear>{m.your_answer()}</div>
 					<div dir="auto">{@render children()}</div>
 				</div>
+				{#if !isExact && correctAnswer}
+					<div class="quiet" data-spoken data-appear>
+						<div class="tag">{m.correct_answer()}</div>
+						<div dir="auto">{@render correctAnswer()}</div>
+					</div>
+				{/if}
 			{:else}
 				<RecapCard
 					{verdict}

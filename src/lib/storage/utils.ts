@@ -110,11 +110,10 @@ export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
 			(c) => getLocal(c.uniqueId) === undefined && deletedHere.has(c.uniqueId) === deleted
 		)
 	);
-	const onlyInExisting = uniqueIdToLocal
-		.values()
-		.filter(([, c]) => getRemote(c.uniqueId) === undefined);
-	const remoteNewer = uniqueIdToRemote
-		.values()
+	const onlyInExisting = [...uniqueIdToLocal.values()].filter(
+		([, c]) => getRemote(c.uniqueId) === undefined
+	);
+	const remoteNewer = [...uniqueIdToRemote.values()]
 		.map((c) => {
 			const local = getLocal(c.uniqueId);
 			if (!local) return undefined;
@@ -126,7 +125,7 @@ export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
 				: undefined;
 		})
 		.filter(isNotUndefined);
-	const localNewer = uniqueIdToLocal.values().filter(([, c]) => {
+	const localNewer = [...uniqueIdToLocal.values()].filter(([, c]) => {
 		const remote = getRemote(c.uniqueId);
 		return remote && remote.versionId < c.versionId;
 	});

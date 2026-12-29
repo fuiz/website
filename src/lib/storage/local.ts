@@ -209,6 +209,38 @@ async function storeCreation(
 }
 
 /**
+ * Stores a quiz and its images in place of the version called `replaces`, with a `copy` to keep
+ * beside it. Stores nothing, and says so, when another version is there by now. One that was
+ * deleted meanwhile comes back, as somebody is still working on it.
+ */
+export async function replaceCreationLocal(
+	id: CreationId,
+	creation: InternalFuiz,
+	database: LocalDatabase,
+	images: Map<string, Base64Media>,
+	replaces: Mark,
+	copy?: InternalFuiz
+): Promise<boolean> {
+	// On the disk for sure, as the power can go while somebody is writing
+	const transaction = database.transaction(['creations', 'images'], 'readwrite', {
+		durability: 'strict'
+	});
+	const creations = transaction.objectStore('creations');
+	const request: IDBRequest<LooseInternalFuiz | undefined> = creations.get(id);
+	let done = false;
+	request.addEventListener('success', () => {
+		if (request.result && markOf(strictifyVersion(request.result)) !== replaces) return;
+		creations.put(creation, id);
+		addImages(images, transaction, database);
+		if (copy) ifAbsent(copy.uniqueId, transaction, database, () => creations.put(copy));
+		done = true;
+	});
+	await finished(transaction);
+	if (done) for (const hash of images.keys()) knownImages(database).add(hash);
+	return done;
+}
+
+/**
  * Gives a quiz from an older version the id it lacks, which has to stay the same from then on.
  * Read and written as one, so that nothing another tab saves in between is undone. The oldest
  * quizzes hold their pictures themselves, which are moved to where the others are.

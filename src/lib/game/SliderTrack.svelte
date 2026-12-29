@@ -731,4 +731,36 @@
 			border: 1px solid;
 		}
 	}
+
+	/* Older iPads can't mix colours, and would show no scale at all. */
+	@supports not (color: color-mix(in srgb, red, red)) {
+		.tick,
+		.has-results .tick.empty {
+			background: var(--outline);
+		}
+
+		.tick.in-margin {
+			background: rgb(0 114 178 / 35%);
+		}
+
+		.tick.target {
+			background: var(--correct);
+		}
+
+		.tick.picked {
+			background: var(--primary);
+		}
+
+		.average {
+			border-left: 0.14em dashed var(--on-surface-variant);
+		}
+
+		.average-bubble {
+			background: var(--surface-container-high);
+		}
+
+		.average-bubble::after {
+			border-bottom: 0.38em solid var(--surface-container-high);
+		}
+	}
 </style>

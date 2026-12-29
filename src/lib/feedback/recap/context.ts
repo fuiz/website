@@ -1,4 +1,5 @@
 import { getContext, setContext } from 'svelte';
+import type { Choice } from './replyParts';
 
 /** How a player's answer to a finished slide fared. */
 export type RecapVerdict = 'Correct' | 'Partial' | 'Incorrect' | 'Unanswered' | 'Recorded';
@@ -13,6 +14,8 @@ export type RecapEntry = {
 	/** The teammate who gave the answer, when it is not the player's own. */
 	answered_by?: string;
 	correct_answer?: string | null;
+	/** What there was to pick from, added here when the question was seen on this phone. */
+	choices?: Choice[];
 	/** Whether the slide has a right answer. Polls and other opinion slides do not. */
 	graded: boolean;
 	verdict: RecapVerdict;

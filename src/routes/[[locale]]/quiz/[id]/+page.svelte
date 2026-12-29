@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto, invalidate } from '$app/navigation';
+	import { afterNavigate, goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { addIds, downloadFuiz, shareAndCopyURL } from '$lib/clientOnly';
@@ -8,6 +8,7 @@
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
+	import { openedFrom } from '$lib/listPlace';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
@@ -65,6 +66,11 @@
 		if (document.visibilityState === 'visible') invalidate('fuiz:quiz');
 	}
 
+	let fromList = false;
+	afterNavigate((navigation) => {
+		fromList = openedFrom('/[[locale]]/create', navigation);
+	});
+
 	async function remove() {
 		failure = undefined;
 		try {
@@ -78,6 +84,11 @@
 		// so the create page, shown again from what it last read, doesn't flash it back
 		if (galleryCache.status) {
 			galleryCache.status.creations = galleryCache.status.creations.filter((c) => c.id !== id);
+		}
+		// To the list as it was left, with what was searched for in it
+		if (fromList) {
+			history.back();
+			return;
 		}
 		// so that going back doesn't lead to a quiz that is gone
 		await goto(resolve(localizeHref('/create')), { replaceState: true });

@@ -1,12 +1,23 @@
+const INVISIBLE =
+	/[\u00AD\u061C\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF]|\u034F|(?!\s)\p{Cc}/gu;
+
 /**
- * What a typed answer is compared by, the same way the server does it: phones type the curly
- * apostrophe and most keyboards the straight one, so they count as the same. So does an accent
- * typed after its letter.
+ * What a typed answer is compared by, the same way the server does it (`plain` in its `text.rs`):
+ * phones type the curly apostrophe and most keyboards the straight one, so they count as the same.
+ * So do the dashes, an accent typed after its letter, and any amount of space. What shows nothing
+ * is left out.
  */
 export function answerKey(text: string, caseSensitive: boolean): string {
 	const plain = text
-		.trim()
 		.normalize('NFC')
+		.replace(INVISIBLE, '')
+		// These two shape emoji and Arabic or Indic letters, but show nothing after a Latin one
+		.replace(/(^|[^\u200C\u200D])[\u200C\u200D]+/gu, (joined, before: string) =>
+			before >= '\u0590' ? joined : before
+		)
+		.replace(/\s+/g, ' ')
+		.trim()
+		.replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-')
 		.replace(/[\u2018\u2019\u02BC]/g, "'");
 	return caseSensitive ? plain : plain.toLowerCase();
 }

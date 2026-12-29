@@ -16,6 +16,15 @@ const answerChecks: Record<string, (answer: unknown) => boolean> = {
 	Order: (answer) => typeof answer === 'string'
 };
 
+/** A slider can't be drawn without its ends. Without a step it goes by ones. */
+function readRange(range: unknown): Loose {
+	if (!isTable(range) || !Number.isFinite(range.min) || !Number.isFinite(range.max)) {
+		throw new Error('slider without a range');
+	}
+	const { step } = range;
+	return { ...range, step: typeof step === 'number' && step > 0 ? step : 1 };
+}
+
 function readSlide(slide: unknown): Loose {
 	const kind = isTable(slide) ? questionTypes.find((type) => type in slide) : undefined;
 	const body = kind && (slide as Loose)[kind];
@@ -25,7 +34,7 @@ function readSlide(slide: unknown): Loose {
 	if (isAnswer && !(Array.isArray(body.answers) && body.answers.every(isAnswer))) {
 		throw new Error('answers missing or misshapen');
 	}
-	if (kind === 'Slider' && !isTable(body.range)) throw new Error('slider without a range');
+	if (kind === 'Slider') return { [kind]: { ...body, range: readRange(body.range) } };
 	// Labels are optional, but where they go isn't
 	if (kind === 'Order') return { [kind]: { ...body, axis_labels: body.axis_labels ?? {} } };
 	if (kind === 'Scale') return { [kind]: { ...body, labels: body.labels ?? {} } };

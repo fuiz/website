@@ -87,7 +87,8 @@
 		gap: 0.3em;
 		font-family: var(--alternative-font);
 		font-weight: 800;
-		font-size: 1.3em;
+		/* smaller only where large text would break its words */
+		font-size: min(1.3em, 9vw);
 		opacity: 0.9;
 	}
 

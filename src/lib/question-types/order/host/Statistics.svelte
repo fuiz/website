@@ -46,6 +46,7 @@
 	{onlock}
 	responses={{ count: results[0] + results[1] }}
 	tooLong={0.7}
+	smallest={1.5}
 >
 	<VerticalSplit>
 		{#snippet top()}

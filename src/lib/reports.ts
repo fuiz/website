@@ -210,7 +210,8 @@ const MISREAD = {
 };
 
 function escapeCsvField(value: string, separator: ReportSheet['separator']): string {
-	// Only the digits and signs above can get here, so there is nothing in it to run
+	// Only the digits and signs above can get here, so there is nothing in it to run. A date in
+	// words, `july 4`, is still that date when a spreadsheet writes it its own way.
 	if (MISREAD[separator].test(value)) return `"=""${value}"""`;
 	const text = asText(value);
 	return /[",;\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;

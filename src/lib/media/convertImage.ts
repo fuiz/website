@@ -47,7 +47,8 @@ export function unsupportedImageFormat(bytes: Uint8Array): UnsupportedImageForma
 /** Whether an image is an SVG, a drawing without pixels, which Corkboard doesn't know. */
 export function isSvg(bytes: Uint8Array): boolean {
 	const start = new TextDecoder().decode(bytes).trimStart();
-	return start.startsWith('<') && /<svg[\s>]/i.test(start);
+	// Illustrator writes so much before the drawing that only its doctype is within reach
+	return start.startsWith('<') && /<(?:!DOCTYPE )?svg[\s>]/i.test(start);
 }
 
 /** Whether a PNG has more pixels than are kept. A plain drawing can in a file that is small. */

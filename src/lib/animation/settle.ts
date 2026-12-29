@@ -217,7 +217,7 @@ function drop(element: HTMLElement) {
 	);
 }
 
-/** Shrinks what is no longer on the screen into the button that brings it back, or fades it. */
+/** Shrinks what is no longer on the screen towards the button that brings it back, or fades it. */
 function putAway({ element, place }: Seen, holder: Element | undefined) {
 	if (element.isConnected) return;
 	const width = `${place.width}px`;
@@ -238,10 +238,11 @@ function putAway({ element, place }: Seen, holder: Element | undefined) {
 	if (holder) {
 		const box = holder.getBoundingClientRect();
 		const x = box.left + box.width / 2 - place.x;
-		const y = box.top + box.height / 2 - place.y;
 		const scale = box.width / place.width;
+		// Towards the button but no higher than it was: the question is in between
+		element.style.transformOrigin = 'top';
 		animation = element.animate(
-			{ transform: ['none', `translate(${x}px, ${y}px) scale(${scale})`], opacity: [1, 0.2] },
+			{ transform: ['none', `translateX(${x}px) scale(${scale})`], opacity: [1, 0] },
 			{ duration: LEAVE_MS * 2, easing: EASE }
 		);
 	} else {

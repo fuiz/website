@@ -13,13 +13,16 @@ export const PATIENCE_MS = 10_000;
 /** How long a server that is there may take over a reply before something else is the matter. */
 export const SILENCE_MS = 4_000;
 
+/** How many digits a game code has. */
+const CODE_LENGTH = 5;
+
 /** Arabic, Persian and Devanagari digits, each as the first of its ten. */
 const ZEROS = ['\u0660', '\u06f0', '\u0966'].map((zero) => zero.charCodeAt(0));
 
 /**
  * The game code in what someone typed or pasted. Phones set to Arabic or Chinese type other
  * digits than the ones on the host's screen, people split the code with spaces, and some
- * paste the whole invitation link.
+ * paste the whole invitation link or the message the code came in.
  */
 export function readGameCode(text: string): string {
 	const plain = text
@@ -30,7 +33,9 @@ export function readGameCode(text: string): string {
 			return String(code - zero);
 		});
 	const linked = /[?&]code=([^&#\s]+)/i.exec(plain)?.[1];
-	return (linked ?? plain).replace(/[^\p{L}\p{N}]/gu, '').toUpperCase();
+	const inWords = (plain.match(/\d+/g) ?? []).filter((run) => run.length === CODE_LENGTH);
+	const found = linked ?? (inWords.length === 1 ? inWords[0] : plain);
+	return found.replace(/[^\p{L}\p{N}]/gu, '').toUpperCase();
 }
 
 /** Runs `wake` when a phone comes back on, or back online. Returns how to stop listening. */

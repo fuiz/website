@@ -60,7 +60,7 @@
 		/* the address stays on one line */
 		width: min(100%, 26em);
 		padding: 0.9em 1.1em;
-		border: 2px solid color-mix(in srgb, var(--on-surface) 28%, transparent);
+		border: 2px solid var(--outline);
 		border-radius: 0.8em;
 		font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 		font-size: min(1em, 4.2cqi);

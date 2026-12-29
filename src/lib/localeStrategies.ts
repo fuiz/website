@@ -5,11 +5,13 @@ import {
 	deLocalizeUrl,
 	extractLocaleFromHeader,
 	extractLocaleFromUrl,
+	getLocale,
 	type Locale,
 	locales,
 	setLocale,
 	toLocale
 } from '$lib/paraglide/runtime';
+import { keepTypedFields } from '$lib/typedFields';
 
 /**
  * Holds the language a visitor picked, in the language switcher or on the
@@ -27,6 +29,8 @@ export const localesByName: readonly Locale[] = [...locales].sort((a, b) =>
 export function chooseLocale(locale: Locale) {
 	// biome-ignore lint/suspicious/noDocumentCookie: written synchronously so it is set before setLocale navigates
 	document.cookie = `${chosenLocaleCookie}=${locale}; path=/; max-age=${cookieMaxAge}; samesite=lax`;
+	// The page stays as it is for the language it is in
+	if (locale !== getLocale()) keepTypedFields();
 	setLocale(locale);
 }
 

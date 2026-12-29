@@ -87,8 +87,9 @@ export function lintSlider<T>(slide: GenericSliderSlide<T>): LintIssue | undefin
 	if (Math.floor((max - min) / step + 1e-6) + 1 > limits.fuiz.slider.maxSteps)
 		return 'too_many_stops';
 	if (slide.correct < min || slide.correct > max) return 'correct_out_of_range';
-	// Nobody could ever be right
-	if (!acceptedStops(slide)) return 'correct_between_stops';
+	// Nobody could ever be right, or wrong where a step is longer than the whole range
+	if (Math.floor((max - min) / step + 1e-6) < 1 || !acceptedStops(slide))
+		return 'correct_between_stops';
 	return undefined;
 }
 

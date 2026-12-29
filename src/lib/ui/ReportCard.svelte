@@ -53,7 +53,8 @@
 
 	.stats {
 		display: flex;
-		gap: 0.8em;
+		flex-wrap: wrap;
+		gap: 0 0.8em;
 		margin-top: 0.4em;
 		font-size: 0.8em;
 		opacity: 0.8;

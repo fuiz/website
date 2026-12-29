@@ -19,24 +19,27 @@
 	const id = $props.id();
 
 	function set(n: number) {
+		if (n < min || n > max) return;
 		value = n;
 		onchange?.(n);
 	}
 </script>
 
+<!-- At its limit a button is only said to be off: one that really is would drop the keyboard's
+     focus in the middle of pressing it. -->
 <div class="group">
 	<span class="label" id="{id}-label">{@render children?.()}</span>
 	<div class="stepper" role="group" aria-labelledby="{id}-label">
 		<button
 			type="button"
-			disabled={value <= min}
+			aria-disabled={value <= min}
 			aria-label={m.decrease()}
 			onclick={() => set(value - 1)}>−</button
 		>
 		<span class="value" role="status">{value}</span>
 		<button
 			type="button"
-			disabled={value >= max}
+			aria-disabled={value >= max}
 			aria-label={m.increase()}
 			onclick={() => set(value + 1)}>+</button
 		>
@@ -86,7 +89,7 @@
 		justify-content: center;
 	}
 
-	.stepper button:disabled {
+	.stepper button[aria-disabled='true'] {
 		opacity: 0.3;
 		cursor: default;
 	}

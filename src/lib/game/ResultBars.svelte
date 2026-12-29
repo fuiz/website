@@ -45,7 +45,7 @@
 {#if bars.length === 0}
 	<div class="empty" data-spoken>{emptyMessage ?? m.no_responses()}</div>
 {:else}
-	<ul class="grid" class:none={maxCount === 0}>
+	<ul class="grid" class:none={maxCount === 0} class:with-pct={total}>
 		{#each bars as bar, index (index)}
 			<li data-spoken>
 			<div
@@ -61,7 +61,7 @@
 				</span>
 			</div>
 			<div class={['bar-row', paletteClass(bar.palette ?? index)]} class:faded={bar.correct === false}>
-				<div class="bar" data-grow="end" style:--width="{(bar.count / Math.max(maxCount, 1)) * 100}%">
+				<div class="bar" data-grow="end" style:--share={bar.count / Math.max(maxCount, 1)}>
 					<span class="count">{formatNumber(bar.count)}</span>
 				</div>
 				{#if percentage(bar.count)}
@@ -94,6 +94,10 @@
 		justify-content: center;
 	}
 
+	.with-pct {
+		--pct-room: 3.2em;
+	}
+
 	li {
 		display: contents;
 	}
@@ -103,6 +107,8 @@
 		text-wrap: balance;
 		line-height: 1.25;
 		font-family: var(--alternative-font);
+		/* Its only weight, said for letters it lacks: those come from another font. */
+		font-weight: 800;
 		min-width: 0;
 	}
 
@@ -135,7 +141,8 @@
 		height: 100%;
 		/* Keep the count legible even when nobody picked this one. */
 		min-width: 1.8em;
-		width: var(--width);
+		/* The longest leaves room for its percentage, and the others are measured against it. */
+		width: calc((100% - var(--pct-room, 0em)) * var(--share));
 		border-radius: 0.4em;
 		background: var(--btn-bg);
 		border: 0.14em solid var(--btn-deep);

@@ -1,8 +1,9 @@
 import { cubicOut } from 'svelte/easing';
 
 /**
- * Something that comes out of a button and goes back into it, or just fades without one. As a
- * transition it only plays when it is switched, not when the screen around it comes up.
+ * Something that grows from below a button at the top of the screen and shrinks back there, or
+ * just fades without one. It never covers what is above it, like the question. As a transition it
+ * only plays when it is switched, not when the screen around it comes up.
  */
 export function throughButton(
 	node: Element,
@@ -15,12 +16,11 @@ export function throughButton(
 	const from = button.getBoundingClientRect();
 	const to = node.getBoundingClientRect();
 	const x = from.left + from.width / 2 - (to.left + to.width / 2);
-	const y = from.top + from.height / 2 - (to.top + to.height / 2);
 	const small = from.width / to.width;
 	return {
 		duration,
 		easing: cubicOut,
 		css: (t: number, u: number) =>
-			`opacity: ${t}; transform: translate(${u * x}px, ${u * y}px) scale(${small + (1 - small) * t});`
+			`opacity: ${t}; transform-origin: top; transform: translateX(${u * x}px) scale(${small + (1 - small) * t});`
 	};
 }

@@ -1,7 +1,7 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"main_title": "فويز | استضف مسابقات تفاعلية مجاناً",
-	"main_desc": "منصة حرة للعب مسابقات مباشرة",
+	"main_desc": "منصة مجانية لاستضافة المسابقات المباشرة واللعب فيها",
 	"play": "لعب",
 	"greeting": "تعاون فعّال، تعلّم فعّال",
 	"create_with": "ابدأ الإنشاء",
@@ -385,7 +385,7 @@
 	"unit": "الوحدة",
 	"unit_placeholder": "مثل %، كجم، °م",
 	"tolerance": "هامش الخطأ",
-	"too_many_stops": "خطوات كثيرة جدًا — أبقِها دون {count}",
+	"too_many_stops": "نقاط التوقف كثيرة جدًا. اختر خطوة أكبر بحيث لا تتجاوز {count}.",
 	"correct_out_of_range": "القيمة الصحيحة خارج المدى",
 	"empty_range": "يحتاج المدى إلى حد أعلى يفوق حدّه الأدنى",
 	"slider_accepts": "يقبل من {from} إلى {to}",
@@ -469,7 +469,19 @@
 			}
 		}
 	],
-	"open_ended_editor_hint": "يكتب كل لاعب إجابة واحدة تُعرض بعد ذلك على الجميع.",
+	"open_ended_editor_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "يكتب كل لاعب إجابة واحدة تُعرض بعد ذلك على الجميع.",
+				"countPlural=two": "يكتب كل لاعب حتى إجابتين تُعرضان بعد ذلك على الجميع.",
+				"countPlural=few": "يكتب كل لاعب حتى {count} إجابات تُعرض بعد ذلك على الجميع.",
+				"countPlural=many": "يكتب كل لاعب حتى {count} إجابة تُعرض بعد ذلك على الجميع.",
+				"countPlural=*": "يكتب كل لاعب حتى {count} إجابة تُعرض بعد ذلك على الجميع."
+			}
+		}
+	],
 	"entries_per_player": "المدخلات لكل شخص",
 	"waiting_for_ideas": "في انتظار الأفكار…",
 	"brainstorm_prompt": "فيمَ يفكّر الجميع؟",
@@ -673,7 +685,7 @@
 	"shared_place": "مركز مشترك",
 	"answer_from": "إجابة {name}",
 	"first_answer_counts": "تُحتسب أول إجابة من فريقك",
-	"not_an_image": "هذا الملف ليس صورة.",
+	"not_an_image": "هذا الملف ليس صورة، أو أنه تالف.",
 	"files_without_quiz": "لم يُعثر على اختبار في {files}",
 	"share_link_expired": "لم يعد رابط المشاركة هذا يعمل",
 	"share_link_expired_detail": "تبقى الاختبارات المشارَكة متاحة لمدة {days} يومًا. اطلب رابطًا جديدًا.",
@@ -699,7 +711,7 @@
 	"slider_accepts_only": "يقبل {value} فقط",
 	"correct_between_stops": "لا يمكن للشريط أن يتوقف عند الإجابة الصحيحة. غيّر الخطوة أو هامش الخطأ.",
 	"lint_between_stops": "لا يمكن للشريط أن يتوقف عند الإجابة الصحيحة",
-	"lint_too_many_stops": "خطوات كثيرة جدًا على الشريط",
+	"lint_too_many_stops": "نقاط توقف كثيرة جدًا على الشريط",
 	"pin_keys_hint": "تحرّك مفاتيح الأسهم المنطقة، ومع Shift تغيّر حجمها.",
 	"image_too_large": "هذه الصورة كبيرة جدًا. استخدم صورة أصغر من {size} ميغابايت.",
 	"loading": "جارٍ التحميل…",
@@ -744,8 +756,10 @@
 	"teammate_is_you": "هذا أنت! لا أحد غيرك لديه اسم كهذا",
 	"answers_alike": "«{first}» و«{second}» إجابة واحدة، فتكفي إحداهما.",
 	"other_version": "{title} (نسخة أخرى)",
-	"kept_both_versions": "جرى التعديل على جهازين، لذلك احتُفظ بالنسختين. اسم النسخة الأخرى: {titles}.",
+	"kept_both_versions": "جرى التعديل على جهازين أو في علامتي تبويب، لذلك احتُفظ بالنسختين. اسم النسخة الأخرى: {titles}.",
 	"pin_area_position": "المنطقة الصحيحة على بُعد نحو {x}% من اليسار و{y}% من الأعلى",
 	"pin_arrow_keys": "تحرّك مفاتيح الأسهم دبوسك",
-	"votes_cast": "الأصوات"
+	"votes_cast": "الأصوات",
+	"wrong_pick_cancels": "كل اختيار خاطئ يلغي اختيارًا صحيحًا",
+	"free_no_account": "مجاني، ولا يحتاج أحد إلى حساب."
 }

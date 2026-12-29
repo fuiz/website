@@ -38,7 +38,7 @@
 
 <style>
 	.tile {
-		--ink: color-mix(in srgb, var(--on-surface) 28%, transparent);
+		--ink: var(--outline);
 		display: flex;
 		flex-direction: column;
 		gap: 0.28em;
@@ -62,11 +62,12 @@
 	svg {
 		width: 100%;
 		height: 100%;
+		opacity: 0.45;
 	}
 
 	svg * {
 		fill: none;
-		stroke: color-mix(in srgb, var(--on-surface) 45%, transparent);
+		stroke: var(--on-surface);
 		stroke-width: 2px;
 		stroke-linecap: round;
 		stroke-linejoin: round;
@@ -74,7 +75,7 @@
 	}
 
 	svg .solid {
-		fill: color-mix(in srgb, var(--on-surface) 45%, transparent);
+		fill: var(--on-surface);
 		stroke: none;
 	}
 

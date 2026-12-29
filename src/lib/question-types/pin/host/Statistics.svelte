@@ -113,4 +113,13 @@
 		padding: 0.4em 0.5em 0.8em;
 		box-sizing: border-box;
 	}
+
+	/* A window with little height, as when zoomed in, keeps it for the picture. */
+	@media (min-width: 601px) and (max-height: 620px) {
+		.stat {
+			flex-direction: row;
+			align-items: baseline;
+			gap: 0.5em;
+		}
+	}
 </style>

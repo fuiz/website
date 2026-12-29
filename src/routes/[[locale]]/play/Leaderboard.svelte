@@ -261,7 +261,8 @@
 		--card-radius: 0.25em;
 		align-items: center;
 		justify-content: center;
-		font-size: 5em;
+		/* With the browser's text at its largest, it still fits a phone. */
+		font-size: min(5em, 24vw);
 		font-weight: 800;
 		line-height: 1;
 	}
@@ -318,7 +319,7 @@
 	.sticker.under {
 		position: static;
 		margin-top: -0.4em;
-		font-size: 1.2em;
+		font-size: min(1.2em, 6vw);
 		transform: rotate(-3deg);
 	}
 </style>

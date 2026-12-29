@@ -42,6 +42,7 @@
 	{onlock}
 	{onnext}
 	tooLong={0.7}
+	smallest={1.5}
 >
 	<div class="answers-large">
 		<Answers

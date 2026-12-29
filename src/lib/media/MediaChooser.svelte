@@ -53,9 +53,9 @@
 	/** A question about a picture has another of these for it, so by id rather than in this one */
 	const focusOn = (id: string) => document.getElementById(id)?.focus({ preventScroll: true });
 
-	/** A picture pasted anywhere on the page, like a screenshot, lands in the empty frame. */
+	/** A picture can be pasted anywhere on the page, like a screenshot, also over the one there is. */
 	function paste(event: ClipboardEvent) {
-		if (media || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+		if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
 		const { files, types } = event.clipboardData ?? {};
 		const picture = [...(files ?? [])].find(({ type }) => type.startsWith('image/'));
 		// Text copied from Word or Excel brings a picture of itself along. A picture copied as a

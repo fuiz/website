@@ -350,7 +350,7 @@
 	"unit": "Satuan",
 	"unit_placeholder": "mis. %, kg, °C",
 	"tolerance": "Toleransi",
-	"too_many_stops": "Terlalu banyak langkah — jaga di bawah {count}",
+	"too_many_stops": "Terlalu banyak titik henti. Gunakan langkah yang lebih besar agar paling banyak {count}.",
 	"correct_out_of_range": "Nilai yang benar berada di luar rentang",
 	"empty_range": "Rentang butuh maksimum di atas minimumnya",
 	"slider_accepts": "Menerima {from} sampai {to}",
@@ -401,7 +401,16 @@
 	"word_cloud_preview": "Awan kata · hingga {count} kata per orang",
 	"open_ended_preview": "Jawaban terbuka",
 	"word_cloud_editor_hint": "Setiap pemain mengirim hingga {count} kata pendek yang dikumpulkan jadi awan.",
-	"open_ended_editor_hint": "Setiap pemain menulis satu jawaban, lalu ditunjukkan ke semua orang.",
+	"open_ended_editor_hint": [
+		{
+			"declarations": ["input count"],
+			"selectors": ["count"],
+			"match": {
+				"count=1": "Setiap pemain menulis satu jawaban, lalu ditunjukkan ke semua orang.",
+				"count=*": "Setiap pemain menulis hingga {count} jawaban, lalu ditunjukkan ke semua orang."
+			}
+		}
+	],
 	"entries_per_player": "Entri per orang",
 	"waiting_for_ideas": "Menunggu gagasan…",
 	"brainstorm_prompt": "Cari gagasan tentang apa?",
@@ -543,7 +552,7 @@
 	"shared_place": "Peringkat bersama",
 	"answer_from": "Jawaban dari {name}",
 	"first_answer_counts": "Jawaban pertama dari tim Anda yang dihitung",
-	"not_an_image": "File itu bukan gambar.",
+	"not_an_image": "File itu bukan gambar, atau rusak.",
 	"files_without_quiz": "Tidak ada kuis di {files}",
 	"share_link_expired": "Tautan berbagi ini sudah tidak berlaku",
 	"share_link_expired_detail": "Kuis yang dibagikan tersedia selama {days} hari. Minta tautan baru.",
@@ -569,7 +578,7 @@
 	"slider_accepts_only": "Hanya menerima {value}",
 	"correct_between_stops": "Penggeser tidak bisa berhenti di jawaban benar. Ubah langkah atau toleransinya.",
 	"lint_between_stops": "Penggeser tidak bisa berhenti di jawaban benar",
-	"lint_too_many_stops": "Terlalu banyak langkah pada penggeser",
+	"lint_too_many_stops": "Terlalu banyak titik henti pada penggeser",
 	"pin_keys_hint": "Tombol panah memindahkan area. Dengan Shift, ukurannya berubah.",
 	"image_too_large": "Gambar terlalu besar. Gunakan yang di bawah {size} MB.",
 	"loading": "Memuat…",
@@ -614,8 +623,10 @@
 	"teammate_is_you": "Itu Anda! Tidak ada orang lain dengan nama seperti itu",
 	"answers_alike": "“{first}” dan “{second}” dianggap jawaban yang sama. Satu saja cukup.",
 	"other_version": "{title} (versi lain)",
-	"kept_both_versions": "Diedit di dua perangkat, jadi kedua versi disimpan. Versi lainnya bernama {titles}.",
+	"kept_both_versions": "Diedit di dua perangkat atau di dua tab, jadi kedua versi disimpan. Versi lainnya bernama {titles}.",
 	"pin_area_position": "Area yang benar sekitar {x}% dari kiri dan {y}% dari atas",
 	"pin_arrow_keys": "Tombol panah memindahkan pin Anda",
-	"votes_cast": "Suara"
+	"votes_cast": "Suara",
+	"wrong_pick_cancels": "Setiap pilihan salah membatalkan satu pilihan benar",
+	"free_no_account": "Gratis, dan tidak ada yang perlu punya akun."
 }

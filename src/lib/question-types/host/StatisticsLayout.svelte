@@ -20,6 +20,7 @@
 		onlock,
 		responses = undefined,
 		tooLong = undefined,
+		smallest = undefined,
 		children
 	}: {
 		bindableGameInfo: BindableGameInfo;
@@ -31,6 +32,8 @@
 		responses?: ResponseSummary;
 		/** The text's scale when it doesn't fit at any size and the screen has to scroll. */
 		tooLong?: number | undefined;
+		/** The size of the smallest text to read, in em; see `shrinkToFit`. */
+		smallest?: number | undefined;
 		children: import('svelte').Snippet;
 	} = $props();
 
@@ -52,7 +55,7 @@
 			</span>
 		{/if}
 	{/snippet}
-	<div class="fit" {@attach shrinkToFit(undefined, tooLong)}>
+	<div class="fit" {@attach shrinkToFit(undefined, tooLong, smallest)}>
 		<TextBar {onnext} text={questionText} showNext={true} fit />
 		<div class="body">
 			{#if showMedia && media}

@@ -115,8 +115,10 @@
 					{#each points as point, index (point)}
 						{@const count = counts[index] ?? 0}
 						<div class={['column', `palette-${paletteOf(point)}`]}>
-							<span class="column-room" style:--h="{(count / maxCount) * 100}%">
-								<span class="column-bar" data-grow="up"></span>
+							<span class="column-space">
+								<span class="column-room" style:--h="{(count / maxCount) * 100}%">
+									<span class="column-bar" data-grow="up"></span>
+								</span>
 							</span>
 							<span class="tally" data-appear class:whole={count === total}>
 								<span class="for-screen-readers">{nameOf(point)}:</span>
@@ -354,6 +356,16 @@
 		height: 100%;
 		/* So the share below can size itself against its own column. */
 		container-type: inline-size;
+	}
+
+	/* What the share below leaves over, for the tallest bar to fill and the others to be
+	   measured against. */
+	.column-space {
+		flex: 1;
+		min-height: 0;
+		width: 100%;
+		display: flex;
+		align-items: end;
 	}
 
 	/* Same element as the multiple-choice statistics: a solid fill inside a

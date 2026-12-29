@@ -68,7 +68,7 @@
 	h1 {
 		margin: 0;
 		font-family: var(--alternative-font);
-		font-size: 1.5em;
+		font-size: min(1.5em, 8.5vw);
 		line-height: 1.2;
 		text-wrap: balance;
 	}
@@ -94,7 +94,7 @@
 	}
 
 	.team-name {
-		font-size: clamp(1.2em, 100cqi / (var(--longest) * 0.68), 2.4em);
+		font-size: clamp(0.9em, 100cqi / (var(--longest) * 0.68), 2.4em);
 	}
 
 	ul {

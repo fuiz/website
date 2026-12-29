@@ -1,3 +1,9 @@
+<script module lang="ts">
+	/** A few cards have the screen to themselves, so they are larger. In em. */
+	export const cardSize = (count: number) =>
+		count <= 6 ? 1.7 : count <= 12 ? 1.4 : count <= 24 ? 1.2 : 1;
+</script>
+
 <script lang="ts">
 	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import { paletteClass } from '$lib/palette';
@@ -25,11 +31,6 @@
 		badgeLabel?: string | undefined;
 	} = $props();
 
-	/** A few cards have the screen to themselves, so they are larger. */
-	let size = $derived(
-		responses.length <= 6 ? 1.7 : responses.length <= 12 ? 1.4 : responses.length <= 24 ? 1.2 : 1
-	);
-
 	let wall = $state<HTMLElement>();
 
 	// A new one fades in at the end, and the others make room when they all get smaller.
@@ -43,7 +44,7 @@
 {#if responses.length === 0}
 	<div class="empty" data-spoken data-appear>{emptyMessage ?? m.no_responses()}</div>
 {:else}
-	<ul bind:this={wall} class="wall" class:packed={responses.length > 24} style:--size="{size}em">
+	<ul bind:this={wall} class="wall" class:packed={responses.length > 24} style:--size="{cardSize(responses.length)}em">
 		{#each responses as response, index (index)}
 			<!-- The room is told the favourites; the rest are there to be read. -->
 			<li

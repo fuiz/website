@@ -1,4 +1,5 @@
 import { addIds } from '$lib/ids';
+import * as m from '$lib/paraglide/messages.js';
 import type { Presentation } from '$lib/presentation.svelte';
 import type { Media } from '$lib/types';
 import type {
@@ -10,6 +11,7 @@ import type {
 	MultipleChoiceIncomingMessage,
 	OrderSlideIncomingMessage,
 	PinIncomingMessage,
+	PlayerResponse,
 	PollIncomingMessage,
 	ScaleIncomingMessage,
 	SliderIncomingMessage,
@@ -21,6 +23,14 @@ import type {
 /** The lobby roster held in state, or an empty one before the first sync. */
 function rosterOf(state: State | undefined): string[] {
 	return state && 'Game' in state && 'WaitingScreen' in state.Game ? state.Game.WaitingScreen : [];
+}
+
+/** "Ideas: a, b · Votes: c", without the part that is empty. */
+function tookPart({ ideas, votes }: NonNullable<PlayerResponse['brainstorm']>): string {
+	return [[m.phase_ideas(), ideas] as const, [m.votes(), votes] as const]
+		.filter(([, list]) => list.length > 0)
+		.map(([label, list]) => `${label}: ${list.join(', ')}`)
+		.join(' · ');
 }
 
 // Game message types
@@ -159,7 +169,12 @@ export function handleGameMessage(
 	}
 
 	if ('PlayerResponses' in game) {
-		return { newPlayerResponses: game.PlayerResponses };
+		return {
+			newPlayerResponses: game.PlayerResponses.map(({ name, answer, brainstorm }) => ({
+				name,
+				answer: brainstorm ? tookPart(brainstorm) : answer
+			}))
+		};
 	}
 
 	if ('TeamRosters' in game) {

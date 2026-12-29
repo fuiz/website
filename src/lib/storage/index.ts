@@ -12,6 +12,7 @@ import {
 	mapIdlessSlidesMediaSync
 } from '../types';
 import { toSorted } from '../util';
+import { rememberKept } from './keptBoth';
 import {
 	addCreationLocal,
 	addReportLocal,
@@ -23,11 +24,12 @@ import {
 	getCreationLocal,
 	getReportLocal,
 	loadLocalDatabase,
+	replaceCreationLocal,
 	retrieveMediaFromLocal,
 	updateCreationLocal,
 	updateReportLocal
 } from './local';
-import { deleteThere, rememberDeleted, settleHere } from './quizSync';
+import { asCopy, deleteThere, rememberDeleted, settleHere } from './quizSync';
 import { type RemoteSync, type RemoteSyncProvider, retrieveRemoteSync } from './remoteStorage';
 import { deletedHere, sending } from './utils';
 import type { Mark } from './versions';
@@ -35,6 +37,7 @@ import type { Mark } from './versions';
 export { BackupSignedOut } from './interface';
 export { takeKept } from './keptBoth';
 export type { EditorMessage } from './local';
+export { type Mark, markOf } from './versions';
 
 export type LocalDatabase = IDBDatabase;
 export type CreationId = number;
@@ -419,6 +422,31 @@ export async function updateCreation(
 	backUp(database, (remote) =>
 		settleHere(id, newSlide.uniqueId, remote, database.local, { editing: true, atHand: images })
 	);
+}
+
+/**
+ * Saves a quiz over the version it was made from, called `replaces`. Says when that is no longer
+ * the one stored, as another tab saved the quiz too, and then leaves it alone. A version given as
+ * `aside` stays as a quiz of its own, whose name comes back.
+ */
+export async function replaceCreation(
+	id: CreationId,
+	newSlide: ExportedFuiz,
+	database: Database,
+	replaces: Mark,
+	aside?: ExportedFuiz
+): Promise<{ done: boolean; kept?: string }> {
+	const { internal, images } = internalizeFuiz(newSlide);
+	const copy = aside && (await asCopy(internalizeFuiz(aside).internal, database.local));
+	if (!(await replaceCreationLocal(id, internal, database.local, images, replaces, copy))) {
+		return { done: false };
+	}
+	backUp(database, (remote) =>
+		settleHere(id, newSlide.uniqueId, remote, database.local, { editing: true, atHand: images })
+	);
+	// It goes to the backup with the next sync
+	if (copy) rememberKept({ id, title: copy.config.title });
+	return { done: true, kept: copy?.config.title };
 }
 
 /**

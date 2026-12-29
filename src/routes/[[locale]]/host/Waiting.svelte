@@ -914,7 +914,7 @@
 	.many .players-area {
 		justify-content: flex-start;
 		/* On a phone the parts above can take the whole screen. */
-		min-height: 9em;
+		min-height: 8.5em;
 	}
 
 	.many .players {

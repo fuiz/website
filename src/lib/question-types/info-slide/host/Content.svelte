@@ -120,7 +120,8 @@
 	h1 {
 		font-family: var(--alternative-font);
 		font-size: calc(clamp(1.8em, 5vw, 3.2em) * var(--fit, 1));
-		line-height: 1.15;
+		/* Room for the marks over and under Arabic and Thai letters. */
+		line-height: 1.25;
 		margin: 0 0 0.3em;
 		text-wrap: balance;
 		/* A single long word at this size would otherwise run off the slide. */

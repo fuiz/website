@@ -6,7 +6,13 @@ import type { State } from '.';
  * over, and phones reload pages left alone for a while, so without this a player coming back
  * to their results would find them gone.
  */
-export type KeptSummary = { code: string; state: State; recap: RecapEntry[] };
+export type KeptSummary = {
+	code: string;
+	state: State;
+	recap: RecapEntry[];
+	name?: string;
+	team?: string;
+};
 
 const KEY = 'last_summary';
 

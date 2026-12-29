@@ -119,6 +119,7 @@
 						</div>
 					</FancyAnchorButton>
 				</div>
+				<p class="terms">{m.free_no_account()}</p>
 				<div
 					class="slide-container"
 					bind:this={demo}
@@ -270,6 +271,17 @@
 		font-size: 1.1em;
 	}
 
+	/* A phone set to large text */
+	@media (max-width: 19em) {
+		section {
+			padding: 0.5em;
+		}
+
+		.subtitle {
+			hyphens: auto;
+		}
+	}
+
 	.hero-stats {
 		display: flex;
 		justify-content: center;
@@ -306,9 +318,16 @@
 	.hero-cta {
 		display: flex;
 		justify-content: center;
-		margin: 0 auto 1.5em;
+		margin: 0 auto;
 		width: fit-content;
 		font-size: min(1.25em, 5.6vw);
+	}
+
+	.terms {
+		margin: 0.75em 0 1.5em;
+		font-size: 0.9em;
+		opacity: 0.8;
+		text-wrap: balance;
 	}
 
 	.hero-cta-inner {

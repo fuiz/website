@@ -43,6 +43,7 @@
 	{onlock}
 	responses={{ count: results.total_count }}
 	tooLong={0.7}
+	smallest={1.15}
 >
 	<div class="results">
 		{#if results.total_count === 0}
@@ -92,5 +93,19 @@
 	.caption {
 		opacity: 0.7;
 		font-size: 1.2em;
+	}
+
+	/* A window with little height, as when zoomed in, keeps it for the bars. */
+	@media (min-width: 601px) and (max-height: 620px) {
+		.total {
+			flex-direction: row;
+			justify-content: center;
+			align-items: baseline;
+			gap: 0.5em;
+		}
+
+		.value {
+			font-size: 2em;
+		}
 	}
 </style>

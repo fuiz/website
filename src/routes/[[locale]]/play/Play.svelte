@@ -19,6 +19,7 @@
 	import { keepAwake } from '$lib/game/keepAwake';
 	import { formatSliderValue } from '$lib/game/sliderFormat';
 	import * as m from '$lib/paraglide/messages.js';
+	import { getTextDirection } from '$lib/paraglide/runtime';
 	import { type Presentation, setPresentation } from '$lib/presentation.svelte';
 	import { isMcqAnswerCorrect } from '$lib/question-types/mcq/shared/correctness';
 	import { isPinOnTarget } from '$lib/question-types/pin/shared/correctness';
@@ -229,6 +230,14 @@
 	/** Whether the summary has to wait for the podium on the host's screen. */
 	let podiumFirst = $state(false);
 
+	/** What there was to pick from on the slide that `entry` sums up, while it is still known. */
+	function choicesOf(state: State | undefined, entry: RecapEntry): RecapEntry['choices'] {
+		if (!state || !('Slide' in state) || state.index !== entry.index) return undefined;
+		if (!('MultipleChoice' in state.Slide) || !state.Slide.results) return undefined;
+		const { answers, results } = state.Slide;
+		return results.map(({ correct }, i) => ({ text: answers?.[i]?.Text ?? '', correct }));
+	}
+
 	/** Adopts a handler's new state, if it produced one. */
 	function apply(result: { newState?: State }) {
 		if (result.newState !== undefined) {
@@ -273,18 +282,33 @@
 	/** Whether that one may have been lost with the connection. */
 	let unsure = false;
 
+	/** Whether the screen is still from before the connection dropped. */
+	let behind = false;
+
+	/** Whether an answer was given on such a screen, which waits to hear if it is still asked for. */
+	let held = false;
+
 	function doubtAnswer() {
 		unsure = kept !== undefined && !arrived(kept, Date.now());
 	}
 
 	$effect(() => {
 		const answer = ownAnswer(code, currentState, kept, Date.now());
-		if (answer !== undefined) keep(answer);
+		if (answer === undefined) return;
+		// Until it goes out it isn't stored: after a refresh it would pass for sent.
+		if (held) kept = answer;
+		else keep(answer);
 	});
 
 	$effect(() => {
 		if (currentState && 'Game' in currentState && 'Summary' in currentState.Game) {
-			writeSummary({ code, state: currentState, recap: recapEntries });
+			writeSummary({
+				code,
+				state: currentState,
+				recap: recapEntries,
+				name: setName,
+				team: leaderboardName
+			});
 		}
 	});
 
@@ -295,6 +319,8 @@
 		if (summary) {
 			podiumFirst = false;
 			recapEntries = summary.recap;
+			setName = summary.name;
+			leaderboardName = summary.team ?? '';
 			currentState = summary.state;
 		} else {
 			currentState = { Error: problem };
@@ -322,6 +348,7 @@
 		wantedName = undefined;
 		sentAnswer = undefined;
 		unsure = false;
+		held = false;
 	}
 
 	/**
@@ -340,6 +367,7 @@
 		// Until the server has said where the game is now, what is on screen is from before
 		// the drop: an answer in it may never have arrived.
 		let stale = attempt > 0;
+		behind = stale;
 		if (!stale) startAfresh();
 		unreachable = false;
 
@@ -362,9 +390,8 @@
 		// The server says nothing to someone without a name once the game is locked, and
 		// nothing to anyone about a game it has forgotten.
 		async function explainSilence() {
-			const asked = currentState;
 			const status = await checkGame(code);
-			if (intentionallyClosed || handled || finished || currentState !== asked) return;
+			if (intentionallyClosed || handled || finished || settled) return;
 			if (status === 'unreachable') {
 				socket.close();
 				dropped();
@@ -470,10 +497,14 @@
 					showAnswers = result.newShowAnswers;
 				}
 				if (result.newRecap !== undefined) {
-					recapEntries = result.newRecap;
+					const before = recapEntries;
+					recapEntries = result.newRecap.map((entry) => ({
+						...entry,
+						choices: before.find(({ index }) => index === entry.index)?.choices
+					}));
 				}
-				const entry = result.recapEntry;
-				if (entry !== undefined) {
+				if (result.recapEntry !== undefined) {
+					const entry = { ...result.recapEntry, choices: choicesOf(known, result.recapEntry) };
 					recapEntries = [
 						...recapEntries.filter((existing) => existing.index !== entry.index),
 						entry
@@ -583,6 +614,7 @@
 
 			if (currentState !== shown && currentState !== undefined) {
 				stale = false;
+				behind = false;
 				if (!settled && !('Error' in currentState)) {
 					// Codes are handed out again: this is a new game, and the last one's results
 					// are no longer what its code stands for. A game that is over sends them anew.
@@ -608,13 +640,16 @@
 					!(known && 'Slide' in known && known.index === currentState.index)
 				) {
 					const asked = owesAnswer(currentState);
+					// It never went out, so the results have to do without it.
+					if (held && !asked) keep(undefined);
 					currentState = withOwnAnswer(code, currentState, kept, Date.now());
-					if (unsure && asked && !owesAnswer(currentState) && kept && sentAnswer) {
+					if ((unsure || held) && asked && !owesAnswer(currentState) && kept && sentAnswer) {
 						keep({ ...kept, at: Date.now() });
 						sendEvent(sentAnswer);
 					}
 					unsure = false;
 				}
+				held = false;
 				currentState = withoutLateAnswer(currentState);
 			}
 			expectWord(newMessage);
@@ -739,8 +774,8 @@
 			hiddenAt = undefined;
 			if (glance || over || reconnecting || currentState === undefined) return;
 			// An answer from before the phone was put away went out over a good connection.
-			if (away) unsure = false;
-			else doubtAnswer();
+			if (!away) doubtAnswer();
+			else if (!behind) unsure = false;
 			disconnect();
 			connectServer(gameCode, 1);
 		});
@@ -786,7 +821,9 @@
 
 	function submit(answer: Record<string, unknown>) {
 		sentAnswer = JSON.stringify({ Player: answer });
-		sendEvent(sentAnswer);
+		// Sent now, it would count for whatever question the game has got to meanwhile.
+		if (behind) held = true;
+		else sendEvent(sentAnswer);
 	}
 
 	function sendAnswer(index: number) {
@@ -973,7 +1010,7 @@
 	{:else if 'Summary' in game}
 		{@const { score, points, config } = game.Summary}
 		{#snippet summary()}
-			<Summary {score} recap={recapEntries} {points} {config} />
+			<Summary name={setName && name} {score} recap={recapEntries} {points} {config} />
 		{/snippet}
 		{#if podiumFirst && score}
 			<AwaitPodium place={score.position} {name} score={score.points}>
@@ -1128,7 +1165,7 @@
 				{@render ownAnswerShown()}
 				{#snippet correctAnswer()}
 					{#each answers ?? [] as answer, i (i)}
-						<p>{answer}</p>
+						<p><bdi>{answer}</bdi></p>
 					{/each}
 				{/snippet}
 			</Result>
@@ -1166,9 +1203,9 @@
 			>
 				{@render ownAnswerShown()}
 				{#snippet correctAnswer()}
-					<ol>
+					<ol dir={getTextDirection()}>
 						{#each answers ?? [] as item, i (i)}
-							<li>{item}</li>
+							<li><bdi>{item}</bdi></li>
 						{/each}
 					</ol>
 				{/snippet}
@@ -1204,6 +1241,7 @@
 				correct={answered !== undefined &&
 					correct !== undefined &&
 					Math.abs(answered - correct) <= (tolerance ?? 0) + (range?.step ?? 1) * 1e-6}
+				isExact={answered === correct}
 			>
 				{@render ownAnswerShown()}
 				{#snippet correctAnswer()}

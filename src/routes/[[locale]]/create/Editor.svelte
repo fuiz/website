@@ -2,7 +2,7 @@
 	import { onDestroy, onMount, tick, untrack } from 'svelte';
 	import { beforeNavigate, replaceState } from '$app/navigation';
 	import { navigating, page } from '$app/state';
-	import { addIds, downloadFuiz, removeIds, shareAndCopyURL } from '$lib/clientOnly';
+	import { downloadFuiz, removeIds, shareAndCopyURL } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import { listNames } from '$lib/listNames';
 	import * as m from '$lib/paraglide/messages.js';
@@ -12,14 +12,18 @@
 		type EditorMessage,
 		type ExportedFuiz,
 		getCreation,
+		loadLocalOnly,
+		markOf,
+		replaceCreation,
 		takeKept,
 		updateCreation
 	} from '$lib/storage';
 	import type { Base64Media, GenericFuizConfig } from '$lib/types';
-	import { composes, newId, shortcutLetter } from '$lib/typing';
+	import { composes, shortcutLetter } from '$lib/typing';
 	import { debounce, plainCopy } from '$lib/util';
-	import { begin, record, redo, same, undo } from './history';
+	import { amend, begin, record, redo, same, undo, whereChanged } from './history';
 	import Main from './Main.svelte';
+	import { applyChange, changeOf } from './mergeTabs';
 	import Topbar from './Topbar.svelte';
 
 	let {
@@ -48,96 +52,231 @@
 	/** Whether the last changes could not be stored */
 	let unsaved = $state(false);
 
-	/** Other tabs with the same quiz open, which would otherwise save over what is done here */
+	/** Other tabs with the same quiz open, which hear of what is stored here, and the other way */
 	let tabs: BroadcastChannel | undefined;
-	/** Whether something here isn't stored yet */
+	/** Whether something here isn't stored yet, and since when */
 	let pending = false;
+	let pendingSince = 0;
+	/** How many saves are on their way */
+	let saving = 0;
+	/** Whether another version may be stored by now than the one known here */
+	let behind = false;
 
+	/** The version stored last as far as is known here, and what it says, in the questions of here */
+	let stored = untrack(() => exportedFuiz);
+	let base = untrack(() => plainCopy(config));
+	/** What came before that, the newest first. A tab that closes can store over a version it never saw. */
+	let earlier: { versionId: number; quiz: typeof base }[] = [];
+
+	function know(version: ExportedFuiz, quiz: typeof base) {
+		earlier = [{ versionId: stored.versionId, quiz: base }, ...earlier.slice(0, 19)];
+		stored = version;
+		base = quiz;
+	}
+
+	/** Another tab's version that this one can't take in, to keep with the next save */
+	let aside: ExportedFuiz | undefined;
+
+	/** Whether the editor was left, and only what isn't stored yet keeps it going */
+	let left = false;
 	let retryTimer: ReturnType<typeof setTimeout> | undefined;
-	onDestroy(() => clearTimeout(retryTimer));
+	onDestroy(() => {
+		left = true;
+	});
 
-	const updateStorage = debounce(async () => {
+	/** While a question is dragged, a stand-in marks where it would land */
+	const isDragging = () => config.slides.some((slide) => 'isDndShadowItem' in slide);
+
+	/**
+	 * Stores the quiz as it is now. When another tab stored it in the meantime, its changes are
+	 * taken in first. That can't be waited for when `closing`.
+	 */
+	async function save(closing = false) {
+		if (!closing && !left && isDragging()) {
+			updateStorage();
+			return;
+		}
 		pending = false;
-		exportedFuiz = {
+		saving++;
+		const now = plainCopy(config);
+		const keeping = aside;
+		const replaces = markOf(exportedFuiz);
+		const next = {
 			...exportedFuiz,
-			versionId: exportedFuiz.versionId + 1
+			versionId: exportedFuiz.versionId + 1,
+			lastEdited: Date.now(),
+			config: removeIds(now)
 		};
+		// Another save can follow before this one is done
+		exportedFuiz = next;
+		const tellTabs = (kept?: string) =>
+			tabs?.postMessage({ version: next.versionId, kept } satisfies EditorMessage);
 		try {
-			await updateCreation(
-				id,
-				{
-					...exportedFuiz,
-					config: removeIds(plainCopy(config)),
-					lastEdited: Date.now()
-				},
-				db
-			);
+			let title: string | undefined;
+			if (closing) {
+				const storing = updateCreation(id, next, db);
+				tellTabs();
+				await storing;
+			} else {
+				const { done, kept } = await replaceCreation(id, next, db, replaces, keeping);
+				if (!done) {
+					pending = true;
+					behind = true;
+					return;
+				}
+				title = kept;
+				if (aside === keeping) aside = undefined;
+			}
+			know(next, now);
 			unsaved = false;
-			tabs?.postMessage({ version: exportedFuiz.versionId } satisfies EditorMessage);
+			reopened = false;
+			if (title) noteKept([title]);
+			tellTabs(title);
 		} catch (error) {
 			console.error('Failed to save the quiz', error);
-			unsaved = true;
 			pending = true;
-			// Room may have been made since
 			clearTimeout(retryTimer);
-			retryTimer = setTimeout(updateStorage, 10_000);
+			const isFull = error instanceof DOMException && error.name === 'QuotaExceededError';
+			if (isFull || reopened) {
+				unsaved = true;
+				// Room may have been made since
+				retryTimer = setTimeout(retry, 10_000);
+			} else {
+				retryTimer = setTimeout(reopen);
+			}
+		} finally {
+			saving--;
+			if (saving === 0) {
+				if (pending) exportedFuiz = stored;
+				if (behind) catchUp();
+			}
 		}
-	}, 500);
+	}
+
+	/** Whether the storage was opened again since the last save that worked */
+	let reopened = false;
+
+	/** Browsers close it at times, as Safari does on a phone that was put away for a while. */
+	async function reopen() {
+		reopened = true;
+		try {
+			db = { ...db, local: (await loadLocalOnly()).local };
+		} catch (error) {
+			console.error('Failed to open the storage again', error);
+		}
+		retry();
+	}
+
+	async function retry() {
+		// Deleted from the list, it stays deleted
+		if (left && !(await getCreation(id, db).catch(() => undefined))) return;
+		if (pending) save();
+	}
+
+	const updateStorage = debounce(save, 500);
 
 	/** Whether the quiz as it is now came from storage, and so has nothing to save */
 	let adopted = false;
 
-	/** What the other version is called when this quiz was also changed on another device */
+	/** What the other version is called when this quiz was also changed on another device or tab */
 	let kept = $state<string[]>([]);
 
-	/**
-	 * Takes over what another tab has stored since, or what came from another device. What is being
-	 * changed here goes first; a version from another device is then kept as a quiz of its own.
-	 */
+	function noteKept(titles: string[] = []) {
+		kept = [...new Set([...kept, ...takeKept(id), ...titles])];
+	}
+
+	let catching = false;
+	/** Takes in what another tab has stored since, or what came from another device. */
 	async function catchUp() {
-		kept = [...kept, ...takeKept(id)];
-		const stored = await getCreation(id, db);
-		if (!stored) return;
-		const isNewer = stored.versionId > exportedFuiz.versionId;
-		if (!isNewer && stored.from === exportedFuiz.from) return;
-		if (pending) {
-			// Saved after theirs, so that they take over this one in turn
-			if (isNewer) exportedFuiz.versionId = stored.versionId;
+		behind = true;
+		if (catching) return;
+		catching = true;
+		try {
+			// Once saves on their way are done, they come back here
+			while (behind && saving === 0) {
+				behind = false;
+				await takeIn();
+			}
+		} catch (error) {
+			console.error('Failed to look for another version', error);
+			if (pending) {
+				unsaved = true;
+				clearTimeout(retryTimer);
+				retryTimer = setTimeout(retry, 10_000);
+			}
+		} finally {
+			catching = false;
+		}
+	}
+
+	/**
+	 * Makes the changes of the version that is stored to the one here, also to every state that
+	 * undoing goes back to, so that it takes back only what was done here. Of what was changed in
+	 * both, the one here stays in its place, and theirs is kept as a quiz of its own.
+	 */
+	async function takeIn() {
+		noteKept();
+		const known = stored;
+		const theirs = await getCreation(id, db);
+		if (!theirs || markOf(theirs) === markOf(stored)) {
+			if (pending && saving === 0) updateStorage();
 			return;
 		}
-		// Only its number changed, for the backup's sake
-		if (same(plainCopy(stored.config), removeIds(plainCopy(config)))) {
-			exportedFuiz = stored;
+		if (saving > 0 || stored !== known) {
+			behind = true;
 			return;
 		}
-		adopted = true;
-		exportedFuiz = stored;
-		const theirs = addIds(stored.config);
-		// What is known of a question goes by its id, which another one must not get
-		const known = theirs.slides.length === config.slides.length;
-		theirs.slides.forEach((slide, i) => {
-			slide.id = known ? config.slides[i].id : newId();
-		});
-		await step(() => {
-			config = theirs;
-			selectedSlideIndex = Math.max(0, Math.min(selectedSlideIndex, theirs.slides.length - 1));
-		}, false);
+		if (!left && isDragging()) {
+			setTimeout(catchUp, 300);
+			return;
+		}
+		recordStep.flush();
+		// One that counts no further than the last was made from a version before it
+		const isBehind = theirs.versionId <= stored.versionId && theirs.from === stored.from;
+		const from = isBehind
+			? earlier.find(({ versionId }) => versionId < theirs.versionId)?.quiz
+			: undefined;
+		const change = changeOf(from ?? base, theirs.config);
+		const here = plainCopy(config);
+		const { quiz, apart } = applyChange(change, here);
+		steps = amend(steps, (state) => applyChange(change, state).quiz);
+		know(theirs, change.after);
+		exportedFuiz = theirs;
+		if (apart) aside = theirs;
+		if (!same(quiz, here)) {
+			adopted = true;
+			const open = config.slides.at(selectedSlideIndex)?.id;
+			// The questions that stay the same are not put together anew
+			const current = new Map(here.slides.map((slide, i) => [slide, config.slides[i]]));
+			await step(() => {
+				config = { ...quiz, slides: quiz.slides.map((slide) => current.get(slide) ?? slide) };
+				const at = quiz.slides.findIndex((slide) => slide.id === open);
+				selectedSlideIndex =
+					at === -1 ? Math.max(0, Math.min(selectedSlideIndex, quiz.slides.length - 1)) : at;
+			}, false);
+		}
+		// Then it has nothing of what was stored here in the meantime
+		if (pending || apart || from) save();
 	}
 
 	onMount(() => {
 		tabs = new BroadcastChannel(`fuiz-quiz-${id}`);
 		tabs.onmessage = ({ data }: MessageEvent<EditorMessage>) => {
-			if (data === 'save') updateStorage.flush();
-			else catchUp();
+			if (data === 'save') {
+				updateStorage.flush();
+				return;
+			}
+			if (data.kept) noteKept([data.kept]);
+			catchUp();
 		};
 		return () => {
 			// What is saved on the way out is still told to the others
-			const last = tabs;
-			setTimeout(() => last?.close(), 1000);
+			setTimeout(() => {
+				tabs?.close();
+				tabs = undefined;
+			}, 1000);
 		};
 	});
-
-	type Quiz = typeof config;
 
 	let steps = $state.raw(begin(plainCopy(config)));
 	/** Whether a word is being composed, as in Chinese, whose letters so far are no step */
@@ -145,8 +284,7 @@
 	/** Typing in one go is undone in one go. */
 	const recordStep = debounce(() => {
 		if (composing) return;
-		// While a question is dragged, a stand-in marks where it would land
-		if (config.slides.some((slide) => 'isDndShadowItem' in slide)) return;
+		if (isDragging()) return;
 		// The notice offers to undo the last step, which is another one now
 		const next = record(steps, plainCopy(config));
 		if (next !== steps) deleted = false;
@@ -158,9 +296,7 @@
 		steps = next;
 		const step = next.current;
 		const now = plainCopy(config);
-		const changed = step.slides.findIndex((slide, i) => !same(slide, now.slides[i]));
-		if (changed !== -1) selectedSlideIndex = changed;
-		else selectedSlideIndex = Math.max(0, Math.min(selectedSlideIndex, step.slides.length - 1));
+		selectedSlideIndex = whereChanged(now.slides, step.slides, selectedSlideIndex);
 		// The questions that stay the same are not put together anew
 		const current = new Map(now.slides.map((slide, i) => [slide.id, i]));
 		const slides = step.slides.map((slide) => {
@@ -200,19 +336,22 @@
 		const at = before.indexOf(focused as HTMLElement);
 		const texts = before.map(text);
 		const [start, end] = [field(focused)?.selectionStart, field(focused)?.selectionEnd];
-		const slide = selectedSlideIndex;
+		const slide = config.slides.at(selectedSlideIndex)?.id;
 		go();
 		if (at === -1) return;
 		await tick();
+		const isSameSlide = slide === config.slides.at(selectedSlideIndex)?.id;
 		const after = all();
 		const changed = after.findIndex((element, i) => text(element) !== texts[i]);
 		const next =
-			(follow && slide === selectedSlideIndex && changed !== -1 && after[changed]) ||
+			(follow && isSameSlide && changed !== -1 && after[changed]) ||
 			after[Math.min(at, after.length - 1)];
-		next?.focus();
 		const written = field(next);
+		// Untouched, also a word being composed in it
+		if (next === focused && isSameSlide && written?.value === texts[at]) return;
+		next?.focus();
 		if (!written) return;
-		if (slide !== selectedSlideIndex) {
+		if (!isSameSlide) {
 			written.setSelectionRange(written.value.length, written.value.length);
 			return;
 		}
@@ -299,10 +438,11 @@
 		untrack(() => {
 			if (opened) {
 				if (!adopted) {
+					if (!pending) pendingSince = Date.now();
 					pending = true;
 					updateStorage();
-					// The next page is about to read it
-					if (navigating.to) updateStorage.flush();
+					// The next page is about to read it, or somebody types on and on without a pause
+					if (navigating.to || Date.now() - pendingSince > 3000) updateStorage.flush();
 				}
 				recordStep();
 			}
@@ -350,7 +490,10 @@
 </script>
 
 <svelte:window
-	onpagehide={updateStorage.flush}
+	onpagehide={() => {
+		// Also when it is on its way: nothing here gets to answer any more
+		if (pending || saving > 0) save(true);
+	}}
 	onbeforeunload={(event) => {
 		// Leaving would lose what couldn't be stored
 		if (unsaved) event.preventDefault();
@@ -411,6 +554,7 @@
 	.kept {
 		margin: 0;
 		padding: 0.5em 0.7em;
+		background: var(--surface-container-low);
 		font-size: 0.85em;
 		text-align: center;
 		overflow-wrap: anywhere;
@@ -425,6 +569,6 @@
 		top: 0;
 		z-index: 1;
 		padding: 0.4em 0.7em;
-		background: var(--surface);
+		background: var(--surface-container-low);
 	}
 </style>

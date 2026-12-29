@@ -2,7 +2,7 @@
 	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { FreeTextEntry } from '$lib/types';
-	import { longestWord } from '$lib/ui/FitText.svelte';
+	import { longestRun } from '$lib/ui/textWidth';
 
 	/**
 	 * The collected words, sized by how often they were said.
@@ -50,7 +50,7 @@
 			<span
 				class={['word', paletteClass(index)]}
 				style:--size="{scale(entry.count)}em"
-				style:--longest={longestWord(entry.text)}
+				style:--longest={longestRun(entry.text)}
 				style:order={index % 2 === 0 ? index : -index}
 				title="{entry.text} — {entry.count}"
 				data-spoken={index < 3 ? '' : undefined}

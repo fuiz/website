@@ -217,6 +217,13 @@ export type AutoAdvanceStatus = {
 	} | null;
 };
 
+export type PlayerResponse = {
+	name: string;
+	answer: string;
+	/** What they did in a brainstorm. `answer` only has the votes of anyone who voted. */
+	brainstorm?: { ideas: string[]; votes: string[] };
+};
+
 export type GameIncomingMessage =
 	| {
 			IdAssign: string;
@@ -240,7 +247,7 @@ export type GameIncomingMessage =
 	  }
 	| {
 			/** Who answered the current slide, in reply to a `RequestResponses`. */
-			PlayerResponses: { name: string; answer: string }[];
+			PlayerResponses: PlayerResponse[];
 	  }
 	| {
 			/** Who is on each team, in reply to a `RequestTeamRosters`. */

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { dateFormatter } from '$lib/dates';
@@ -9,6 +9,7 @@
 	import Loading from '$lib/feedback/Loading.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
+	import { openedFrom } from '$lib/listPlace';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { downloadResponses, downloadResults } from '$lib/reportFiles';
@@ -48,6 +49,11 @@
 
 	let deleteFailed = $state(false);
 
+	let fromList = false;
+	afterNavigate((navigation) => {
+		fromList = openedFrom('/[[locale]]/reports', navigation);
+	});
+
 	async function remove() {
 		deleteFailed = false;
 		try {
@@ -56,6 +62,11 @@
 		} catch (error) {
 			console.error('Failed to delete', error);
 			deleteFailed = true;
+			return;
+		}
+		// To the list as it was left, with what was searched for in it
+		if (fromList) {
+			history.back();
 			return;
 		}
 		// so that going back doesn't lead to a report that is gone
@@ -262,6 +273,13 @@
 	@media (max-width: 22em) {
 		.actions {
 			font-size: 0.75em;
+		}
+	}
+
+	/* A phone set to large text */
+	@media (max-width: 19em) {
+		.actions {
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 

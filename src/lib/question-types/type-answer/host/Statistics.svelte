@@ -52,6 +52,7 @@
 	{onnext}
 	{onlock}
 	responses={{ count: total }}
+	smallest={1.6}
 >
 	<div class="content">
 		{#if timeLeft !== undefined && timeStarted !== undefined}
@@ -134,6 +135,8 @@
 		position: relative;
 		text-align: end;
 		font-family: var(--alternative-font);
+		/* Its only weight, said for letters it lacks: those come from another font. */
+		font-weight: 800;
 		/* The longest word stays whole in its half. */
 		font-size: min(1em, 32em / var(--longest));
 		text-wrap: balance;

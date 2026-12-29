@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { moveItems } from '$lib/animation/moveItems.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
+	import { captureList, type ListPlace, returnTo } from '$lib/listPlace';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
 		getAllReports,
@@ -17,6 +18,7 @@
 	import { matchesSearch, SEARCHABLE } from '$lib/titleSearch';
 	import ReportCard from '$lib/ui/ReportCard.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
+	import type { Snapshot } from './$types';
 
 	let { data } = $props();
 
@@ -35,10 +37,22 @@
 	);
 
 	let list = $state<HTMLElement>();
-	moveItems(
+	const motion = moveItems(
 		() => shown,
 		() => list
 	);
+
+	export const snapshot: Snapshot<ListPlace> = {
+		capture: () => captureList(term),
+		restore: async (place) => {
+			if (place.term) {
+				motion.skipNext();
+				term = place.term;
+				await tick();
+			}
+			returnTo(place);
+		}
+	};
 
 	async function load() {
 		reports = await getLocalReports(await loadLocalOnly());

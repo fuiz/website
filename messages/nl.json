@@ -377,7 +377,7 @@
 	"unit": "Eenheid",
 	"unit_placeholder": "bijv. %, kg, °C",
 	"tolerance": "Marge",
-	"too_many_stops": "Te veel stappen — blijf onder {count}",
+	"too_many_stops": "Te veel standen. Kies een grotere stap, zodat het er hoogstens {count} zijn.",
 	"correct_out_of_range": "De juiste waarde valt buiten het bereik",
 	"empty_range": "Het bereik heeft een maximum boven het minimum nodig",
 	"slider_accepts": "Accepteert {from} tot {to}",
@@ -480,7 +480,16 @@
 			}
 		}
 	],
-	"open_ended_editor_hint": "Elke speler schrijft één antwoord, dat daarna aan iedereen wordt getoond.",
+	"open_ended_editor_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Elke speler schrijft één antwoord, dat daarna aan iedereen wordt getoond.",
+				"countPlural=*": "Elke speler schrijft tot {count} antwoorden, die daarna aan iedereen worden getoond."
+			}
+		}
+	],
 	"entries_per_player": "Inzendingen per speler",
 	"waiting_for_ideas": "Wachten op ideeën…",
 	"brainstorm_prompt": "Waarover brainstormt iedereen?",
@@ -701,7 +710,7 @@
 	"shared_place": "Gedeelde plaats",
 	"answer_from": "Antwoord van {name}",
 	"first_answer_counts": "Het eerste antwoord van je team telt",
-	"not_an_image": "Dat bestand is geen afbeelding.",
+	"not_an_image": "Dat bestand is geen afbeelding, of het is beschadigd.",
 	"files_without_quiz": "Geen quiz gevonden in {files}",
 	"share_link_expired": "Deze deellink werkt niet meer",
 	"share_link_expired_detail": "Gedeelde quizzen blijven {days} dagen beschikbaar. Vraag om een nieuwe link.",
@@ -727,7 +736,7 @@
 	"slider_accepts_only": "Accepteert alleen {value}",
 	"correct_between_stops": "De schuifregelaar kan niet op het goede antwoord stoppen. Wijzig de stap of de marge.",
 	"lint_between_stops": "De schuifregelaar kan niet op het goede antwoord stoppen",
-	"lint_too_many_stops": "Te veel stappen op de schuifregelaar",
+	"lint_too_many_stops": "Te veel standen op de schuifregelaar",
 	"pin_keys_hint": "De pijltjestoetsen verplaatsen het gebied. Met Shift wijzigen ze de grootte.",
 	"image_too_large": "Die afbeelding is te groot. Gebruik er een onder {size} MB.",
 	"loading": "Laden…",
@@ -772,7 +781,7 @@
 	"teammate_is_you": "Dat ben jij! Niemand anders heeft zo'n naam",
 	"answers_alike": "‘{first}’ en ‘{second}’ tellen als hetzelfde antwoord. Eén ervan is genoeg.",
 	"other_version": "{title} (andere versie)",
-	"kept_both_versions": "Op twee apparaten bewerkt, dus beide versies zijn bewaard. De andere heet {titles}.",
+	"kept_both_versions": "Op twee apparaten of in twee tabbladen bewerkt, dus beide versies zijn bewaard. De andere heet {titles}.",
 	"pin_area_position": "Het juiste gebied is ongeveer {x}% van links en {y}% van boven",
 	"pin_arrow_keys": "De pijltjestoetsen verplaatsen je speld",
 	"votes_cast": [
@@ -784,5 +793,7 @@
 				"countPlural=*": "Stemmen"
 			}
 		}
-	]
+	],
+	"wrong_pick_cancels": "Elke foute keuze heft een goede op",
+	"free_no_account": "Gratis, en niemand heeft een account nodig."
 }

@@ -71,7 +71,7 @@
 
 	/* On its side, a phone has room for the picture next to the question, as on the
 	   screen for answering that follows. */
-	@media (max-height: 30rem) and (min-width: 40rem) {
+	@media (max-height: 30rem) and (min-width: 25rem) and (min-aspect-ratio: 3 / 2) {
 		.content.has-media {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

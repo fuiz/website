@@ -135,4 +135,17 @@
 			font-size: 1.4em;
 		}
 	}
+
+	/* A window with little height, as when zoomed in, keeps it for the chart. */
+	@media (min-width: 601px) and (max-height: 620px) {
+		.stat {
+			flex-direction: row;
+			align-items: baseline;
+			gap: 0.5em;
+		}
+
+		.headline .value {
+			font-size: 2em;
+		}
+	}
 </style>

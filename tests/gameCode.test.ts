@@ -19,6 +19,12 @@ describe('readGameCode', () => {
 		expect(readGameCode('Join: https://fuiz.org/play?x=1&code=12345#top')).toBe('12345');
 	});
 
+	test('finds the code in a message', () => {
+		expect(readGameCode('The code is 12345, see you at 9')).toBe('12345');
+		expect(readGameCode('代码是12345')).toBe('12345');
+		expect(readGameCode('الرمز ١٢٣٤٥')).toBe('12345');
+	});
+
 	test('has nothing to read in an empty code', () => {
 		expect(readGameCode(' ')).toBe('');
 	});

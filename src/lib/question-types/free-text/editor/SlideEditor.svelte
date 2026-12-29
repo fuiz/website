@@ -47,7 +47,7 @@
 		<p class="hint">
 			{isCloud
 				? m.word_cloud_editor_hint({ count: slide.max_entries })
-				: m.open_ended_editor_hint()}
+				: m.open_ended_editor_hint({ count: slide.max_entries })}
 		</p>
 		<p class="note">{m.opinion_no_correct()}</p>
 	</div>

@@ -68,4 +68,11 @@
 		padding: 0.5em;
 		box-sizing: border-box;
 	}
+
+	/* Older iPads have no such unit, and the picture would get no height at all. */
+	@supports not (height: 1cqh) {
+		.board {
+			flex: 1 0 45vh;
+		}
+	}
 </style>

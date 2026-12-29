@@ -101,6 +101,21 @@
 		}
 	}
 
+	/* A phone set to large text has room for one, and not for all of its length. */
+	@media (max-width: 19em) {
+		[popover] {
+			position-try-order: most-height;
+			max-height: calc(100% - 0.3em);
+			box-sizing: border-box;
+			overflow: auto;
+		}
+
+		ul {
+			grid-template-columns: auto;
+			max-height: none;
+		}
+	}
+
 	li {
 		display: block;
 	}

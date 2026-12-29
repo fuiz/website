@@ -187,6 +187,13 @@
 		}
 	}
 
+	/* A phone set to large text */
+	@media (max-width: 19em) {
+		.metrics {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
 	.hint {
 		text-transform: none;
 		letter-spacing: 0;
@@ -294,7 +301,8 @@
 
 	.legend {
 		display: flex;
-		gap: 0.8em;
+		flex-wrap: wrap;
+		gap: 0 0.8em;
 		margin-bottom: 0.7em;
 		font-size: 0.7em;
 		/* Not faded as a whole: the swatches have to match the bars. */

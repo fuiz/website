@@ -4,6 +4,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLook } from '$lib/presentation.svelte';
 	import { draftPicks, keepDraft } from '$lib/question-types/player/draft';
+	import { ignoreDoubleTaps } from '$lib/question-types/player/earlyTaps';
 	import { symbolFor } from '$lib/symbols';
 	import type { TextOrMedia } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
@@ -47,7 +48,7 @@
 
 <div class="root" class:icons={!showAnswers}>
 	<div class="grid-wrap">
-		<div class="grid" class:icon-grid={!showAnswers} class:mixed>
+		<div class="grid" class:icon-grid={!showAnswers} class:mixed {@attach ignoreDoubleTaps}>
 			{#each texts as text, index (index)}
 				{@const symbol = symbolFor(look.symbols, index)}
 				<div class="choice" data-keep="answer-{index}">
@@ -159,6 +160,13 @@
 		}
 
 		.grid.icon-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	/* On its side with the text set large, a phone would show one answer at a time. */
+	@media (max-height: 20rem) and (min-width: 25rem) and (min-aspect-ratio: 3 / 2) {
+		.grid:not(.icon-grid, :has(> :global(:nth-child(3):last-child))) {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}

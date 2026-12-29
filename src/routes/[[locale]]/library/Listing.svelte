@@ -581,6 +581,13 @@
 		margin-top: 0.3em;
 	}
 
+	/* A phone set to large text */
+	@media (max-width: 19em) {
+		.filterbar {
+			font-size: 0.8em;
+		}
+	}
+
 	.toggle,
 	.clear {
 		appearance: none;

@@ -7,6 +7,7 @@
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import Add from '~icons/material-symbols/add';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
+	import { ignoreDoubleTaps } from './earlyTaps';
 
 	/** The fields for an answer of one or more entries, with buttons to add and remove some. */
 	let {
@@ -42,7 +43,7 @@
 	}
 </script>
 
-<div class="list" data-keep="mine" bind:this={list}>
+<div class="list" data-keep="mine" bind:this={list} {@attach ignoreDoubleTaps}>
 	{#each entries as entry, index (index)}
 		<div class="row">
 			<div class="field">

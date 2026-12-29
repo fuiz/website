@@ -386,7 +386,7 @@
 	"unit": "Unità",
 	"unit_placeholder": "es. %, kg, °C",
 	"tolerance": "Tolleranza",
-	"too_many_stops": "Troppi passi: resta sotto {count}",
+	"too_many_stops": "Troppe posizioni. Usa un passo più grande, in modo che siano al massimo {count}.",
 	"correct_out_of_range": "Il valore corretto è fuori dall'intervallo",
 	"empty_range": "L'intervallo ha bisogno di un massimo maggiore del minimo",
 	"slider_accepts": "Accetta da {from} a {to}",
@@ -480,7 +480,16 @@
 			}
 		}
 	],
-	"open_ended_editor_hint": "Ogni giocatore scrive una risposta, mostrata poi a tutti.",
+	"open_ended_editor_hint": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Ogni giocatore scrive una risposta, mostrata poi a tutti.",
+				"countPlural=*": "Ogni giocatore scrive fino a {count} risposte, mostrate poi a tutti."
+			}
+		}
+	],
 	"entries_per_player": "Voci a testa",
 	"waiting_for_ideas": "In attesa di idee…",
 	"brainstorm_prompt": "Su cosa deve ragionare il gruppo?",
@@ -696,7 +705,7 @@
 	"shared_place": "Posizione condivisa",
 	"answer_from": "Risposta di {name}",
 	"first_answer_counts": "Conta la prima risposta della tua squadra",
-	"not_an_image": "Questo file non è un'immagine.",
+	"not_an_image": "Questo file non è un'immagine oppure è danneggiato.",
 	"files_without_quiz": "Nessun quiz trovato in {files}",
 	"share_link_expired": "Questo link di condivisione non funziona più",
 	"share_link_expired_detail": "I quiz condivisi restano disponibili per {days} giorni. Chiedi un nuovo link.",
@@ -722,7 +731,7 @@
 	"slider_accepts_only": "Accetta solo {value}",
 	"correct_between_stops": "Il cursore non può fermarsi sulla risposta corretta. Cambia il passo o la tolleranza.",
 	"lint_between_stops": "Il cursore non può fermarsi sulla risposta corretta",
-	"lint_too_many_stops": "Troppi passi sul cursore",
+	"lint_too_many_stops": "Troppe posizioni sul cursore",
 	"pin_keys_hint": "Le frecce spostano l'area. Con Maiusc ne cambiano la dimensione.",
 	"image_too_large": "L'immagine è troppo grande. Usane una sotto i {size} MB.",
 	"loading": "Caricamento…",
@@ -767,7 +776,7 @@
 	"teammate_is_you": "Sei tu! Nessun altro ha un nome così",
 	"answers_alike": "“{first}” e “{second}” valgono come la stessa risposta. Ne basta una.",
 	"other_version": "{title} (altra versione)",
-	"kept_both_versions": "Modificato su due dispositivi, quindi sono state conservate entrambe le versioni. L'altra si chiama {titles}.",
+	"kept_both_versions": "Modificato su due dispositivi o in due schede, quindi sono state conservate entrambe le versioni. L'altra si chiama {titles}.",
 	"pin_area_position": "L'area corretta è circa al {x}% da sinistra e al {y}% dall'alto",
 	"pin_arrow_keys": "Le frecce spostano il tuo segnaposto",
 	"votes_cast": [
@@ -779,5 +788,7 @@
 				"countPlural=*": "Voti"
 			}
 		}
-	]
+	],
+	"wrong_pick_cancels": "Ogni scelta sbagliata ne annulla una giusta",
+	"free_no_account": "Gratis, e nessuno ha bisogno di un account."
 }

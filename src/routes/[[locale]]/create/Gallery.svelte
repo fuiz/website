@@ -51,6 +51,7 @@
 	let {
 		creations = $bindable(),
 		pendingCreations = $bindable(),
+		term = $bindable(''),
 		reports = [],
 		syncing = false,
 		syncFailed = false,
@@ -62,6 +63,8 @@
 	}: {
 		creations: Creation[];
 		pendingCreations?: Creation[];
+		/** What is searched for */
+		term?: string;
 		reports?: [ReportId, InternalReport][];
 		syncing?: boolean;
 		syncFailed?: boolean;
@@ -88,7 +91,6 @@
 		pendingCreations = undefined;
 	}
 
-	let term = $state('');
 	let searchable = $derived(creations.length >= SEARCHABLE);
 	let sortedCreations = $derived(toSorted(creations, (a, b) => b.lastEdited - a.lastEdited));
 	/** Those that match the search. The others are only hidden: with hundreds, putting them
@@ -147,10 +149,12 @@
 	}
 
 	let grid = $state<HTMLElement>();
-	moveItems(
+	const motion = moveItems(
 		() => shown,
 		() => grid
 	);
+	/** For a change that isn't news, like the search as it was left */
+	export const skipNextMove = () => motion.skipNext();
 	let heading = $state<HTMLElement>();
 
 	async function deleteQuizzes(ids: CreationId[]) {

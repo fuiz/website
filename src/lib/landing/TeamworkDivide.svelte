@@ -91,7 +91,7 @@
 		flex-direction: column;
 		gap: var(--inner);
 		padding: 0.9em 0.6em;
-		border: var(--line) solid color-mix(in srgb, var(--on-surface) 30%, transparent);
+		border: var(--line) solid var(--outline);
 		border-radius: 1em;
 	}
 
@@ -99,7 +99,7 @@
 	.outline {
 		position: absolute;
 		inset: 0 calc(var(--pull) - 0.5em);
-		border: var(--line) solid color-mix(in srgb, var(--on-surface) 30%, transparent);
+		border: var(--line) solid var(--outline);
 		border-radius: 1em;
 		opacity: 0;
 		pointer-events: none;

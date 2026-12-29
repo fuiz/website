@@ -66,6 +66,14 @@
 		text-wrap: balance;
 	}
 
+	/* A phone set to large text has less room than some words need. */
+	@media (max-width: 19em) {
+		.text {
+			hyphens: auto;
+			overflow-wrap: anywhere;
+		}
+	}
+
 	.actions {
 		display: flex;
 		flex-wrap: wrap;

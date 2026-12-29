@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { begin, record, redo, undo } from '../src/routes/[[locale]]/create/history';
+import { begin, record, redo, undo, whereChanged } from '../src/routes/[[locale]]/create/history';
 
 const quiz = (...titles: string[]) => ({ slides: titles.map((title) => ({ title })) });
 
@@ -31,5 +31,27 @@ describe('undo history', () => {
 		for (let i = 1; i <= 150; i++) steps = record(steps, i);
 		expect(steps.past).toHaveLength(100);
 		expect(steps.past[0]).toBe(50);
+	});
+});
+
+describe('which question to show after undoing', () => {
+	const list = (...items: string[]) => items.map((item) => ({ id: item[0], text: item }));
+	const before = list('a', 'b', 'c', 'd');
+
+	it('goes to the one that is different, or that came or went', () => {
+		expect(whereChanged(before, list('a', 'b', 'c2', 'd'), 0)).toBe(2);
+		expect(whereChanged(before, list('a', 'b', 'x', 'c', 'd'), 0)).toBe(2);
+		expect(whereChanged(before, list('a', 'b', 'c'), 3)).toBe(2);
+		expect(whereChanged(before, [], 3)).toBe(0);
+	});
+
+	it('stays when many are different, as after they all got the same times', () => {
+		expect(whereChanged(before, list('a2', 'b2', 'c', 'd2'), 2)).toBe(2);
+	});
+
+	it('goes along with the one that is moved back', () => {
+		expect(whereChanged(before, list('b', 'c', 'd', 'a'), 0)).toBe(3);
+		expect(whereChanged(before, list('b', 'c', 'd', 'a'), 1)).toBe(3);
+		expect(whereChanged(before, list('b', 'a', 'c', 'd'), 1)).toBe(0);
 	});
 });

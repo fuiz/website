@@ -350,7 +350,7 @@
 	"unit": "单位",
 	"unit_placeholder": "例如 %、kg、°C",
 	"tolerance": "容差",
-	"too_many_stops": "刻度太多——请控制在 {count} 以内",
+	"too_many_stops": "刻度太多。请增大步长，使刻度不超过 {count} 个。",
 	"correct_out_of_range": "正确值超出了范围",
 	"empty_range": "范围的最大值必须大于最小值",
 	"slider_accepts": "接受 {from} 到 {to}",
@@ -401,7 +401,16 @@
 	"word_cloud_preview": "词云 · 每人最多 {count} 个词",
 	"open_ended_preview": "开放式回答",
 	"word_cloud_editor_hint": "每位玩家最多提交 {count} 个短词，汇成一片词云。",
-	"open_ended_editor_hint": "每位玩家写下一条回答，之后展示给大家。",
+	"open_ended_editor_hint": [
+		{
+			"declarations": ["input count"],
+			"selectors": ["count"],
+			"match": {
+				"count=1": "每位玩家写下一条回答，之后展示给大家。",
+				"count=*": "每位玩家最多写下 {count} 条回答，之后展示给大家。"
+			}
+		}
+	],
 	"entries_per_player": "每人条目数",
 	"waiting_for_ideas": "等待想法…",
 	"brainstorm_prompt": "大家要围绕什么展开讨论？",
@@ -543,7 +552,7 @@
 	"shared_place": "并列名次",
 	"answer_from": "{name} 的答案",
 	"first_answer_counts": "以你队伍的第一个答案为准",
-	"not_an_image": "该文件不是图片。",
+	"not_an_image": "该文件不是图片，或已损坏。",
 	"files_without_quiz": "在 {files} 中没有找到问答",
 	"share_link_expired": "此分享链接已失效",
 	"share_link_expired_detail": "分享的问答会保留 {days} 天。请索取新的链接。",
@@ -614,8 +623,10 @@
 	"teammate_is_you": "这就是你！没有其他人叫类似的名字",
 	"answers_alike": "“{first}”和“{second}”算作同一个答案，保留一个即可。",
 	"other_version": "{title}（另一版本）",
-	"kept_both_versions": "在两台设备上都编辑过，因此两个版本都已保留。另一个版本名为{titles}。",
+	"kept_both_versions": "在两台设备或两个标签页中都编辑过，因此两个版本都已保留。另一个版本名为{titles}。",
 	"pin_area_position": "正确区域大约距左侧 {x}%，距顶部 {y}%",
 	"pin_arrow_keys": "方向键移动你的图钉",
-	"votes_cast": "票"
+	"votes_cast": "票",
+	"wrong_pick_cancels": "每选错一个会抵消一个正确选择",
+	"free_no_account": "免费使用，所有人都无需注册账户。"
 }

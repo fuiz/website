@@ -11,7 +11,28 @@ export function oneLine(text: string): string {
  */
 const bullet = /^(?:[-•*–·▪◦●○■□‣⁃➢✓✔❖\uF000-\uF0FF]\s+|[o§ü]\t\s*)/;
 /** The numbers may also be in a column of their own, as in a spreadsheet. */
-const numbering = /^\(?(\p{L}|\d{1,2})(?:[.)]\s+|\)(?=\S)|\t\s*)/u;
+const numbering = /^\(?(\p{L}\u0640?|[\d٠-٩۰-۹]{1,2})(?:[.)-]\s+|\)(?=\S)|\t\s*)/u;
+
+const westernDigits = (text: string) =>
+	text
+		.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
+		.replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x6f0));
+
+/** The letters lists are numbered with: Arabic has two orders for them */
+const alphabets = ['abcdefghijklmnopqrstuvwxyz', 'ابجدهوزحطي', 'ابتثجحخدذر'];
+
+/** Whether the marks of a list count up from the first */
+function countsUp(marks: (string | undefined)[]): boolean {
+	const plain = marks.map((mark) =>
+		westernDigits(mark?.toLowerCase() ?? '')
+			.replace('\u0640', '')
+			.replace('أ', 'ا')
+	);
+	return (
+		plain.every((mark, i) => mark === String(i + 1)) ||
+		alphabets.some((letters) => plain.every((mark, i) => mark !== '' && mark === letters[i]))
+	);
+}
 
 /**
  * The text of a copied piece. A spreadsheet puts a cell of more than one line in quotes, and
@@ -33,11 +54,13 @@ export function unquoteCells(text: string): string {
 
 /**
  * A text players have to type themselves, with only what a keyboard has: text from Word or a web
- * page can have spaces that are other ones, or take up no room, and would never be matched.
+ * page can have other spaces, or ones that take up no room, and minus signs and dashes no key
+ * has, and would never be matched.
  */
 export function typeable(text: string): string {
 	return text
 		.replace(/[\u00A0\u2000-\u200A\u202F]/g, ' ')
+		.replace(/[\u2010-\u2014\u2212]/g, '-')
 		.replace(/[\u00AD\u200B\u200E\u200F\u2060\uFEFF]/g, '');
 }
 
@@ -60,11 +83,7 @@ export function splitList(text: string): string[] {
 	if (lines.length > 1 && lines.every((line) => bullet.test(line))) {
 		return lines.map((line) => line.replace(bullet, ''));
 	}
-	const marks = lines.map((line) => numbering.exec(line)?.[1].toLowerCase());
-	const first = marks[0];
-	const counts =
-		(first === '1' && marks.every((mark, i) => mark === String(i + 1))) ||
-		(first === 'a' && marks.every((mark, i) => mark === String.fromCharCode(97 + i)));
+	const counts = countsUp(lines.map((line) => numbering.exec(line)?.[1]));
 	return lines.length > 1 && counts ? lines.map((line) => line.replace(numbering, '')) : lines;
 }
 
@@ -121,12 +140,19 @@ function decimalMark(): string {
  * Takes the decimal comma and the digits of Arabic keyboards along with the usual ones.
  */
 export function parseNumber(text: string, decimal = decimalMark()): number | undefined {
+	// Read up to its line, "1/2" would be a 1
+	const written = westernDigits(text.replace(/[¼-¾⅐-⅞]/g, ' $&').normalize('NFKC'));
+	const fraction = /^\s*([-\u2212\u2013]?)\s*(?:(\d+)\s+)?(\d+)\s*[/\u2044]\s*(\d+)\s*$/.exec(
+		written
+	);
+	if (fraction) {
+		const [, minus, whole = '0', above, below] = fraction;
+		const value = Number(whole) + Number(above) / Number(below);
+		// As fine as a slider shows its numbers
+		return Number.isFinite(value) ? Number((minus ? -value : value).toFixed(6)) : undefined;
+	}
 	// A Chinese keyboard may write its digits as wide as its letters
-	let plain = text
-		.normalize('NFKC')
-		.replace(/\s/g, '')
-		.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
-		.replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x6f0))
+	let plain = westernDigits(text.normalize('NFKC').replace(/\s/g, ''))
 		.replace(/٬/g, '')
 		.replace(/٫/g, '.')
 		.replace(/^[−–]/, '-');

@@ -350,7 +350,7 @@
 	"unit": "Vahid",
 	"unit_placeholder": "məs. %, kq, °C",
 	"tolerance": "Dözüm həddi",
-	"too_many_stops": "Çox addım var — {count} həddindən aşağı saxlayın",
+	"too_many_stops": "Dayanacaq nöqtəsi çoxdur. Ən çoxu {count} olsun deyə daha böyük addım seçin.",
 	"correct_out_of_range": "Düzgün dəyər aralıqdan kənardadır",
 	"empty_range": "Aralığın maksimumu minimumundan böyük olmalıdır",
 	"slider_accepts": "{from} – {to} qəbul edir",
@@ -401,7 +401,16 @@
 	"word_cloud_preview": "Söz buludu · hər kəsdən {count} sözə qədər",
 	"open_ended_preview": "Açıq cavablar",
 	"word_cloud_editor_hint": "Hər oyunçu {count} qısa sözə qədər göndərir və onlar bir buludda toplanır.",
-	"open_ended_editor_hint": "Hər oyunçu bir cavab yazır, sonra hamıya göstərilir.",
+	"open_ended_editor_hint": [
+		{
+			"declarations": ["input count"],
+			"selectors": ["count"],
+			"match": {
+				"count=1": "Hər oyunçu bir cavab yazır, sonra hamıya göstərilir.",
+				"count=*": "Hər oyunçu {count} cavaba qədər yazır, sonra hamıya göstərilir."
+			}
+		}
+	],
 	"entries_per_player": "Hər oyunçuya cavab",
 	"waiting_for_ideas": "Fikirlər gözlənilir…",
 	"brainstorm_prompt": "Hamı nə barədə düşünsün?",
@@ -543,7 +552,7 @@
 	"shared_place": "Bölüşülən yer",
 	"answer_from": "{name} adlı oyunçunun cavabı",
 	"first_answer_counts": "Komandanızın ilk cavabı sayılır",
-	"not_an_image": "Bu fayl şəkil deyil.",
+	"not_an_image": "Bu fayl şəkil deyil və ya zədələnib.",
 	"files_without_quiz": "{files} faylında viktorina tapılmadı",
 	"share_link_expired": "Bu paylaşım linki artıq işləmir",
 	"share_link_expired_detail": "Paylaşılan viktorinalar {days} gün saxlanılır. Yeni link istəyin.",
@@ -569,7 +578,7 @@
 	"slider_accepts_only": "Yalnız {value} qəbul edir",
 	"correct_between_stops": "Sürgü düzgün cavabda dayana bilmir. Addımı və ya dözüm həddini dəyişin.",
 	"lint_between_stops": "Sürgü düzgün cavabda dayana bilmir",
-	"lint_too_many_stops": "Sürgüdə çox addım var",
+	"lint_too_many_stops": "Sürgüdə çox dayanacaq nöqtəsi var",
 	"pin_keys_hint": "Ox düymələri sahəni hərəkət etdirir. Shift ilə ölçüsünü dəyişir.",
 	"image_too_large": "Bu şəkil çox böyükdür. {size} MB-dan kiçik şəkil istifadə edin.",
 	"loading": "Yüklənir…",
@@ -614,8 +623,10 @@
 	"teammate_is_you": "Bu sizsiniz! Başqa heç kimin belə adı yoxdur",
 	"answers_alike": "“{first}” və “{second}” eyni cavab sayılır, biri kifayətdir.",
 	"other_version": "{title} (digər versiya)",
-	"kept_both_versions": "İki cihazda redaktə edildiyi üçün hər iki versiya saxlanıldı. Digərinin adı: {titles}.",
+	"kept_both_versions": "İki cihazda və ya iki vərəqdə redaktə edildiyi üçün hər iki versiya saxlanıldı. Digərinin adı: {titles}.",
 	"pin_area_position": "Düzgün sahə təxminən soldan {x}%, yuxarıdan {y}% məsafədədir",
 	"pin_arrow_keys": "Ox düymələri sancağınızı hərəkət etdirir",
-	"votes_cast": "Səs"
+	"votes_cast": "Səs",
+	"wrong_pick_cancels": "Hər səhv seçim bir doğrunu silir",
+	"free_no_account": "Pulsuzdur, heç kimə hesab lazım deyil."
 }

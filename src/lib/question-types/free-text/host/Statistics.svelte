@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ResponseList from '$lib/game/ResponseList.svelte';
+	import ResponseList, { cardSize } from '$lib/game/ResponseList.svelte';
 	import WordCloud from '$lib/game/WordCloud.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
@@ -40,6 +40,7 @@
 	{onnext}
 	{onlock}
 	responses={{ count: results.total_count }}
+	smallest={mode === 'OpenEnded' ? cardSize(responses.length) : undefined}
 >
 	<div class="content">
 		{#if results.total_count > 0}

@@ -16,8 +16,12 @@ export const load: PageLoad = async () => {
 			getLocalCreations(db, known?.creations, FIRST_PICTURES),
 			getLocalReports(db)
 		]);
-		if (!known) galleryCache.status = { creations, reports, syncing: false, db };
-		else if (!creationsEqual(known.creations, creations)) {
+		if (!known) {
+			galleryCache.status = { creations, reports, syncing: false, db };
+			return;
+		}
+		known.reports = reports;
+		if (!creationsEqual(known.creations, creations)) {
 			known.creations = creations;
 			known.pendingCreations = undefined;
 		}

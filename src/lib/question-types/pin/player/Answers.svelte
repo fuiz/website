@@ -4,6 +4,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { keepDraft } from '$lib/question-types/player/draft';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
+	import { readyToType } from '$lib/question-types/player/readyToType';
 	import type { Media, PinPoint } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 
@@ -34,7 +35,7 @@
 </script>
 
 <PlayerLayout {name} {score}>
-	<div class="stack">
+	<div class="stack" {@attach readyToType}>
 		<div class="question"><TextBar text={questionText} fit /></div>
 		<div class="board">
 			<div class="fill">
@@ -43,7 +44,7 @@
 		</div>
 		<div class="actions">
 			<div class="position" role="status">{position}</div>
-			<p class="hint">{pin ? m.pin_move_hint() : m.pin_place_hint()}</p>
+			<p class="hint" data-spoken={pin ? undefined : ''}>{pin ? m.pin_move_hint() : m.pin_place_hint()}</p>
 			<FancyButton disabled={pin === undefined} onclick={() => pin && onanswer(pin)}>
 				<div class="submit">{m.submit()}</div>
 			</FancyButton>
@@ -106,7 +107,7 @@
 	}
 
 	/* On its side, a phone has the room next to the picture, not above and below it. */
-	@media (max-height: 30rem) and (min-width: 40rem) {
+	@media (max-height: 30rem) and (min-width: 25rem) and (min-aspect-ratio: 3 / 2) {
 		.stack {
 			grid-template: 1fr auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr);
 			column-gap: 1em;

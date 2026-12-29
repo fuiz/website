@@ -29,6 +29,9 @@
 
 	let movedAt = 0;
 	let enteredAt = 0;
+	/** The name the mouse was moved to. One that comes up or slides under a mouse at rest, like
+	 *  where the game was just started from, is not crossed out before the whole room. */
+	let pointed = $state<string>();
 	/** The name tapped once. A finger can't point first, and taps names by mistake. */
 	let armed = $state<string>();
 
@@ -53,7 +56,10 @@
 		}
 		// Someone joining can slide another name under a pointer about to click
 		const slidUnder = enteredAt >= movedAt && performance.now() - movedAt < MOVED_MS;
-		if (kind === 'mouse' && slidUnder) return;
+		if (kind === 'mouse' && (slidUnder || pointed !== player)) {
+			pointed = player;
+			return;
+		}
 
 		const button = event.currentTarget;
 		// In a crowd, the names past what fits are there but hidden
@@ -62,6 +68,7 @@
 		);
 		const byKeyboard = button.matches(':focus-visible');
 		armed = undefined;
+		pointed = undefined;
 		onkick?.(player);
 		await tick();
 		if (byKeyboard && next instanceof HTMLElement) next.focus();
@@ -76,13 +83,19 @@
 		class="player"
 		class:kickable={onkick !== undefined && !selectable}
 		class:selected
-		class:armed={armed === player}
+		class:armed={armed === player || pointed === player}
 		disabled={!interactive}
 		title={onkick !== undefined && !selectable ? m.remove_player({ name: player }) : undefined}
 		aria-label={onkick !== undefined && !selectable
 			? m.remove_player({ name: player })
 			: undefined}
 		onpointerenter={() => (enteredAt = performance.now())}
+		onpointermove={({ pointerType, movementX, movementY }) => {
+			if (pointerType !== 'touch' && (movementX || movementY)) pointed = player;
+		}}
+		onpointerleave={() => {
+			if (pointed === player) pointed = undefined;
+		}}
 		onclick={(event) => {
 			if (selectable) {
 				if (!selected && players.filter(([, s]) => s).length >= (max ?? players.length)) {
@@ -138,13 +151,6 @@
 	.kickable:focus-visible {
 		background: color-mix(in srgb, var(--surface-container-high) 80%, red);
 		text-decoration: line-through;
-	}
-	/* A finger leaves the name it tapped looking pointed at. */
-	@media (hover: hover) {
-		.kickable:hover {
-			background: color-mix(in srgb, var(--surface-container-high) 80%, red);
-			text-decoration: line-through;
-		}
 	}
 	.player:focus-visible {
 		outline: 2px solid var(--primary-ink);

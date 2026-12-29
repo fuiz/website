@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import { env } from '$env/dynamic/public';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
+	import { captureList, type ListPlace, returnTo } from '$lib/listPlace';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import {
@@ -16,12 +17,28 @@
 		syncRemoteReports,
 		takeKept
 	} from '$lib/storage';
+	import type { Snapshot } from './$types';
 	import Gallery from './Gallery.svelte';
 	import { creationsEqual, FIRST_PICTURES, type GalleryStatus, galleryCache } from './galleryCache';
 
 	let { data } = $props();
 
 	let status = $state<'loading' | 'blocked' | GalleryStatus>(galleryCache.status ?? 'loading');
+
+	let term = $state('');
+	let gallery = $state<ReturnType<typeof Gallery>>();
+
+	export const snapshot: Snapshot<ListPlace> = {
+		capture: () => captureList(term),
+		restore: async (place) => {
+			if (place.term) {
+				gallery?.skipNextMove();
+				term = place.term;
+				await tick();
+			}
+			returnTo(place);
+		}
+	};
 
 	/** A sync goes on when this page is left, but what it has to say waits for somebody to read it */
 	let left = false;
@@ -169,6 +186,8 @@
 	<StorageBlocked />
 {:else}
 	<Gallery
+		bind:this={gallery}
+		bind:term
 		bind:creations={status.creations}
 		bind:pendingCreations={status.pendingCreations}
 		reports={status.reports}

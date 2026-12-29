@@ -58,6 +58,7 @@
 	{onlock}
 	responses={{ count: players }}
 	tooLong={0.7}
+	smallest={1.5}
 >
 	<VerticalSplit>
 		{#snippet top()}

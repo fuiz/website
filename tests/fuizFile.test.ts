@@ -39,6 +39,16 @@ describe('readFuiz', () => {
 		expect(() => canonicalize(read)).not.toThrow();
 	});
 
+	it('gives a slider the step a file may leave out', () => {
+		const read = readFuiz({
+			title: 'T',
+			slides: [{ Slider: { title: 'S', range: { min: 0, max: 9 } } }]
+		});
+		expect(read.slides[0]).toEqual({
+			Slider: { title: 'S', range: { min: 0, max: 9, step: 1 } }
+		} as never);
+	});
+
 	it('refuses what only looks like one', () => {
 		for (const slide of [
 			1,
@@ -48,7 +58,8 @@ describe('readFuiz', () => {
 			{ Order: { title: 'x' } },
 			{ TypeAnswer: { title: 'x', answers: [1] } },
 			{ MultipleChoice: { title: 'x', answers: ['a'] } },
-			{ Slider: { title: 'x' } }
+			{ Slider: { title: 'x' } },
+			{ Slider: { title: 'x', range: { min: 0 } } }
 		]) {
 			expect(() => readFuiz({ title: 'T', slides: [slide] })).toThrow();
 		}

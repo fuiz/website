@@ -126,6 +126,13 @@
 		}
 	}
 
+	/* On its side with the text set large, a phone would show one answer at a time. */
+	@media (max-height: 20rem) and (min-width: 25rem) and (min-aspect-ratio: 3 / 2) {
+		#inner.fill:not(:has(> :global(:nth-child(3):last-child))) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
 	/* In a team, a player reads only some of the answers and knows the rest by their symbols.
 	   A symbol fits a tile of any size, so they share the screen and never run past it. */
 	#inner.mixed {

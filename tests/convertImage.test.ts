@@ -93,6 +93,7 @@ describe('images the server would turn down', () => {
 	it('knows an SVG by its start, and no other markup', () => {
 		expect(isSvg(bytes('<svg xmlns="x">'))).toBe(true);
 		expect(isSvg(bytes('\ufeff<?xml version="1.0"?>\n<!-- a --><svg\nwidth="1">'))).toBe(true);
+		expect(isSvg(bytes('<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "x" ['))).toBe(true);
 		expect(isSvg(bytes('<html><body>'))).toBe(false);
 	});
 

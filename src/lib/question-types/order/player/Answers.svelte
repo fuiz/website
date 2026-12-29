@@ -57,6 +57,25 @@
 		said = `${items[index].answer}: ${index + 1}/${items.length}`;
 	}
 
+	/** How soon after one tap on an arrow another there is still about the same item. */
+	const AGAIN_MS = 500;
+	let taps: { item: number; row: number; by: 1 | -1; at: number } | undefined;
+
+	/**
+	 * Quick taps on one arrow move one item on and on. It goes out from under the finger, and the
+	 * second tap would hit the item that has come in its place and swap the two back.
+	 */
+	function press(row: number, by: 1 | -1) {
+		const at = performance.now();
+		const again = taps?.by === by && taps.row === row && at - taps.at < AGAIN_MS;
+		const item = again && taps ? taps.item : items[row].id;
+		taps = { item, row, by, at };
+		step(
+			items.findIndex(({ id }) => id === item),
+			by
+		);
+	}
+
 	/** Moves an item by its arrows, which stay under the focus wherever the item goes. */
 	async function step(from: number, by: 1 | -1) {
 		const to = from + by;
@@ -218,14 +237,14 @@
 							<IconButton
 								alt="{m.move_up()}: {item.answer}"
 								disabled={index === 0}
-								onclick={() => step(index, -1)}
+								onclick={() => press(index, -1)}
 							>
 								<ArrowUpward height="1.4em" />
 							</IconButton>
 							<IconButton
 								alt="{m.move_down()}: {item.answer}"
 								disabled={index === items.length - 1}
-								onclick={() => step(index, 1)}
+								onclick={() => press(index, 1)}
 							>
 								<ArrowDownward height="1.4em" />
 							</IconButton>

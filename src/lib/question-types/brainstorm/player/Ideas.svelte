@@ -42,7 +42,7 @@
 		if (filled.length > 0) onanswer(filled);
 	}}
 >
-	<p class="hint">{m.brainstorm_idea_hint({ count: maxIdeas })}</p>
+	<p class="hint" data-spoken>{m.brainstorm_idea_hint({ count: maxIdeas })}</p>
 
 	<EntryList
 		bind:entries={ideas}
