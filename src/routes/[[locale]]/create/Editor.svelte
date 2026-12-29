@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { onDestroy, tick, untrack } from 'svelte';
+	import { onDestroy, onMount, tick, untrack } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
-	import { downloadFuiz, removeIds, shareAndCopyURL } from '$lib/clientOnly';
+	import { addIds, downloadFuiz, removeIds, shareAndCopyURL } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { lintProblemMessages } from '$lib/question-types/lintMessages';
-	import { type Database, type ExportedFuiz, updateCreation } from '$lib/storage';
+	import { describeProblems } from '$lib/question-types/lintMessages';
+	import { type Database, type ExportedFuiz, getCreation, updateCreation } from '$lib/storage';
 	import type { Base64Media, GenericFuizConfig } from '$lib/types';
 	import { debounce, plainCopy } from '$lib/util';
 	import { begin, record, redo, same, undo } from './history';
@@ -38,7 +38,13 @@
 	/** Whether the last changes could not be stored */
 	let unsaved = $state(false);
 
+	/** Other tabs with the same quiz open, which would otherwise save over what is done here */
+	let tabs: BroadcastChannel | undefined;
+	/** Whether something here isn't stored yet */
+	let pending = false;
+
 	const updateStorage = debounce(async () => {
+		pending = false;
 		exportedFuiz = {
 			...exportedFuiz,
 			versionId: exportedFuiz.versionId + 1
@@ -54,11 +60,41 @@
 				db
 			);
 			unsaved = false;
+			tabs?.postMessage(exportedFuiz.versionId);
 		} catch (error) {
 			console.error('Failed to save the quiz', error);
 			unsaved = true;
+			pending = true;
 		}
 	}, 500);
+
+	/** Whether the quiz as it is now came from storage, and so has nothing to save */
+	let adopted = false;
+
+	/** Takes over what another tab has stored since. What is being changed here goes first. */
+	async function catchUp() {
+		const stored = await getCreation(id, db);
+		if (!stored || stored.versionId <= exportedFuiz.versionId) return;
+		if (pending) {
+			// Saved after theirs, so that they take over this one in turn
+			exportedFuiz.versionId = stored.versionId;
+			return;
+		}
+		adopted = true;
+		exportedFuiz = stored;
+		config = addIds(stored.config);
+		selectedSlideIndex = Math.max(0, Math.min(selectedSlideIndex, config.slides.length - 1));
+	}
+
+	onMount(() => {
+		tabs = new BroadcastChannel(`fuiz-quiz-${id}`);
+		tabs.onmessage = catchUp;
+		return () => {
+			// What is saved on the way out is still told to the others
+			const last = tabs;
+			setTimeout(() => last?.close(), 1000);
+		};
+	});
 
 	type Quiz = typeof config;
 
@@ -135,9 +171,13 @@
 		plainCopy(config);
 		untrack(() => {
 			if (opened) {
-				updateStorage();
+				if (!adopted) {
+					pending = true;
+					updateStorage();
+				}
 				recordStep();
 			}
+			adopted = false;
 			opened = true;
 		});
 	});
@@ -147,7 +187,9 @@
 	beforeNavigate(updateStorage.flush);
 	onDestroy(updateStorage.flush);
 
-	let errorMessage = $derived(lintProblemMessages(config));
+	let problems = $derived(describeProblems(config));
+
+	let main = $state<Main>();
 
 	const onShare = () => shareAndCopyURL(removeIds(plainCopy(config)));
 	const onDownload = () => downloadFuiz(removeIds(plainCopy(config)));
@@ -157,6 +199,8 @@
 <svelte:document
 	onvisibilitychange={() => {
 		if (document.visibilityState === 'hidden') updateStorage.flush();
+		// A tab put to sleep in the background may not have heard of it
+		else catchUp();
 	}}
 />
 
@@ -168,7 +212,8 @@
 		{showShare}
 		onshare={onShare}
 		ondownload={onDownload}
-		{errorMessage}
+		{problems}
+		onproblem={(slide) => main?.show(slide)}
 		{history}
 	/>
 	{#if unsaved}
@@ -176,7 +221,7 @@
 			<ErrorMessage errorMessage={m.changes_not_saved()} />
 		</div>
 	{/if}
-	<Main bind:config bind:selectedSlideIndex {deleted} {ondeleted} onundo={history.undo} />
+	<Main bind:this={main} bind:config bind:selectedSlideIndex {deleted} {ondeleted} onundo={history.undo} />
 </div>
 
 <style>

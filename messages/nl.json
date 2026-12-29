@@ -701,5 +701,8 @@
 	"results": "Resultaten",
 	"undo": "Ongedaan maken",
 	"redo": "Opnieuw",
-	"question_deleted": "Vraag verwijderd"
+	"question_deleted": "Vraag verwijderd",
+	"question_type": "Vraagtype",
+	"same_times_everywhere": "Zelfde tijden voor alle vragen",
+	"same_times_points_everywhere": "Zelfde tijden en punten voor alle vragen"
 }

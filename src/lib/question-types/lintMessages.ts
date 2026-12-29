@@ -30,20 +30,27 @@ export function lintIssueMessage(issue: LintIssue | undefined): string | undefin
 }
 
 /**
- * What is wrong with a fuiz and where, one line per slide naming its number and type, for
- * places that see the whole fuiz at once; undefined when nothing is
+ * What is wrong with a fuiz, one line per slide naming its number and type, for places that
+ * see the whole fuiz at once, and where (from 0)
  */
-export function lintProblemMessages<T>(config: GenericFuizConfig<T>): string[] | undefined {
-	if (config.slides.length === 0) return [m.no_slides()];
-	const problems = lintProblems(config);
-	if (problems.length === 0) return undefined;
-	return problems.map(({ issue, slide }) =>
-		m.lint_on_slide({
+export function describeProblems<T>(
+	config: GenericFuizConfig<T>
+): { message: string; slide?: number }[] {
+	if (config.slides.length === 0) return [{ message: m.no_slides() }];
+	return lintProblems(config).map(({ issue, slide }) => ({
+		message: m.lint_on_slide({
 			number: slide + 1,
 			type: slideTypeLabel(config.slides[slide]),
 			problem: problemDescription(issue)
-		})
-	);
+		}),
+		slide
+	}));
+}
+
+/** Only the lines; undefined when nothing is wrong */
+export function lintProblemMessages<T>(config: GenericFuizConfig<T>): string[] | undefined {
+	const problems = describeProblems(config);
+	return problems.length === 0 ? undefined : problems.map(({ message }) => message);
 }
 
 /** The slide to fix (from 0) when exactly one slide has a problem */

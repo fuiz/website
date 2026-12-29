@@ -1,0 +1,153 @@
+<script lang="ts">
+	import Modal from '$lib/feedback/Modal.svelte';
+	import SectionLabel from '$lib/ui/SectionLabel.svelte';
+	import { type SlideTemplate, slideGroups, slideTemplates } from './slideTemplates';
+
+	let modal = $state<Modal>();
+	let heading = $state('');
+	let current = $state<string>();
+	let onpick: ((template: SlideTemplate) => void) | undefined;
+
+	/** Offers every type of question; `now` is the key of the one there already is, if any. */
+	export function open(title: string, pick: (template: SlideTemplate) => void, now?: string) {
+		heading = title;
+		onpick = pick;
+		current = now;
+		modal?.open();
+	}
+</script>
+
+<Modal bind:this={modal} width="min(72em, calc(100vw - 2em))">
+	<h2 class="modal-title">{heading}</h2>
+	{#each slideGroups as { group, label } (group)}
+		{@const templates = slideTemplates.filter((template) => template.group === group)}
+		<section class="group">
+			<SectionLabel as="h3" --section-label-margin="0 0 0.4em">{label()}</SectionLabel>
+			<div class="slide-types">
+				{#each templates as template (template.key)}
+					<button
+						type="button"
+						class="slide-type"
+						class:current={template.key === current}
+						aria-current={template.key === current ? 'true' : undefined}
+						onclick={() => {
+							modal?.close();
+							if (template.key !== current) onpick?.(template);
+						}}
+					>
+						<div class="slide-type-icon"><template.icon height="2em" width="2em" /></div>
+						<div class="slide-type-body">
+							<div class="slide-type-title">{template.label()}</div>
+							<div class="slide-type-desc">{template.description()}</div>
+						</div>
+					</button>
+				{/each}
+			</div>
+		</section>
+	{/each}
+</Modal>
+
+<style>
+	.modal-title {
+		font-family: var(--alternative-font);
+		margin: 0 0 0.7em;
+		font-size: 1.25em;
+	}
+
+	.group + .group {
+		margin-top: 1em;
+	}
+
+	.slide-types {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(16em, 100%), 1fr));
+		gap: 0.4em;
+	}
+
+	.slide-type {
+		appearance: none;
+		font: inherit;
+		color: inherit;
+		text-align: start;
+		background: var(--surface-container-high);
+		/* Only visible in forced-colors mode, where the fill is dropped. */
+		border: 1px solid transparent;
+		border-radius: 0.5em;
+		padding: 0.6em 0.7em;
+		cursor: pointer;
+		display: grid;
+		grid-template-columns: 2em 1fr;
+		gap: 0.8em;
+		align-items: center;
+		transition: background 100ms ease-out;
+	}
+
+	.slide-type:hover {
+		background: color-mix(in srgb, var(--primary) 14%, var(--surface-container-high));
+	}
+
+	.slide-type.current {
+		background: var(--selected);
+		border-color: var(--primary);
+	}
+
+	.slide-type:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 1px;
+	}
+
+	.slide-type-icon {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		transition: color 100ms ease-out;
+	}
+
+	.slide-type:where(:hover, :focus-visible) .slide-type-icon {
+		color: var(--primary-ink);
+	}
+
+	.slide-type-title {
+		font-family: var(--alternative-font);
+		font-weight: 700;
+		font-size: 0.95em;
+	}
+
+	.slide-type-desc {
+		font-size: 0.75em;
+		opacity: 0.65;
+		line-height: 1.3;
+		margin-top: 0.1em;
+	}
+
+	.slide-type:where(:hover, :focus-visible) .slide-type-desc {
+		opacity: 0.85;
+	}
+
+	/* On a phone the drawings say enough for every type to be in view at once. */
+	@media (max-width: 36em) {
+		.slide-types {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.group + .group {
+			margin-top: 0.7em;
+		}
+
+		.slide-type {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0.15em;
+			align-content: center;
+			padding: 0.4em 0.15em;
+			/* smaller on the narrowest phones, for "Schieberegler" */
+			font-size: min(0.8em, 3.7vw);
+			line-height: 1.15;
+			text-align: center;
+			overflow-wrap: break-word;
+		}
+
+		.slide-type-desc {
+			display: none;
+		}
+	}
+</style>

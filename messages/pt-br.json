@@ -702,5 +702,8 @@
 	"results": "Resultados",
 	"undo": "Desfazer",
 	"redo": "Refazer",
-	"question_deleted": "Pergunta excluída"
+	"question_deleted": "Pergunta excluída",
+	"question_type": "Tipo de pergunta",
+	"same_times_everywhere": "Mesmos tempos em todas as perguntas",
+	"same_times_points_everywhere": "Mesmos tempos e pontos em todas as perguntas"
 }

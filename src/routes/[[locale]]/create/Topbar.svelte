@@ -19,7 +19,8 @@
 	let {
 		title = $bindable(),
 		id,
-		errorMessage,
+		problems,
+		onproblem,
 		onshare,
 		ondownload,
 		showPublish,
@@ -28,8 +29,10 @@
 	}: {
 		title: string;
 		id: number;
-		/** What keeps the fuiz from being hosted, one line per problem */
-		errorMessage: string[] | undefined;
+		/** What keeps the fuiz from being hosted, and the question each problem is on */
+		problems: { message: string; slide?: number }[];
+		/** Goes to the question a problem is on */
+		onproblem: (slide: number) => void;
 		/** Shares the fuiz, and says whether its link was copied */
 		onshare: () => Promise<boolean>;
 		ondownload: () => void;
@@ -40,6 +43,7 @@
 
 	let outcome = $state<CopyOutcome>();
 	let shareWrapper = $state<HTMLDivElement>();
+	let problemList = $state<HTMLDivElement>();
 </script>
 
 <header class="topbar">
@@ -103,20 +107,38 @@
 		<IconButton alt={m.download()} padding="0.4em" onclick={ondownload}>
 			<Download height="1.1em" />
 		</IconButton>
-		<div class="host-wrap" interestfor="error-popover">
+		<div class="host-wrap">
+			<!-- With problems it looks out of use, but a press still tells what they are. -->
 			<FancyButton
-				disabled={errorMessage != undefined}
-				onclick={() => goto(resolve(localizeHref(`/quiz/${id}/host`)))}
+				muted={problems.length > 0}
+				interestfor={problems.length > 0 ? 'error-popover' : undefined}
+				onclick={() => {
+					if (problems.length > 0) problemList?.showPopover();
+					else goto(resolve(localizeHref(`/quiz/${id}/host`)));
+				}}
 			>
 				<div class="host-label">
 					<LiveTv height="1.1em" />
 					<span>{m.host()}</span>
 				</div>
 			</FancyButton>
-			{#if errorMessage}
-				<div id="error-popover" popover="hint" class="fuiz-popover lines">
-					{#each errorMessage as line, i (i)}
-						<div>{line}</div>
+			{#if problems.length > 0}
+				<div bind:this={problemList} id="error-popover" popover="auto" class="fuiz-popover lines">
+					{#each problems as { message, slide }, i (i)}
+						{#if slide === undefined}
+							<div class="line">{message}</div>
+						{:else}
+							<button
+								type="button"
+								class="line"
+								onclick={() => {
+									problemList?.hidePopover();
+									onproblem(slide);
+								}}
+							>
+								{message}
+							</button>
+						{/if}
 					{/each}
 				</div>
 			{/if}
@@ -166,6 +188,7 @@
 	.host-wrap {
 		display: inline-block;
 		margin-inline-start: 0.3em;
+		anchor-name: --start;
 	}
 
 	.host-label {
@@ -227,9 +250,11 @@
 	   popover stays hidden otherwise */
 	.lines {
 		width: max-content;
-		max-width: min(26em, 90vw);
+		box-sizing: border-box;
+		max-width: min(28em, 100vw - 2em);
 		/* the button sits at the top of the page: below it, right edges lined up, clear of
 		   the window's edges */
+		position-anchor: --start;
 		position-area: bottom span-left;
 		position-try-fallbacks: flip-block;
 		margin: 0.5em;
@@ -238,6 +263,31 @@
 	.lines:popover-open {
 		display: flex;
 		flex-direction: column;
-		gap: 0.2em;
+	}
+
+	.line {
+		appearance: none;
+		font: inherit;
+		color: inherit;
+		text-align: start;
+		background: none;
+		border: 1px solid transparent;
+		border-radius: 0.35em;
+		padding: 0.2em 0.4em;
+	}
+
+	/* Leads to the question */
+	button.line {
+		cursor: pointer;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	button.line:hover {
+		background: var(--hover);
+	}
+
+	button.line:focus-visible {
+		outline: 2px solid currentColor;
 	}
 </style>

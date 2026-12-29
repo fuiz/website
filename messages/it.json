@@ -669,5 +669,8 @@
 	"results": "Risultati",
 	"undo": "Annulla",
 	"redo": "Ripeti",
-	"question_deleted": "Domanda eliminata"
+	"question_deleted": "Domanda eliminata",
+	"question_type": "Tipo di domanda",
+	"same_times_everywhere": "Stessi tempi per tutte le domande",
+	"same_times_points_everywhere": "Stessi tempi e punti per tutte le domande"
 }

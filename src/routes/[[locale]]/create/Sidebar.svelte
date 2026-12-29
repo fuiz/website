@@ -3,21 +3,21 @@
 	import { flip } from 'svelte/animate';
 	import { type DndEvent, dndzone } from 'svelte-dnd-action';
 	import { limits } from '$lib/clientOnly';
-	import Modal from '$lib/feedback/Modal.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Slide } from '$lib/types';
 	import { newId } from '$lib/typing';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
-	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import { plainCopy } from '$lib/util';
 	import Add from '~icons/material-symbols/add';
 	import ChevronLeft from '~icons/material-symbols/chevron-left';
 	import ChevronRight from '~icons/material-symbols/chevron-right';
 	import FirstPage from '~icons/material-symbols/first-page';
 	import LastPage from '~icons/material-symbols/last-page';
-	import { slideGroups, slideTemplates } from './slideTemplates';
+	import { convertSlide, slideKind } from './convert';
+	import type { SlideTemplate } from './slideTemplates';
 	import Thumbnail from './Thumbnail.svelte';
+	import TypePicker from './TypePicker.svelte';
 
 	let {
 		slides = $bindable(),
@@ -58,9 +58,14 @@
 	}
 
 	let section = $state<HTMLElement>();
+	let stripHeight = $state(0);
 
 	function clamp(min: number, value: number, max: number): number {
 		return Math.min(max, Math.max(value, min));
+	}
+
+	export function show(index: number) {
+		return changeSelected(index);
 	}
 
 	async function changeSelected(newValue: number) {
@@ -89,7 +94,7 @@
 	// A slide opened by its number may be far down the list.
 	onMount(() => changeSelected(selectedSlideIndex));
 
-	let addModal = $state<Modal>();
+	let picker = $state<TypePicker>();
 	async function remove(index: number) {
 		slides.splice(index, 1);
 		if (index <= selectedSlideIndex) await changeSelected(selectedSlideIndex - 1);
@@ -98,11 +103,55 @@
 
 	/** Offers the kinds of question to add. */
 	export function add() {
-		addModal?.open();
+		picker?.open(m.add_slide(), addSlide);
 	}
 
-	async function addSlide(create: (id: number) => Slide) {
-		addModal?.close();
+	/** Offers the types the open question could be instead. */
+	export function changeType() {
+		const slide = slides.at(selectedSlideIndex);
+		if (!slide) return;
+		const kind = slideKind(slide, [m.answer_true(), m.answer_false()]);
+		const change = ({ create }: SlideTemplate) => {
+			const fresh = create(slide.id);
+			const index = slides.findIndex(({ id }) => id === slide.id);
+			if (index !== -1) slides[index] = convertSlide(plainCopy(slide), fresh, maxAnswers(fresh));
+		};
+		picker?.open(m.question_type(), change, kind);
+	}
+
+	function maxAnswers(slide: Slide): number {
+		return 'TypeAnswer' in slide
+			? limits.fuiz.typeAnswer.maxAnswerCount
+			: limits.fuiz.multipleChoice.maxAnswerCount;
+	}
+
+	/** Arrow keys go through the questions, and Delete removes the one they are on. */
+	async function onkeydown(event: KeyboardEvent) {
+		const thumb = event.target instanceof Element && event.target.closest('.thumb');
+		if (!thumb || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+		const from = slides.findIndex((_, i) => thumb.closest(`#slide_${i}`));
+		if (from === -1) return;
+		const rtl = getComputedStyle(thumb).direction === 'rtl';
+		const steps: Record<string, number> = {
+			ArrowDown: from + 1,
+			ArrowUp: from - 1,
+			ArrowRight: rtl ? from - 1 : from + 1,
+			ArrowLeft: rtl ? from + 1 : from - 1,
+			Home: 0,
+			End: slides.length - 1
+		};
+		if (event.key === 'Delete') {
+			event.preventDefault();
+			await remove(from);
+		} else if (event.key in steps) {
+			event.preventDefault();
+			await changeSelected(steps[event.key]);
+		} else return;
+		await tick();
+		document.querySelector<HTMLElement>(`#slide_${selectedSlideIndex} .thumb`)?.focus();
+	}
+
+	async function addSlide({ create }: SlideTemplate) {
 		// `slides` is a deeply reactive prop, so pushing is enough; no
 		// `slides = slides` reassignment is needed to trigger an update.
 		slides.push(create(newId()));
@@ -114,13 +163,20 @@
 	}
 </script>
 
-<div id="sidebar" class:bare={slides.length === 0}>
-	<div class="sidebar-body switched">
-		<div class="slides-wrap">
-			<section
+<nav
+	id="sidebar"
+	class:bare={slides.length === 0}
+	aria-label={m.questions_title()}
+	style:--strip="{stripHeight}px"
+>
+	<div class="sidebar-body">
+		<!-- Only listens to the questions inside -->
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="slides-wrap" bind:clientHeight={stripHeight} {onkeydown}>
+			<div
 				bind:this={section}
 				use:dndzone={{ items: slides, flipDurationMs: 100, dropTargetStyle: {}, delayTouchStart: true }}
-				class="slides switched"
+				class="slides"
 				onconsider={handleConsider}
 				onfinalize={handleFinalize}
 			>
@@ -134,7 +190,11 @@
 							{slide}
 							{index}
 							selected={index === selectedSlideIndex}
-							onselect={() => changeSelected(index)}
+							onselect={() => {
+								changeSelected(index);
+								// The list keeps a press from doing so, which starts a drag there
+								document.querySelector<HTMLElement>(`#slide_${index} .thumb`)?.focus();
+							}}
 							ondelete={() => remove(index)}
 							full={slides.length >= limits.fuiz.maxSlidesCount}
 							onduplicate={() => {
@@ -147,7 +207,7 @@
 						/>
 					</div>
 				{/each}
-			</section>
+			</div>
 		</div>
 		<div class="notice" role="status">
 			{#if deleted}
@@ -162,8 +222,8 @@
 			>
 				<div class="add-label">
 					<span>
-						<Add height="1.2em" title={m.add_slide()} />
-						<span class="would-be-hidden">{m.add_slide()}</span>
+						<Add height="1.2em" />
+						<span class="words">{m.add_slide()}</span>
 					</span>
 				</div>
 			</QuietButton>
@@ -185,7 +245,7 @@
 		</div>
 		<div>
 			<div class="counter">
-				{selectedSlideIndex + 1}
+				{selectedSlideIndex + 1} / {slides.length}
 			</div>
 		</div>
 		<div>
@@ -204,32 +264,9 @@
 			>
 		</div>
 	</div>
-</div>
+</nav>
 
-<Modal bind:this={addModal} width="min(72em, calc(100vw - 2em))">
-	<h2 class="modal-title">{m.add_slide()}</h2>
-	{#each slideGroups as { group, label } (group)}
-		{@const templates = slideTemplates.filter((template) => template.group === group)}
-		<section class="group">
-			<SectionLabel as="h3" --section-label-margin="0 0 0.4em">{label()}</SectionLabel>
-			<div class="slide-types">
-				{#each templates as template (template.key)}
-					<button
-						type="button"
-						class="slide-type"
-						onclick={() => addSlide(template.create)}
-					>
-						<div class="slide-type-icon"><template.icon height="2em" width="2em" /></div>
-						<div class="slide-type-body">
-							<div class="slide-type-title">{template.label()}</div>
-							<div class="slide-type-desc">{template.description()}</div>
-						</div>
-					</button>
-				{/each}
-			</div>
-		</section>
-	{/each}
-</Modal>
+<TypePicker bind:this={picker} />
 
 <style>
 	#sidebar {
@@ -242,6 +279,7 @@
 	.sidebar-body {
 		flex: 1;
 		display: flex;
+		flex-direction: column;
 		align-items: stretch;
 		justify-content: space-between;
 		box-sizing: border-box;
@@ -261,6 +299,7 @@
 		width: 0;
 		min-width: 100%;
 		min-height: 100%;
+		flex-direction: column;
 		gap: 0.2em;
 		overflow: auto;
 	}
@@ -273,14 +312,11 @@
 
 	.counter {
 		height: 1.2em;
-		aspect-ratio: 1/1;
-		padding: 0.2em;
+		min-width: 3em;
+		padding: 0.2em 0.4em;
+		white-space: nowrap;
 		text-align: center;
 		font-weight: bold;
-	}
-
-	.switched {
-		flex-direction: column;
 	}
 
 	.notice:not(:empty) {
@@ -349,124 +385,17 @@
 		vertical-align: -0.25em;
 	}
 
-	.modal-title {
-		font-family: var(--alternative-font);
-		margin: 0 0 0.7em;
-		font-size: 1.25em;
-	}
-
-	.group + .group {
-		margin-top: 1em;
-	}
-
-	.slide-types {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(16em, 100%), 1fr));
-		gap: 0.4em;
-	}
-
-	.slide-type {
-		appearance: none;
-		font: inherit;
-		color: inherit;
-		text-align: start;
-		background: var(--surface-container-high);
-		/* Only visible in forced-colors mode, where the fill is dropped. */
-		border: 1px solid transparent;
-		border-radius: 0.5em;
-		padding: 0.6em 0.7em;
-		cursor: pointer;
-		display: grid;
-		grid-template-columns: 2em 1fr;
-		gap: 0.8em;
-		align-items: center;
-		transition: background 100ms ease-out;
-	}
-
-	.slide-type:hover {
-		background: color-mix(in srgb, var(--primary) 14%, var(--surface-container-high));
-	}
-
-	.slide-type:focus-visible {
-		outline: 2px solid var(--primary);
-		outline-offset: 1px;
-	}
-
-	.slide-type-icon {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		transition: color 100ms ease-out;
-	}
-
-	.slide-type:where(:hover, :focus-visible) .slide-type-icon {
-		color: var(--primary-ink);
-	}
-
-	.slide-type-title {
-		font-family: var(--alternative-font);
-		font-weight: 700;
-		font-size: 0.95em;
-	}
-
-	.slide-type-desc {
-		font-size: 0.75em;
-		opacity: 0.65;
-		line-height: 1.3;
-		margin-top: 0.1em;
-	}
-
-	.slide-type:where(:hover, :focus-visible) .slide-type-desc {
-		opacity: 0.85;
-	}
-
-	/* On a phone the drawings say enough for every type to be in view at once. */
-	@media (max-width: 36em) {
-		.slide-types {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-
-		.group + .group {
-			margin-top: 0.7em;
-		}
-
-		.slide-type {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 0.15em;
-			align-content: center;
-			padding: 0.4em 0.15em;
-			/* smaller on the narrowest phones, for "Schieberegler" */
-			font-size: min(0.8em, 3.7vw);
-			line-height: 1.15;
-			text-align: center;
-			overflow-wrap: break-word;
-		}
-
-		.slide-type-desc {
-			display: none;
-		}
-	}
-
 	@media only screen and (max-width: 900px) {
-		.sidebar-body {
-			position: static;
-			max-height: none;
-		}
-
-		.slides {
-			height: unset;
-		}
-
-		#controls {
-			display: flex;
-			justify-content: center;
-			align-items: center;
-			gap: 0.2em;
-		}
-
+		/* The buttons to go through the questions stay at the bottom of the screen, and
+		   the questions themselves wait right below them, at the end of the page. */
 		#sidebar {
+			position: sticky;
+			bottom: calc(-1 * var(--strip));
+			z-index: 1;
 			width: unset;
-			height: unset;
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: center;
 		}
 
 		/* Nothing to list or go through yet: the button in the middle does it all */
@@ -474,18 +403,20 @@
 			display: none;
 		}
 
-		.switched {
-			flex-direction: row;
+		.sidebar-body {
+			display: contents;
 		}
 
-		/* The notice gets a line of its own below the questions. */
-		.sidebar-body {
-			flex-wrap: wrap;
+		#controls {
+			display: flex;
+			align-items: center;
+			gap: 0.2em;
+			grid-row: 1;
 		}
 
 		.notice {
-			order: 1;
-			flex-basis: 100%;
+			grid-row: 2;
+			grid-column: 1 / -1;
 		}
 
 		.notice:not(:empty) {
@@ -493,8 +424,47 @@
 			margin-top: 0;
 		}
 
-		.would-be-hidden {
+		.slides-wrap {
+			grid-row: 3;
+			grid-column: 1 / -1;
+			/* A grid item is as wide as its content unless told otherwise */
+			min-width: 0;
+		}
+
+		.slides {
+			height: unset;
+			min-height: 0;
+			flex-direction: row;
+		}
+	}
+
+	/* The words leave their place to the buttons, and are still read out. */
+	@media only screen and (max-width: 36em) {
+		.words {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+
+		#controls,
+		#add-button {
+			font-size: 1.1em;
+		}
+	}
+
+	/* 320px: room for the way back and on, the ends are a few steps away */
+	@media only screen and (max-width: 22em) {
+		#controls > div:is(:first-child, :last-child) {
 			display: none;
+		}
+	}
+
+	/* A field gone to by the keyboard stops above the buttons, not behind them. */
+	@media only screen and (max-width: 900px) {
+		:global(html:has(#sidebar)) {
+			scroll-padding-bottom: 5em;
 		}
 	}
 </style>

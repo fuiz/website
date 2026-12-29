@@ -561,5 +561,8 @@
 	"results": "Nəticələr",
 	"undo": "Geri al",
 	"redo": "Təkrarla",
-	"question_deleted": "Sual silindi"
+	"question_deleted": "Sual silindi",
+	"question_type": "Sual növü",
+	"same_times_everywhere": "Bütün suallar üçün eyni vaxt",
+	"same_times_points_everywhere": "Bütün suallar üçün eyni vaxt və bal"
 }

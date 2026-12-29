@@ -561,5 +561,8 @@
 	"results": "Hasil",
 	"undo": "Urungkan",
 	"redo": "Ulangi",
-	"question_deleted": "Pertanyaan dihapus"
+	"question_deleted": "Pertanyaan dihapus",
+	"question_type": "Jenis pertanyaan",
+	"same_times_everywhere": "Waktu sama untuk semua pertanyaan",
+	"same_times_points_everywhere": "Waktu dan poin sama untuk semua pertanyaan"
 }

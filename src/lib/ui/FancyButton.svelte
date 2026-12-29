@@ -6,6 +6,8 @@
 	let {
 		palette = undefined,
 		disabled = false,
+		muted = false,
+		interestfor = undefined,
 		active = true,
 		type = undefined,
 		height = undefined,
@@ -15,6 +17,10 @@
 	}: {
 		palette?: Palette;
 		disabled?: boolean;
+		/** Looks disabled, for a button that says why when pressed. */
+		muted?: boolean;
+		/** Id of the popover to show while pointed at */
+		interestfor?: string;
 		active?: boolean;
 		type?: 'button' | 'submit' | 'reset';
 		height?: string;
@@ -25,7 +31,7 @@
 	} = $props();
 </script>
 
-<FancyButtonBase {type} {palette} {disabled} {active} {height} {pressed} {onclick}>
+<FancyButtonBase {type} {palette} {disabled} {muted} {interestfor} {active} {height} {pressed} {onclick}>
 	<div class="content">
 		{@render children?.()}
 	</div>

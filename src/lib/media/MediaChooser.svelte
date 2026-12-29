@@ -1,6 +1,7 @@
 <script lang="ts">
 	import objectHash from 'object-hash';
 	import type { Snippet } from 'svelte';
+	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Media } from '$lib/types';
@@ -19,6 +20,8 @@
 	} = $props();
 
 	let dragOver = $state(false);
+	/** Whether a picture is being made ready, which takes a moment for a large photo */
+	let loading = $state(false);
 	let formatError = $state<string>();
 	let editingAlt = $state(false);
 	let altDraft = $state('');
@@ -37,6 +40,32 @@
 		loadFile(picture);
 	}
 
+	const bringsFile = (event: DragEvent) =>
+		!!event.dataTransfer?.types.includes('Files') && !document.querySelector('dialog[open]');
+
+	/**
+	 * A picture can be dropped anywhere on the page, also over the one there is. Beside the
+	 * frame, the browser would leave the page to show the file.
+	 */
+	function dragover(event: DragEvent) {
+		if (!bringsFile(event)) return;
+		event.preventDefault();
+		dragOver = true;
+	}
+
+	function dragleave(event: DragEvent) {
+		// Without one it left the window
+		if (event.relatedTarget === null) dragOver = false;
+	}
+
+	function drop(event: DragEvent) {
+		dragOver = false;
+		if (!bringsFile(event)) return;
+		event.preventDefault();
+		const file = event.dataTransfer?.files.item(0);
+		if (file) loadFile(file);
+	}
+
 	async function loadFile(file: Blob | undefined) {
 		const load = ++loads;
 		dragOver = false;
@@ -46,23 +75,37 @@
 			return;
 		}
 
+		loading = true;
+		try {
+			await use(file, () => load === loads);
+		} finally {
+			if (load === loads) loading = false;
+		}
+	}
+
+	async function use(file: Blob, isLast: () => boolean) {
 		const prepared = await prepareImage(file);
-		if (load !== loads) return;
+		if (!isLast()) return;
 		if ('unsupported' in prepared) {
 			formatError = m.image_format_unsupported({ format: prepared.unsupported });
 			return;
 		}
 
 		const data = await readImage(prepared.file);
-		if (load !== loads) return;
+		if (!isLast()) return;
 		if (data === undefined) {
 			formatError = m.not_an_image();
 			return;
 		}
+		editingAlt = false;
 		media = { Image: { Base64: { data, alt: '', hash: objectHash(data) } } };
 	}
 
 	function remove() {
+		// One still being made ready isn't wanted either
+		loads++;
+		loading = false;
+		formatError = undefined;
 		media = undefined;
 		editingAlt = false;
 	}
@@ -88,7 +131,7 @@
 	});
 </script>
 
-<svelte:window onpaste={paste} />
+<svelte:window onpaste={paste} ondragover={dragover} ondragleave={dragleave} ondrop={drop} />
 
 {#if !media}
 	<input
@@ -103,26 +146,14 @@
 		for="image_input"
 		class="dropzone palette-0"
 		class:drag-over={dragOver}
-		ondragover={(e) => {
-			e.preventDefault();
-			dragOver = true;
-		}}
-		ondragenter={() => {
-			dragOver = true;
-		}}
-		ondragleave={() => {
-			dragOver = false;
-		}}
-		ondrop={(e) => {
-			e.preventDefault();
-			dragOver = false;
-			const files = e.dataTransfer?.files ?? undefined;
-			if (files && files.length > 0) {
-				loadFile(e.dataTransfer?.files?.item(0) ?? undefined);
-			}
-		}}
+		class:loading
+		aria-busy={loading}
 	>
-		<AddPhotoAlternateOutline height="1.6em" />
+		{#if loading}
+			<span class="spinner"><LoadingCircle borderWidth={3} /></span>
+		{:else}
+			<AddPhotoAlternateOutline height="1.6em" />
+		{/if}
 		<span>{m.open_image()}</span>
 		{#if formatError}
 			<span class="format-error" role="alert">{formatError}</span>
@@ -131,12 +162,21 @@
 {:else if 'Image' in media}
 	{#if 'Base64' in media.Image}
 		{@const currentAlt = media.Image.Base64.alt}
-		<div class="image-card" class:wide={picture}>
+		<div
+			class="image-card"
+			class:wide={picture}
+			class:drag-over={dragOver}
+			class:loading
+			aria-busy={loading}
+		>
 			{#if picture}
 				{@render picture(remove)}
 			{:else}
 			<div class="image-frame">
 				<img class="image" src={media.Image.Base64.data} alt={currentAlt} />
+				{#if loading}
+					<span class="spinner"><LoadingCircle borderWidth={3} /></span>
+				{/if}
 				<button
 					type="button"
 					class="remove-btn"
@@ -146,6 +186,9 @@
 					<DeleteOutline height="1em" />
 				</button>
 			</div>
+			{/if}
+			{#if formatError}
+				<span class="format-error" role="alert">{formatError}</span>
 			{/if}
 			{#if editingAlt}
 				<input
@@ -269,6 +312,28 @@
 		gap: 0.3em;
 		max-width: max(40ch, 100%);
 		min-width: 8ch;
+		margin: auto;
+	}
+
+	/* The new picture takes the place of this one. */
+	.image-card.drag-over {
+		border-radius: 0.5em;
+		outline: 3px dashed var(--primary);
+		outline-offset: 3px;
+	}
+
+	.image-card.loading .image {
+		opacity: 0.4;
+	}
+
+	.spinner {
+		width: 1.6em;
+		height: 1.6em;
+	}
+
+	.image-frame .spinner {
+		position: absolute;
+		inset: 0;
 		margin: auto;
 	}
 

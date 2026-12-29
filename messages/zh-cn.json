@@ -561,5 +561,8 @@
 	"results": "结果",
 	"undo": "撤销",
 	"redo": "重做",
-	"question_deleted": "题目已删除"
+	"question_deleted": "题目已删除",
+	"question_type": "题目类型",
+	"same_times_everywhere": "所有题目使用相同时间",
+	"same_times_points_everywhere": "所有题目使用相同时间和分数"
 }

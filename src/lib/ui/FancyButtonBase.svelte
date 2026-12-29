@@ -5,6 +5,8 @@
 	let {
 		palette,
 		disabled = false,
+		muted = false,
+		interestfor = undefined,
 		active = true,
 		type = undefined,
 		height = undefined,
@@ -14,6 +16,10 @@
 	}: {
 		palette?: Palette;
 		disabled?: boolean;
+		/** Looks disabled, for a button that says why when pressed. */
+		muted?: boolean;
+		/** Id of the popover to show while pointed at */
+		interestfor?: string;
 		active?: boolean;
 		type?: 'button' | 'submit' | 'reset';
 		height?: string;
@@ -36,10 +42,11 @@
 	<button
 		{type}
 		class={['root', paletteClass(palette)]}
-		class:disabled
+		class:disabled={disabled || muted}
 		style:height={height ?? 'fit-content'}
 		disabled={disabled || !active}
 		aria-pressed={pressed}
+		{interestfor}
 		onclick={() => {
 			if (onclick) onclick();
 		}}

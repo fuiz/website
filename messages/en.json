@@ -705,5 +705,8 @@
 	"results": "Results",
 	"undo": "Undo",
 	"redo": "Redo",
-	"question_deleted": "Question deleted"
+	"question_deleted": "Question deleted",
+	"question_type": "Question Type",
+	"same_times_everywhere": "Same times for every question",
+	"same_times_points_everywhere": "Same times and points for every question"
 }

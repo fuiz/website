@@ -61,6 +61,7 @@
 			disabled={false}
 			required={false}
 			bind:value={slide.axis_labels.from}
+			maxLength={limits.fuiz.order.maxLabelLength}
 		/>
 		{#each slide.answers as answer, index (answer.id)}
 			<div class="answer-row">
@@ -114,6 +115,7 @@
 			disabled={false}
 			required={false}
 			bind:value={slide.axis_labels.to}
+			maxLength={limits.fuiz.order.maxLabelLength}
 		/>
 	</div>
 </SlideEditorLayout>

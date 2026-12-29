@@ -1,0 +1,154 @@
+import type { Slide } from '$lib/types';
+import { newId } from '$lib/typing';
+
+/** The key of the template a slide could have been made from */
+export function slideKind(slide: Slide, trueFalse: readonly [string, string]): string {
+	if ('MultipleChoice' in slide) {
+		const texts = slide.MultipleChoice.answers.map(({ content }) => content.Text.trim());
+		const both = texts.length === 2 && trueFalse.every((text) => texts.includes(text));
+		return both ? 'true-false' : 'quiz';
+	}
+	if ('TypeAnswer' in slide) return 'type-answer';
+	if ('Slider' in slide) return 'slider';
+	if ('Pin' in slide) return slide.Pin.correct_area ? 'pin-answer' : 'drop-pin';
+	if ('Order' in slide) return 'puzzle';
+	if ('Poll' in slide) return 'poll';
+	if ('Scale' in slide) return slide.Scale.style === 'Nps' ? 'nps' : 'scale';
+	if ('FreeText' in slide) {
+		return slide.FreeText.mode === 'OpenEnded' ? 'open-ended' : 'word-cloud';
+	}
+	return 'Brainstorm' in slide ? 'brainstorm' : 'info-slide';
+}
+
+type Answer = { text: string; correct: boolean };
+
+/** The answers written so far, and whether each is a right one */
+function answersOf(slide: Slide): Answer[] {
+	let answers: Answer[] = [];
+	if ('MultipleChoice' in slide) {
+		answers = slide.MultipleChoice.answers.map(({ content, correct }) => ({
+			text: content.Text,
+			correct
+		}));
+	} else if ('TypeAnswer' in slide) {
+		answers = slide.TypeAnswer.answers.map(({ text }) => ({ text, correct: true }));
+	} else if ('Order' in slide) {
+		answers = slide.Order.answers.map(({ text }) => ({ text, correct: false }));
+	} else if ('Poll' in slide) {
+		answers = slide.Poll.answers.map(({ content }) => ({ text: content.Text, correct: false }));
+	}
+	return answers.filter(({ text }) => text.trim());
+}
+
+/** What is asked, whichever type of question asks it */
+export function slideBody(slide: Slide) {
+	if ('MultipleChoice' in slide) return slide.MultipleChoice;
+	if ('TypeAnswer' in slide) return slide.TypeAnswer;
+	if ('Order' in slide) return slide.Order;
+	if ('Slider' in slide) return slide.Slider;
+	if ('Poll' in slide) return slide.Poll;
+	if ('Scale' in slide) return slide.Scale;
+	if ('Pin' in slide) return slide.Pin;
+	if ('FreeText' in slide) return slide.FreeText;
+	if ('Brainstorm' in slide) return slide.Brainstorm;
+	return slide.InfoSlide;
+}
+
+/**
+ * Turns a question into another type, keeping what both have: its text and picture, and its
+ * times, points and answers where there is a place for them.
+ * @param fresh an empty question of the new type
+ * @param max the answers it can have
+ */
+export function convertSlide(slide: Slide, fresh: Slide, max: number): Slide {
+	const from = slideBody(slide);
+	const to = slideBody(fresh);
+	to.title = from.title;
+	to.media = from.media;
+	if ('introduce_question' in from && 'introduce_question' in to) {
+		to.introduce_question = from.introduce_question;
+	}
+	if ('time_limit' in from && 'time_limit' in to) to.time_limit = from.time_limit;
+	// Opinions are worth nothing, which says nothing about what a right answer should be.
+	if (isScored(slide) && isScored(fresh) && 'points_awarded' in from && 'points_awarded' in to) {
+		to.points_awarded = from.points_awarded;
+	}
+
+	const answers = answersOf(slide);
+	if (answers.length === 0) return fresh;
+	if ('MultipleChoice' in fresh) {
+		// True or false brings its own answers
+		if (fresh.MultipleChoice.answers.some(({ content }) => content.Text)) return fresh;
+		fresh.MultipleChoice.answers = answers
+			.slice(0, max)
+			.map(({ text, correct }) => ({ content: { Text: text }, correct, id: newId() }));
+		// Only true or false gets here from the same type: room for the choices it lacked
+		if ('MultipleChoice' in slide && answers.length < max) {
+			fresh.MultipleChoice.answers.push({ content: { Text: '' }, correct: false, id: newId() });
+		}
+	} else if ('Poll' in fresh) {
+		fresh.Poll.answers = answers
+			.slice(0, max)
+			.map(({ text }) => ({ content: { Text: text }, id: newId() }));
+	} else if ('Order' in fresh) {
+		fresh.Order.answers = answers.slice(0, max).map(({ text }) => ({ text, id: newId() }));
+	} else if ('TypeAnswer' in fresh) {
+		const right = answers.filter(({ correct }) => correct);
+		// Every answer listed there is accepted
+		fresh.TypeAnswer.answers = (right.length ? right : answers)
+			.slice(0, max)
+			.map(({ text }) => ({ text, id: newId() }));
+	}
+	return fresh;
+}
+
+/** Whether there is a right answer, and so points to give */
+export function isScored(slide: Slide): boolean {
+	return (
+		'MultipleChoice' in slide ||
+		'TypeAnswer' in slide ||
+		'Order' in slide ||
+		'Slider' in slide ||
+		('Pin' in slide && !!slide.Pin.correct_area)
+	);
+}
+
+/** Whether a slide has the times most questions have, so the others can follow it */
+export function hasTimes(slide: Slide): boolean {
+	return 'time_limit' in slideBody(slide);
+}
+
+/** The changes that give the other questions the times and points of this one */
+function differences(slides: Slide[], source: Slide): (() => void)[] {
+	const from = slideBody(source);
+	if (!('time_limit' in from)) return [];
+	return slides.flatMap((slide) => {
+		const to = slideBody(slide);
+		const changes: (() => void)[] = [];
+		if (!('time_limit' in to)) return changes;
+		if (to.time_limit !== from.time_limit) {
+			changes.push(() => {
+				to.time_limit = from.time_limit;
+			});
+		}
+		if (to.introduce_question !== from.introduce_question) {
+			changes.push(() => {
+				to.introduce_question = from.introduce_question;
+			});
+		}
+		if (isScored(source) && isScored(slide) && to.points_awarded !== from.points_awarded) {
+			changes.push(() => {
+				to.points_awarded = from.points_awarded;
+			});
+		}
+		return changes;
+	});
+}
+
+export function followsAll(slides: Slide[], source: Slide): boolean {
+	return differences(slides, source).length === 0;
+}
+
+export function applyToAll(slides: Slide[], source: Slide): void {
+	for (const change of differences(slides, source)) change();
+}

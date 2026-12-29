@@ -561,5 +561,8 @@
 	"results": "Emaitzak",
 	"undo": "Desegin",
 	"redo": "Berregin",
-	"question_deleted": "Galdera ezabatu da"
+	"question_deleted": "Galdera ezabatu da",
+	"question_type": "Galdera mota",
+	"same_times_everywhere": "Denbora berdinak galdera guztietan",
+	"same_times_points_everywhere": "Denbora eta puntu berdinak galdera guztietan"
 }

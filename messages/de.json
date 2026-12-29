@@ -687,5 +687,8 @@
 	"results": "Ergebnisse",
 	"undo": "Rückgängig",
 	"redo": "Wiederholen",
-	"question_deleted": "Frage gelöscht"
+	"question_deleted": "Frage gelöscht",
+	"question_type": "Fragetyp",
+	"same_times_everywhere": "Gleiche Zeiten für alle Fragen",
+	"same_times_points_everywhere": "Gleiche Zeiten und Punkte für alle Fragen"
 }

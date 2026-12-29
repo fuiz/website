@@ -53,6 +53,6 @@
 		justify-content: space-between;
 		padding: 0 0.5em 0.3em;
 		font-size: 0.6em;
-		opacity: 0.65;
+		opacity: 0.8;
 	}
 </style>

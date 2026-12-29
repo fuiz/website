@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
+	import * as m from '$lib/paraglide/messages.js';
 	import BrainstormOptionsBar from '$lib/question-types/brainstorm/editor/OptionsBar.svelte';
 	import FreeTextOptionsBar from '$lib/question-types/free-text/editor/OptionsBar.svelte';
 	import InfoSlideOptionsBar from '$lib/question-types/info-slide/editor/OptionsBar.svelte';
@@ -13,6 +14,7 @@
 	import SliderOptionsBar from '$lib/question-types/slider/editor/OptionsBar.svelte';
 	import TypeAnswerOptionsBar from '$lib/question-types/type-answer/editor/OptionsBar.svelte';
 	import type { FuizConfig } from '$lib/types';
+	import SettingsRail from './SettingsRail.svelte';
 	import Sidebar from './Sidebar.svelte';
 	import SlideEditor from './SlideEditor.svelte';
 
@@ -32,6 +34,12 @@
 	} = $props();
 
 	let sidebar = $state<Sidebar>();
+
+	/** Goes to a question, in the list too. */
+	export function show(slide: number) {
+		sidebar?.show(slide);
+	}
+
 	let activeSlide = $derived(config.slides.at(selectedSlideIndex));
 
 	/** Problems the slider and pin editors point out themselves, next to the setting at fault */
@@ -54,6 +62,7 @@
 <div id="editor">
 	<Sidebar bind:this={sidebar} bind:slides={config.slides} bind:selectedSlideIndex {deleted} {ondeleted} {onundo} />
 	<main class="editor-main">
+		<h1>{config.title || m.fuiz_title()}</h1>
 		{#if problem}
 			<div class="problem">
 				<ErrorMessage errorMessage={problem} />
@@ -64,27 +73,33 @@
 		{/key}
 	</main>
 	{#if activeSlide}
-		{#if 'MultipleChoice' in activeSlide}
-			<McqOptionsBar bind:activeSlide={activeSlide.MultipleChoice} />
-		{:else if 'Order' in activeSlide}
-			<OrderOptionsBar bind:activeSlide={activeSlide.Order} />
-		{:else if 'Slider' in activeSlide}
-			<SliderOptionsBar bind:activeSlide={activeSlide.Slider} />
-		{:else if 'Scale' in activeSlide}
-			<ScaleOptionsBar bind:activeSlide={activeSlide.Scale} />
-		{:else if 'Poll' in activeSlide}
-			<PollOptionsBar bind:activeSlide={activeSlide.Poll} />
-		{:else if 'Pin' in activeSlide}
-			<PinOptionsBar bind:activeSlide={activeSlide.Pin} />
-		{:else if 'FreeText' in activeSlide}
-			<FreeTextOptionsBar bind:activeSlide={activeSlide.FreeText} />
-		{:else if 'Brainstorm' in activeSlide}
-			<BrainstormOptionsBar bind:activeSlide={activeSlide.Brainstorm} />
-		{:else if 'InfoSlide' in activeSlide}
-			<InfoSlideOptionsBar bind:activeSlide={activeSlide.InfoSlide} />
-		{:else}
-			<TypeAnswerOptionsBar bind:activeSlide={activeSlide.TypeAnswer} />
-		{/if}
+		<SettingsRail
+			slides={config.slides}
+			slide={activeSlide}
+			onchangetype={() => sidebar?.changeType()}
+		>
+			{#if 'MultipleChoice' in activeSlide}
+				<McqOptionsBar bind:activeSlide={activeSlide.MultipleChoice} />
+			{:else if 'Order' in activeSlide}
+				<OrderOptionsBar bind:activeSlide={activeSlide.Order} />
+			{:else if 'Slider' in activeSlide}
+				<SliderOptionsBar bind:activeSlide={activeSlide.Slider} />
+			{:else if 'Scale' in activeSlide}
+				<ScaleOptionsBar bind:activeSlide={activeSlide.Scale} />
+			{:else if 'Poll' in activeSlide}
+				<PollOptionsBar bind:activeSlide={activeSlide.Poll} />
+			{:else if 'Pin' in activeSlide}
+				<PinOptionsBar bind:activeSlide={activeSlide.Pin} />
+			{:else if 'FreeText' in activeSlide}
+				<FreeTextOptionsBar bind:activeSlide={activeSlide.FreeText} />
+			{:else if 'Brainstorm' in activeSlide}
+				<BrainstormOptionsBar bind:activeSlide={activeSlide.Brainstorm} />
+			{:else if 'InfoSlide' in activeSlide}
+				<InfoSlideOptionsBar bind:activeSlide={activeSlide.InfoSlide} />
+			{:else}
+				<TypeAnswerOptionsBar bind:activeSlide={activeSlide.TypeAnswer} />
+			{/if}
+		</SettingsRail>
 	{/if}
 </div>
 
@@ -103,6 +118,17 @@
 		flex-direction: column;
 		background: var(--surface);
 		border-radius: 0.7em 0.7em 0 0;
+	}
+
+	/* The title is in a field at the top, which is no heading to those who go by them. */
+	h1 {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	.problem {

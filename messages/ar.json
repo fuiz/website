@@ -597,5 +597,8 @@
 	"results": "النتائج",
 	"undo": "تراجع",
 	"redo": "إعادة",
-	"question_deleted": "تم حذف السؤال"
+	"question_deleted": "تم حذف السؤال",
+	"question_type": "نوع السؤال",
+	"same_times_everywhere": "الأوقات نفسها لكل الأسئلة",
+	"same_times_points_everywhere": "الأوقات والنقاط نفسها لكل الأسئلة"
 }

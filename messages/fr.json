@@ -701,5 +701,8 @@
 	"results": "Résultats",
 	"undo": "Annuler",
 	"redo": "Rétablir",
-	"question_deleted": "Question supprimée"
+	"question_deleted": "Question supprimée",
+	"question_type": "Type de question",
+	"same_times_everywhere": "Mêmes temps pour toutes les questions",
+	"same_times_points_everywhere": "Mêmes temps et points pour toutes les questions"
 }
