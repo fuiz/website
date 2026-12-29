@@ -10,6 +10,7 @@
 		selected,
 		suggestions,
 		notFound = false,
+		ownName = '',
 		max_selection,
 		onsearch,
 		ondeselect
@@ -19,6 +20,8 @@
 		suggestions: string[];
 		/** Whether the last search matched nobody. */
 		notFound?: boolean;
+		/** The searching player, whom the search leaves out. */
+		ownName?: string;
 		max_selection: number;
 		onsearch: (query: string) => void;
 		ondeselect: (name: string) => void;
@@ -39,6 +42,10 @@
 		searched = suggestion;
 		onsearch(suggestion);
 	}
+
+	let foundSelf = $derived(
+		searched !== '' && ownName.toLowerCase().startsWith(searched.toLowerCase())
+	);
 
 	let screen = $state<HTMLElement>();
 
@@ -107,7 +114,7 @@
 					</FancyButton>
 				</form>
 				{#if notFound && query.trim() === searched}
-					<div class="note" data-spoken>{m.teammate_not_found()}</div>
+					<div class="note" data-spoken>{foundSelf ? m.teammate_is_you() : m.teammate_not_found()}</div>
 				{/if}
 
 				{#if suggestions.length > 0}

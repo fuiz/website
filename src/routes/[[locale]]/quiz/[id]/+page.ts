@@ -9,7 +9,8 @@ export const ssr = false;
  * Read before the page is shown rather than once it is, so opening a quiz from the create
  * page goes straight to it, with no loading screen in between to glide its tile through.
  */
-export const load: PageLoad = async ({ params }) => {
+export const load: PageLoad = async ({ params, depends }) => {
+	depends('fuiz:quiz');
 	const id = parseInt(params.id, 10);
 	if (Number.isNaN(id)) return { quiz: undefined };
 

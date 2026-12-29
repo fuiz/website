@@ -26,9 +26,11 @@
 	import {
 		type BindableGameInfo,
 		HOST_AUTO_ADVANCE,
+		HOST_END,
 		HOST_RESPONSES,
 		HOST_TEAM_ROSTERS,
 		type HostAutoAdvance,
+		type HostEnd,
 		type HostResponses,
 		type HostTeamRosters,
 		type TeamRoster
@@ -70,6 +72,7 @@
 		handleScaleMessage,
 		handleSliderMessage,
 		handleTypeAnswerMessage,
+		isForPlayers,
 		type QuestionMessageResult
 	} from './messageHandler';
 	import Podium from './Podium.svelte';
@@ -181,7 +184,8 @@
 		return { standings, index: currentState.index, count: currentState.count };
 	}
 
-	let sendEvent = $state<(data: string) => void>(() => {});
+	/** Says whether it was sent, which it isn't while there is no connection. */
+	let sendEvent = $state<(data: string) => boolean>(() => false);
 	let closeEvent = $state<() => void>(() => {});
 
 	let reconnecting = $state(false);
@@ -192,6 +196,37 @@
 
 	/** Whether another tab has taken the game over. Loading this one again takes it back. */
 	let elsewhere = $state(false);
+
+	// Tabs with the same game tell each other when they connect. Not every server hangs up on
+	// the one left behind, which would then keep taking the game back.
+	let tabs: BroadcastChannel | undefined;
+
+	onMount(() => {
+		tabs = new BroadcastChannel('host');
+		tabs.onmessage = ({ data }) => {
+			const over =
+				currentState !== undefined &&
+				('Error' in currentState || currentScreen === 'Summary') &&
+				!unreachable;
+			if (data === code && !over) handOver();
+		};
+		return () => tabs?.close();
+	});
+
+	function handOver() {
+		disconnect();
+		unreachable = false;
+		elsewhere = true;
+		currentState = { Error: m.hosting_in_other_tab() };
+	}
+
+	/** Whether the server has ever said anything: until then, there is no game to come back to. */
+	let joined = false;
+	let heardAt = 0;
+
+	/** A connection that worked for less than this doesn't count, or a server that
+	 *  hangs up on everyone would be called again and again without end. */
+	const LASTED_MS = 5000;
 
 	/** Takes the connection for lost unless the server says something soon. */
 	let expectReply = () => {};
@@ -214,20 +249,20 @@
 
 	/** `attempt` is above zero when coming back to a game whose connection dropped. */
 	function connectServer(code: string, attempt = 0) {
+		tabs?.postMessage(code);
 		let watcherId = remembered.get(code + '_host');
 		let socket = new WebSocket(env.PUBLIC_WS_URL + '/watch/' + code + '/' + (watcherId ?? ''));
 
 		let finished = false;
-		let opened = false;
-		let heard = false;
+		let spokeAt = Infinity;
 		/** Whether the end of this connection has been dealt with. */
 		let handled = false;
 
 		// A weak signal can leave a connection hanging, or cut it without the browser noticing.
 		let patience: ReturnType<typeof setTimeout> | undefined;
 		expectReply = () => {
-			clearTimeout(patience);
-			patience = setTimeout(() => {
+			// From the first question left unanswered, however many are asked after it.
+			patience ??= setTimeout(() => {
 				socket.close();
 				dropped();
 			}, PATIENCE_MS);
@@ -235,6 +270,7 @@
 		expectReply();
 		if (attempt === 0) {
 			currentState = undefined;
+			joined = false;
 			capturedResponses = answersSoFar.load(code);
 			bindableGameInfo = {
 				volumeOn: bindableGameInfo.volumeOn,
@@ -247,12 +283,25 @@
 
 		// Listen for messages
 		socket.addEventListener('message', (event) => {
-			if (handled) return;
+			if (handled || intentionallyClosed) return;
 			let newMessage: IncomingMessage = JSON.parse(event.data);
 			clearTimeout(patience);
-			heard = true;
+			patience = undefined;
+			joined = true;
+			heardAt = performance.now();
+			spokeAt = Math.min(spokeAt, heardAt);
 			reconnecting = false;
 			unreachable = false;
+
+			// Codes come round again, and this one is someone else's game by now.
+			if (isForPlayers(newMessage)) {
+				handled = true;
+				remembered.forget(code + '_host');
+				if (openGame.get() === code) openGame.forget();
+				currentState = { Error: m.game_ended() };
+				socket.close();
+				return;
+			}
 
 			if ('Game' in newMessage) {
 				const result = handleGameMessage(newMessage.Game, {
@@ -341,10 +390,8 @@
 
 		socket.addEventListener('close', (closeEvent) => {
 			if (!intentionallyClosed && !handled && closeEvent.code === 4141) {
-				finished = true;
-				reconnecting = false;
-				elsewhere = true;
-				currentState = { Error: m.hosting_in_other_tab() };
+				handOver();
+				return;
 			}
 			dropped();
 		});
@@ -357,11 +404,10 @@
 			if (!quiet && currentState && 'Error' in currentState) return;
 			handled = true;
 
-			const joined = opened || attempt > 0;
 			const attempts = joined && !quiet ? RECONNECT_ATTEMPTS : CONNECT_ATTEMPTS;
 			reconnecting = joined && !quiet;
 
-			let tried = heard ? 0 : attempt;
+			let tried = performance.now() - spokeAt > LASTED_MS ? 0 : attempt;
 			let status: Awaited<ReturnType<typeof gameStatus>>;
 			do {
 				status = await gameStatus(code, tried++);
@@ -383,7 +429,6 @@
 		}
 
 		socket.addEventListener('open', () => {
-			opened = true;
 			if (watcherId === undefined) {
 				socket.send(JSON.stringify({ Ghost: 'DemandId' }));
 			} else {
@@ -392,7 +437,9 @@
 		});
 
 		sendEvent = (data: string) => {
-			if (socket.readyState === WebSocket.OPEN) socket.send(data);
+			if (socket.readyState !== WebSocket.OPEN) return false;
+			socket.send(data);
+			return true;
 		};
 
 		closeEvent = () => {
@@ -411,19 +458,37 @@
 		return () => disconnect();
 	});
 
-	// A laptop opened again, or back online, may hold a connection that is long dead: who
-	// joined meanwhile would never show. The server always answers this question.
+	// A connection can die without the browser noticing, on a laptop that slept or a Wi-Fi that
+	// comes and goes, and who joins from then on would never show. The server always answers
+	// this question.
+	function checkConnection() {
+		if (currentScreen === undefined || currentScreen === 'Summary' || reconnecting) return;
+		onrequestteamrosters();
+		expectReply();
+	}
+
 	$effect(() => {
 		const gameCode = code;
 		return onReturn(() => {
-			if (unreachable) {
+			if (!unreachable) {
+				checkConnection();
+			} else if (document.visibilityState === 'visible') {
+				// Not from the background, where it could take the game from the tab in front.
 				disconnect();
 				connectServer(gameCode, 1);
-			} else if (currentScreen !== undefined && currentScreen !== 'Summary' && !reconnecting) {
-				onrequestteamrosters();
-				expectReply();
 			}
 		});
+	});
+
+	/** How long the server may say nothing before it is asked whether it is still there. */
+	const QUIET_MS = 20_000;
+
+	onMount(() => {
+		const checking = setInterval(() => {
+			if (document.visibilityState !== 'visible') return;
+			if (performance.now() - heardAt >= QUIET_MS) checkConnection();
+		}, QUIET_MS / 4);
+		return () => clearInterval(checking);
 	});
 
 	// The screen the host is currently viewing, sent with each "Next" so the
@@ -489,7 +554,7 @@
 			return;
 		}
 		if (nextDisabled || currentScreen === undefined) return;
-		sendEvent(JSON.stringify({ Host: { Next: currentScreen } }));
+		if (!sendEvent(JSON.stringify({ Host: { Next: currentScreen } }))) return;
 		expectReply();
 		lastSentScreen = screenKey;
 	}
@@ -519,6 +584,31 @@
 	function onrequestteamrosters() {
 		sendEvent(JSON.stringify({ Host: 'RequestTeamRosters' }));
 	}
+
+	/** How long to wait for the results of a quiz ended early, which an older server never sends. */
+	const END_PATIENCE_MS = 2500;
+
+	let leaving: ReturnType<typeof setTimeout> | undefined;
+	onMount(() => () => clearTimeout(leaving));
+
+	setContext<HostEnd>(HOST_END, (leave) => {
+		const sent = sendEvent(JSON.stringify({ Host: 'End' }));
+		// With no question finished there are no results either.
+		const finished =
+			currentState !== undefined &&
+			'Slide' in currentState &&
+			(currentState.index > 0 ||
+				'Leaderboard' in currentState.Slide ||
+				resultsSlideIndex(currentState) !== undefined);
+		if (!sent || !finished) {
+			leave();
+			return;
+		}
+		clearTimeout(leaving);
+		leaving = setTimeout(() => {
+			if (currentScreen !== 'Summary') leave();
+		}, END_PATIENCE_MS);
+	});
 
 	setContext<HostTeamRosters>(HOST_TEAM_ROSTERS, {
 		request: () => onrequestteamrosters(),
@@ -577,6 +667,13 @@
 			if (e.key !== 'PageDown' && e.key !== 'ArrowRight' && !isSpace) return;
 			// In an open dialog, the key scrolls its list.
 			if (document.querySelector('dialog[open], :popover-open')) return;
+			// The space bar reads on before it moves on, as there is no way back to a list.
+			const column = document.querySelector('.column.scrolls');
+			if (isSpace && column && column.scrollHeight - column.clientHeight - column.scrollTop > 2) {
+				e.preventDefault();
+				column.scrollBy({ top: column.clientHeight * 0.85 });
+				return;
+			}
 			// Once the game is over, it scrolls the page.
 			if (currentScreen === undefined || (currentScreen === 'Summary' && !closingPodium)) return;
 			// Or the next screen would come up scrolled down.

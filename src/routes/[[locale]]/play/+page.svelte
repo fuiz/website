@@ -6,12 +6,14 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import Join from './Join.svelte';
+	import { readSummary } from './keptSummary';
 	import Play from './Play.svelte';
 
 	// A link that lost its code asks for one, like the page without.
 	let code = $derived(readGameCode(page.url.searchParams.get('code') ?? ''));
 
-	// Going back out of a game by accident, the code is still there to go in again.
+	// Going back out of a game by accident, the code is still there to go in again. One that
+	// was played to its end would only have to be deleted for the next.
 	let lastCode = $state('');
 	$effect(() => {
 		if (code !== '') lastCode = code;
@@ -37,7 +39,7 @@
 		<Play {code} />
 	</div>
 {:else}
-	<Join left={lastCode} />
+	<Join left={readSummary(lastCode) ? '' : lastCode} />
 {/if}
 
 <style>

@@ -57,9 +57,15 @@
 	 */
 	const MAX_TICKS = 44;
 
-	let span = $derived(Math.max(range.max - range.min, Number.EPSILON));
+	/** The highest value there is to pick: from 1 to 100 in steps of 25, that is 76. */
+	let last = $derived.by(() => {
+		const stop = snapSliderValue(range.max, range);
+		return stop > range.min ? stop : range.max;
+	});
 
-	let steps = $derived(range.step > 0 ? Math.floor(span / range.step) + 1 : Math.round(span) + 1);
+	let span = $derived(Math.max(last - range.min, Number.EPSILON));
+
+	let steps = $derived(Math.round(range.step > 0 ? span / range.step : span) + 1);
 
 	let tickCount = $derived(Math.max(2, Math.min(steps, MAX_TICKS)));
 
@@ -105,11 +111,14 @@
 		return isWithinTolerance(tickValue(index), correct, tolerance, range);
 	}
 
+	/** The characters of a text that take up room. */
+	const lengthOf = (text: string) => text.replace(/[\u2066-\u2069]/g, '').length;
+
 	let format = $derived((at: number) => formatSliderValue(at, range, unit));
 
 	/** Whether the ends of the range are too long to have the step buttons between them on a phone. */
 	let wideEnds = $derived(
-		[range.min, range.max].some((end) => end.toString().length + (unit?.length ?? 0) > 8)
+		[range.min, last].some((end) => end.toString().length + (unit?.length ?? 0) > 8)
 	);
 
 	// The bubble names the correct value once results are in, and whatever the
@@ -249,6 +258,7 @@
 							class="bubble"
 							class:correct={correct !== undefined}
 							style:--along="{(index / (tickCount - 1)) * 100}%"
+							style:--length={lengthOf(format(bubbleValue))}
 						>
 							{#if correct !== undefined}
 								<Check height="0.85em" title={m.correct()} />
@@ -261,7 +271,11 @@
 		</div>
 
 		{#if answerOnTop && targetIndex !== undefined && correct !== undefined}
-			<span class="bubble correct on-top" style:--along={along(tickValue(targetIndex))}>
+			<span
+				class="bubble correct on-top"
+				style:--along={along(tickValue(targetIndex))}
+				style:--length={lengthOf(format(correct))}
+			>
 				<Check height="0.85em" title={m.correct()} />
 				{format(correct)}
 			</span>
@@ -310,7 +324,7 @@
 				{@render stepButton(1, m.increase())}
 			</div>
 		{/if}
-		<span>{format(range.max)}</span>
+		<span>{format(last)}</span>
 	</div>
 </div>
 
@@ -354,6 +368,11 @@
 		white-space: nowrap;
 	}
 
+	/* With a long unit it gets smaller, to stay on a phone's screen. */
+	.bubble:not(.average-bubble) {
+		font-size: min(1em, 100cqw / (0.6 * var(--length) + 2.4));
+	}
+
 	.bubble.correct {
 		background: var(--correct);
 		color: var(--palette-light);
@@ -394,6 +413,8 @@
 
 	.rail {
 		position: relative;
+		/* The labels size themselves against it. */
+		container-type: inline-size;
 	}
 
 	/* Given a tall container the ticks take the slack, since the spread of guesses is
@@ -564,9 +585,6 @@
 		font-weight: 700;
 		font-size: 0.9em;
 		margin-top: 0.3em;
-		/* Under the first and the last tick, which stand well in from the edges when there are
-		   only a few. */
-		padding-inline: max(0em, 50% / var(--n) - 0.6em);
 	}
 
 	.ends > span {
@@ -576,8 +594,22 @@
 		opacity: 0.7;
 	}
 
+	/* Right under the first and the last tick, which stand well in from the edges when there
+	   are only a few, or from the edge when longer than a tick has room for. */
+	.ends:not(.wide, :has(.steps)) {
+		gap: 0;
+	}
+
+	.ends:not(.wide, :has(.steps)) > span {
+		flex: 0 1 auto;
+		box-sizing: border-box;
+		min-width: calc(100% / var(--n));
+		/* Keeps two long ones apart. */
+		padding-inline: min(0.25em, 10% / var(--n));
+		text-align: center;
+	}
+
 	.ends.wide {
-		padding-inline: 0;
 		flex-wrap: wrap;
 		row-gap: 0;
 	}

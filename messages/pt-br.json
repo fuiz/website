@@ -101,7 +101,7 @@
 	"mute_music": "Silenciar música",
 	"show_media": "Mostrar mídia",
 	"show_statistics": "Mostrar estatísticas",
-	"copy_clipboard": "Copiar código",
+	"copy_clipboard": "Copiar link para entrar",
 	"copied": "Copiado",
 	"join_at": "Acesse",
 	"game_code": "Código da partida",
@@ -642,7 +642,7 @@
 	],
 	"and_more_players": "e mais {count}",
 	"publish_failed": "Não foi possível publicar seu quiz. Tente novamente.",
-	"publish_signed_out": "Sua sessão do GitLab terminou. Atualize a página para entrar novamente.",
+	"publish_signed_out": "Sua sessão do GitLab terminou. Entre novamente para publicar. O que você preencheu foi mantido.",
 	"publish_unavailable": "A publicação não está disponível no momento. Tente mais tarde.",
 	"publish_bad_cover": "Essa imagem de capa não pode ser usada. Escolha outra.",
 	"missing_fuiz_detail": "Os quizzes ficam salvos no navegador em que foram criados.",
@@ -724,7 +724,7 @@
 	"hosted_elsewhere": "Esta partida foi iniciada em outro navegador",
 	"hosted_elsewhere_detail": "Só o navegador que a iniciou pode controlá-la. Você ainda pode entrar como jogador.",
 	"always_on_with_teams": "Sempre ativado com equipes",
-	"end_fuiz_detail": "Você vai sair antes do fim, então não haverá resultados para salvar.",
+	"end_fuiz_detail": "O quiz termina para todos, com os resultados até agora.",
 	"enlarge_qr_code": "Ampliar código QR",
 	"search_all_languages": "Buscar em todos os idiomas",
 	"library_quiz_missing": "Este quiz não está na biblioteca",
@@ -752,5 +752,7 @@
 	"share_too_big": "Este quiz tem imagens demais para um link. Baixe-o e envie o arquivo.",
 	"no_reports_found": "Nenhum relatório encontrado",
 	"hosting_in_other_tab": "Você abriu este quiz em outra aba",
-	"publish_too_big": "Este quiz tem imagens demais para ser publicado. Remova algumas e tente novamente."
+	"publish_too_big": "Este quiz tem imagens demais para ser publicado. Remova algumas e tente novamente.",
+	"make_teams": "Formar equipes",
+	"teammate_is_you": "É você! Ninguém mais tem um nome assim"
 }

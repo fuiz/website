@@ -32,6 +32,8 @@
 	// incoming question in flow; its pieces fly out within (see Spotlight). Stays
 	// fixed long enough to cover the staggered flight.
 	function lift(_node: HTMLElement, { duration = 580 } = {}) {
+		// On a phone that is locked the exit would wait, and cover the question on coming back.
+		if (document.hidden) return { duration: 0 };
 		if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { duration: 0 };
 		return { duration, css: () => 'position: fixed; inset: 0; z-index: 5;' };
 	}

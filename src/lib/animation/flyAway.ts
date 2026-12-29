@@ -23,7 +23,8 @@ function fly(easing: (t: number) => number) {
 	) => {
 		if (
 			typeof window !== 'undefined' &&
-			window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+			// Behind another tab the flight would wait, and only start on coming back.
+			(document.hidden || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 		) {
 			return { duration: 0 };
 		}

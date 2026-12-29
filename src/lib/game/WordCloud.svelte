@@ -38,9 +38,7 @@
 	}
 
 	/** A few words have the screen to themselves, so all of them are larger. */
-	let room = $derived(
-		shown.length <= 8 ? 2 : shown.length <= 16 ? 1.6 : shown.length <= 30 ? 1.25 : 1
-	);
+	let room = $derived(shown.length <= 8 ? 2 : shown.length <= 16 ? 1.6 : 1.3);
 </script>
 
 {#if entries.length === 0}
@@ -110,7 +108,7 @@
 
 	.more {
 		text-align: center;
-		font-size: 0.9em;
+		font-size: max(0.9em, 12px);
 		opacity: 0.6;
 		padding-bottom: 0.5em;
 	}

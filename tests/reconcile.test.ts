@@ -22,6 +22,7 @@ function setup(onLocal: Item[], onRemote: Item[]) {
 			return 0;
 		},
 		updateLocal: async (key, value) => {
+			if ((local.get(key)?.versionId ?? Infinity) >= value.versionId) return;
 			writes.push(`update ${value.uniqueId}`);
 			local.set(key, value);
 		},

@@ -92,7 +92,7 @@
 	"mute_music": "Isildu Musika",
 	"show_media": "Erakutsi Multimedia",
 	"show_statistics": "Erakutsi Estatistikak",
-	"copy_clipboard": "Kopiatu Kodea",
+	"copy_clipboard": "Kopiatu sartzeko esteka",
 	"copied": "Kopiatuta",
 	"join_at": "Bat egin",
 	"game_code": "Joko Kodea",
@@ -501,7 +501,7 @@
 	"points_behind_place": "#{place}. postutik {shown} puntura",
 	"and_more_players": "eta beste {count}",
 	"publish_failed": "Ezin izan da zure galdetegia argitaratu. Saiatu berriro.",
-	"publish_signed_out": "GitLabeko saioa itxi da. Eguneratu orria berriro saioa hasteko.",
+	"publish_signed_out": "GitLabeko saioa itxi da. Hasi saioa berriro argitaratzeko. Betetakoa gordeta dago.",
 	"publish_unavailable": "Une honetan ezin da argitaratu. Saiatu geroago.",
 	"publish_bad_cover": "Azaleko irudi hori ezin da erabili. Aukeratu beste bat.",
 	"missing_fuiz_detail": "Quizak sortu ziren nabigatzailean gordetzen dira.",
@@ -583,7 +583,7 @@
 	"hosted_elsewhere": "Joko hau beste nabigatzaile batetik antolatzen ari da",
 	"hosted_elsewhere_detail": "Hasi zuen nabigatzaileak bakarrik kontrola dezake. Hala ere, jokalari gisa bat egin dezakezu.",
 	"always_on_with_teams": "Beti aktibo taldeekin",
-	"end_fuiz_detail": "Amaitu baino lehen irtengo zara; beraz, ez da gordetzeko emaitzarik egongo.",
+	"end_fuiz_detail": "Galdetegia denontzat amaituko da, orain arteko emaitzekin.",
 	"enlarge_qr_code": "Handitu QR kodea",
 	"search_all_languages": "Bilatu hizkuntza guztietan",
 	"library_quiz_missing": "Galdetegi hau ez dago liburutegian",
@@ -611,5 +611,7 @@
 	"share_too_big": "Galdetegi honek irudi gehiegi ditu esteka baterako. Deskargatu eta bidali fitxategia.",
 	"no_reports_found": "Ez da txostenik aurkitu",
 	"hosting_in_other_tab": "Galdetegi hau beste fitxa batean ireki duzu",
-	"publish_too_big": "Galdetegi honek irudi gehiegi ditu argitaratzeko. Kendu batzuk eta saiatu berriro."
+	"publish_too_big": "Galdetegi honek irudi gehiegi ditu argitaratzeko. Kendu batzuk eta saiatu berriro.",
+	"make_teams": "Sortu taldeak",
+	"teammate_is_you": "Zeu zara! Beste inork ez du horrelako izenik"
 }

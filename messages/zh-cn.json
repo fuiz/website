@@ -92,7 +92,7 @@
 	"mute_music": "关闭音乐",
 	"show_media": "显示媒体",
 	"show_statistics": "显示统计",
-	"copy_clipboard": "复制到剪贴板",
+	"copy_clipboard": "复制加入链接",
 	"copied": "已复制！",
 	"join_at": "加入问答",
 	"game_code": "问答代码",
@@ -501,7 +501,7 @@
 	"points_behind_place": "落后第 {place} 名 {shown} 分",
 	"and_more_players": "还有 {count} 人",
 	"publish_failed": "无法发布你的问答，请重试。",
-	"publish_signed_out": "你已退出 GitLab 登录，请刷新页面重新登录。",
+	"publish_signed_out": "你已退出 GitLab。请重新登录后再发布，已填写的内容会保留。",
 	"publish_unavailable": "目前无法发布，请稍后再试。",
 	"publish_bad_cover": "无法使用这张封面图片，请另选一张。",
 	"missing_fuiz_detail": "问答保存在创建它的浏览器中。",
@@ -583,7 +583,7 @@
 	"hosted_elsewhere": "此游戏正由另一个浏览器主持",
 	"hosted_elsewhere_detail": "只有启动它的浏览器才能控制。你仍可以作为参与者加入。",
 	"always_on_with_teams": "团队模式下始终开启",
-	"end_fuiz_detail": "你将在结束前离开，因此不会有可保存的结果。",
+	"end_fuiz_detail": "测验将为所有人结束，并保留目前为止的结果。",
 	"enlarge_qr_code": "放大二维码",
 	"search_all_languages": "在所有语言中搜索",
 	"library_quiz_missing": "题库中没有这个测验",
@@ -611,5 +611,7 @@
 	"share_too_big": "这个测验的图片太多，无法用链接分享。请下载后发送文件。",
 	"no_reports_found": "未找到报告",
 	"hosting_in_other_tab": "你已在另一个标签页中打开此测验",
-	"publish_too_big": "这个测验的图片太多，无法发布。请删除一些后重试。"
+	"publish_too_big": "这个测验的图片太多，无法发布。请删除一些后重试。",
+	"make_teams": "组建团队",
+	"teammate_is_you": "这就是你！没有其他人叫类似的名字"
 }

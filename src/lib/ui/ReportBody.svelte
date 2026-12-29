@@ -69,16 +69,24 @@
 </div>
 
 {#if anyScored}
-	<SectionLabel as="h3" --section-label-margin="1.2em 0 0.4em">{m.scores()}</SectionLabel>
+	<SectionLabel as="h2" --section-label-margin="1.2em 0 0.4em">{m.scores()}</SectionLabel>
+	<!-- For the squares here and the bars further down -->
+	<div class="legend">
+		<span class="key"><i class="swatch correct"></i>{m.correct()}</span>
+		<span class="key"><i class="swatch wrong"></i>{m.wrong()}</span>
+		{#if totals.unanswered > 0}
+			<span class="key"><i class="swatch none"></i>{m.no_answer()}</span>
+		{/if}
+	</div>
 	<ResultsGrid {rows} {maxima} questionTitles={titles} scored={questions.map((q) => q.scored)} />
 {:else if !report.teams?.length && rows.length > 0}
 	<!-- With nothing to win, everyone would share the first place with no points -->
-	<SectionLabel as="h3" --section-label-margin="1.2em 0 0.4em">{m.section_players()}</SectionLabel>
+	<SectionLabel as="h2" --section-label-margin="1.2em 0 0.4em">{m.section_players()}</SectionLabel>
 	<p class="names">{list(rows.map((row) => row.name))}</p>
 {/if}
 
 {#if report.teams?.length}
-	<SectionLabel as="h3" --section-label-margin="1.2em 0 0.4em">{m.teams()}</SectionLabel>
+	<SectionLabel as="h2" --section-label-margin="1.2em 0 0.4em">{m.teams()}</SectionLabel>
 	<ul class="teams">
 		{#each report.teams as [team, members], index (index)}
 			<li>
@@ -89,22 +97,12 @@
 	</ul>
 {/if}
 
-<SectionLabel as="h3" --section-label-margin="1.2em 0 0.4em">
+<SectionLabel as="h2" --section-label-margin="1.2em 0 0.4em">
 	{m.questions_title()}
 	{#snippet trailing()}
 		{#if anyScored}<span class="hint">{m.sorted_by_hardest()}</span>{/if}
 	{/snippet}
 </SectionLabel>
-<!-- Above them, as those with a bar come first and the list can be long -->
-{#if anyScored}
-	<div class="legend">
-		<span class="key"><i class="swatch correct"></i>{m.correct()}</span>
-		<span class="key"><i class="swatch wrong"></i>{m.wrong()}</span>
-		{#if totals.unanswered > 0}
-			<span class="key"><i class="swatch none"></i>{m.no_answer()}</span>
-		{/if}
-	</div>
-{/if}
 <div class="questions">
 	{#each ordered as question (question.index)}
 		<div class="question">
@@ -145,6 +143,8 @@
 		color: var(--on-surface-variant);
 		border-radius: 0.7em;
 		padding: 0.5em 0.7em;
+		/* The values line up, also beside a label that takes two lines */
+		justify-content: space-between;
 	}
 
 	.metric-label {

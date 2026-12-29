@@ -101,7 +101,7 @@
 	"mute_music": "Mute Music",
 	"show_media": "Show Media",
 	"show_statistics": "Show Statistics",
-	"copy_clipboard": "Copy Code",
+	"copy_clipboard": "Copy link to join",
 	"copied": "Copied",
 	"join_at": "Join at",
 	"game_code": "Game Code",
@@ -645,7 +645,7 @@
 	],
 	"and_more_players": "and {count} more",
 	"publish_failed": "Couldn't publish your quiz. Try again.",
-	"publish_signed_out": "You're signed out of GitLab. Refresh the page to sign in again.",
+	"publish_signed_out": "You're signed out of GitLab. Sign in again to publish. What you filled in is kept.",
 	"publish_unavailable": "Publishing isn't available right now. Try again later.",
 	"publish_bad_cover": "That cover image can't be used. Pick another one.",
 	"missing_fuiz_detail": "Quizzes are saved in the browser they were made in.",
@@ -727,7 +727,7 @@
 	"hosted_elsewhere": "This game is being hosted from another browser",
 	"hosted_elsewhere_detail": "Only the browser that started it can control it. You can still join as a player.",
 	"always_on_with_teams": "Always on with teams",
-	"end_fuiz_detail": "You'll leave before the end, so there won't be results to save.",
+	"end_fuiz_detail": "The quiz ends for everyone, with the results so far.",
 	"enlarge_qr_code": "Enlarge QR code",
 	"search_all_languages": "Search in all languages",
 	"library_quiz_missing": "This quiz isn't in the library",
@@ -755,5 +755,7 @@
 	"share_too_big": "This quiz has too many pictures for a link. Download it and send the file instead.",
 	"no_reports_found": "No reports found",
 	"hosting_in_other_tab": "You opened this quiz in another tab",
-	"publish_too_big": "This quiz has too many pictures to publish. Remove some and try again."
+	"publish_too_big": "This quiz has too many pictures to publish. Remove some and try again.",
+	"make_teams": "Make teams",
+	"teammate_is_you": "That's you! Nobody else has a name like that"
 }

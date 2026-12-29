@@ -4,7 +4,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { splitQuestion } from '$lib/typing';
 	import { LEFT_OUT, pasteAnswers } from './answerList';
-	import { PROBLEM } from './problem';
+	import { PROBLEM, type Problem } from './problem';
 
 	let {
 		media,
@@ -18,8 +18,8 @@
 
 	let editor = $state<HTMLElement>();
 
-	const problem = getContext<(() => string | undefined) | undefined>(PROBLEM);
-	let problemText = $derived(problem?.());
+	const getProblem = getContext<(() => Problem | undefined) | undefined>(PROBLEM);
+	let problem = $derived(getProblem?.());
 
 	/** The answers there is room for, when more of them were pasted */
 	let room = $state<number>();
@@ -64,10 +64,13 @@
 		<!-- Only listens to the field inside -->
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div class="title-cell" {onkeydown} {onpaste}>{@render title?.()}</div>
+		{#if problem?.inTitle}
+			<div data-problem><ErrorMessage errorMessage={problem.text} /></div>
+		{/if}
 		<div class="media-cell">{@render media?.()}</div>
 	</div>
-	{#if problemText}
-		<div class="problem"><ErrorMessage errorMessage={problemText} /></div>
+	{#if problem && !problem.inTitle}
+		<div class="problem" data-problem><ErrorMessage errorMessage={problem.text} /></div>
 	{/if}
 	{@render children?.()}
 	<p class="room" role="status">

@@ -119,13 +119,28 @@ export function answerList(answers: AnswerList): Attachment<HTMLElement> {
 			}
 		};
 
-		const focusout = (event: FocusEvent) => {
+		/** Whether a mouse button is down, for a click that isn't over yet */
+		let pressing = false;
+		const mousedown = () => {
+			pressing = true;
+		};
+		const mouseup = () => {
+			pressing = false;
+		};
+
+		const focusout = async (event: FocusEvent) => {
 			// Going to another window isn't leaving the field
 			if (event.target !== extra || !extra || !document.hasFocus()) return;
 			const row = [...list.children].find((child) => child.contains(extra ?? null));
 			if (event.relatedTarget instanceof Node && row?.contains(event.relatedTarget)) return;
-			const index = indexOf(extra);
+			const left = extra;
 			extra = undefined;
+			// Going at once, it would move what is being clicked away from under the mouse
+			if (pressing) {
+				await new Promise((resolve) => addEventListener('mouseup', resolve, { once: true }));
+				await new Promise((resolve) => setTimeout(resolve));
+			}
+			const index = indexOf(left);
 			if (index !== -1 && !answers.texts()[index]?.trim()) answers.remove(index);
 		};
 
@@ -148,10 +163,14 @@ export function answerList(answers: AnswerList): Attachment<HTMLElement> {
 		list.addEventListener('keydown', keydown);
 		list.addEventListener('paste', paste);
 		list.addEventListener('focusout', focusout);
+		addEventListener('mousedown', mousedown, { capture: true });
+		addEventListener('mouseup', mouseup, { capture: true });
 		return () => {
 			list.removeEventListener('keydown', keydown);
 			list.removeEventListener('paste', paste);
 			list.removeEventListener('focusout', focusout);
+			removeEventListener('mousedown', mousedown, { capture: true });
+			removeEventListener('mouseup', mouseup, { capture: true });
 		};
 	};
 }

@@ -4,6 +4,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { isPinOnTarget } from '$lib/question-types/pin/shared/correctness';
 	import type { Media, PinPoint, PinShape, PinTool } from '$lib/types';
+	import BrokenImageOutline from '~icons/material-symbols/broken-image-outline';
 	import LocationOn from '~icons/material-symbols/location-on';
 
 	/**
@@ -111,16 +112,26 @@
 		}
 	}
 
+	/** The picture that couldn't be loaded, until it is after all. */
+	let failed = $state<string>();
+	let broken = $derived(info !== undefined && failed === info.src);
+
+	/** Without the picture there is no telling what a spot on it would be. */
+	let placeable = $derived(interactive && !broken);
+
 	const RETRIES = 8;
-	let tries = 0;
+	let tries = { src: '', count: 0 };
 
 	/** A picture lost to a bad connection is asked for again: without it there is no answering. */
-	function retry(image: HTMLImageElement) {
-		if (tries++ >= RETRIES) return;
+	function lost(image: HTMLImageElement, src: string) {
+		failed = src;
+		if (src.startsWith('data:')) return;
+		if (tries.src !== src) tries = { src, count: 0 };
+		if (tries.count++ >= RETRIES) return;
 		setTimeout(() => {
 			// biome-ignore lint/correctness/noSelfAssign: setting it again is what loads it again
-			if (image.isConnected) image.src = image.src;
-		}, 500 * tries);
+			if (image.isConnected && failed === src) image.src = image.src;
+		}, 500 * tries.count);
 	}
 
 	/** `undefined` until both boxes are known; the image sizes itself until then. */
@@ -204,7 +215,7 @@
 			draft = tool === 'Polygon' ? { Polygon: { points: [point] } } : shapeBetween(point, point);
 			return;
 		}
-		if (!interactive || event.button !== 0) return;
+		if (!placeable || event.button !== 0) return;
 		// A second finger is there to zoom in, so the first one wasn't placing the pin.
 		if (!event.isPrimary) {
 			undoPlacing();
@@ -278,7 +289,7 @@
 	const NUDGE = 0.02;
 
 	function handleKeydown(event: KeyboardEvent) {
-		if (!interactive) return;
+		if (!placeable) return;
 		const current = myPin ?? { x: 0.5, y: 0.5 };
 		const moves: Record<string, PinPoint> = {
 			ArrowLeft: { x: current.x - NUDGE, y: current.y },
@@ -312,18 +323,17 @@
 
 <div class="board" class:hug bind:this={board}>
 	{#if info}
+		{@const { src, alt } = info}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div
 			bind:this={frame}
 			class="frame"
-			class:interactive
+			class:interactive={placeable}
 			class:drawing
 			class:measured={fitted !== undefined}
-			role={interactive ? 'application' : 'img'}
-			aria-label={interactive
-				? [info.alt, m.pin_place_hint()].filter(Boolean).join('. ')
-				: info.alt}
-			tabindex={interactive ? 0 : undefined}
+			role={placeable ? 'application' : 'img'}
+			aria-label={placeable ? [alt, m.pin_place_hint()].filter(Boolean).join('. ') : alt}
+			tabindex={placeable ? 0 : undefined}
 			onpointerdown={handlePointerDown}
 			onpointermove={handlePointerMove}
 			onpointerup={handlePointerUp}
@@ -334,14 +344,25 @@
 		>
 			<img
 				bind:this={imageEl}
-				src={info.src}
-				alt={info.alt}
+				class:broken
+				{src}
+				{alt}
 				draggable="false"
-				onload={() => measure(imageEl)}
-				onerror={(event) => retry(event.currentTarget as HTMLImageElement)}
+				onload={() => {
+					failed = undefined;
+					measure(imageEl);
+				}}
+				onerror={(event) => lost(event.currentTarget as HTMLImageElement, src)}
 			/>
+			{#if broken}
+				<!-- What it shows, large enough for the room, in place of the browser's tiny mark. -->
+				<div class="missing">
+					<BrokenImageOutline height="2.5em" width="2.5em" aria-hidden="true" />
+					{#if alt}<bdi>{alt}</bdi>{/if}
+				</div>
+			{/if}
 
-			{#if visibleShape}
+			{#if visibleShape && !broken}
 				<!-- The viewBox is the normalised space itself, so no conversion is
 				     needed and the outline never distorts with the image. -->
 				<svg class="overlay" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
@@ -369,7 +390,7 @@
 				</svg>
 			{/if}
 
-			{#each pins as pin, i (i)}
+			{#each broken ? [] : pins as pin, i (i)}
 				<span
 					class="dot"
 					class:on-target={scored?.(pin) === true}
@@ -379,7 +400,7 @@
 				></span>
 			{/each}
 
-			{#if myPin}
+			{#if myPin && !broken}
 				<span class="mine" style:--x="{myPin.x * 100}%" style:--y="{myPin.y * 100}%">
 					<LocationOn height="1em" width="1em" title={m.your_pin()} />
 				</span>
@@ -447,6 +468,26 @@
 		-webkit-user-drag: none;
 		/* Rounded here, as rounding the frame would cut off pins near the top. */
 		border-radius: inherit;
+	}
+
+	img.broken {
+		display: none;
+	}
+
+	/* As a missing picture looks everywhere else. */
+	.missing {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3em;
+		padding: 0.5em;
+		font-size: 1.2em;
+		line-height: normal;
+		text-align: center;
+		text-wrap: balance;
+		overflow-wrap: anywhere;
+		color: var(--on-surface-variant);
 	}
 
 	/* Afterwards the frame is already the picture's shape, so filling it neither

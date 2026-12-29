@@ -8,6 +8,7 @@
 	import { describeProblems } from '$lib/question-types/lintMessages';
 	import { type Database, type ExportedFuiz, getCreation, updateCreation } from '$lib/storage';
 	import type { Base64Media, GenericFuizConfig } from '$lib/types';
+	import { newId, shortcutLetter } from '$lib/typing';
 	import { debounce, plainCopy } from '$lib/util';
 	import { begin, record, redo, same, undo } from './history';
 	import Main from './Main.svelte';
@@ -89,8 +90,16 @@
 		}
 		adopted = true;
 		exportedFuiz = stored;
-		config = addIds(stored.config);
-		selectedSlideIndex = Math.max(0, Math.min(selectedSlideIndex, config.slides.length - 1));
+		const theirs = addIds(stored.config);
+		// What is known of a question goes by its id, which another one must not get
+		const known = theirs.slides.length === config.slides.length;
+		theirs.slides.forEach((slide, i) => {
+			slide.id = known ? config.slides[i].id : newId();
+		});
+		await step(() => {
+			config = theirs;
+			selectedSlideIndex = Math.max(0, Math.min(selectedSlideIndex, theirs.slides.length - 1));
+		}, false);
 	}
 
 	onMount(() => {
@@ -106,8 +115,11 @@
 	type Quiz = typeof config;
 
 	let steps = $state.raw(begin(plainCopy(config)));
+	/** Whether a word is being composed, as in Chinese, whose letters so far are no step */
+	let composing = false;
 	/** Typing in one go is undone in one go. */
 	const recordStep = debounce(() => {
+		if (composing) return;
 		// While a question is dragged, a stand-in marks where it would land
 		if (config.slides.some((slide) => 'isDndShadowItem' in slide)) return;
 		// The notice offers to undo the last step, which is another one now
@@ -132,22 +144,25 @@
 
 	/**
 	 * Goes back or forth from inside the question, which is put together anew by that, and keeps
-	 * the keyboard there: at what changed when that is text, or else where it was.
+	 * the keyboard there: at what changed when that is text and `follow` is set, or else where it
+	 * was.
 	 */
-	async function step(go: () => void) {
+	async function step(go: () => void, follow = true) {
 		const focused = document.activeElement;
 		const kind = focused?.matches(writable) ? writable : 'button';
 		const all = () =>
 			[...(root?.querySelectorAll<HTMLElement>(`#title, .editor-main :is(${kind})`) ?? [])].filter(
 				(element) => !element.closest('[inert]')
 			);
-		const text = (element: HTMLElement) =>
+		const field = (element?: Element | null) =>
 			element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement
-				? element.value
-				: '';
+				? element
+				: undefined;
+		const text = (element: HTMLElement) => field(element)?.value ?? '';
 		const before = all();
 		const at = before.indexOf(focused as HTMLElement);
 		const texts = before.map(text);
+		const [start, end] = [field(focused)?.selectionStart, field(focused)?.selectionEnd];
 		const slide = selectedSlideIndex;
 		go();
 		if (at === -1) return;
@@ -155,16 +170,26 @@
 		const after = all();
 		const changed = after.findIndex((element, i) => text(element) !== texts[i]);
 		const next =
-			(slide === selectedSlideIndex && changed !== -1 && after[changed]) ||
+			(follow && slide === selectedSlideIndex && changed !== -1 && after[changed]) ||
 			after[Math.min(at, after.length - 1)];
 		next?.focus();
-		if (!(next instanceof HTMLInputElement || next instanceof HTMLTextAreaElement)) return;
+		const written = field(next);
+		if (!written) return;
+		if (slide !== selectedSlideIndex) {
+			written.setSelectionRange(written.value.length, written.value.length);
+			return;
+		}
+		const old = texts[after.indexOf(written)] ?? '';
+		// Nothing changed there: the caret stays
+		if (old === written.value) {
+			written.setSelectionRange(start ?? old.length, end ?? old.length);
+			return;
+		}
 		// Behind the letters that came back, or where those that went were
-		const old = texts[after.indexOf(next)] ?? '';
 		let same = 0;
-		const most = Math.min(old.length, next.value.length);
-		while (same < most && old.at(-1 - same) === next.value.at(-1 - same)) same++;
-		next.setSelectionRange(next.value.length - same, next.value.length - same);
+		const most = Math.min(old.length, written.value.length);
+		while (same < most && old.at(-1 - same) === written.value.at(-1 - same)) same++;
+		written.setSelectionRange(written.value.length - same, written.value.length - same);
 	}
 
 	const history = {
@@ -177,17 +202,20 @@
 		undo() {
 			recordStep.flush();
 			if (history.canUndo) show(undo(steps));
+			main?.reveal();
 		},
 		redo() {
 			recordStep.flush();
 			if (history.canRedo) show(redo(steps));
+			main?.reveal();
 		}
 	};
 
 	function onkeydown(event: KeyboardEvent) {
 		if (!(event.ctrlKey || event.metaKey) || event.altKey || event.defaultPrevented) return;
+		const key = shortcutLetter(event);
 		// The browser would offer to save the web page. Changes are stored on their own.
-		if (event.key.toLowerCase() === 's' && !event.shiftKey) {
+		if (key === 's' && !event.shiftKey) {
 			event.preventDefault();
 			updateStorage.flush();
 			return;
@@ -200,7 +228,6 @@
 		}
 		// Browsers undo only what was typed, and forget even that once a list is pasted, say.
 		if (event.target instanceof Element && event.target.closest('[data-own-undo]')) return;
-		const key = event.key.toLowerCase();
 		if (key === 'z' && !event.shiftKey) step(history.undo);
 		else if (key === 'y' || key === 'z') step(history.redo);
 		else return;
@@ -273,6 +300,11 @@
 		if (unsaved) event.preventDefault();
 	}}
 	{onkeydown}
+	oncompositionstart={() => (composing = true)}
+	oncompositionend={() => {
+		composing = false;
+		recordStep();
+	}}
 />
 <svelte:document
 	onvisibilitychange={() => {
@@ -291,7 +323,7 @@
 		onshare={onShare}
 		ondownload={onDownload}
 		{problems}
-		onproblem={(slide) => main?.show(slide)}
+		onproblem={(slide) => main?.showProblem(slide)}
 		{history}
 	/>
 	{#if unsaved}

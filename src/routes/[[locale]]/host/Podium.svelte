@@ -61,7 +61,7 @@
 {#snippet chips(places: Placed[])}
 	{#each places as { name, score, place }, index (index)}
 		<div class="chip">
-			<span class="rank">{score > 0 ? place + 1 : '–'}</span>
+			{#if score > 0}<span class="rank">{place + 1}</span>{/if}
 			<bdi class="chip-name">{name}</bdi>
 			<span class="chip-score">{points(score)}</span>
 		</div>

@@ -76,6 +76,11 @@
 		container-type: size;
 	}
 
+	/* What the keyboard moves to comes to a stop above the button to send, not under it. */
+	.stack:has(:global(.dock)) {
+		scroll-padding-bottom: 4.5em;
+	}
+
 	.stack.has-media {
 		--text-bar-height: 22cqh;
 	}

@@ -5,8 +5,10 @@ import {
 	newId,
 	oneLine,
 	parseNumber,
+	shortcutLetter,
 	splitList,
-	splitQuestion
+	splitQuestion,
+	writeNumber
 } from '../src/lib/typing';
 
 describe('oneLine', () => {
@@ -42,7 +44,14 @@ describe('splitQuestion', () => {
 	});
 	it('leaves other text alone', () => {
 		expect(splitQuestion('Capital of\nFrance?')).toBeUndefined();
-		expect(splitQuestion('5. May is\nPublic\nNormal')?.title).toBe('5. May is');
+		expect(splitQuestion('Which city in\nFrance has the\nEiffel tower')).toBeUndefined();
+		expect(splitQuestion('Which city in\nFrance has the\nEiffel tower?')).toBeUndefined();
+		expect(splitQuestion('5. May is:\nPublic\nNormal')?.title).toBe('5. May is:');
+	});
+	it('joins a question of more than one line', () => {
+		const expected = { title: 'Capital of France?', answers: ['Paris', 'Rome'] };
+		expect(splitQuestion('Capital of\nFrance?\nParis\nRome')).toEqual(expected);
+		expect(splitQuestion('4. Capital of\nFrance?\n- Paris\n- Rome')).toEqual(expected);
 	});
 	it('takes the cells of a row as answers', () => {
 		expect(splitList('Paris\tRome\t\tBerlin')).toEqual(['Paris', 'Rome', 'Berlin']);
@@ -80,8 +89,28 @@ describe('parseNumber', () => {
 		expect(parseNumber('1\u202f000', ',')).toBe(1000);
 	});
 
+	it('reads back what it writes', () => {
+		for (const decimal of [',', '.']) {
+			expect(parseNumber(writeNumber(1.125, decimal), decimal)).toBe(1.125);
+			expect(parseNumber(writeNumber(-1000, decimal), decimal)).toBe(-1000);
+		}
+	});
+
+	it('takes wide digits, and nothing endless', () => {
+		expect(parseNumber('１２．５', '.')).toBe(12.5);
+		expect(parseNumber('9'.repeat(400), '.')).toBeUndefined();
+	});
+
 	it('reads Arabic digits', () => {
 		expect(parseNumber('٣٫٥', '٫')).toBe(3.5);
+	});
+});
+
+describe('shortcutLetter', () => {
+	it('goes by the place of the key where it has another letter', () => {
+		expect(shortcutLetter({ key: 'ئ', code: 'KeyZ' })).toBe('z');
+		expect(shortcutLetter({ key: 'Z', code: 'KeyY' })).toBe('z');
+		expect(shortcutLetter({ key: 'Enter', code: 'Enter' })).toBe('');
 	});
 });
 

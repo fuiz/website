@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { inTurns } from '../src/lib/storage/turns';
+import { inOrder, inTurns } from '../src/lib/storage/turns';
 
 describe('inTurns', () => {
 	it('runs no more than the limit at once, and all of them, though some fail', async () => {
@@ -20,5 +20,22 @@ describe('inTurns', () => {
 		expect(most).toBe(3);
 		expect(outcomes.filter(({ status }) => status === 'fulfilled')).toHaveLength(15);
 		expect(await turn(async () => 'later')).toBe('later');
+	});
+});
+
+describe('inOrder', () => {
+	it('runs what is about the same thing in order, though one fails, and the rest at once', async () => {
+		const about = inOrder();
+		const done: string[] = [];
+		const slow = about('a', async () => {
+			await Bun.sleep(5);
+			done.push('a1');
+			throw new Error('refused');
+		});
+		const after = about('a', async () => done.push('a2'));
+		const other = about('b', async () => done.push('b'));
+		expect(slow).rejects.toThrow('refused');
+		await Promise.all([after, other]);
+		expect(done).toEqual(['b', 'a1', 'a2']);
 	});
 });

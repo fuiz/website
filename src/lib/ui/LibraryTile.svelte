@@ -5,6 +5,7 @@
 	import { whenBroken } from '$lib/media/whenBroken';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
+	import { fitWords } from '$lib/ui/fitWords';
 	import Community from '~icons/material-symbols/diversity-1';
 
 	/** What a fuiz looks like in the library: its picture, title and a line of details */
@@ -37,7 +38,15 @@
 <div class="tile">
 	<!-- The title comes first, so a screen reader starts with it; the picture is moved above it -->
 	<div class="info" {title}>
-		<div class="title" dir="auto" lang={contentLanguage} data-transition="title">{title}</div>
+		<div
+			class="title"
+			dir="auto"
+			lang={contentLanguage}
+			data-transition="title"
+			{@attach fitWords}
+		>
+			{title}
+		</div>
 		<div class="meta">
 			{#if details}<span>{details}</span>{/if}
 			{#if language}<span>{localizedLanguageName(language, getLocale())}</span>{/if}
@@ -147,8 +156,10 @@
 
 	.title {
 		font-weight: 600;
-		line-height: 1.25;
-		min-height: 2.5em;
+		font-size: calc(1em * var(--fit, 1));
+		/* smaller letters keep the lines, and what is below them, where they are */
+		line-height: calc(1.25 / var(--fit, 1));
+		min-height: calc(2.5em / var(--fit, 1));
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;

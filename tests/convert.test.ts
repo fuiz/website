@@ -105,6 +105,20 @@ describe('changeSlide', () => {
 		const back = changeSlide(once, 'type-answer', 'quiz', emptyQuiz(), 8, known);
 		expect(texts(back)).toEqual(['c', '']);
 	});
+
+	it('accepts what is right now, after another answer was marked', () => {
+		const known = forms();
+		const once = changeSlide(quiz(), 'quiz', 'type-answer', typed(), 16, known);
+		const back = changeSlide(once, 'type-answer', 'quiz', emptyQuiz(), 8, known);
+		if (!('MultipleChoice' in back)) throw new Error('not a quiz');
+		const { answers } = back.MultipleChoice;
+		answers.forEach((answer) => {
+			answer.correct = answer.content.Text === 'b';
+		});
+		expect(changeSlide(back, 'quiz', 'type-answer', typed(), 16, known)).toMatchObject({
+			TypeAnswer: { answers: [{ text: 'b' }] }
+		});
+	});
 });
 
 describe('applyToAll', () => {

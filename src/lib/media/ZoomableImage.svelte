@@ -3,6 +3,7 @@
 	import type { Media } from '$lib/types';
 	import Close from '~icons/custom/close';
 	import { getImageInfo } from './imageInfo';
+	import MediaDisplay from './MediaDisplay.svelte';
 	import MediaFallback from './MediaFallback.svelte';
 
 	let {
@@ -20,6 +21,9 @@
 	let info = $derived(getImageInfo(media));
 
 	let dialogElement = $state<HTMLDialogElement>();
+
+	/** Whether to have the picture in the viewer: not before, when it might not load yet. */
+	let opened = $state(false);
 </script>
 
 {#if info}
@@ -28,9 +32,12 @@
 		class="thumb"
 		class:hug
 		title={m.enlarge_image()}
-		onclick={() => dialogElement?.showModal()}
+		onclick={() => {
+			opened = true;
+			dialogElement?.showModal();
+		}}
 	>
-		<img class="thumb-img" data-spoken alt={info.alt} src={info.src} />
+		<MediaDisplay {media} fit="contain" />
 	</button>
 
 	<!-- The viewer covers the whole screen, so there is no "outside" for closedby to catch:
@@ -44,7 +51,9 @@
 			if (e.target === dialogElement) dialogElement.close();
 		}}
 	>
-		<img class="full" alt={info.alt} src={info.src} />
+		{#if opened}
+			<img class="full" alt={info.alt} src={info.src} />
+		{/if}
 		<button
 			type="button"
 			class="close"
@@ -78,15 +87,16 @@
 		position: relative;
 	}
 
-	.thumb:not(.hug) .thumb-img {
+	.thumb:not(.hug) > :global(*) {
 		position: absolute;
 		inset: 0;
 	}
 
-	.thumb-img {
-		height: 100%;
-		width: 100%;
-		object-fit: contain;
+	/* There is nothing to enlarge while the picture is missing. */
+	.thumb:has(:global(.missing)) {
+		align-items: center;
+		justify-content: center;
+		pointer-events: none;
 	}
 
 	.viewer {

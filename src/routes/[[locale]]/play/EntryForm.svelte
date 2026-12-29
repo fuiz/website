@@ -91,7 +91,7 @@
 		flex-direction: column;
 		align-items: center;
 		overflow-y: auto;
-		font-size: 20px;
+		font-size: 1.25rem;
 	}
 
 	header {
@@ -111,14 +111,15 @@
 		justify-content: center;
 		align-items: stretch;
 		gap: 0.6em;
-		width: min(300px, 100% - 2em);
+		width: min(15em, 100% - 2em);
 		padding-block: 0.5em;
 	}
 
 	h1 {
 		margin: 0 0 0.3em;
 		font-family: var(--alternative-font);
-		font-size: 1.4em;
+		/* With the browser's text at its largest, a long word still fits a phone. */
+		font-size: min(1.4em, 11vw);
 		line-height: 1.2;
 		text-align: center;
 		text-wrap: balance;

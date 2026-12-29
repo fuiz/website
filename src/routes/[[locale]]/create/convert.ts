@@ -77,8 +77,13 @@ export type Forms = {
 	given: Answer[];
 };
 
-const sameTexts = (a: Answer[], b: Answer[]) =>
-	a.length === b.length && a.every(({ text }, i) => text === b[i].text);
+/** Whether the answers are those of before. Which of true and false is right says nothing of others. */
+const sameAnswers = (a: Answer[], b: Answer[], kind: string) =>
+	a.length === b.length &&
+	a.every(
+		({ text, correct }, i) =>
+			text === b[i].text && (correct === b[i].correct || kind === 'true-false')
+	);
 
 /**
  * Changes the type of a question as `convertSlide` does. Going back to a type it had brings back
@@ -93,7 +98,7 @@ export function changeSlide(
 	max: number,
 	forms: Forms
 ): Slide {
-	if (!sameTexts(answersOf(slide), forms.given)) {
+	if (!sameAnswers(answersOf(slide), forms.given, from)) {
 		for (const [kind, form] of forms.byKind) {
 			if ('answers' in slideBody(form)) forms.byKind.delete(kind);
 		}

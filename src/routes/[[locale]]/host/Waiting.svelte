@@ -2,6 +2,7 @@
 	import { getContext, tick, untrack } from 'svelte';
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { fly } from 'svelte/transition';
 	import { env } from '$env/dynamic/public';
 	import bee3 from '$lib/assets/music/bee3.mp3';
@@ -65,6 +66,8 @@
 	// as well, because this same screen serves the lobby, before any team exists.
 	const teamRosters = getContext<HostTeamRosters | undefined>(HOST_TEAM_ROSTERS);
 	const showingTeams = $derived(teamRosters?.enabled === true && teamRosters.formed);
+	/** The same button is pressed twice in a team game: to make the teams, and then to start. */
+	const formsTeams = $derived(teamRosters?.enabled === true && !teamRosters.formed);
 
 	// `players` holds team names once teams form. The rosters carry the same
 	// teams with their members, so prefer them and fall back to bare names for
@@ -313,6 +316,10 @@
 	const SMALLEST_TEAMS = 0.4;
 	const ALL_TEAMS_TOO_MANY = 0.65;
 
+	// A phone is scrolled anyway, and at the smallest size its cards could hardly be read.
+	const phone = new MediaQuery('width < 480px');
+	const smallestTeams = $derived(phone.current ? ALL_TEAMS_TOO_MANY : SMALLEST_TEAMS);
+
 	/** The smallest a name is drawn, in pixels. */
 	const SMALLEST_TEXT = 12;
 
@@ -422,12 +429,11 @@
 					class="code-button"
 					bind:this={copyButton}
 					onclick={async () => outcome?.show(await copyText(actualUrl))}
-					interestfor="hover-popover"
+					title={m.copy_clipboard()}
 				>
 					<span class="code-label">{m.game_code()}</span>
 					<span class="code-value">{code}</span>
 				</button>
-				<div id="hover-popover" popover="hint" class="fuiz-popover">{m.copy_clipboard()}</div>
 				<CopyOutcome bind:this={outcome} source={copyButton} />
 				<QrCode url={actualUrl} smallSize="var(--qr-size)">
 					<div class="scan-url" dir="auto">{m.join_at()} <bdi><b>{joinUrl.join('/')}</b></bdi></div>
@@ -436,7 +442,7 @@
 			</div>
 			<div class="start-button" data-next>
 				<FancyButton onclick={start} disabled={nextDisabled}>
-					<div class="start-label">{m.start()}</div>
+					<div class="start-label">{formsTeams ? m.make_teams() : m.start()}</div>
 				</FancyButton>
 			</div>
 			<div class="controls">
@@ -456,7 +462,8 @@
 					</span>
 					<span class="for-screen-readers" data-spoken>{spokenCount}</span>
 				</div>
-				{#if bindableGameInfo.locked}
+				<!-- Before anyone is in, the line under the code says so. -->
+				{#if bindableGameInfo.locked && stage !== 'empty'}
 					<div class="locked" data-spoken>{m.joining_locked()}</div>
 				{/if}
 				<StatedIconButton
@@ -480,15 +487,15 @@
 			</div>
 			<div class="players-area">
 				{#if stage === 'rosters'}
-					<div class="players" {@attach shrinkToFit(SMALLEST_TEAMS, ALL_TEAMS_TOO_MANY)}>
+					<div class="players" {@attach shrinkToFit(smallestTeams, ALL_TEAMS_TOO_MANY)}>
 						<div class="names">
 							<TeamsList teams={displayedTeams} />
 						</div>
 					</div>
 				{:else if stage === 'empty'}
-					{#if !bindableGameInfo.locked}
-						<div class="waiting" data-spoken>{m.waiting_for_players()}</div>
-					{/if}
+					<div class={['waiting', { shut: bindableGameInfo.locked }]} data-spoken>
+						{bindableGameInfo.locked ? m.joining_locked() : m.waiting_for_players()}
+					</div>
 				{:else}
 					<div
 						class="players"
@@ -609,7 +616,7 @@
 	/* A crowd, or teams once they form, need the room the QR code takes. */
 	.many .code-block,
 	.rosters .code-block {
-		--qr-size: min(9em, 25vw);
+		--qr-size: min(9em, 28vh, 25vw);
 	}
 
 	.code-button {
@@ -734,7 +741,13 @@
 	.waiting {
 		margin-block: 0.4em 1em;
 		font-size: 1.6em;
+		text-align: center;
 		color: var(--on-surface-variant);
+	}
+
+	.shut {
+		color: inherit;
+		font-weight: bold;
 	}
 
 	/* Positioned, so the fit measures the names from its own top. */
@@ -868,6 +881,51 @@
 		}
 	}
 
+	/* Once teams form, everyone is in: a small code fits beside the rest, and leaves the
+	   teams the row it took. */
+	@media (700px < width < 1200px) {
+		.lobby.rosters {
+			grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+			grid-template-rows: auto auto 1fr;
+			grid-template-areas:
+				'join code start'
+				'controls controls controls'
+				'players players players';
+		}
+
+		.lobby.rosters .code-block {
+			font-size: 0.6em;
+		}
+	}
+
+	/* So does a phone held sideways, which has no height for that row at any time. */
+	@media (700px < width < 1200px) and (height <= 480px) {
+		.lobby.few,
+		.lobby.group,
+		.lobby.many {
+			grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+			grid-template-rows: auto auto 1fr;
+			grid-template-areas:
+				'join code start'
+				'controls controls controls'
+				'players players players';
+		}
+
+		.lobby:is(.few, .group, .many) .code-block {
+			font-size: 0.6em;
+		}
+
+		.lobby:is(.few, .group, .many) .join-info {
+			font-size: 1.1em;
+		}
+	}
+
+	@media (700px < width < 900px) {
+		.lobby.rosters .join-info {
+			font-size: 1.1em;
+		}
+	}
+
 	/* On a phone held sideways, empty, everything is on screen without scrolling. */
 	@media (height <= 480px) {
 		.empty .join-info {
@@ -950,6 +1008,13 @@
 
 		.code-value {
 			font-size: min(3em, 15vw);
+		}
+
+		/* A short phone keeps the line at the bottom on the screen. */
+		@media (height < 700px) {
+			.empty .code-block {
+				--qr-size: min(70vw, 24vh);
+			}
 		}
 
 		.start-button {

@@ -257,3 +257,28 @@ describe('sync queue', () => {
 		expect(status.failed).toEqual([{ path: 'a', attempts: 5, last_error: 'failure 4' }]);
 	});
 });
+
+describe('Arabic', () => {
+	const search = async (title: string, term: string) => {
+		await db.upsertFuiz(fuiz('ar', { title, language: 'ar' }));
+		await db.upsertFuiz(fuiz('other', { title: 'كرة القدم', language: 'ar' }));
+		return ids(term);
+	};
+
+	it('finds titles with vowel marks typed without them, and the other way round', async () => {
+		expect(await search('مَدْرَسَةُ العُلُومِ', 'مدرسة العلوم')).toEqual(['ar']);
+		expect(await search('مدرسة العلوم', 'مَدْرَسَة')).toEqual(['ar']);
+	});
+
+	it('finds words typed with another form of a letter', async () => {
+		expect(await search('أسئلة إسلامية', 'اسئله')).toEqual(['ar']);
+	});
+
+	it('still finds authors and subjects, title matches first', async () => {
+		await db.upsertFuiz(fuiz('author', { author: 'علوم', published_at: '2026-05-01' }));
+		await db.upsertFuiz(fuiz('title', { title: 'عُلوم', language: 'ar', generated: true }));
+		expect(await ids('علوم')).toEqual(['title', 'author']);
+		await db.upsertFuiz(fuiz('sci', { subjects: '["Science"]' }));
+		expect(await ids('العلوم', { named: 'Science' })).toContain('sci');
+	});
+});

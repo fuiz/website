@@ -6,7 +6,7 @@
 	import type { Media } from '$lib/types';
 	import { longestWord } from '$lib/ui/FitText.svelte';
 	import Check from '~icons/custom/check';
-	import { tally } from './tally';
+	import { shortlist, tally } from './tally';
 
 	let {
 		bindableGameInfo = $bindable(),
@@ -34,7 +34,12 @@
 		onnext?: () => void;
 	} = $props();
 
-	let rows = $derived(tally(results, answers, caseSensitive));
+	/** More rows than this are too small to read across a room. */
+	const SHOWN = 10;
+
+	let everything = $derived(tally(results, answers, caseSensitive));
+	let rows = $derived(shortlist(everything, SHOWN));
+	let hidden = $derived(everything.length - rows.length);
 	let maxCount = $derived(Math.max(...rows.map(({ count }) => count), 1));
 	let total = $derived(results.reduce((sum, [, count]) => sum + count, 0));
 </script>
@@ -74,6 +79,9 @@
 				{/each}
 			</div>
 		</div>
+		{#if hidden > 0}
+			<div class="more">{m.and_more({ count: hidden })}</div>
+		{/if}
 	</div>
 </StatisticsLayout>
 
@@ -104,6 +112,13 @@
 	.answers-grid.none {
 		grid-template-columns: auto auto;
 		justify-content: center;
+	}
+
+	.more {
+		padding-bottom: 0.5em;
+		text-align: center;
+		font-size: 1.2em;
+		opacity: 0.7;
 	}
 
 	.nobody {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { addIds } from '$lib/clientOnly';
@@ -10,6 +11,7 @@
 	import { type Base64Media, type FullOnlineFuiz, getMedia } from '$lib/types';
 	import ArrowBack from '~icons/material-symbols/arrow-back';
 	import type { PublishingState } from '../../api/library/publish-stream/types';
+	import { publishDraft } from './draft';
 	import PublishForm from './PublishForm.svelte';
 	import PublishLoginRequired from './PublishLoginRequired.svelte';
 	import PublishSubmitted from './PublishSubmitted.svelte';
@@ -40,10 +42,23 @@
 				}
 	);
 
-	let author = $state('');
-	let subjects = $state<string[]>([]);
-	let grades = $state<string[]>([]);
-	let lang = $state<string>(getLocale());
+	const draft = untrack(() => publishDraft(id));
+	const kept = draft.fields();
+
+	let author = $state(kept?.author ?? '');
+	let subjects = $state<string[]>(kept?.subjects ?? []);
+	let grades = $state<string[]>(kept?.grades ?? []);
+	let lang = $state<string>(kept?.language ?? getLocale());
+	let confirmed = $state<string[]>(kept?.confirmed ?? []);
+
+	$effect(() => {
+		if (prUrl) draft.forget();
+		else draft.keepFields({ author, language: lang, subjects, grades, confirmed });
+	});
+
+	let loginUrl = $derived(
+		`${resolve('/api/git/login')}?provider=gitlab&return=${encodeURIComponent(page.url.pathname + page.url.search)}`
+	);
 
 	let gitAuthStatus = $state<{
 		authenticated: boolean;
@@ -54,6 +69,8 @@
 	let prUrl = $state<string>();
 
 	let publishError = $state<string>();
+	/** The sign-in ran out while the form was filled in */
+	let signedOut = $state(false);
 
 	let publishingState = $state<PublishingState | null>(null);
 
@@ -106,7 +123,10 @@
 	});
 
 	/** The picked cover (null for none); until one is picked, the first slide image */
-	let chosenCover = $state.raw<Base64Media | null>();
+	const keptCover = draft.cover();
+	let chosenCover = $state.raw<Base64Media | null | undefined>(
+		keptCover === 'none' ? null : keptCover
+	);
 	let cover = $derived(chosenCover === undefined ? images[0] : chosenCover);
 
 	/** What to tell the author about the server's reason for not starting. */
@@ -127,6 +147,7 @@
 
 	async function publish() {
 		publishError = undefined;
+		signedOut = false;
 		publishing = true;
 
 		const fuiz: FullOnlineFuiz = {
@@ -151,6 +172,7 @@
 				const { error } = await initResponse.json().catch(() => ({ error: undefined }));
 				publishing = false;
 				publishError = publishProblem(error);
+				signedOut = error === 'git_auth_required';
 				return;
 			}
 
@@ -216,22 +238,26 @@
 			<PublishSubmitted {prUrl} title={creation.config.title} />
 		{:else if gitAuthStatus && !gitAuthStatus.authenticated}
 			<PublishLoginRequired
-				gitLoginUrl={`${resolve('/api/git/login')}?provider=gitlab&return=${encodeURIComponent(page.url.pathname + page.url.search)}`}
+				gitLoginUrl={loginUrl}
 			/>
 		{:else}
 			<PublishForm
 				title={creation.config.title}
 				slidesCount={creation.config.slides.length}
 				{images}
-				bind:cover={() => cover, (picked) => (chosenCover = picked)}
+				bind:cover={() => cover, (picked) => {
+					chosenCover = picked;
+					draft.keepCover(picked ?? 'none');
+				}}
 				blocked={lintMessage}
-				{fix}
+				fix={fix ?? (signedOut ? { label: m.connect_gitlab(), href: loginUrl } : undefined)}
 				{publishError}
 				{progress}
 				bind:author
 				bind:lang
 				bind:subjects
 				bind:grades
+				bind:confirmed
 				onSubmit={publish}
 			/>
 		{/if}

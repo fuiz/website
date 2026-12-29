@@ -5,12 +5,12 @@
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
+		getAllReports,
 		getLocalReports,
 		type InternalReport,
 		loadDatabase,
 		loadLocalOnly,
-		type ReportId,
-		syncRemoteReports
+		type ReportId
 	} from '$lib/storage';
 	import { matchesSearch, SEARCHABLE } from '$lib/titleSearch';
 	import ReportCard from '$lib/ui/ReportCard.svelte';
@@ -33,8 +33,8 @@
 		try {
 			const db = await loadDatabase();
 			if (!db.remote) return;
-			await syncRemoteReports(db);
-			reports = await getLocalReports(db);
+			// What did come through is shown, also when some of it didn't
+			reports = await getAllReports(db);
 		} catch (error) {
 			// Those on this device are shown all the same
 			console.error('Failed to sync the reports', error);

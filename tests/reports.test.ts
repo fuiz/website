@@ -44,6 +44,27 @@ describe('playerRows', () => {
 		expect(rows[0].correctCount).toBe(2);
 		expect(rows[2].correctCount).toBe(0);
 	});
+
+	it('tells a wrong answer from none where the answers are known', () => {
+		const report = makeReport({
+			questions: [{ title: 'Q', correct: 1, wrong: 2 }],
+			results: [
+				['Amina', [900]],
+				['Bo', [0]],
+				['Cy', [0]]
+			]
+		});
+		const outcomes = (overrides: Partial<ReportBody>) =>
+			playerRows({ ...report, ...overrides }).map((row) => row.outcomes[0]);
+		const responses: [string, string[]][] = [
+			['Amina', ['a']],
+			['Bo', ['b']],
+			['Cy', ['']]
+		];
+		expect(outcomes({ responses })).toEqual(['correct', 'wrong', 'unanswered']);
+		// Counted as wrong in the bars as well then
+		expect(outcomes({})).toEqual(['correct', 'wrong', 'wrong']);
+	});
 });
 
 describe('questionRows', () => {

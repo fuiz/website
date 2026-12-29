@@ -5,8 +5,7 @@ export const GET: RequestHandler = async ({ cookies }) => {
 	const googleCookie = cookies.get('google');
 	const isAuthenticated = !!googleCookie;
 
-	const { clientId, clientSecret } = options();
-	const isAvailable = !!(clientId && clientSecret);
+	const isAvailable = options() !== undefined;
 
 	return new Response(
 		JSON.stringify({

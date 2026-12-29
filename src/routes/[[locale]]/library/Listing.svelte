@@ -210,7 +210,11 @@
 				? show(picked[0])
 				: `${name} · ${picked.length}`;
 
-	const languageName = (code: string) => localizedLanguageName(code, locale);
+	/** Some languages write language names in lower case, but here one stands on its own */
+	const languageName = (code: string) => {
+		const [first, ...rest] = localizedLanguageName(code, locale);
+		return first.toLocaleUpperCase(locale) + rest.join('');
+	};
 
 	let langQuery = $state('');
 	let filteredLanguages = $derived.by(() => {

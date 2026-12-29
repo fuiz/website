@@ -99,6 +99,19 @@ function frame(
 }
 
 /**
+ * Whether this is what the server tells someone joining to play. A host only hears it when
+ * the game is another one, under a code that has come round again.
+ */
+export function isForPlayers(message: unknown): boolean {
+	if (typeof message !== 'object' || message === null || !('Game' in message)) return false;
+	const { Game: game } = message;
+	if (game === 'NameChoose') return true;
+	return (
+		typeof game === 'object' && game !== null && ('CannotJoin' in game || 'NameAssign' in game)
+	);
+}
+
+/**
  * Handles incoming Game messages
  */
 export function handleGameMessage(
@@ -371,7 +384,8 @@ export function handleTypeAnswerMessage(
 	}
 
 	if ('QuestionAnnouncement' in ta) {
-		const { index, count, question, media, duration, accept_answers } = ta.QuestionAnnouncement;
+		const { index, count, question, media, duration, accept_answers, answered_count } =
+			ta.QuestionAnnouncement;
 		return {
 			newState: {
 				index,
@@ -381,8 +395,8 @@ export function handleTypeAnswerMessage(
 					question,
 					media: media ?? undefined,
 					accept_answers,
-					// A host who connects in the middle isn't told how many have answered so far.
-					answered_count: previous_state && (previous_state.answered_count ?? 0)
+					// Only a host who connects in the middle is told, and not by an older server.
+					answered_count: answered_count ?? (previous_state && (previous_state.answered_count ?? 0))
 				}
 			},
 			timer: duration ?? null,
@@ -489,8 +503,10 @@ export function handleOrderMessage(
 					question,
 					media,
 					answers,
-					// A host who connects in the middle isn't told how many have answered so far.
-					answered_count: order.AnswersAnnouncement.index == null ? 0 : undefined,
+					// Only a host who connects in the middle is told, and not by an older server.
+					answered_count:
+						order.AnswersAnnouncement.answered_count ??
+						(order.AnswersAnnouncement.index == null ? 0 : undefined),
 					axis_labels: {
 						from: axis_labels.from ?? undefined,
 						to: axis_labels.to ?? undefined
@@ -517,7 +533,7 @@ export function handleOrderMessage(
 	}
 
 	if ('AnswersResults' in order) {
-		const { axis_labels, answers, results } = order.AnswersResults;
+		const { axis_labels, answers, shown, results } = order.AnswersResults;
 		const { index, count, question, media } = frame(order.AnswersResults, context, previous_state);
 		return {
 			newState: {
@@ -529,9 +545,10 @@ export function handleOrderMessage(
 					media,
 					answers,
 					shown:
-						previous_state?.Order === 'AnswersResults'
+						shown ??
+						(previous_state?.Order === 'AnswersResults'
 							? previous_state.shown
-							: previous_state?.answers,
+							: previous_state?.answers),
 					results,
 					axis_labels: {
 						from: axis_labels?.from ?? previous_state?.axis_labels?.from,

@@ -16,7 +16,7 @@ import { buttonFor } from '../src/lib/question-types/player/numberKeys';
 const visible = (text: string) => text.replace(/[\u2066-\u2069]/g, '');
 
 describe('a draft', () => {
-	const slide = { code: '123', index: 2, question: 'Q', phase: 'Order' };
+	const slide = { code: '123', player: 'a', index: 2, question: 'Q', phase: 'Order' };
 	const kept = JSON.stringify({ ...slide, value: [1, 0] });
 
 	test('comes back only for the question it was for', () => {
@@ -24,6 +24,7 @@ describe('a draft', () => {
 		expect(draftFor(kept, { ...slide, index: 3 })).toBeUndefined();
 		expect(draftFor(kept, { ...slide, code: '9' })).toBeUndefined();
 		expect(draftFor(kept, { ...slide, question: 'R' })).toBeUndefined();
+		expect(draftFor(kept, { ...slide, player: 'b' })).toBeUndefined();
 		expect(draftFor(null, slide)).toBeUndefined();
 		expect(draftFor('{', slide)).toBeUndefined();
 	});

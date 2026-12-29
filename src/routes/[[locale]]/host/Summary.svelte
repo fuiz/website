@@ -7,7 +7,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { downloadResponses, downloadResults } from '$lib/reportFiles';
-	import { hasResponses, pivotResponses } from '$lib/reports';
+	import { hasResponses, headcount, pivotResponses, questionRows } from '$lib/reports';
 	import { addReport, loadDatabase, type ReportBody, type ReportId } from '$lib/storage';
 	import { type FuizConfig, type FuizOptions, getPointsAwarded, getTitle } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
@@ -66,6 +66,14 @@
 
 	let responses = $derived(pivotResponses(config.slides.length, capturedResponses, roster));
 
+	/** How many answered a question and got it wrong. The game counts whoever left it empty among
+	 *  them. Unknown in a team game, where it is teams that are counted. */
+	function wrongAnswers(index: number, correct: number): number | undefined {
+		if (Object.keys(team_mapping).length > 0) return undefined;
+		const given = capturedResponses[index]?.filter(({ answer }) => answer !== '');
+		return given && Math.max(0, given.length - correct);
+	}
+
 	let report: ReportBody = $derived({
 		title,
 		playedAt,
@@ -74,13 +82,19 @@
 		fuizVersionId: origin?.versionId,
 		playerCount: player_count,
 		questions: config.slides.map((slide, index) => {
-			const [correct, wrong] = stats.at(index) ?? [0, 0];
+			const [correct, missed] = stats.at(index) ?? [0, 0];
+			const wrong = Math.min(missed, wrongAnswers(index, correct) ?? missed);
 			return { title: getTitle(slide), correct, wrong, pointsAwarded: getPointsAwarded(slide) };
 		}),
 		results: Object.entries(results),
 		teams: Object.keys(team_mapping).length > 0 ? Object.entries(team_mapping) : undefined,
 		responses: responses.length > 0 ? responses : undefined
 	});
+
+	// The same figures as in the saved report. In a team game, `player_count` is how many teams
+	// there were, while everyone answers for themselves.
+	let people = $derived(headcount(report));
+	let rows = $derived(questionRows(report));
 
 	let saveState = $state<'unsaved' | 'saving' | 'saved'>(
 		ended?.savedId === undefined ? 'unsaved' : 'saved'
@@ -121,7 +135,9 @@
 	<div id="summary">
 		<div id="game">
 			<h1 dir="auto" data-spoken>{title}</h1>
-			<div class="players">{m.number_of_players()}: {player_count}</div>
+			<div class="players">
+				{m.number_of_players()}: {people}{report.teams ? ` · ${m.teams()}: ${player_count}` : ''}
+			</div>
 		</div>
 		<!--
 			The actions come first in the source so that on a phone, where the panes
@@ -208,9 +224,7 @@
 
 		<div id="lines">
 			{#each config.slides as slide, index (slide.id)}
-				{@const [correct, wrong] = stats.at(index) || [0, 0]}
-				{@const unanswered = Math.max(0, player_count - correct - wrong)}
-				{@const scored = getPointsAwarded(slide) > 0}
+				{@const { correct, wrong, unanswered, scored } = rows[index]}
 				{@const responded = capturedResponses[index]?.length}
 				<div class="line">
 					<div class="label">
@@ -218,7 +232,7 @@
 						{#if scored}
 							<span
 								class="score"
-								title="{correct} {m.correct()} · {wrong} {m.wrong()} · {unanswered} {m.no_answer()}"
+								title="{correct} {m.correct()} · {wrong} {m.wrong()}{unanswered > 0 ? ` · ${unanswered} ${m.no_answer()}` : ''}"
 							>
 								<CorrectMark height="0.8em" title={m.correct()} />
 								{correct}/{player_count}
@@ -227,7 +241,7 @@
 							<!-- Nothing was right or wrong here, so the tally counts who spoke up. -->
 							<span class="score neutral" title={m.responses()}>
 								<GroupsOutline height="1em" width="1em" aria-hidden="true" />
-								{responded}/{player_count}
+								{responded}/{people}
 							</span>
 						{/if}
 					</div>

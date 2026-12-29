@@ -91,7 +91,9 @@
 		padding: 0.6em;
 		width: max-content;
 		max-width: min(26em, calc(100vw - 2em));
-		max-height: min(24em, 60vh);
+		/* All of it on the screen: no taller than the room there, on the side with more of it */
+		position-try-order: most-height;
+		max-height: min(24em, 100% - 0.6em);
 		overflow-y: auto;
 		box-sizing: border-box;
 		/* The page's own cream, so the lavender selected chips and the chip

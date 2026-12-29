@@ -3,6 +3,7 @@
 	import TextBar from '$lib/game/TextBar.svelte';
 	import ZoomableImage from '$lib/media/ZoomableImage.svelte';
 	import type { Media } from '$lib/types';
+	import { ignoreEarlyTaps } from './earlyTaps';
 	import PlayerLayout from './PlayerLayout.svelte';
 	import { readyToType } from './readyToType';
 
@@ -44,6 +45,7 @@
 		</div>
 		<form
 			{@attach readyToType}
+			{@attach ignoreEarlyTaps}
 			onsubmit={(event) => {
 				event.preventDefault();
 				onsubmit?.();
@@ -109,6 +111,8 @@
 
 	.stage:has(.footer) {
 		padding-bottom: 0;
+		/* What the keyboard moves to comes to a stop above the footer, not under it. */
+		scroll-padding-bottom: 5.5em;
 	}
 
 	.footer {

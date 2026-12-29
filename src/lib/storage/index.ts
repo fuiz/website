@@ -21,14 +21,13 @@ import {
 	getAllReportsLocal,
 	getCreationLocal,
 	getReportLocal,
-	isImageKnown,
 	loadLocalDatabase,
 	retrieveMediaFromLocal,
 	updateCreationLocal,
 	updateReportLocal
 } from './local';
 import { type RemoteSync, type RemoteSyncProvider, retrieveRemoteSync } from './remoteStorage';
-import { deletedHere } from './utils';
+import { deletedHere, sending } from './utils';
 
 export { BackupSignedOut } from './interface';
 
@@ -165,11 +164,20 @@ function internalizeFuiz(fuiz: ExportedFuiz): {
 	return { internal: { ...fuiz, config }, images };
 }
 
-/**
- * Copies something already saved on this device to the backup. That failing, as it does
- * offline, takes nothing away from the save: the next sync makes up for it.
- */
-async function backUp(copy: () => Promise<void>): Promise<void> {
+/** The images a quiz still holds itself, by hash, as the oldest ones on this device do. */
+export function inlineImages(config: LooseMediaReferencedFuizConfig): Map<string, Base64Media> {
+	const images = new Map<string, Base64Media>();
+	for (const slide of config.slides) {
+		const media = getMedia(slide);
+		if (media === undefined || typeof media === 'string' || !('Base64' in media.Image)) continue;
+		const image = { Image: media.Image };
+		images.set(hashMedia(image).hash, image);
+	}
+	return images;
+}
+
+/** That failing, as it does offline, takes nothing away from what is on this device. */
+async function attempt(copy: () => Promise<void>): Promise<void> {
 	try {
 		await copy();
 	} catch (error) {
@@ -177,17 +185,24 @@ async function backUp(copy: () => Promise<void>): Promise<void> {
 	}
 }
 
-/** Copies the images the backup may not have, then the quiz that refers to them. */
-async function backUpCreation(
-	remote: RemoteSync | undefined,
-	images: [string, Base64Media][],
+/**
+ * Copies something already saved on this device to the backup, if there is one. Nobody waits
+ * for it, as the network can take long, and the next sync makes up for one that fails.
+ */
+function backUp(
+	uniqueId: string,
+	{ remote }: Database,
 	send: (remote: RemoteSync) => Promise<void>
-): Promise<void> {
-	if (!remote) return;
-	await backUp(async () => {
-		await Promise.all(images.map(([hash, media]) => remote.createImage(hash, media)));
-		await send(remote);
-	});
+): void {
+	if (remote) void attempt(() => sending(uniqueId, () => send(remote)));
+}
+
+/**
+ * Copies the images a quiz refers to, which has to come after them. All of them each time, as
+ * one saved here may never have arrived there; the backup remembers those that did.
+ */
+async function sendImages(remote: RemoteSync, images: Map<string, Base64Media>): Promise<void> {
+	await Promise.all([...images].map(([hash, media]) => remote.createImage(hash, media)));
 }
 
 function coalesceMediaReference(
@@ -285,15 +300,19 @@ const SYNC_WAIT_MS = 5 * 60_000;
  * Syncs once no other tab, nor an earlier visit to this page, still is. Two at once would each
  * bring down the same quizzes, and leave every one of them here twice.
  */
-async function alone(sync: () => Promise<void>): Promise<void> {
+async function alone(what: 'quizzes' | 'reports', sync: () => Promise<void>): Promise<void> {
 	if (!('locks' in navigator)) return await sync();
-	await navigator.locks.request('fuiz-sync', { signal: AbortSignal.timeout(SYNC_WAIT_MS) }, sync);
+	await navigator.locks.request(
+		`fuiz-sync-${what}`,
+		{ signal: AbortSignal.timeout(SYNC_WAIT_MS) },
+		sync
+	);
 }
 
 export async function syncRemote(database: Database): Promise<void> {
 	const { remote, local } = database;
 	if (!remote) return;
-	await alone(async () => await remote.sync(local, await getAllCreationsLocal(local)));
+	await alone('quizzes', () => remote.sync(local, () => getAllCreationsLocal(local)));
 }
 
 /** The picture a quiz is shown by. Only that one is read, as a quiz can hold a lot of them. */
@@ -312,35 +331,41 @@ async function firstMedia(fuiz: InternalFuiz, database: LocalDatabase): Promise<
 
 /**
  * The quizzes on this device, to list. The pictures of those that are still as in `known` are
- * taken from there, as reading them all again takes long when there are many.
+ * taken from there, as reading them all again takes long when there are many. For the same
+ * reason, a list to show right away can have the pictures of only the `newest` ones.
  */
 export async function getLocalCreations(
 	database: Database,
-	known: Creation[] = []
+	known: Creation[] = [],
+	newest = Infinity
 ): Promise<Creation[]> {
 	const internals = await getAllCreationsLocal(database.local);
 	const before = new Map(known.map((creation) => [creation.id, creation]));
+	const pictured = new Set(
+		toSorted(internals, ([, a], [, b]) => b.lastEdited - a.lastEdited)
+			.slice(0, newest)
+			.map(([id]) => id)
+	);
 
 	return await Promise.all(
 		internals.map(async ([id, f]) => {
 			const same = before.get(id);
+			const media =
+				same?.uniqueId === f.uniqueId && same.lastEdited === f.lastEdited ? same.media : undefined;
 			return {
 				id,
 				uniqueId: f.uniqueId,
 				lastEdited: f.lastEdited,
 				title: f.config.title,
 				slidesCount: f.config.slides.length,
-				media:
-					same?.uniqueId === f.uniqueId && same.lastEdited === f.lastEdited
-						? same.media
-						: await firstMedia(f, database.local)
+				media: media ?? (pictured.has(id) ? await firstMedia(f, database.local) : undefined)
 			};
 		})
 	);
 }
 
 export async function getAllCreations(database: Database): Promise<Creation[]> {
-	await backUp(() => syncRemote(database));
+	await attempt(() => syncRemote(database));
 	return await getLocalCreations(database);
 }
 
@@ -359,16 +384,16 @@ export async function deleteCreation(id: CreationId, database: Database): Promis
 	if (!uniqueId) return;
 	await deleteCreationLocal(id, database.local);
 	deletedHere.add(uniqueId);
-	await backUp(async () => database.remote?.delete(uniqueId));
+	backUp(uniqueId, database, (remote) => remote.delete(uniqueId));
 }
 
 export async function addCreation(newSlide: ExportedFuiz, database: Database): Promise<CreationId> {
 	const { internal, images } = internalizeFuiz(newSlide);
-	const added = [...images].filter(([hash]) => !isImageKnown(hash, database.local));
 	const id = await addCreationLocal(internal, database.local, images);
-	await backUpCreation(database.remote, added, (remote) =>
-		remote.create(newSlide.uniqueId, internal)
-	);
+	backUp(newSlide.uniqueId, database, async (remote) => {
+		await sendImages(remote, images);
+		await remote.create(newSlide.uniqueId, internal);
+	});
 	return id;
 }
 
@@ -378,11 +403,11 @@ export async function updateCreation(
 	database: Database
 ): Promise<void> {
 	const { internal, images } = internalizeFuiz(newSlide);
-	const added = [...images].filter(([hash]) => !isImageKnown(hash, database.local));
 	await updateCreationLocal(id, internal, database.local, images);
-	await backUpCreation(database.remote, added, (remote) =>
-		remote.update(newSlide.uniqueId, internal)
-	);
+	backUp(newSlide.uniqueId, database, async (remote) => {
+		await sendImages(remote, images);
+		await remote.update(newSlide.uniqueId, internal);
+	});
 }
 
 /** Resolves a report's `fuizUniqueId` back to the local creation, when it still exists. */
@@ -400,7 +425,7 @@ export async function findCreationByUniqueId(
 export async function syncRemoteReports(database: Database): Promise<void> {
 	const { remote, local } = database;
 	if (!remote) return;
-	await alone(async () => await remote.syncReports(local, await getAllReportsLocal(local)));
+	await alone('reports', () => remote.syncReports(local, () => getAllReportsLocal(local)));
 }
 
 export async function getLocalReports(database: Database): Promise<[ReportId, InternalReport][]> {
@@ -411,7 +436,7 @@ export async function getLocalReports(database: Database): Promise<[ReportId, In
 }
 
 export async function getAllReports(database: Database): Promise<[ReportId, InternalReport][]> {
-	await backUp(() => syncRemoteReports(database));
+	await attempt(() => syncRemoteReports(database));
 	return await getLocalReports(database);
 }
 
@@ -442,7 +467,7 @@ export async function addReport(body: ReportBody, database: Database): Promise<R
 		lastEdited: Date.now()
 	});
 	const id = await addReportLocal(report, database.local);
-	await backUp(async () => database.remote?.createReport(report.uniqueId, report));
+	backUp(report.uniqueId, database, (remote) => remote.createReport(report.uniqueId, report));
 	return id;
 }
 
@@ -463,7 +488,7 @@ export async function updateReport(
 		lastEdited: Date.now()
 	});
 	await updateReportLocal(id, updated, database.local);
-	await backUp(async () => database.remote?.updateReport(updated.uniqueId, updated));
+	backUp(updated.uniqueId, database, (remote) => remote.updateReport(updated.uniqueId, updated));
 	return updated;
 }
 
@@ -478,5 +503,5 @@ export async function deleteReport(id: ReportId, database: Database): Promise<vo
 		deletedHere.delete(uniqueId);
 		throw error;
 	}
-	await backUp(async () => database.remote?.deleteReport(uniqueId));
+	backUp(uniqueId, database, (remote) => remote.deleteReport(uniqueId));
 }

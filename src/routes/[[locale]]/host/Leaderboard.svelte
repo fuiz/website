@@ -76,10 +76,10 @@
 			</ol>
 			<div class="list">
 				<!-- The places stay put while the names move between them. -->
-				<div class="column" aria-hidden="true">
+				<div class="column places" class:unplaced={(current[0]?.[1] ?? 0) === 0} aria-hidden="true">
 					{#each { length: open ? current.length : Math.min(rows, current.length) }, index (index)}
 						<!-- Everyone still on zero is level, so they have no place yet. -->
-						<div class="place">{(current[index]?.[1] ?? 0) > 0 ? places[index] + 1 : '–'}</div>
+						<div class="place">{(current[index]?.[1] ?? 0) > 0 ? places[index] + 1 : ''}</div>
 					{/each}
 				</div>
 				<div class="column" aria-hidden="true">
@@ -127,8 +127,9 @@
 	.board {
 		--row: 2.3em;
 		--gap: 0.4em;
-		font-size: min(2em, 5cqw, calc(100cqh / (var(--rows) * 2.7 + 3)));
-		width: min(100%, 32em);
+		font-size: min(2.2em, 5cqw, calc(100cqh / (var(--rows) * 2.7 + 3)));
+		/* With few rows, a name and its points would be a whole screen apart. */
+		width: min(100%, 32em, max(70cqw, 26rem));
 		padding: 0.5em;
 		box-sizing: border-box;
 		display: flex;
@@ -159,6 +160,14 @@
 		grid-auto-rows: var(--row);
 		gap: var(--gap);
 		align-content: start;
+	}
+
+	.unplaced {
+		display: none;
+	}
+
+	.unplaced + .column {
+		grid-column: 1 / -1;
 	}
 
 	.more {

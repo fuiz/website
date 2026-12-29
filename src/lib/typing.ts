@@ -32,18 +32,28 @@ export function splitList(text: string): string[] {
 
 /**
  * A question with its answers, copied as one from somewhere else: the question first, then at
- * least two answers. `undefined` for any other text.
+ * least two answers. `undefined` for any other text, like a long question that a PDF broke into
+ * lines: answers have marks, cells of their own, or a question mark or colon before them.
  */
 export function splitQuestion(text: string): { title: string; answers: string[] } | undefined {
-	const cells = text.split(/[\r\n]+/).filter((row) => row.trim());
-	const [first, ...rest] = cells.length === 1 ? cells[0].split('\t') : cells;
-	const written = rest.map((line) => line.trim()).filter((line) => line.length > 0);
-	if (!first?.trim() || written.length < 2) return undefined;
-	const answers = splitList(written.join('\n'));
-	const marked = answers.some((answer, i) => answer !== written[i]);
-	// The number of the question goes with the marks of its answers, but a date stays as it is
-	const title = marked ? first.trim().replace(/^\(?\d{1,3}[.)]\s+/, '') : first.trim();
-	return { title, answers };
+	const rows = text.split(/[\r\n]+/).filter((row) => row.trim());
+	const trimmed = (lines: string[]) => lines.map((line) => line.trim()).filter((line) => line);
+	if (rows.length === 1) {
+		const [title, ...answers] = trimmed(rows[0].split('\t'));
+		return rows[0].trim() && answers.length > 1 ? { title, answers } : undefined;
+	}
+	const lines = trimmed(rows);
+	for (let at = 1; at < lines.length - 1; at++) {
+		const written = lines.slice(at);
+		const answers = splitList(written.join('\n'));
+		if (answers.every((answer, i) => answer === written[i])) continue;
+		// The number of the question goes with the marks of its answers
+		const title = lines.slice(0, at).join(' ');
+		return { title: title.replace(/^\(?\d{1,3}[.)]\s+/, ''), answers };
+	}
+	const asked = lines.findIndex((line) => /[?？؟:：]$/.test(line)) + 1;
+	if (asked === 0 || lines.length - asked < 2) return undefined;
+	return { title: lines.slice(0, asked).join(' '), answers: lines.slice(asked) };
 }
 
 const encoder = new TextEncoder();
@@ -73,7 +83,9 @@ function decimalMark(): string {
  * Takes the decimal comma and the digits of Arabic keyboards along with the usual ones.
  */
 export function parseNumber(text: string, decimal = decimalMark()): number | undefined {
+	// A Chinese keyboard may write its digits as wide as its letters
 	let plain = text
+		.normalize('NFKC')
 		.replace(/\s/g, '')
 		.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
 		.replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x6f0))
@@ -88,7 +100,20 @@ export function parseNumber(text: string, decimal = decimalMark()): number | und
 		plain = plain.replaceAll('.', '');
 	}
 	plain = plain.replace(',', '.');
-	return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(plain) ? Number(plain) : undefined;
+	if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(plain)) return undefined;
+	const number = Number(plain);
+	return Number.isFinite(number) ? number : undefined;
+}
+
+/** A number the way `parseNumber` reads it: where "1.125" is a thousand, it has a comma. */
+export function writeNumber(value: number, decimal = decimalMark()): string {
+	return decimal === ',' ? String(value).replace('.', ',') : String(value);
+}
+
+/** The letter of a key pressed for a shortcut, also on a keyboard of Arabic or Cyrillic ones. */
+export function shortcutLetter({ key, code }: { key: string; code: string }): string {
+	if (/^[a-z]$/i.test(key)) return key.toLowerCase();
+	return key.length === 1 ? (/^Key([A-Z])$/.exec(code)?.[1].toLowerCase() ?? '') : '';
 }
 
 let lastId = 0;

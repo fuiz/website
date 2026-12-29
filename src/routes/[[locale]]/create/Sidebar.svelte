@@ -81,6 +81,9 @@
 			?.focus({ preventScroll: true });
 	}
 
+	/** Brings the open question into view in the list. */
+	export const reveal = () => changeSelected(selectedSlideIndex);
+
 	async function changeSelected(newValue: number) {
 		if (!section) return;
 
@@ -135,6 +138,7 @@
 
 	/** Offers the kinds of question to add. */
 	export function add() {
+		if (slides.length >= limits.fuiz.maxSlidesCount) return;
 		const open = slides.at(selectedSlideIndex);
 		// Often the next question is of the same type
 		const start = open && slideKind(open, trueFalsePairs());

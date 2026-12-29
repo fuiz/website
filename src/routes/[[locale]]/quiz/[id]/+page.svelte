@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { addIds, downloadFuiz, shareAndCopyURL } from '$lib/clientOnly';
@@ -62,6 +62,11 @@
 		}
 	}
 
+	/** It may have been edited, played or deleted in another tab in the meantime. */
+	function catchUp() {
+		if (document.visibilityState === 'visible') invalidate('fuiz:quiz');
+	}
+
 	async function remove() {
 		failure = undefined;
 		try {
@@ -110,6 +115,8 @@
 		];
 	}
 </script>
+
+<svelte:document onvisibilitychange={catchUp} />
 
 <svelte:head>
 	<title>{pageTitle}</title>

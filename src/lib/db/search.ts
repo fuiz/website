@@ -70,10 +70,29 @@ function stem(word: string): string {
 const UNSPACED =
 	/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Khmer}\p{Script=Lao}\p{Script=Myanmar}]/u;
 
+/** Arabic without what people leave out or mix up when typing: vowel marks, the letter
+ *  stretcher, and which form of alef, yeh and teh marbuta it is */
+const ARABIC_MARKS = [...'\u064B\u064C\u064D\u064E\u064F\u0650\u0651\u0652\u0670\u0640'];
+const ARABIC_FORMS = [
+	['\u0623', '\u0627'],
+	['\u0625', '\u0627'],
+	['\u0622', '\u0627'],
+	['\u0671', '\u0627'],
+	['\u0649', '\u064A'],
+	['\u0629', '\u0647']
+];
+const ARABIC_FOLDS = [...ARABIC_MARKS.map((mark) => [mark, '']), ...ARABIC_FORMS];
+
+const foldArabic = (text: string) =>
+	ARABIC_FOLDS.reduce((folded, [from, to]) => folded.replaceAll(from, to), text);
+
+const foldedArabic = (column: string) =>
+	ARABIC_FOLDS.reduce((sql, [from, to]) => `replace(${sql}, '${from}', '${to}')`, column);
+
 /** One way of finding what was typed */
 export type Match = {
-	/** An FTS5 query, or texts that all have to be somewhere in the title or keywords */
-	by: { fts: string } | { inside: string[] };
+	/** An FTS5 query, texts that all have to be somewhere in the title or keywords, or either */
+	by: { fts: string } | { inside: string[] } | { fts: string; arabic: string[] };
 	/** Not quite what was typed */
 	close: boolean;
 };
@@ -99,10 +118,16 @@ export function searchMatches(term: string, subject?: string): Match[] {
 		];
 	}
 
+	// The index splits words at their vowel marks, so there they are only found with them
+	const arabic = /\p{Script=Arabic}/u.test(term) ? lower.map(foldArabic).filter(Boolean) : [];
+
 	const stems = lower.map((word) => ftsWord(stem(word), [...word].length > 3));
 	const telling = stems.filter((_, i) => [...words[i]].length > 3);
 	return [
-		{ by: { fts: named(typed) }, close: false },
+		{
+			by: arabic.length ? { fts: named(typed), arabic } : { fts: named(typed) },
+			close: false
+		},
 		...(lower.every((word) => [...word].length > 3)
 			? [{ by: { inside: lower }, close: true }]
 			: []),
@@ -143,17 +168,25 @@ export function buildSearchQuery(
 	offset: number
 ): { page: Statement; count: Statement } {
 	const { where, params } = filterConditions(filters);
-	const fts = match && 'fts' in match ? match.fts : undefined;
+	const arabic = match && 'arabic' in match ? match.arabic : undefined;
+	const fts = match && 'fts' in match && !arabic ? match.fts : undefined;
+	/** Every text somewhere in what `sql` gives */
+	const inside = (sql: string, texts: string[]) => texts.map(() => `instr(${sql}, ?) > 0`);
+	const all = `lower(f.title || ' ' || coalesce(f.keywords, ''))`;
+	const inTitle = arabic && inside(foldedArabic('lower(f.title)'), arabic).join(' AND ');
 
-	if (fts !== undefined) {
+	if (arabic && match && 'fts' in match) {
+		where.push(
+			`(f.rowid IN (SELECT rowid FROM fuizzes_fts WHERE fuizzes_fts MATCH ?) OR (${inside(foldedArabic(all), arabic).join(' AND ')}))`
+		);
+		params.push(match.fts, ...arabic);
+	} else if (fts !== undefined) {
 		where.unshift('fuizzes_fts MATCH ?');
 		params.unshift(fts);
 	} else if (match && 'inside' in match) {
 		// instr rather than LIKE, which D1 limits to short patterns
-		for (const text of match.inside) {
-			where.push(`instr(lower(f.title || ' ' || coalesce(f.keywords, '')), ?) > 0`);
-			params.push(text);
-		}
+		where.push(...inside(all, match.inside));
+		params.push(...match.inside);
 	}
 
 	const from =
@@ -161,12 +194,14 @@ export function buildSearchQuery(
 	const filter = where.length ? `WHERE ${where.join(' AND ')}` : '';
 	// browsing without a term puts fuizzes people made ahead of generated ones
 	const order =
-		fts !== undefined ? `${RANK}, f.published_at DESC` : 'f.generated, f.published_at DESC, f.id';
+		fts !== undefined
+			? `${RANK}, f.published_at DESC`
+			: `${inTitle ? `(${inTitle}) DESC, ` : ''}f.generated, f.published_at DESC, f.id`;
 
 	return {
 		page: {
 			sql: `SELECT ${columns('f')} FROM ${from} ${filter} ORDER BY ${order} LIMIT ? OFFSET ?`,
-			params: [...params, limit, offset]
+			params: [...params, ...(arabic ?? []), limit, offset]
 		},
 		count: { sql: `SELECT COUNT(*) AS n FROM ${from} ${filter}`, params }
 	};

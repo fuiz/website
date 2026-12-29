@@ -2,7 +2,7 @@
 	import type { FullAutoFill } from 'svelte/elements';
 	import * as m from '$lib/paraglide/messages.js';
 	import ErrorOutline from '~icons/material-symbols/error-outline';
-	import { fitField } from './oneLineField';
+	import { fitting } from './oneLineField';
 
 	let {
 		id,
@@ -53,9 +53,7 @@
 		{required}
 		{disabled}
 		placeholder={hint ?? ''}
-		oninputcapture={(event) => {
-			if (maxBytes !== undefined) fitField(event.currentTarget, maxBytes);
-		}}
+		{@attach fitting(maxBytes)}
 		bind:value
 		maxlength={maxLength}
 		minlength={minLength}

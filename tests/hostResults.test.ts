@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { symbolsFrom } from '../src/lib/question-types/order/shared/symbolsFrom';
-import { tally } from '../src/lib/question-types/type-answer/host/tally';
+import { shortlist, tally } from '../src/lib/question-types/type-answer/host/tally';
 
 describe('tally', () => {
 	it('shows right answers as the host wrote them, most typed first', () => {
@@ -46,5 +46,19 @@ describe('symbolsFrom', () => {
 	it('goes by the right order when the other is not known', () => {
 		expect(symbolsFrom(undefined, ['A', 'B'])).toEqual([0, 1]);
 		expect(symbolsFrom(['X', 'Y'], ['A', 'B'])).toEqual([0, 1]);
+	});
+});
+
+describe('shortlist', () => {
+	const row = (text: string, count: number, correct = false) => ({ text, count, correct });
+
+	it('leaves out the rarest wrong answers, but never a right one', () => {
+		const rows = [row('a', 5), row('b', 4), row('c', 3), row('d', 2), row('right', 0, true)];
+		expect(shortlist(rows, 3).map(({ text }) => text)).toEqual(['a', 'b', 'right']);
+	});
+
+	it('leaves out nothing to save a single row', () => {
+		const rows = [row('a', 5), row('b', 4), row('c', 3)];
+		expect(shortlist(rows, 2)).toEqual(rows);
 	});
 });

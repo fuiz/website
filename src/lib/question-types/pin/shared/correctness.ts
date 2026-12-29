@@ -1,5 +1,8 @@
 import type { PinPoint, PinShape } from '$lib/types';
 
+/** Allowance for rounding at the edge, as the server makes: `0.1 + 0.2` is more than 0.3. */
+const EDGE_SLACK = 1e-9;
+
 /** Sorts a pair so a shape dragged out backwards still describes its box. */
 function ordered(a: number, b: number): [number, number] {
 	return a <= b ? [a, b] : [b, a];
@@ -37,7 +40,12 @@ export function isPinOnTarget(pin: PinPoint | undefined, shape: PinShape | undef
 		const { x, y, width, height } = shape.Rectangle;
 		const [left, right] = ordered(x, x + width);
 		const [top, bottom] = ordered(y, y + height);
-		return pin.x >= left && pin.x <= right && pin.y >= top && pin.y <= bottom;
+		return (
+			pin.x >= left - EDGE_SLACK &&
+			pin.x <= right + EDGE_SLACK &&
+			pin.y >= top - EDGE_SLACK &&
+			pin.y <= bottom + EDGE_SLACK
+		);
 	}
 
 	if ('Ellipse' in shape) {
@@ -45,7 +53,7 @@ export function isPinOnTarget(pin: PinPoint | undefined, shape: PinShape | undef
 		if (!(radius_x > 0) || !(radius_y > 0)) return false;
 		const dx = (pin.x - center.x) / radius_x;
 		const dy = (pin.y - center.y) / radius_y;
-		return dx * dx + dy * dy <= 1;
+		return dx * dx + dy * dy <= 1 + EDGE_SLACK;
 	}
 
 	return insidePolygon(shape.Polygon.points, pin);

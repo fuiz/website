@@ -28,6 +28,9 @@
 		onnext?: () => void;
 	} = $props();
 
+	/** Nobody can give more votes than there are ideas; phones say the same. */
+	let votes = $derived(Math.min(maxVotes, ideas.length));
+
 	let responses = $derived(ideas.map((idea) => ({ text: idea })));
 </script>
 
@@ -42,5 +45,5 @@
 	{onlock}
 	{onnext}
 >
-	<Board {responses} note={m.brainstorm_vote_hint({ count: maxVotes })} />
+	<Board {responses} note={m.brainstorm_vote_hint({ count: votes })} />
 </AnswersLayout>

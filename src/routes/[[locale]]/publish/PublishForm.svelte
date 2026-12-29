@@ -26,6 +26,7 @@
 		lang = $bindable(''),
 		subjects = $bindable<string[]>([]),
 		grades = $bindable<string[]>([]),
+		confirmed = $bindable<string[]>([]),
 		onSubmit
 	}: {
 		title: string;
@@ -36,7 +37,7 @@
 		cover?: Base64Media | null;
 		/** Why the quiz can't be published as it is: problems to fix in the editor, one per line */
 		blocked?: string[];
-		/** Where to fix the problem, when there is one place to go */
+		/** Where to fix the problem, in the quiz or in publishing it, when there is one place to go */
 		fix?: { label: string; href: string };
 		publishError?: string;
 		/** Set while publishing: what to say, and how far along it is when that can be counted. */
@@ -45,18 +46,19 @@
 		lang?: string;
 		subjects?: string[];
 		grades?: string[];
+		/** The guidelines confirmed so far */
+		confirmed?: string[];
 		/** Called when everything needed is filled in */
 		onSubmit: () => void;
 	} = $props();
 
-	/** Each guideline is confirmed on its own, so each gets read */
+	/** Each guideline is confirmed on its own, in `confirmed`, so each gets read */
 	let guidelines = $derived([
 		{ id: 'accurate', label: m.guideline_accurate() },
 		{ id: 'all-ages', label: m.guideline_all_ages() },
 		{ id: 'useful', label: m.guideline_useful() },
 		...(images.length > 0 ? [{ id: 'images', label: m.guideline_images() }] : [])
 	]);
-	let confirmed = $state<string[]>([]);
 	/** Problems are pointed out once someone tries to submit, not while they fill the form in */
 	let tried = $state(false);
 
@@ -195,7 +197,7 @@
 
 		<div class="submit">
 			{#if blocked ?? publishError}
-				<ErrorMessage errorMessage={blocked ?? publishError ?? ''} fix={blocked ? fix : undefined} />
+				<ErrorMessage errorMessage={blocked ?? publishError ?? ''} {fix} />
 			{/if}
 			<div class="button">
 				<FancyButton disabled={blocked !== undefined || progress !== undefined}>

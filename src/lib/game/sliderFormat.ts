@@ -44,7 +44,8 @@ export function snapSliderValue(value: number, range: SliderRange): number {
 	if (range.step <= 0) return clamped;
 	let snapped = range.min + Math.round((clamped - range.min) / range.step) * range.step;
 	// A max that isn't on the grid can't be reached; stop on the last step before it.
-	if (snapped > range.max) snapped -= range.step;
+	// 3 * 0.1 is a hair over 0.3, though, and does reach it.
+	if (snapped > range.max + range.step * 1e-6) snapped -= range.step;
 	return Number(snapped.toFixed(decimalsFor(range)));
 }
 

@@ -92,7 +92,7 @@
 	"mute_music": "Musiqini susdur",
 	"show_media": "Medianı göstər",
 	"show_statistics": "Statistikanı göstər",
-	"copy_clipboard": "Kodu kopyala",
+	"copy_clipboard": "Qoşulma linkini kopyala",
 	"copied": "Kopyalandı",
 	"join_at": "Buradan qoşul",
 	"game_code": "Oyun kodu",
@@ -501,7 +501,7 @@
 	"points_behind_place": "#{place} yerdən {shown} xal geridə",
 	"and_more_players": "və daha {count} nəfər",
 	"publish_failed": "Viktorinanı dərc etmək alınmadı. Yenidən cəhd edin.",
-	"publish_signed_out": "GitLab hesabından çıxmısınız. Yenidən daxil olmaq üçün səhifəni yeniləyin.",
+	"publish_signed_out": "GitLab hesabından çıxmısınız. Dərc etmək üçün yenidən daxil olun. Doldurduqlarınız saxlanılır.",
 	"publish_unavailable": "Dərc etmək hazırda mümkün deyil. Sonra yenidən cəhd edin.",
 	"publish_bad_cover": "Bu üz qabığı şəklindən istifadə etmək olmur. Başqasını seçin.",
 	"missing_fuiz_detail": "Viktorinalar yaradıldıqları brauzerdə saxlanılır.",
@@ -583,7 +583,7 @@
 	"hosted_elsewhere": "Bu oyun başqa brauzerdən keçirilir",
 	"hosted_elsewhere_detail": "Onu yalnız başladıldığı brauzer idarə edə bilər. Siz yenə də iştirakçı kimi qoşula bilərsiniz.",
 	"always_on_with_teams": "Komandalarla həmişə aktivdir",
-	"end_fuiz_detail": "Sona çatmadan çıxacaqsınız, ona görə saxlanılacaq nəticə olmayacaq.",
+	"end_fuiz_detail": "Viktorina hamı üçün indiyədək olan nəticələrlə bitəcək.",
 	"enlarge_qr_code": "QR kodu böyüt",
 	"search_all_languages": "Bütün dillərdə axtar",
 	"library_quiz_missing": "Bu viktorina kitabxanada yoxdur",
@@ -611,5 +611,7 @@
 	"share_too_big": "Bu viktorinada link üçün həddən çox şəkil var. Onu endirib faylı göndərin.",
 	"no_reports_found": "Heç bir hesabat tapılmadı",
 	"hosting_in_other_tab": "Bu quizi başqa vərəqdə açmısınız",
-	"publish_too_big": "Bu viktorinada dərc etmək üçün həddən çox şəkil var. Bəzilərini silib yenidən cəhd edin."
+	"publish_too_big": "Bu viktorinada dərc etmək üçün həddən çox şəkil var. Bəzilərini silib yenidən cəhd edin.",
+	"make_teams": "Komandaları qur",
+	"teammate_is_you": "Bu sizsiniz! Başqa heç kimin belə adı yoxdur"
 }

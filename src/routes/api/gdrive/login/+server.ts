@@ -1,14 +1,7 @@
-import { error } from '@sveltejs/kit';
-import { generateAuthUrl, options, ownPage } from '../driveUtil';
+import { generateAuthUrl, ownPage } from '../driveUtil';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, cookies }) => {
-	const { clientId, redirectUri } = options();
-
-	if (!clientId || !redirectUri) {
-		error(500, 'Google Drive OAuth not configured');
-	}
-
 	// Generate cryptographically secure random state for CSRF protection
 	const randomBytes = new Uint8Array(32);
 	crypto.getRandomValues(randomBytes);

@@ -344,6 +344,7 @@ export type TypeAnswerIncomingMessage =
 				question: string;
 				media?: Media | null;
 				duration?: number | null;
+				answered_count?: number | null;
 				accept_answers: boolean;
 			};
 	  }
@@ -381,6 +382,7 @@ export type OrderSlideIncomingMessage =
 				question?: string | null;
 				media?: Media | null;
 				duration?: number | null;
+				answered_count?: number | null;
 				answers: string[];
 				axis_labels: {
 					from?: string | null;
@@ -399,6 +401,8 @@ export type OrderSlideIncomingMessage =
 					to?: string | null;
 				} | null;
 				answers: string[];
+				/** In the order they were dealt, for a host who just connected */
+				shown?: string[] | null;
 				results: [number, number];
 			};
 	  };

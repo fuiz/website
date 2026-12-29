@@ -6,6 +6,8 @@ export type PlayerRow = {
 	scores: number[];
 	total: number;
 	correctCount: number;
+	/** How each question went, for telling a wrong answer from none. */
+	outcomes: ('correct' | 'wrong' | 'unanswered')[];
 };
 
 export type QuestionRow = {
@@ -55,11 +57,17 @@ export function hasResponses(report: ReportBody): boolean {
 }
 
 export function playerRows(report: ReportBody): PlayerRow[] {
+	const answers = new Map(report.responses);
+	const skipped = report.questions.map((_, index) => outcome(report, index).unanswered > 0);
 	const rows = report.results.map(([name, scores]) => ({
 		name,
 		scores,
 		total: scores.reduce((sum, score) => sum + score, 0),
-		correctCount: scores.filter(isCorrect).length
+		correctCount: scores.filter(isCorrect).length,
+		outcomes: skipped.map((anyone, index) => {
+			if (isCorrect(scores.at(index) ?? 0)) return 'correct';
+			return anyone && !answers.get(name)?.at(index) ? 'unanswered' : 'wrong';
+		})
 	}));
 	return toSorted(rows, (a, b) => b.total - a.total);
 }

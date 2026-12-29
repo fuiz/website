@@ -73,7 +73,11 @@
 			<div class="news">
 				{#if !final && earned}
 					<p class="behind">
-						+{m.points_earned({ count: earned, shown: earned.toLocaleString(getLocale()) })}
+						<!-- The mark keeps the plus ahead of the number in Arabic -->
+						{m.points_earned({
+							count: earned,
+							shown: `\u200e+${earned.toLocaleString(getLocale())}`
+						})}
 					</p>
 				{/if}
 				{#if tied}

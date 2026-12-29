@@ -35,7 +35,7 @@ export interface RemoteSyncProvider {
 		logout(returnUrl?: string): void;
 		sync(
 			localDatabase: IDBDatabase,
-			creations: [CreationId, InternalFuizMetadata][]
+			creations: () => Promise<[CreationId, InternalFuizMetadata][]>
 		): Promise<void>;
 		create(uuid: string, internalFuiz: InternalFuiz): Promise<void>;
 		get(uuid: string): Promise<MediaReferencedFuizConfig | undefined>;
@@ -46,7 +46,7 @@ export interface RemoteSyncProvider {
 
 		syncReports(
 			localDatabase: IDBDatabase,
-			reports: [ReportId, InternalFuizMetadata][]
+			reports: () => Promise<[ReportId, InternalFuizMetadata][]>
 		): Promise<void>;
 		createReport(uuid: string, report: InternalReport): Promise<void>;
 		getReport(uuid: string): Promise<ReportBody | undefined>;

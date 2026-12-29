@@ -6,7 +6,8 @@ import {
 	handleMultipleChoiceMessage,
 	handleOrderMessage,
 	handlePollMessage,
-	handleTypeAnswerMessage
+	handleTypeAnswerMessage,
+	isForPlayers
 } from '../src/routes/[[locale]]/host/messageHandler';
 
 const media = { Image: { Url: { url: 'a.png', alt: '' } } };
@@ -132,5 +133,19 @@ describe('answersSoFar', () => {
 		answersSoFar.forget('123');
 		expect(answersSoFar.load('123')).toEqual({});
 		expect(gameEnd.load('123')).toBeUndefined();
+	});
+});
+
+describe('a host whose code has gone to another game', () => {
+	it('is told apart by what only players hear', () => {
+		expect(isForPlayers({ Game: 'NameChoose' })).toBe(true);
+		expect(isForPlayers({ Game: { CannotJoin: 'Locked' } })).toBe(true);
+		expect(isForPlayers({ Game: { NameAssign: 'Swift Fox' } })).toBe(true);
+	});
+
+	it('is not mistaken for one who still runs the game', () => {
+		expect(isForPlayers({ Game: { WaitingScreen: [] } })).toBe(false);
+		expect(isForPlayers({ Game: { PlayerJoined: 'NameChoose' } })).toBe(false);
+		expect(isForPlayers({ Poll: { AnswersCount: 1 } })).toBe(false);
 	});
 });

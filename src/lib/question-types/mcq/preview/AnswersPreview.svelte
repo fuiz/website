@@ -64,9 +64,16 @@
 		gap: 0.3em;
 	}
 
+	/* The same room on both sides, so the marked answer's text is in line with the others. */
+	.revealed .bar {
+		position: relative;
+		padding-inline: 1.6em;
+	}
+
 	.bar-check {
+		position: absolute;
+		inset-inline-start: 0.4em;
 		display: inline-flex;
-		flex-shrink: 0;
 	}
 
 	.bar-text {

@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { online } from 'svelte/reactivity/window';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import { localizeHref } from '$lib/paraglide/runtime';
 
 	// The error's own message is written for developers, so only its number is shown.
 	let missing = $derived(page.status === 404);
+	let missingQuiz = $derived(missing && page.route.id === '/[[locale]]/library/public/[id]');
 	// Stays offline until the reload, rather than turning into an unexplained error.
 	let wasOffline = $state(false);
 	let offline = $derived(!missing && (wasOffline || online.current === false));
@@ -18,7 +21,13 @@
 	});
 
 	let title = $derived(
-		missing ? m.page_not_found() : offline ? m.offline() : m.something_went_wrong()
+		missingQuiz
+			? m.library_quiz_missing()
+			: missing
+				? m.page_not_found()
+				: offline
+					? m.offline()
+					: m.something_went_wrong()
 	);
 </script>
 
@@ -26,6 +35,13 @@
 
 <ErrorPage
 	{title}
-	detail={offline ? m.offline_detail() : m.error_code({ code: page.status })}
+	detail={missingQuiz
+		? undefined
+		: offline
+			? m.offline_detail()
+			: m.error_code({ code: page.status })}
+	action={missingQuiz
+		? { label: m.browse_library(), href: resolve(localizeHref('/library')) }
+		: undefined}
 	retry={!missing}
 />

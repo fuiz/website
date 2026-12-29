@@ -14,12 +14,12 @@ import {
 	addReportLocal,
 	getCreationLocal,
 	getReportLocal,
+	replaceOlderCreationLocal,
+	replaceOlderReportLocal,
 	retrieveMediaFromLocal,
-	updateCreationLocal,
-	updateLocalImagesDatabase,
-	updateReportLocal
+	updateLocalImagesDatabase
 } from './local';
-import { inTurns } from './turns';
+import { inOrder, inTurns } from './turns';
 
 /**
  * What was deleted since the page was opened. The backup may still have it, when it couldn't
@@ -28,12 +28,42 @@ import { inTurns } from './turns';
 export const deletedHere = new Set<string>();
 
 /**
+ * What is sent about the same quiz or report goes one after the other. An older version could
+ * otherwise arrive last, or a deletion before what it was to delete.
+ */
+export const sending = inOrder();
+
+/**
+ * What is in the backup and what is here, to tell apart. What is here is read before and after,
+ * as the backup takes a while to answer: something added in the meantime is in it already, and
+ * something another tab deleted may still be. Neither is new.
+ */
+export async function listBoth(
+	listRemote: () => Promise<InternalFuizMetadata[]>,
+	listLocal: () => Promise<[number, InternalFuizMetadata][]>
+): Promise<{ onRemote: InternalFuizMetadata[]; onLocal: [number, InternalFuizMetadata][] }> {
+	const ids = (list: [number, InternalFuizMetadata][]) =>
+		new Set(list.map(([, { uniqueId }]) => uniqueId));
+	const before = ids(await listLocal());
+	const listed = await listRemote();
+	const onLocal = await listLocal();
+	const now = ids(onLocal);
+	return {
+		onRemote: listed.filter(
+			({ uniqueId }) => now.has(uniqueId) || !before.has(uniqueId) || deletedHere.has(uniqueId)
+		),
+		onLocal
+	};
+}
+
+/**
  * Everything `reconcile` needs to know about one kind of synced record. Creations carry
  * media and live in the `creations` store; reports carry none and live in `reports`.
  */
 export type SyncEntity<TInternal extends InternalFuizMetadata, TBody> = {
 	getLocal(key: number, database: LocalDatabase): Promise<TInternal | undefined>;
 	addLocal(value: TInternal, database: LocalDatabase): Promise<number>;
+	/** Leaves it alone when it was edited or deleted here since */
 	updateLocal(key: number, value: TInternal, database: LocalDatabase): Promise<void>;
 	getRemote(remote: RemoteSync, uniqueId: string): Promise<TBody | undefined>;
 	createRemote(remote: RemoteSync, uniqueId: string, value: TInternal): Promise<void>;
@@ -46,7 +76,7 @@ export type SyncEntity<TInternal extends InternalFuizMetadata, TBody> = {
 export const creationEntity: SyncEntity<InternalFuiz, MediaReferencedFuizConfig> = {
 	getLocal: getCreationLocal,
 	addLocal: addCreationLocal,
-	updateLocal: updateCreationLocal,
+	updateLocal: replaceOlderCreationLocal,
 	getRemote: (remote, uniqueId) => remote.get(uniqueId),
 	createRemote: (remote, uniqueId, value) => remote.create(uniqueId, value),
 	updateRemote: (remote, uniqueId, value) => remote.update(uniqueId, value),
@@ -72,7 +102,7 @@ export const creationEntity: SyncEntity<InternalFuiz, MediaReferencedFuizConfig>
 export const reportEntity: SyncEntity<InternalReport, ReportBody> = {
 	getLocal: getReportLocal,
 	addLocal: addReportLocal,
-	updateLocal: updateReportLocal,
+	updateLocal: replaceOlderReportLocal,
 	getRemote: (remote, uniqueId) => remote.getReport(uniqueId),
 	createRemote: (remote, uniqueId, value) => remote.createReport(uniqueId, value),
 	updateRemote: (remote, uniqueId, value) => remote.updateReport(uniqueId, value),
@@ -190,42 +220,57 @@ export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
 
 	// A few at a time: each holds its pictures in memory, and Google turns away a crowd
 	const turn = inTurns(4);
+	const about = (uniqueId: string, task: () => Promise<void>) => () => sending(uniqueId, task);
 	const tasks: (() => Promise<void>)[] = [
-		...toDelete.map((c) => () => entity.deleteRemote(remoteDatabase, c.uniqueId)),
-		...onlyInRemote.map((c) => async () => {
-			const body = await entity.getRemote(remoteDatabase, c.uniqueId);
-			if (!body) return;
+		...toDelete.map((c) =>
+			about(c.uniqueId, () => entity.deleteRemote(remoteDatabase, c.uniqueId))
+		),
+		...onlyInRemote.map((c) =>
+			about(c.uniqueId, async () => {
+				const body = await entity.getRemote(remoteDatabase, c.uniqueId);
+				if (!body) return;
 
-			const internal = entity.compose(c, body);
+				const internal = entity.compose(c, body);
 
-			await updateLocalImages(internal);
-			await entity.addLocal(internal, localDatabase);
-		}),
-		...onlyInExisting.map(([key]) => async () => {
-			const existing = await entity.getLocal(key, localDatabase);
-			if (!existing) return;
-			await pushImages(existing);
-			if (deletedHere.has(existing.uniqueId)) return;
-			await entity.createRemote(remoteDatabase, existing.uniqueId, existing);
-		}),
-		...remoteNewer.map(([c, localKey]) => async () => {
-			const body = await entity.getRemote(remoteDatabase, c.uniqueId);
-			if (!body) return;
+				await updateLocalImages(internal);
+				await entity.addLocal(internal, localDatabase);
+			})
+		),
+		...onlyInExisting.map(([key, { uniqueId }]) =>
+			about(uniqueId, async () => {
+				const here = async () => {
+					const existing = await entity.getLocal(key, localDatabase);
+					// One whose id couldn't be stored gets another each time, and would be sent every time
+					return existing?.uniqueId === uniqueId ? existing : undefined;
+				};
+				const existing = await here();
+				if (!existing) return;
+				await pushImages(existing);
+				// It may have been deleted while it was on its way, also by another tab
+				if (!(await here())) return;
+				await entity.createRemote(remoteDatabase, uniqueId, existing);
+				if (!(await here())) await entity.deleteRemote(remoteDatabase, uniqueId);
+			})
+		),
+		...remoteNewer.map(([c, localKey]) =>
+			about(c.uniqueId, async () => {
+				const body = await entity.getRemote(remoteDatabase, c.uniqueId);
+				if (!body) return;
 
-			const internal = entity.compose(c, body);
+				const internal = entity.compose(c, body);
 
-			await updateLocalImages(internal);
-			// It may have been edited or deleted here while this was on its way
-			const now = await entity.getLocal(localKey, localDatabase);
-			if (!now || now.versionId >= c.versionId) return;
-			await entity.updateLocal(localKey, internal, localDatabase);
-		}),
-		...localNewer.map(([key]) => async () => {
-			const existing = await entity.getLocal(key, localDatabase);
-			if (!existing) return;
-			await pushImages(existing);
-			await entity.updateRemote(remoteDatabase, existing.uniqueId, existing);
-		})
+				await updateLocalImages(internal);
+				await entity.updateLocal(localKey, internal, localDatabase);
+			})
+		),
+		...localNewer.map(([key, { uniqueId }]) =>
+			about(uniqueId, async () => {
+				const existing = await entity.getLocal(key, localDatabase);
+				if (!existing) return;
+				await pushImages(existing);
+				await entity.updateRemote(remoteDatabase, uniqueId, existing);
+			})
+		)
 	];
 	const outcomes = await Promise.allSettled(tasks.map(turn));
 	// One that fails doesn't stop the others, but isn't kept quiet either

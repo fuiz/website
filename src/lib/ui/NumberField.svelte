@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { parseNumber } from '$lib/typing';
+	import { parseNumber, writeNumber } from '$lib/typing';
 	import Textfield from './Textfield.svelte';
 
 	/**
@@ -30,7 +30,7 @@
 		disabled={false}
 		inputmode={signed ? 'text' : 'decimal'}
 		bind:value={
-			() => draft ?? String(value),
+			() => draft ?? writeNumber(value),
 			(text) => {
 				draft = text;
 				const number = parseNumber(text ?? '');

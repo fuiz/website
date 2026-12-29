@@ -1,14 +1,39 @@
 import type { Attachment } from 'svelte/attachments';
 import { fitBytes, oneLine } from '$lib/typing';
 
-/** Keeps a field within the bytes the game server takes. A word being composed can finish first. */
-export function fitField(field: HTMLInputElement | HTMLTextAreaElement, maxBytes: number) {
+type Field = HTMLInputElement | HTMLTextAreaElement;
+
+function fitField(field: Field, maxBytes: number) {
 	const caret = field.selectionStart ?? field.value.length;
 	const fitting = fitBytes(field.value, maxBytes, caret);
 	if (fitting === field.value) return;
 	const at = Math.max(0, caret - (field.value.length - fitting.length));
 	field.value = fitting;
 	field.setSelectionRange(at, at);
+}
+
+/**
+ * Keeps a field within the bytes the game server takes. A word being composed, as in Chinese,
+ * can finish first: changing the text under it would break it off.
+ */
+export function fitting(maxBytes = Number.POSITIVE_INFINITY): Attachment<Field> {
+	return (field) => {
+		const input = (event: Event) => {
+			if (!(event instanceof InputEvent && event.isComposing)) fitField(field, maxBytes);
+		};
+		const composed = () => {
+			const before = field.value;
+			fitField(field, maxBytes);
+			if (field.value !== before) field.dispatchEvent(new Event('input', { bubbles: true }));
+		};
+		// Before whoever takes the text from the field
+		field.addEventListener('input', input, { capture: true });
+		field.addEventListener('compositionend', composed);
+		return () => {
+			field.removeEventListener('input', input, { capture: true });
+			field.removeEventListener('compositionend', composed);
+		};
+	};
 }
 
 /**
@@ -20,6 +45,7 @@ export function oneLineField(
 	maxBytes = Number.POSITIVE_INFINITY
 ): Attachment<HTMLTextAreaElement> {
 	return (field) => {
+		const unfit = fitting(maxBytes)(field);
 		const beforeInput = (event: InputEvent) => {
 			if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') {
 				event.preventDefault();
@@ -31,12 +57,12 @@ export function oneLineField(
 				field.value = oneLine(field.value);
 				field.setSelectionRange(caret, caret);
 			}
-			fitField(field, maxBytes);
 			onvalue(field.value);
 		};
 		field.addEventListener('beforeinput', beforeInput);
 		field.addEventListener('input', input);
 		return () => {
+			unfit?.();
 			field.removeEventListener('beforeinput', beforeInput);
 			field.removeEventListener('input', input);
 		};

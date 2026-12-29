@@ -68,6 +68,10 @@
 
 	let shareWrapper = $state<HTMLDivElement>();
 	let problemList = $state<HTMLDivElement>();
+
+	/** The first few problems are enough to go on with, and the next follow as those are solved. */
+	const FEW = 5;
+	let shown = $derived(problems.length > FEW + 1 ? problems.slice(0, FEW) : problems);
 </script>
 
 <header class="topbar">
@@ -149,7 +153,7 @@
 			</FancyButton>
 			{#if problems.length > 0}
 				<div bind:this={problemList} id="error-popover" popover="auto" class="fuiz-popover lines">
-					{#each problems as { message, slide }, i (i)}
+					{#each shown as { message, slide }, i (i)}
 						{#if slide === undefined}
 							<div class="line">{message}</div>
 						{:else}
@@ -165,6 +169,9 @@
 							</button>
 						{/if}
 					{/each}
+					{#if shown.length < problems.length}
+						<div class="line">{m.and_more({ count: problems.length - shown.length })}</div>
+					{/if}
 				</div>
 			{/if}
 		</div>
@@ -286,7 +293,7 @@
 		width: max-content;
 		box-sizing: border-box;
 		max-width: min(28em, 100vw - 2em);
-		/* A long list scrolls rather than running off the window */
+		/* On a very small window it scrolls rather than running off */
 		max-height: calc(100% - 1em);
 		overflow-y: auto;
 		/* the button sits at the top of the page: below it, right edges lined up, clear of

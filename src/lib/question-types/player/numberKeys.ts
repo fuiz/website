@@ -17,13 +17,23 @@ export function buttonFor(digit: string, names: readonly string[]): number {
 export const numberKeys: Attachment<HTMLElement> = (answers) => {
 	const onkeydown = (event: KeyboardEvent) => {
 		const { key, target } = event;
-		if (!/^\d$/.test(key) || event.ctrlKey || event.metaKey || event.altKey) return;
+		// On a French keyboard the row of digits types letters like é unless Shift is held.
+		const digit = /^\d$/.test(key)
+			? key
+			: event.shiftKey
+				? undefined
+				: /^Digit(\d)$/.exec(event.code)?.[1];
+		if (digit === undefined || event.ctrlKey || event.metaKey || event.altKey) return;
 		if (target instanceof Element && target.closest('input, textarea, dialog')) return;
 		if (answers.closest('[inert]') || document.querySelector('dialog[open]')) return;
-		const buttons = [...answers.querySelectorAll<HTMLElement>('button')];
+		// Answers that stay pressed have a button to send them after them, which has no number.
+		const pressed = answers.querySelectorAll<HTMLElement>('button[aria-pressed]');
+		const buttons = [
+			...(pressed.length > 0 ? pressed : answers.querySelectorAll<HTMLElement>('button'))
+		];
 		buttons[
 			buttonFor(
-				key,
+				digit,
 				buttons.map((button) => button.innerText.trim())
 			)
 		]?.focus();

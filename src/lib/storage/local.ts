@@ -5,6 +5,7 @@ import {
 	generateUuid,
 	type InternalFuiz,
 	type InternalReport,
+	inlineImages,
 	type LocalDatabase,
 	type LooseInternalFuiz,
 	type ReportId,
@@ -56,6 +57,29 @@ async function store(
 	return parseInt(request.result.toString(), 10);
 }
 
+/**
+ * Stores a newer version of what is at `key`, unless that has been deleted or is as new itself by
+ * now. Looked up and stored as one, so that nothing another tab saves in between is lost.
+ */
+async function replaceOlder(
+	name: StoreName,
+	value: { versionId: number },
+	database: LocalDatabase,
+	key: number
+): Promise<boolean> {
+	const transaction = database.transaction([name], 'readwrite');
+	const store = transaction.objectStore(name);
+	const request: IDBRequest<{ versionId?: number } | undefined> = store.get(key);
+	let replaced = false;
+	request.addEventListener('success', () => {
+		if (!request.result || (request.result.versionId ?? 0) >= value.versionId) return;
+		store.put(value, key);
+		replaced = true;
+	});
+	await finished(transaction);
+	return replaced;
+}
+
 async function remove(name: StoreName, key: number, database: LocalDatabase): Promise<void> {
 	const transaction = database.transaction([name], 'readwrite');
 	transaction.objectStore(name).delete(key);
@@ -104,7 +128,7 @@ function knownImages(database: LocalDatabase): Set<string> {
 }
 
 /** Whether an image is known to be stored; one that isn't may still be. */
-export function isImageKnown(hash: string, database: LocalDatabase): boolean {
+function isImageKnown(hash: string, database: LocalDatabase): boolean {
 	return knownImages(database).has(hash);
 }
 
@@ -176,19 +200,21 @@ async function storeCreation(
 
 /**
  * Gives a quiz from an older version the id it lacks, which has to stay the same from then on.
- * Read and written as one, so that nothing another tab saves in between is undone.
+ * Read and written as one, so that nothing another tab saves in between is undone. The oldest
+ * quizzes hold their pictures themselves, which are moved to where the others are.
  */
 async function identify(
 	id: CreationId,
 	database: LocalDatabase
 ): Promise<InternalFuiz | undefined> {
-	const transaction = database.transaction(['creations'], 'readwrite');
+	const transaction = database.transaction(['creations', 'images'], 'readwrite');
 	const creations = transaction.objectStore('creations');
 	const request: IDBRequest<LooseInternalFuiz | undefined> = creations.get(id);
 	let identified: InternalFuiz | undefined;
 	request.addEventListener('success', () => {
 		if (!request.result) return;
 		identified = strictifyInternalFuiz(request.result);
+		addImages(inlineImages(request.result.config), transaction, database);
 		creations.put(identified, id);
 	});
 	await finished(transaction);
@@ -209,7 +235,10 @@ export async function getAllCreationsLocal(
 				console.error('Unreadable quiz', id, error);
 				return undefined;
 			}
-			if (creation.uniqueId === undefined) strict = await identify(id, database);
+			if (creation.uniqueId === undefined) {
+				// With no room left to store its id, it can still be listed
+				strict = await identify(id, database).catch(() => strict);
+			}
 			return strict && [id, strict];
 		})
 	);
@@ -249,6 +278,21 @@ export async function updateCreationLocal(
 	await storeCreation(internalFuiz, images, database, id);
 }
 
+/**
+ * Takes over a newer version from the backup, and says so to an editor that has the quiz open,
+ * which would otherwise save its older one over it. The name is the one the editor listens to.
+ */
+export async function replaceOlderCreationLocal(
+	id: CreationId,
+	creation: InternalFuiz,
+	database: LocalDatabase
+): Promise<void> {
+	if (!(await replaceOlder('creations', creation, database, id))) return;
+	const editors = new BroadcastChannel(`fuiz-quiz-${id}`);
+	editors.postMessage(creation.versionId);
+	editors.close();
+}
+
 export async function getAllReportsLocal(
 	database: LocalDatabase
 ): Promise<[ReportId, InternalReport][]> {
@@ -276,6 +320,14 @@ export async function updateReportLocal(
 	database: LocalDatabase
 ): Promise<void> {
 	await store('reports', report, database, id);
+}
+
+export async function replaceOlderReportLocal(
+	id: ReportId,
+	report: InternalReport,
+	database: LocalDatabase
+): Promise<void> {
+	await replaceOlder('reports', report, database, id);
 }
 
 export async function deleteReportLocal(id: ReportId, database: LocalDatabase): Promise<void> {

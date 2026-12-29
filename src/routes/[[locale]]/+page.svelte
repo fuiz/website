@@ -95,7 +95,7 @@
 			<div>
 				<!-- Shown at once rather than faded in: it is the page's largest content, and a
 				     fade would hold back its first paint until the page has finished starting -->
-				<h1 class="hero-title">{m.greeting()}<br />{m.create_with()}</h1>
+				<h1 class="hero-title"><span>{m.greeting()}</span> <span>{m.create_with()}</span></h1>
 				<p class="subtitle hero-enter" style:--hero-delay="120ms">{m.about_fuiz_desc()}</p>
 				{#if data.gamesPlayed !== undefined && data.playersJoined !== undefined}
 					<div class="hero-stats hero-enter" style:--hero-delay="240ms">
@@ -271,6 +271,12 @@
 		margin: 0 0 0.4em;
 	}
 
+	/* A line each, evened out on its own, so no word is left alone. */
+	.hero-title span {
+		display: block;
+		text-wrap: balance;
+	}
+
 	/* A phone on its side: smaller, so the button under it is in view. */
 	@media (max-height: 30em) and (min-width: 35em) {
 		.hero-title {
@@ -282,6 +288,7 @@
 		opacity: 0.8;
 		max-width: 29em;
 		margin: 0.5em auto 1em;
+		text-wrap: balance;
 		font-size: 1.1em;
 	}
 

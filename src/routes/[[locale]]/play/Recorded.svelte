@@ -33,7 +33,11 @@
 			<FeedbackSign variant={answered ? 'recorded' : 'time-up'} captionMaxWidth="16ch">
 				{answered ? m.answer_recorded() : m.unanswered()}
 			</FeedbackSign>
-			<RecapCard {verdict} eyebrow={questionText} answer={answered ? answer : undefined} />
+			{#if answered}
+				<RecapCard {verdict} eyebrow={questionText} {answer} />
+			{:else if questionText}
+				<div class="question" dir="auto">{questionText}</div>
+			{/if}
 		</div>
 	</div>
 </PlayerLayout>
@@ -56,5 +60,12 @@
 		flex-direction: column;
 		align-items: center;
 		gap: 1.2em;
+	}
+
+	.question {
+		color: var(--on-surface-variant);
+		text-align: center;
+		overflow-wrap: anywhere;
+		text-wrap: balance;
 	}
 </style>

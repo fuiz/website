@@ -19,6 +19,14 @@ export function readSummary(code: string): KeptSummary | undefined {
 	}
 }
 
+export function forgetSummary(code: string) {
+	try {
+		if (readSummary(code)) sessionStorage.removeItem(KEY);
+	} catch {
+		// Storage is blocked, so nothing was kept
+	}
+}
+
 export function writeSummary(summary: KeptSummary) {
 	try {
 		sessionStorage.setItem(KEY, JSON.stringify(summary));

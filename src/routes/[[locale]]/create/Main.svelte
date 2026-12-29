@@ -1,8 +1,10 @@
 <script lang="ts">
-	import { setContext } from 'svelte';
+	import { setContext, tick } from 'svelte';
+	import { SvelteMap } from 'svelte/reactivity';
+	import type { PictureLoad } from '$lib/media/pictureLoad';
 	import * as m from '$lib/paraglide/messages.js';
 	import BrainstormOptionsBar from '$lib/question-types/brainstorm/editor/OptionsBar.svelte';
-	import { PROBLEM } from '$lib/question-types/editor/problem';
+	import { PROBLEM, type Problem } from '$lib/question-types/editor/problem';
 	import FreeTextOptionsBar from '$lib/question-types/free-text/editor/OptionsBar.svelte';
 	import InfoSlideOptionsBar from '$lib/question-types/info-slide/editor/OptionsBar.svelte';
 	import { type LintIssue, lintSlide } from '$lib/question-types/lint';
@@ -14,7 +16,8 @@
 	import ScaleOptionsBar from '$lib/question-types/scale/editor/OptionsBar.svelte';
 	import SliderOptionsBar from '$lib/question-types/slider/editor/OptionsBar.svelte';
 	import TypeAnswerOptionsBar from '$lib/question-types/type-answer/editor/OptionsBar.svelte';
-	import type { FuizConfig } from '$lib/types';
+	import type { FuizConfig, Media, Slide } from '$lib/types';
+	import { slideBody } from './convert';
 	import SettingsRail from './SettingsRail.svelte';
 	import Sidebar from './Sidebar.svelte';
 	import SlideEditor from './SlideEditor.svelte';
@@ -36,9 +39,17 @@
 
 	let sidebar = $state<Sidebar>();
 
-	/** Goes to a question, in the list too. */
-	export function show(slide: number) {
-		sidebar?.show(slide);
+	/** Goes to what is wrong with a question. */
+	export async function showProblem(slide: number) {
+		await sidebar?.show(slide);
+		await tick();
+		// On a phone it can be further down than the screen reaches
+		document.querySelector('[data-problem]')?.scrollIntoView({ block: 'nearest' });
+	}
+
+	/** Brings the open question into view in the list. */
+	export function reveal() {
+		sidebar?.reveal();
 	}
 
 	/** Offers the kinds of question to add. */
@@ -59,13 +70,24 @@
 	];
 
 	/** What is wrong with the slide being edited, shown with its answers */
-	let problem = $derived.by(() => {
+	let problem = $derived.by((): Problem | undefined => {
 		if (!activeSlide) return undefined;
 		const issue = lintSlide(activeSlide);
 		const inPlace = ('Slider' in activeSlide || 'Pin' in activeSlide) && issue !== undefined;
-		return inPlace && SHOWN_IN_PLACE.includes(issue) ? undefined : lintIssueMessage(issue);
+		const text = lintIssueMessage(issue);
+		if (!text || (inPlace && SHOWN_IN_PLACE.includes(issue))) return undefined;
+		return { text, inTitle: issue === 'text_too_long' && 'MultipleChoice' in activeSlide };
 	});
 	setContext(PROBLEM, () => problem);
+
+	/** The pictures being read, by the question each is for */
+	const loads = new SvelteMap<Slide['id'], PictureLoad>();
+
+	/** Gives a question its picture, whichever type it has by now. */
+	function setPicture(id: Slide['id'], media: Media) {
+		const slide = config.slides.find((slide) => slide.id === id);
+		if (slide) slideBody(slide).media = media;
+	}
 </script>
 
 <div id="editor">
@@ -73,7 +95,7 @@
 	<main class="editor-main">
 		<h1>{config.title || m.fuiz_title()}</h1>
 		{#key activeSlide}
-			<SlideEditor slide={activeSlide} onadd={() => sidebar?.add()} />
+			<SlideEditor slide={activeSlide} onadd={() => sidebar?.add()} {loads} onpicture={setPicture} />
 		{/key}
 	</main>
 	{#if activeSlide}

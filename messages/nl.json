@@ -101,7 +101,7 @@
 	"mute_music": "Muziek Dempen",
 	"show_media": "Toon Media",
 	"show_statistics": "Toon Statistieken",
-	"copy_clipboard": "Kopiëren naar Klembord",
+	"copy_clipboard": "Link om mee te doen kopiëren",
 	"copied": "Gekopieerd!",
 	"join_at": "Doe mee op",
 	"game_code": "Spelcode",
@@ -641,7 +641,7 @@
 	],
 	"and_more_players": "en nog {count}",
 	"publish_failed": "Je quiz kon niet worden gepubliceerd. Probeer het opnieuw.",
-	"publish_signed_out": "Je bent uitgelogd bij GitLab. Vernieuw de pagina om weer in te loggen.",
+	"publish_signed_out": "Je bent uitgelogd bij GitLab. Log opnieuw in om te publiceren. Wat je hebt ingevuld blijft bewaard.",
 	"publish_unavailable": "Publiceren kan nu niet. Probeer het later opnieuw.",
 	"publish_bad_cover": "Die omslagafbeelding kan niet worden gebruikt. Kies een andere.",
 	"missing_fuiz_detail": "Fuizzen worden bewaard in de browser waarin ze zijn gemaakt.",
@@ -723,7 +723,7 @@
 	"hosted_elsewhere": "Dit spel wordt vanuit een andere browser gepresenteerd",
 	"hosted_elsewhere_detail": "Alleen de browser waarin het is gestart kan het besturen. Je kunt nog wel meedoen als speler.",
 	"always_on_with_teams": "Altijd aan met teams",
-	"end_fuiz_detail": "Je stopt voor het einde, dus er zijn geen resultaten om op te slaan.",
+	"end_fuiz_detail": "De quiz stopt voor iedereen, met de resultaten tot nu toe.",
 	"enlarge_qr_code": "QR-code vergroten",
 	"search_all_languages": "Zoeken in alle talen",
 	"library_quiz_missing": "Deze quiz staat niet in de bibliotheek",
@@ -751,5 +751,7 @@
 	"share_too_big": "Deze quiz heeft te veel afbeeldingen voor een link. Download hem en stuur het bestand.",
 	"no_reports_found": "Geen rapporten gevonden",
 	"hosting_in_other_tab": "Je hebt deze quiz in een ander tabblad geopend",
-	"publish_too_big": "Deze quiz heeft te veel afbeeldingen om te publiceren. Verwijder er een paar en probeer het opnieuw."
+	"publish_too_big": "Deze quiz heeft te veel afbeeldingen om te publiceren. Verwijder er een paar en probeer het opnieuw.",
+	"make_teams": "Teams maken",
+	"teammate_is_you": "Dat ben jij! Niemand anders heeft zo'n naam"
 }

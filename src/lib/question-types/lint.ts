@@ -83,7 +83,9 @@ export function acceptedStops<T>(slide: GenericSliderSlide<T>): [number, number]
 export function lintSlider<T>(slide: GenericSliderSlide<T>): LintIssue | undefined {
 	const { min, max, step } = slide.range;
 	if (!(max > min) || !(step > 0)) return 'empty_range';
-	if (Math.floor((max - min) / step) + 1 > limits.fuiz.slider.maxSteps) return 'too_many_stops';
+	// With the server's allowance for tenths not adding up exactly
+	if (Math.floor((max - min) / step + 1e-6) + 1 > limits.fuiz.slider.maxSteps)
+		return 'too_many_stops';
 	if (slide.correct < min || slide.correct > max) return 'correct_out_of_range';
 	// Nobody could ever be right
 	if (!acceptedStops(slide)) return 'correct_between_stops';

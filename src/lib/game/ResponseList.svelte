@@ -33,7 +33,7 @@
 {#if responses.length === 0}
 	<div class="empty" data-spoken>{emptyMessage ?? m.no_responses()}</div>
 {:else}
-	<ul class="wall" style:--size="{size}em">
+	<ul class="wall" class:packed={responses.length > 24} style:--size="{size}em">
 		{#each responses as response, index (index)}
 			<!-- The room is told the favourites; the rest are there to be read. -->
 			<li
@@ -77,6 +77,21 @@
 		color: #ffffff;
 		overflow-wrap: anywhere;
 		animation: rise 320ms cubic-bezier(0.2, 1.2, 0.3, 1) both;
+	}
+
+	/* With a whole class's ideas, the room goes to the words rather than around them. */
+	.packed {
+		grid-template-columns: repeat(auto-fill, minmax(min(17em, 100%), 1fr));
+		gap: 0.3em;
+		padding: 0.4em;
+	}
+
+	.packed .card {
+		padding: 0.3em 0.5em;
+	}
+
+	.packed .text {
+		line-height: 1.2;
 	}
 
 	.text {

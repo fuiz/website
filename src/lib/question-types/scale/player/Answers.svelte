@@ -1,7 +1,6 @@
 <script lang="ts">
 	import ScalePicker from '$lib/game/ScalePicker.svelte';
 	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
-	import { ignoreEarlyTaps } from '$lib/question-types/player/earlyTaps';
 	import { numberKeys } from '$lib/question-types/player/numberKeys';
 	import type { Media, ScaleLabels, ScaleStyle } from '$lib/types';
 
@@ -31,7 +30,7 @@
 </script>
 
 <AnswerStage {name} {score} {questionText} media={showAnswers ? media : undefined}>
-	<div {@attach numberKeys} {@attach ignoreEarlyTaps}>
+	<div {@attach numberKeys}>
 		<ScalePicker
 			{points}
 			{labels}

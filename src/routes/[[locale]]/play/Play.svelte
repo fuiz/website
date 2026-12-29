@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { setContext, untrack } from 'svelte';
+	import { setContext, tick, untrack } from 'svelte';
 	import { browser } from '$app/environment';
 	import { env } from '$env/dynamic/public';
 	import Loading from '$lib/feedback/Loading.svelte';
@@ -43,7 +43,7 @@
 	import ChooseTeammates from './ChooseTeammates.svelte';
 	import FindTeam from './FindTeam.svelte';
 	import Join from './Join.svelte';
-	import { readSummary, writeSummary } from './keptSummary';
+	import { forgetSummary, readSummary, writeSummary } from './keptSummary';
 	import Leaderboard from './Leaderboard.svelte';
 	import {
 		handleBrainstormMessage,
@@ -73,6 +73,12 @@
 	import Summary from './Summary.svelte';
 	import WaitingMobile from './WaitingMobile.svelte';
 	import WaitingOthers from './WaitingOthers.svelte';
+
+	/** How long coming back to the game may take before the screen mentions it. */
+	const SLOW_MS = 1_500;
+
+	/** How long out of sight is enough for a phone to have cut the connection. */
+	const AWAY_MS = 5_000;
 
 	let currentState = $state<State>();
 
@@ -224,6 +230,22 @@
 	let reconnecting = $state(false);
 	let disconnect = () => {};
 
+	// The screen can't be used while reconnecting, which drops the focus. It goes back to
+	// where it was, for whoever plays with a keyboard or was in the middle of typing.
+	let focused: Element | null = null;
+	$effect.pre(() => {
+		if (reconnecting) {
+			focused = document.activeElement;
+			return;
+		}
+		const before = focused;
+		focused = null;
+		if (!(before instanceof HTMLElement) || before === document.body) return;
+		tick().then(() => {
+			if (document.activeElement === document.body) before.focus({ preventScroll: true });
+		});
+	});
+
 	/** Whether the game was given up on for want of a connection, which may yet come back. */
 	let unreachable = $state(false);
 
@@ -234,6 +256,11 @@
 	function keep(answer: OwnAnswer | undefined) {
 		kept = answer;
 		writeOwnAnswer(answer);
+	}
+
+	/** Lets go of an answer that may have been lost with the connection, so it is asked again. */
+	function doubtAnswer() {
+		if (kept !== undefined && !arrived(kept, Date.now())) keep(undefined);
 	}
 
 	$effect(() => {
@@ -260,8 +287,8 @@
 		}
 	}
 
-	/** Finds out why the server has gone quiet, on the connection now open. */
-	let askWhy = () => {};
+	/** Gives up on the connection now open for a new one. */
+	let startOver = () => {};
 
 	/** Whether the server has said anything about this game yet. */
 	let everHeard = false;
@@ -326,6 +353,7 @@
 				return;
 			}
 			finished = true;
+			clearTimeout(slow);
 			socket.close();
 			if (status === 'over') {
 				showOver(returning ? m.game_ended() : m.code_not_exist());
@@ -334,7 +362,17 @@
 				currentState = { Error: m.game_locked() };
 			}
 		}
-		askWhy = explainSilence;
+
+		startOver = () => {
+			if (intentionallyClosed || handled || finished) return;
+			socket.close();
+			dropped();
+		};
+
+		// Coming back is mostly too quick to mention.
+		const slow = setTimeout(() => {
+			if (stale && !handled && !(currentState && 'Error' in currentState)) reconnecting = true;
+		}, SLOW_MS);
 
 		// Listen for messages
 		socket.addEventListener('message', (event) => {
@@ -502,6 +540,11 @@
 
 			if (currentState !== shown && currentState !== undefined) {
 				stale = false;
+				if (!settled && !('Error' in currentState)) {
+					// Codes are handed out again: this is a new game, and the last one's results
+					// are no longer what its code stands for. A game that is over sends them anew.
+					forgetSummary(code);
+				}
 				settled = true;
 				// Nothing can be answered before the screen is the game's own again.
 				reconnecting = false;
@@ -531,6 +574,7 @@
 
 		async function dropped() {
 			clearTimeout(patience);
+			clearTimeout(slow);
 			if (intentionallyClosed || handled || finished) return;
 			handled = true;
 
@@ -538,7 +582,7 @@
 				showOver(m.game_ended());
 				return;
 			}
-			if (kept !== undefined && !arrived(kept, Date.now())) keep(undefined);
+			doubtAnswer();
 
 			const joined = opened || everHeard;
 			// Behind a notice that the connection is lost, trying again is quiet.
@@ -564,6 +608,9 @@
 			}
 			if (status === 'over') {
 				showOver(joined || returning ? m.game_ended() : m.code_not_exist());
+			} else if (readSummary(code)) {
+				// The host may have shut the server down along with the game.
+				showOver(m.game_ended());
 			} else {
 				reconnecting = false;
 				currentState = { Error: joined ? m.connection_lost_join() : m.cannot_connect() };
@@ -581,7 +628,11 @@
 		});
 
 		sendEvent = (data: string) => {
-			if (socket.readyState === WebSocket.OPEN) socket.send(data);
+			if (socket.readyState === WebSocket.OPEN) {
+				socket.send(data);
+			} else if (socket.readyState === WebSocket.CONNECTING) {
+				socket.addEventListener('open', () => socket.send(data), { once: true });
+			}
 		};
 
 		disconnect = () => {
@@ -589,6 +640,7 @@
 			reconnecting = false;
 			clearTimeout(patience);
 			clearTimeout(silence);
+			clearTimeout(slow);
 			socket.close();
 		};
 	}
@@ -608,6 +660,29 @@
 			disconnect();
 			connectServer(gameCode, 1);
 		});
+	});
+
+	// A phone that was in another app may hold a connection that was cut without a word: the
+	// game would go on without this screen ever moving.
+	$effect(() => {
+		const gameCode = code;
+		let hiddenAt: number | undefined;
+		const hide = () => {
+			if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+		};
+		document.addEventListener('visibilitychange', hide);
+		const stop = onReturn(() => {
+			const glance = hiddenAt !== undefined && Date.now() - hiddenAt < AWAY_MS;
+			hiddenAt = undefined;
+			if (glance || over || reconnecting || currentState === undefined) return;
+			disconnect();
+			doubtAnswer();
+			connectServer(gameCode, 1);
+		});
+		return () => {
+			document.removeEventListener('visibilitychange', hide);
+			stop();
+		};
 	});
 
 	// Once the game is over there is nothing to stay awake for.
@@ -630,9 +705,12 @@
 		};
 		currentState = asking;
 		const request = currentState;
+		const tryAgain = startOver;
 		sendEvent(JSON.stringify({ Unassigned: { NameRequest: name } }));
+		// Either the name or its reply got lost, or the game was locked meanwhile, which
+		// some servers don't say. A new connection tells which.
 		setTimeout(() => {
-			if (currentState === request) askWhy();
+			if (currentState === request) tryAgain();
 		}, SILENCE_MS);
 	}
 
@@ -834,6 +912,7 @@
 			selected={game.TeammatePicker.selected}
 			suggestions={game.TeammatePicker.suggestions}
 			notFound={game.TeammatePicker.notFound}
+			ownName={setName}
 			max_selection={game.TeammatePicker.max_selection}
 			onsearch={sendSearchTeammate}
 			ondeselect={sendDeselectTeammate}

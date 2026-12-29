@@ -92,7 +92,7 @@
 	"mute_music": "Matikan Musik",
 	"show_media": "Tampilkan Media",
 	"show_statistics": "Tampilkan Statistik",
-	"copy_clipboard": "Salin Kode",
+	"copy_clipboard": "Salin tautan untuk bergabung",
 	"copied": "Disalin",
 	"join_at": "Bergabung di",
 	"game_code": "Kode Permainan",
@@ -501,7 +501,7 @@
 	"points_behind_place": "{shown} poin di belakang #{place}",
 	"and_more_players": "dan {count} lainnya",
 	"publish_failed": "Kuis tidak dapat diterbitkan. Coba lagi.",
-	"publish_signed_out": "Kamu telah keluar dari GitLab. Segarkan halaman untuk masuk lagi.",
+	"publish_signed_out": "Kamu telah keluar dari GitLab. Masuk lagi untuk menerbitkan. Isianmu tetap tersimpan.",
 	"publish_unavailable": "Penerbitan sedang tidak tersedia. Coba lagi nanti.",
 	"publish_bad_cover": "Gambar sampul itu tidak dapat digunakan. Pilih yang lain.",
 	"missing_fuiz_detail": "Kuis disimpan di browser tempat kuis dibuat.",
@@ -583,7 +583,7 @@
 	"hosted_elsewhere": "Permainan ini dimulai dari browser lain",
 	"hosted_elsewhere_detail": "Hanya browser yang memulainya yang dapat mengendalikannya. Anda tetap bisa bergabung sebagai pemain.",
 	"always_on_with_teams": "Selalu aktif dengan tim",
-	"end_fuiz_detail": "Anda akan keluar sebelum selesai, jadi tidak akan ada hasil untuk disimpan.",
+	"end_fuiz_detail": "Kuis berakhir untuk semua orang, dengan hasil sejauh ini.",
 	"enlarge_qr_code": "Perbesar kode QR",
 	"search_all_languages": "Cari di semua bahasa",
 	"library_quiz_missing": "Kuis ini tidak ada di perpustakaan",
@@ -611,5 +611,7 @@
 	"share_too_big": "Kuis ini memiliki terlalu banyak gambar untuk dibagikan lewat tautan. Unduh dan kirim filenya.",
 	"no_reports_found": "Laporan tidak ditemukan",
 	"hosting_in_other_tab": "Anda membuka kuis ini di tab lain",
-	"publish_too_big": "Kuis ini memiliki terlalu banyak gambar untuk diterbitkan. Hapus beberapa dan coba lagi."
+	"publish_too_big": "Kuis ini memiliki terlalu banyak gambar untuk diterbitkan. Hapus beberapa dan coba lagi.",
+	"make_teams": "Bentuk tim",
+	"teammate_is_you": "Itu Anda! Tidak ada orang lain dengan nama seperti itu"
 }

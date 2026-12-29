@@ -16,9 +16,12 @@
 
 	// A handful of teams get room to breathe; a classroom's worth has to fit.
 	const compact = $derived(dense ?? teams.length > 4);
+
+	/** The most cards in a row, so a few teams share one, or fill two rows evenly. */
+	const columns = $derived(teams.length <= 3 ? teams.length : Math.ceil(teams.length / 2));
 </script>
 
-<div class="teams" class:compact>
+<div class={['teams', { compact }]} style:--columns={columns}>
 	{#each teams as team (team.name)}
 		<div class="team" transition:scale={{ duration: prefersReducedMotion.current ? 0 : 300, easing: backOut }}>
 			<h2 class="name"><bdi>{team.name}</bdi></h2>
@@ -45,15 +48,25 @@
 <style>
 	.teams {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
-		gap: 0.8em;
+		--gap: 0.8em;
+		--narrowest: 11em;
+		grid-template-columns: repeat(
+			auto-fit,
+			minmax(
+				min(max(var(--narrowest), (100% - var(--gap) * (var(--columns) - 1)) / var(--columns)), 100%),
+				1fr
+			)
+		);
+		gap: var(--gap);
 		width: 100%;
+		/* One or two teams would be bars across the screen, with their names at one end. */
+		max-width: calc(var(--columns) * 22em);
 		align-content: center;
 	}
 
 	.teams.compact {
-		grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr));
-		gap: 0.5em;
+		--gap: 0.5em;
+		--narrowest: 9.5em;
 	}
 
 	/* Grouping only: a tint rather than an outline, so the members stay the

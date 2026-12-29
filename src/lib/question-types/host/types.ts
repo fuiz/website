@@ -68,6 +68,14 @@ export type TeamRoster = {
 	members: { name: string; connected: boolean }[];
 };
 
+/**
+ * Context key for ending the quiz early, for everyone. Takes what to do when there
+ * are no results to stay for. Absent outside a live game.
+ */
+export const HOST_END = Symbol('host-end');
+
+export type HostEnd = (leave: () => void) => void;
+
 /** Context key for the host's on-demand team rosters. */
 export const HOST_TEAM_ROSTERS = Symbol('host-team-rosters');
 

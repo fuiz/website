@@ -38,6 +38,12 @@
 	// Numbers of two digits need some room; without it, only every fifth is written.
 	const numbered = (index: number) => column >= 0.75 || index === 0 || (index + 1) % 5 === 0;
 
+	const outcomes = {
+		correct: (score: number) => `${score.toLocaleString(getLocale())} ${m.points()}`,
+		wrong: () => m.wrong(),
+		unanswered: () => m.no_answer()
+	};
+
 	/** Past this many players, the rest wait behind a button. */
 	const SHOWN = 20;
 	let open = $state(false);
@@ -67,9 +73,10 @@
 		<span
 			class="cell"
 			class:unscored={!scored[index]}
+			class:wrong={scored[index] && row.outcomes[index] === 'wrong'}
 			data-level={scoreLevel(score, maxima.at(index) ?? 0)}
 			title="{row.name} — {index + 1}. {title}: {scored[index]
-				? `${score} ${m.points()}`
+				? outcomes[row.outcomes[index]](score)
 				: m.points_none()}"
 		></span>
 	{/each}
@@ -227,6 +234,15 @@
 		height: 1.1em;
 		border-radius: 0.15em;
 		background: color-mix(in srgb, var(--on-surface) 12%, transparent);
+	}
+
+	/* A mark on the empty square, so that it isn't only the colour that tells them apart. */
+	.cell.wrong {
+		background-image: radial-gradient(
+			ellipse closest-side,
+			var(--incorrect) 48%,
+			transparent 52%
+		);
 	}
 
 	/* Nothing to win here, so not the same as an empty score. */

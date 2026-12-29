@@ -1,15 +1,16 @@
 <script lang="ts">
 	import objectHash from 'object-hash';
-	import { type Snippet, tick } from 'svelte';
+	import { getContext, onDestroy, type Snippet, tick } from 'svelte';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Media } from '$lib/types';
-	import { fitField } from '$lib/ui/oneLineField';
+	import { fitting } from '$lib/ui/oneLineField';
 	import AddPhotoAlternateOutline from '~icons/material-symbols/add-photo-alternate-outline';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
 	import EditOutline from '~icons/material-symbols/edit-outline';
 	import { prepareImage, readImage } from './convertImage';
+	import { PICTURE, type PictureSlot } from './pictureLoad';
 
 	let {
 		media = $bindable(),
@@ -20,18 +21,24 @@
 		picture?: Snippet<[remove: () => void]>;
 	} = $props();
 
+	const slot = getContext<PictureSlot>(PICTURE);
+
+	let gone = false;
+	onDestroy(() => {
+		gone = true;
+		// Read by now
+		if (slot.load?.error) slot.load = undefined;
+	});
+
 	let dragOver = $state(false);
 	/** Whether a picture is being made ready, which takes a moment for a large photo */
-	let loading = $state(false);
-	let formatError = $state<string>();
+	let loading = $derived(slot.load !== undefined && slot.load.error === undefined);
+	let formatError = $derived(slot.load?.error);
 	let editingAlt = $state(false);
 	let altDraft = $state('');
 	let altInput = $state<HTMLInputElement>();
 	/** A question about a picture has another of these for it, so by id rather than in this one */
 	const focusOn = (id: string) => document.getElementById(id)?.focus({ preventScroll: true });
-
-	/** Counts calls to `loadFile`, so a slow conversion can't replace a later file. */
-	let loads = 0;
 
 	/** A picture pasted anywhere on the page, like a screenshot, lands in the empty frame. */
 	function paste(event: ClipboardEvent) {
@@ -70,57 +77,49 @@
 		if (file) loadFile(file);
 	}
 
-	async function loadFile(file: Blob | undefined) {
-		const load = ++loads;
+	async function loadFile(file: Blob) {
 		dragOver = false;
-		formatError = undefined;
-		if (file === undefined) {
-			media = undefined;
-			return;
-		}
-
-		loading = true;
+		const load = { key: Symbol('picture') };
+		slot.load = load;
+		const isLast = () => slot.load?.key === load.key;
 		try {
-			await use(file, () => load === loads);
-		} finally {
-			if (load === loads) loading = false;
+			const result = await read(file);
+			if (!isLast()) return;
+			if ('error' in result) {
+				slot.load = { ...load, error: result.error };
+				return;
+			}
+			slot.load = undefined;
+			// The field goes, so the keyboard goes on to what comes next
+			const focused = !gone && document.activeElement?.id === 'image_input';
+			if (!gone) editingAlt = false;
+			slot.put(result.media);
+			if (!focused) return;
+			await tick();
+			focusOn('image_alt');
+		} catch (error) {
+			console.error('Failed to read a picture', error);
+			if (isLast()) slot.load = { ...load, error: m.not_an_image() };
 		}
 	}
 
-	async function use(file: Blob, isLast: () => boolean) {
+	async function read(file: Blob): Promise<{ media: Media } | { error: string }> {
 		const prepared = await prepareImage(file);
-		if (!isLast()) return;
 		if ('unsupported' in prepared) {
-			formatError = m.image_format_unsupported({ format: prepared.unsupported });
-			return;
+			return { error: m.image_format_unsupported({ format: prepared.unsupported }) };
 		}
-
 		// A photo is small by now, but a moving picture stays as it is
 		if (prepared.file.size > limits.fuiz.maxImageSize) {
-			formatError = m.image_too_large({ size: limits.fuiz.maxImageSize / 1e6 });
-			return;
+			return { error: m.image_too_large({ size: limits.fuiz.maxImageSize / 1e6 }) };
 		}
-
 		const data = await readImage(prepared.file);
-		if (!isLast()) return;
-		if (data === undefined) {
-			formatError = m.not_an_image();
-			return;
-		}
-		editingAlt = false;
-		// The field goes, so the keyboard goes on to what comes next
-		const focused = document.activeElement?.id === 'image_input';
-		media = { Image: { Base64: { data, alt: '', hash: objectHash(data) } } };
-		if (!focused) return;
-		await tick();
-		focusOn('image_alt');
+		if (data === undefined) return { error: m.not_an_image() };
+		return { media: { Image: { Base64: { data, alt: '', hash: objectHash(data) } } } };
 	}
 
 	function remove() {
 		// One still being made ready isn't wanted either
-		loads++;
-		loading = false;
-		formatError = undefined;
+		slot.load = undefined;
 		media = undefined;
 		editingAlt = false;
 		tick().then(() => focusOn('image_input'));
@@ -227,7 +226,7 @@
 					type="text"
 					maxlength={limits.fuiz.maxImageAltLength}
 					data-own-undo
-					oninputcapture={(e) => fitField(e.currentTarget, limits.fuiz.maxImageAltLength)}
+					{@attach fitting(limits.fuiz.maxImageAltLength)}
 					bind:value={altDraft}
 					placeholder={m.image_alt()}
 					aria-label={m.image_alt()}

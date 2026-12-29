@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { limits } from '$lib/limits';
 	import { prepareImage, readImage } from '$lib/media/convertImage';
 	import { fitTransparent } from '$lib/media/fitTransparent';
@@ -25,12 +26,17 @@
 		cover: Base64Media | null | undefined;
 	} = $props();
 
-	let uploaded = $state.raw<Base64Media>();
 	let formatError = $state<string>();
-	let choices = $derived(uploaded ? [uploaded, ...images] : images);
 
 	const same = (a: Base64Media | null | undefined, b: Base64Media) =>
 		a?.Image.Base64.data === b.Image.Base64.data;
+
+	/** One that isn't in the quiz was uploaded before, and the form came back with it */
+	let uploaded = $state.raw<Base64Media | undefined>(
+		untrack(() => (cover && !images.some((image) => same(cover, image)) ? cover : undefined))
+	);
+
+	let choices = $derived(uploaded ? [uploaded, ...images] : images);
 
 	async function upload(file: File | undefined) {
 		formatError = undefined;

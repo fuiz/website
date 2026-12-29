@@ -1,8 +1,11 @@
 import { getContext } from 'svelte';
+import { remembered } from '$lib/remembered';
 
 /** An answer still being put together, and the question it is for. */
 export type Draft = {
 	code: string;
+	/** Who it was in the game, as a shared phone passes from one player to the next. */
+	player: string | undefined;
 	index: number;
 	question: string;
 	phase: string;
@@ -17,6 +20,7 @@ export function draftFor(kept: string | null, slide: Omit<Draft, 'value'>): unkn
 		const draft: Draft | null = JSON.parse(kept ?? 'null');
 		const same =
 			draft?.code === slide.code &&
+			draft.player === slide.player &&
 			draft.index === slide.index &&
 			draft.question === slide.question &&
 			draft.phase === slide.phase;
@@ -35,7 +39,9 @@ export function keepDraft(phase: string, question: string) {
 	const code = getContext<(() => string) | undefined>('gameCode')?.();
 	const index = getContext<(() => number | undefined) | undefined>('slideIndex')?.();
 	const slide =
-		code === undefined || index === undefined ? undefined : { code, index, question, phase };
+		code === undefined || index === undefined
+			? undefined
+			: { code, player: remembered.get(code + '_play'), index, question, phase };
 
 	return {
 		read(): unknown {

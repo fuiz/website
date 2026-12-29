@@ -128,7 +128,7 @@
 							class={['point', `palette-${paletteOf(point)}`]}
 							class:selected={selected === point}
 							aria-pressed={selected === point}
-						aria-label={nameOf(point)}
+							aria-label={nameOf(point)}
 							onclick={() => onpick?.(point)}
 						>
 							{point}
@@ -236,6 +236,14 @@
 			minmax(7.2em, 1fr)
 			minmax(0, calc(var(--n) * (var(--chip) + 0.4em)))
 			minmax(7.2em, 1fr);
+	}
+
+	/* A long scale's own words, such as "Extremely likely", stay on one line. */
+	.dense.has-ends .row {
+		grid-template-columns:
+			minmax(9em, 1fr)
+			minmax(0, calc(var(--n) * (var(--chip) + 0.4em)))
+			minmax(9em, 1fr);
 	}
 
 	.has-counts .row {
@@ -544,6 +552,20 @@
 			--point-size: 1.2em;
 			aspect-ratio: auto;
 			min-height: 2.8em;
+		}
+
+		/* Over two even rows the low end is at the top, so its name goes there: under them it
+		   would seem to be about the 6. */
+		.dense.has-ends:not(.odd):not(.has-counts) .row {
+			--points-row: 2;
+		}
+
+		.dense.has-ends:not(.odd):not(.has-counts) .end:not(.end-high) {
+			grid-row: 1;
+		}
+
+		.dense.has-ends:not(.odd):not(.has-counts) .end-high {
+			grid-row: 3;
 		}
 
 		/* With one too many for two even rows, the first stands beside both. */

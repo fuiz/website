@@ -23,3 +23,15 @@ export function tally(
 	}
 	return [...rows.values()].sort((a, b) => b.count - a.count);
 }
+
+/**
+ * The first `limit` rows, with the right answers among them however few typed those. Nothing is
+ * left out when that would save a single row, as saying so takes as much room.
+ */
+export function shortlist(rows: Tally[], limit: number): Tally[] {
+	if (rows.length <= limit + 1) return rows;
+	const right = rows.filter(({ correct }) => correct).slice(0, limit);
+	const wrong = rows.filter(({ correct }) => !correct).slice(0, limit - right.length);
+	const kept = new Set([...right, ...wrong]);
+	return rows.filter((row) => kept.has(row));
+}

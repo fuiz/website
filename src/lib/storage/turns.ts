@@ -15,3 +15,19 @@ export function inTurns(limit: number) {
 		}
 	};
 }
+
+/** Runs what it is given for the same key one after the other, in the order given. */
+export function inOrder() {
+	const last = new Map<string, Promise<unknown>>();
+	return async <T>(key: string, task: () => Promise<T>): Promise<T> => {
+		const run = (last.get(key) ?? Promise.resolve()).then(task);
+		// How it went is for whoever asked, not for the next one
+		const settled = run.catch(() => {});
+		last.set(key, settled);
+		try {
+			return await run;
+		} finally {
+			if (last.get(key) === settled) last.delete(key);
+		}
+	};
+}

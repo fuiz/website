@@ -11,7 +11,7 @@ export const ignoreEarlyTaps: Attachment<HTMLElement> = (answers) => {
 	const shown = performance.now();
 	const onclick = (event: MouseEvent) => {
 		// A press from the keyboard has no count.
-		if (event.detail === 0 || performance.now() - shown > TOO_SOON_MS) return;
+		if (event.detail === 0 || event.timeStamp - shown > TOO_SOON_MS) return;
 		event.preventDefault();
 		event.stopPropagation();
 	};

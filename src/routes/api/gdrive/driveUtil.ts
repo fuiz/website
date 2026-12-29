@@ -10,17 +10,24 @@ export interface OAuthTokens {
 	token_type?: string;
 }
 
-export const options = () =>
-	({
-		clientId: env.AUTH_GOOGLE_ID,
-		clientSecret: env.AUTH_GOOGLE_SECRET,
-		redirectUri: env.AUTH_GOOGLE_REDIRECT_URI
-	}) as const;
+/** What Google knows this site by, unless it isn't set up to back up to Drive. */
+export function options() {
+	const clientId = env.AUTH_GOOGLE_ID;
+	const clientSecret = env.AUTH_GOOGLE_SECRET;
+	const redirectUri = env.AUTH_GOOGLE_REDIRECT_URI;
+	return clientId && clientSecret && redirectUri
+		? { clientId, clientSecret, redirectUri }
+		: undefined;
+}
+
+function requiredOptions() {
+	return options() ?? error(500, 'Google Drive OAuth not configured');
+}
 
 export const scope = 'https://www.googleapis.com/auth/drive.appdata' as const;
 
 export function generateAuthUrl(state: string): string {
-	const { clientId, redirectUri } = options();
+	const { clientId, redirectUri } = requiredOptions();
 	const params = new URLSearchParams({
 		client_id: clientId,
 		redirect_uri: redirectUri,
@@ -43,7 +50,7 @@ export function ownPage(requested: string | null | undefined): string {
 }
 
 export async function exchangeCodeForTokens(code: string): Promise<OAuthTokens> {
-	const { clientId, clientSecret, redirectUri } = options();
+	const { clientId, clientSecret, redirectUri } = requiredOptions();
 	const response = await fetch('https://oauth2.googleapis.com/token', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -65,32 +72,35 @@ export function getToken(cookies: Cookies): OAuthTokens {
 	return JSON.parse(credintials);
 }
 
+/**
+ * New tokens, or nothing when Google no longer lets them in. Throws when it only couldn't be
+ * asked, as logging in again wouldn't help with that.
+ */
 export async function refreshToken(tokens: OAuthTokens): Promise<OAuthTokens | undefined> {
-	try {
-		if (!tokens.refresh_token) return undefined;
-		const { clientId, clientSecret } = options();
-		const response = await fetch('https://oauth2.googleapis.com/token', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-			body: new URLSearchParams({
-				grant_type: 'refresh_token',
-				refresh_token: tokens.refresh_token,
-				client_id: clientId,
-				client_secret: clientSecret
-			})
-		});
-		if (!response.ok) return undefined;
-		const data = await response.json();
-		if (!data.access_token) return undefined;
-		return {
-			...tokens,
-			access_token: data.access_token,
-			...(data.refresh_token && { refresh_token: data.refresh_token }),
-			...(data.expires_in && { expires_in: data.expires_in })
-		};
-	} catch {
-		return undefined;
+	if (!tokens.refresh_token) return undefined;
+	const { clientId, clientSecret } = requiredOptions();
+	const response = await fetch('https://oauth2.googleapis.com/token', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+		body: new URLSearchParams({
+			grant_type: 'refresh_token',
+			refresh_token: tokens.refresh_token,
+			client_id: clientId,
+			client_secret: clientSecret
+		})
+	});
+	if (response.status === 429 || response.status >= 500) {
+		throw new Error(`Failed to refresh the tokens: ${response.status}`);
 	}
+	if (!response.ok) return undefined;
+	const data = await response.json();
+	if (!data.access_token) return undefined;
+	return {
+		...tokens,
+		access_token: data.access_token,
+		...(data.refresh_token && { refresh_token: data.refresh_token }),
+		...(data.expires_in && { expires_in: data.expires_in })
+	};
 }
 
 export type File = {
@@ -186,18 +196,14 @@ class Drive {
 		return data.files as T[] | undefined;
 	}
 
-	async content(file: File): Promise<string | undefined> {
-		try {
-			const response = await this.apiFetch(`/${encodeURIComponent(file.id)}?alt=media`);
+	async content(file: File): Promise<string> {
+		const response = await this.apiFetch(`/${encodeURIComponent(file.id)}?alt=media`);
 
-			if (!response.ok) {
-				return undefined;
-			}
-
-			return await response.text();
-		} catch {
-			return undefined;
+		if (!response.ok) {
+			throw new Error(`Failed to read file: ${response.status} ${response.statusText}`);
 		}
+
+		return await response.text();
 	}
 
 	private buildMultipartBody(

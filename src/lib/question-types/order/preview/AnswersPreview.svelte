@@ -17,7 +17,7 @@
 	{/if}
 	{#each slide.answers as answer, answerIndex (answerIndex)}
 		<div class={['bar', paletteClass(answerIndex)]}>
-			<span class="bar-num">{answerIndex + 1}</span>
+			<span class="bar-num" class:aside={showAnswers}>{answerIndex + 1}</span>
 			{#if showAnswers}
 				<span class="bar-text" dir="auto">{answer}</span>
 			{/if}
@@ -55,6 +55,18 @@
 		font-weight: 700;
 		flex-shrink: 0;
 		font-family: var(--alternative-font);
+	}
+
+	/* At the start of the bar, with as much room at its end: the text is in the middle, in
+	   line with the labels above and below. */
+	.bar:has(.aside) {
+		position: relative;
+		padding-inline: 1.6em;
+	}
+
+	.aside {
+		position: absolute;
+		inset-inline-start: 0.4em;
 	}
 
 	.bar-text {

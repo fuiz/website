@@ -37,6 +37,8 @@
 	// while the announcement's pieces fly out within it (see Spotlight). Stays
 	// fixed long enough to cover the pieces' flight.
 	function lift(_node: HTMLElement, { duration = 580 } = {}) {
+		// Behind another tab nothing moves, and the slide would still be in the way on coming back.
+		if (document.hidden) return { duration: 0 };
 		if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { duration: 0 };
 		return { duration, css: () => 'position: fixed; inset: 0; z-index: 5;' };
 	}

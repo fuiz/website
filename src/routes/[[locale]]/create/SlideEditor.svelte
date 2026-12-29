@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { setContext, untrack } from 'svelte';
+	import { PICTURE, type PictureLoad, type PictureSlot } from '$lib/media/pictureLoad';
 	import * as m from '$lib/paraglide/messages.js';
 	import BrainstormSlideEditor from '$lib/question-types/brainstorm/editor/SlideEditor.svelte';
 	import FreeTextSlideEditor from '$lib/question-types/free-text/editor/SlideEditor.svelte';
@@ -11,25 +12,44 @@
 	import ScaleSlideEditor from '$lib/question-types/scale/editor/SlideEditor.svelte';
 	import SliderSlideEditor from '$lib/question-types/slider/editor/SlideEditor.svelte';
 	import TypeAnswerSlideEditor from '$lib/question-types/type-answer/editor/SlideEditor.svelte';
-	import type { Slide } from '$lib/types';
+	import type { Media, Slide } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import GhostIcon from '~icons/custom/ghost';
 	import Add from '~icons/material-symbols/add';
 
 	let {
 		slide: selected,
-		onadd
+		onadd,
+		loads,
+		onpicture
 	}: {
 		slide: Slide | undefined;
 		/** Offers the kinds of question to start with, while there are none */
 		onadd: () => void;
+		/** The pictures being read, by the question each is for */
+		loads: Map<Slide['id'], PictureLoad>;
+		/** Gives a question the picture that was read for it */
+		onpicture: (id: Slide['id'], media: Media) => void;
 	} = $props();
 
-	/**
-	 * Every question gets an editor of its own, which stays with it. A picture that is still
-	 * being read goes to the question it was picked for, whichever is open by then.
-	 */
+	/** Every question gets an editor of its own, which stays with it. */
 	const slide = untrack(() => selected);
+
+	/**
+	 * A picture still being read goes to the question it was picked for, whichever is open by
+	 * then, and also when that has got another type or was put together anew by undoing.
+	 */
+	const id = slide?.id ?? -1;
+	setContext<PictureSlot>(PICTURE, {
+		get load() {
+			return loads.get(id);
+		},
+		set load(load) {
+			if (load) loads.set(id, load);
+			else loads.delete(id);
+		},
+		put: (media) => onpicture(id, media)
+	});
 </script>
 
 {#if slide === undefined}

@@ -46,8 +46,14 @@
 	}
 
 	async function syncInBackground(db: Database, flag: { cancelled: boolean }) {
+		/** Runs one, and says what went wrong: what did come through is shown all the same. */
+		const outcome = (sync: Promise<void>) =>
+			sync.then(
+				() => undefined,
+				(error: unknown) => error
+			);
 		try {
-			await syncRemote(db);
+			let problem = await outcome(syncRemote(db));
 			if (flag.cancelled || !isGallery(status)) return;
 			const fresh = await getLocalCreations(db, status.creations);
 			if (flag.cancelled || !isGallery(status)) return;
@@ -60,10 +66,13 @@
 
 			// Reports have no in-place editing to interrupt, so they refresh without the
 			// pending/apply dance that creations need.
-			await syncRemoteReports(db);
+			if (!(problem instanceof BackupSignedOut)) {
+				problem = (await outcome(syncRemoteReports(db))) ?? problem;
+			}
 			if (flag.cancelled || !isGallery(status)) return;
 			status.reports = await getLocalReports(db);
 
+			if (problem) throw problem;
 			status.syncing = false;
 		} catch (error) {
 			console.error('Failed to sync', error);
@@ -71,6 +80,21 @@
 			status.syncing = false;
 			status.syncFailed = true;
 			status.signedOut = error instanceof BackupSignedOut;
+		}
+	}
+
+	/** Enough to fill a tall screen: the pictures of more would hold up showing any. */
+	const FIRST_PICTURES = 24;
+
+	/** Fills in the pictures left out at first, which takes long when there are hundreds. */
+	async function addPictures(db: Database) {
+		if (!isGallery(status) || status.creations.length <= FIRST_PICTURES) return;
+		const pictured = await getLocalCreations(db, status.creations);
+		if (!isGallery(status)) return;
+		const pictures = new Map(pictured.map((creation) => [creation.id, creation]));
+		for (const shown of status.creations) {
+			const read = pictures.get(shown.id);
+			if (read?.lastEdited === shown.lastEdited) shown.media ??= read.media;
 		}
 	}
 
@@ -84,7 +108,7 @@
 		// The quizzes are here already, and don't wait for the network to say who is logged in
 		const local = await loadLocalOnly();
 		const known = isGallery(status) ? status.creations : [];
-		const creations = await getLocalCreations(local, known);
+		const creations = await getLocalCreations(local, known, FIRST_PICTURES);
 		const reports = await getLocalReports(local).catch((error) => {
 			console.error('Failed to read the reports', error);
 			return [];
@@ -99,6 +123,7 @@
 			status = { creations, reports, syncing: false, db: local };
 		}
 		galleryCache.status = status;
+		addPictures(local).catch((error) => console.error('Failed to read the pictures', error));
 
 		const db = await loadDatabase();
 		if (flag.cancelled) return;
