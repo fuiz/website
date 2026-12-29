@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, tick, untrack } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
 	import { downloadFuiz, removeIds, shareAndCopyURL } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
@@ -8,6 +8,7 @@
 	import { type Database, type ExportedFuiz, updateCreation } from '$lib/storage';
 	import type { Base64Media, GenericFuizConfig } from '$lib/types';
 	import { debounce } from '$lib/util';
+	import { begin, record, redo, same, undo } from './history';
 	import Main from './Main.svelte';
 	import Topbar from './Topbar.svelte';
 
@@ -59,12 +60,84 @@
 		}
 	}, 500);
 
+	type Quiz = typeof config;
+
+	let steps = $state.raw(begin($state.snapshot(config) as Quiz));
+	/** Typing in one go is undone in one go. */
+	const recordStep = debounce(() => {
+		// While a question is dragged, a stand-in marks where it would land
+		if (config.slides.some((slide) => 'isDndShadowItem' in slide)) return;
+		// The notice offers to undo the last step, which is another one now
+		const next = record(steps, $state.snapshot(config) as Quiz);
+		if (next !== steps) deleted = false;
+		steps = next;
+	}, 400);
+
+	/** Shows a state from before, on the question that is different in it. */
+	function show(next: typeof steps) {
+		steps = next;
+		const step = next.current;
+		const now = $state.snapshot(config) as Quiz;
+		const changed = step.slides.findIndex((slide, i) => !same(slide, now.slides[i]));
+		if (changed !== -1) selectedSlideIndex = changed;
+		else selectedSlideIndex = Math.max(0, Math.min(selectedSlideIndex, step.slides.length - 1));
+		config = step;
+		deleted = false;
+	}
+
+	const history = {
+		get canUndo() {
+			return steps.past.length > 0;
+		},
+		get canRedo() {
+			return steps.future.length > 0;
+		},
+		undo() {
+			recordStep.flush();
+			if (history.canUndo) show(undo(steps));
+		},
+		redo() {
+			recordStep.flush();
+			if (history.canRedo) show(redo(steps));
+		}
+	};
+
+	function onkeydown(event: KeyboardEvent) {
+		if (!(event.ctrlKey || event.metaKey) || event.altKey || event.defaultPrevented) return;
+		// A field being typed in undoes its own typing, and a dialog has nothing to undo.
+		const typing = event.target instanceof Element && event.target.closest('input, textarea');
+		if (typing || document.querySelector('dialog[open]')) return;
+		const key = event.key.toLowerCase();
+		if (key === 'z' && !event.shiftKey) history.undo();
+		else if (key === 'y' || key === 'z') history.redo();
+		else return;
+		event.preventDefault();
+	}
+
+	/** Whether a question was just deleted, and can be brought back from the notice */
+	let deleted = $state(false);
+	let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+
+	async function ondeleted() {
+		await tick();
+		recordStep.flush();
+		deleted = true;
+		clearTimeout(noticeTimer);
+		noticeTimer = setTimeout(() => {
+			deleted = false;
+		}, 8000);
+	}
+	onDestroy(() => clearTimeout(noticeTimer));
+
 	// Only a change is worth saving: opening a quiz to look at it doesn't edit it.
 	let opened = false;
 	$effect(() => {
 		$state.snapshot(config);
 		untrack(() => {
-			if (opened) updateStorage();
+			if (opened) {
+				updateStorage();
+				recordStep();
+			}
 			opened = true;
 		});
 	});
@@ -80,7 +153,7 @@
 	const onDownload = () => downloadFuiz(removeIds($state.snapshot(config)));
 </script>
 
-<svelte:window onpagehide={updateStorage.flush} />
+<svelte:window onpagehide={updateStorage.flush} {onkeydown} />
 <svelte:document
 	onvisibilitychange={() => {
 		if (document.visibilityState === 'hidden') updateStorage.flush();
@@ -96,13 +169,14 @@
 		onshare={onShare}
 		ondownload={onDownload}
 		{errorMessage}
+		{history}
 	/>
 	{#if unsaved}
 		<div class="unsaved" role="alert">
 			<ErrorMessage errorMessage={m.changes_not_saved()} />
 		</div>
 	{/if}
-	<Main bind:config bind:selectedSlideIndex />
+	<Main bind:config bind:selectedSlideIndex {deleted} {ondeleted} onundo={history.undo} />
 </div>
 
 <style>

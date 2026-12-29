@@ -12,7 +12,9 @@
 	import Download from '~icons/material-symbols/download';
 	import LiveTv from '~icons/material-symbols/live-tv-outline';
 	import Publish from '~icons/material-symbols/publish';
+	import Redo from '~icons/material-symbols/redo';
 	import Share from '~icons/material-symbols/share';
+	import Undo from '~icons/material-symbols/undo';
 
 	let {
 		title = $bindable(),
@@ -21,7 +23,8 @@
 		onshare,
 		ondownload,
 		showPublish,
-		showShare
+		showShare,
+		history
 	}: {
 		title: string;
 		id: number;
@@ -32,6 +35,7 @@
 		ondownload: () => void;
 		showPublish?: boolean;
 		showShare?: boolean;
+		history: { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void };
 	} = $props();
 
 	let outcome = $state<CopyOutcome>();
@@ -53,6 +57,25 @@
 			disabled={false}
 			maxLength={limits.fuiz.maxTitleLength}
 		/>
+	</div>
+
+	<div class="history">
+		<IconButton
+			alt={m.undo()}
+			padding="0.4em"
+			disabled={!history.canUndo}
+			onclick={history.undo}
+		>
+			<Undo height="1.1em" />
+		</IconButton>
+		<IconButton
+			alt={m.redo()}
+			padding="0.4em"
+			disabled={!history.canRedo}
+			onclick={history.redo}
+		>
+			<Redo height="1.1em" />
+		</IconButton>
 	</div>
 
 	<div class="actions">
@@ -133,6 +156,13 @@
 		flex-shrink: 0;
 	}
 
+	.history {
+		display: flex;
+		gap: 0.15em;
+		flex-shrink: 0;
+		margin-inline-end: -0.4em;
+	}
+
 	.host-wrap {
 		display: inline-block;
 		margin-inline-start: 0.3em;
@@ -155,9 +185,14 @@
 		}
 
 		.title-wrap {
-			order: 3;
-			flex-basis: 100%;
+			order: 1;
+			/* With the arrows beside it, a line of its own */
+			flex-basis: calc(100% - 6em);
 			max-width: none;
+		}
+
+		.history {
+			order: 2;
 		}
 	}
 

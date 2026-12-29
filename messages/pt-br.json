@@ -699,5 +699,8 @@
 	"time_to_answer": "Hora de responder",
 	"team": "Equipe",
 	"total": "Total",
-	"results": "Resultados"
+	"results": "Resultados",
+	"undo": "Desfazer",
+	"redo": "Refazer",
+	"question_deleted": "Pergunta excluída"
 }

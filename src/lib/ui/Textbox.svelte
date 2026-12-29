@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { oneLineField } from './oneLineField';
+
 	let {
 		value = $bindable(),
 		placeholder,
@@ -28,19 +30,12 @@
 		editableElement.style.height = '0';
 		editableElement.style.height = (editableElement.scrollHeight + 4).toString() + 'px';
 	});
-
-	const onInput: import('svelte/elements').FormEventHandler<HTMLTextAreaElement> = (e) => {
-		/* @ts-expect-error target will be HTMLTextAreaElement, the type system doesn't know */
-		const target: HTMLTextAreaElement | null = e?.target ?? null;
-		const inputtedValue = target?.value;
-		value = inputtedValue?.replaceAll('\n', '').replaceAll('\r', '') ?? value;
-	};
 </script>
 
 <textarea
 	bind:this={editableElement}
+	{@attach oneLineField((text) => (value = text))}
 	{value}
-	oninput={onInput}
 	class={['root', { centered }]}
 	dir="auto"
 	style:--pad={padding}

@@ -666,5 +666,8 @@
 	"time_to_answer": "È ora di rispondere",
 	"team": "Squadra",
 	"total": "Totale",
-	"results": "Risultati"
+	"results": "Risultati",
+	"undo": "Annulla",
+	"redo": "Ripeti",
+	"question_deleted": "Domanda eliminata"
 }

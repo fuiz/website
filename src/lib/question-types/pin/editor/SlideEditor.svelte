@@ -43,16 +43,21 @@
 	// rather than dropping a fresh blob in the middle of the image.
 	let lastShape = $state<PinShape>(slide.correct_area ?? defaultShape());
 
+	/** The same for what it was worth */
+	let lastPoints = slide.points_awarded || limits.fuiz.pin.pointsAwarded;
+
 	let scored = $derived(slide.correct_area != null);
 	let needsRedraw = $derived(scored && isDegenerateShape(slide.correct_area));
 
 	function setScored(on: boolean) {
 		if (on) {
 			slide.correct_area = structuredClone($state.snapshot(lastShape));
+			slide.points_awarded = lastPoints;
 		} else {
 			if (slide.correct_area) lastShape = structuredClone($state.snapshot(slide.correct_area));
 			slide.correct_area = null;
 			// Nothing can be right, so nothing can be scored.
+			lastPoints = slide.points_awarded || lastPoints;
 			slide.points_awarded = 0;
 		}
 	}

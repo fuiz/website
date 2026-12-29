@@ -594,5 +594,8 @@
 	"time_to_answer": "حان وقت الإجابة",
 	"team": "الفريق",
 	"total": "المجموع",
-	"results": "النتائج"
+	"results": "النتائج",
+	"undo": "تراجع",
+	"redo": "إعادة",
+	"question_deleted": "تم حذف السؤال"
 }

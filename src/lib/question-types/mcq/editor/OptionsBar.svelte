@@ -14,8 +14,6 @@
 		activeSlide: MultipleChoiceSlide;
 	} = $props();
 
-	activeSlide.answer_mode ??= 'SingleAnswer';
-
 	function answerModeMap(v: 'SingleAnswer' | 'MultipleAnswers') {
 		return v === 'MultipleAnswers' ? m.multiple_answers() : m.single_answer();
 	}
@@ -54,6 +52,8 @@
 		label={m.answer_mode()}
 		options={['SingleAnswer', 'MultipleAnswers'] as const}
 		map={answerModeMap}
-		bind:selected={activeSlide.answer_mode}
+		bind:selected={
+			() => activeSlide.answer_mode ?? 'SingleAnswer', (mode) => (activeSlide.answer_mode = mode)
+		}
 	/>
 </OptionsBarLayout>

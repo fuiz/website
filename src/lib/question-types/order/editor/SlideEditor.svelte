@@ -2,8 +2,10 @@
 	import { limits } from '$lib/clientOnly';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import { type AnswerList, addAnswer, answerList } from '$lib/question-types/editor/answerList';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import type { OrderSlide } from '$lib/types';
+	import { newId } from '$lib/typing';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
@@ -20,6 +22,18 @@
 	}: {
 		slide: OrderSlide;
 	} = $props();
+
+	let answers = $state<HTMLElement>();
+
+	const list: AnswerList = {
+		texts: () => slide.answers.map((answer) => answer.text),
+		set: (index, text) => {
+			slide.answers[index].text = text;
+		},
+		add: (text) => slide.answers.push({ text, id: newId() }),
+		remove: (index) => slide.answers.splice(index, 1),
+		max: limits.fuiz.order.maxAnswerCount
+	};
 
 	function swap(a: number, b: number) {
 		[slide.answers[a], slide.answers[b]] = [slide.answers[b], slide.answers[a]];
@@ -40,7 +54,7 @@
 			maxLength={limits.fuiz.typeAnswer.maxTitleLength}
 		/>
 	{/snippet}
-	<div class="answers">
+	<div class="answers" bind:this={answers} {@attach answerList(list)}>
 		<Textfield
 			id="from"
 			placeholder={m.from()}
@@ -87,9 +101,7 @@
 		{/each}
 		{#if slide.answers.length < limits.fuiz.order.maxAnswerCount}
 			<QuietButton
-				onclick={() => {
-					slide.answers = [...slide.answers, { text: '', id: Date.now() }];
-				}}
+				onclick={() => addAnswer(answers, list)}
 			>
 				<Add height="1.25em" />
 				{m.add_answer()}

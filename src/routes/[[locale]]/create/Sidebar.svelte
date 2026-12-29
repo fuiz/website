@@ -3,14 +3,13 @@
 	import { flip } from 'svelte/animate';
 	import { type DndEvent, dndzone } from 'svelte-dnd-action';
 	import { limits } from '$lib/clientOnly';
-	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import Modal from '$lib/feedback/Modal.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getTitle, type Slide } from '$lib/types';
+	import type { Slide } from '$lib/types';
+	import { newId } from '$lib/typing';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
-	import { isolate } from '$lib/util';
 	import Add from '~icons/material-symbols/add';
 	import ChevronLeft from '~icons/material-symbols/chevron-left';
 	import ChevronRight from '~icons/material-symbols/chevron-right';
@@ -21,10 +20,18 @@
 
 	let {
 		slides = $bindable(),
-		selectedSlideIndex = $bindable()
+		selectedSlideIndex = $bindable(),
+		deleted,
+		ondeleted,
+		onundo
 	}: {
 		slides: Slide[];
 		selectedSlideIndex: number;
+		/** Whether a question was just deleted, and can still be brought back */
+		deleted: boolean;
+		onundo: () => void;
+		/** Called once a question is gone, to offer it back */
+		ondeleted: () => void;
 	} = $props();
 
 	async function handleConsider(e: CustomEvent<DndEvent<Slide>>) {
@@ -82,28 +89,10 @@
 	onMount(() => changeSelected(selectedSlideIndex));
 
 	let addModal = $state<Modal>();
-	let deleteDialog = $state<ConfirmationDialog>();
-	let pendingDeleteIndex = $state<number | null>(null);
-
-	/** What the slide about to go is called, once it has been given a name. */
-	let pendingTitle = $derived.by(() => {
-		const slide = pendingDeleteIndex === null ? undefined : slides.at(pendingDeleteIndex);
-		return slide && getTitle(slide).trim();
-	});
-
-	function onDelete(index: number) {
-		pendingDeleteIndex = index;
-		deleteDialog?.open();
-	}
-
-	async function confirmDelete() {
-		if (pendingDeleteIndex === null) return;
-		const index = pendingDeleteIndex;
-		pendingDeleteIndex = null;
+	async function remove(index: number) {
 		slides.splice(index, 1);
-		if (index <= selectedSlideIndex) {
-			await changeSelected(selectedSlideIndex - 1);
-		}
+		if (index <= selectedSlideIndex) await changeSelected(selectedSlideIndex - 1);
+		ondeleted();
 	}
 
 	/** Offers the kinds of question to add. */
@@ -111,12 +100,16 @@
 		addModal?.open();
 	}
 
-	function addSlide(create: (id: number) => Slide) {
+	async function addSlide(create: (id: number) => Slide) {
 		addModal?.close();
 		// `slides` is a deeply reactive prop, so pushing is enough; no
 		// `slides = slides` reassignment is needed to trigger an update.
-		slides.push(create(Date.now()));
-		changeSelected(slides.length - 1);
+		slides.push(create(newId()));
+		await changeSelected(slides.length - 1);
+		// Ready to type the question. On a phone that would bring the keyboard up over it.
+		if (!matchMedia('(pointer: coarse)').matches) {
+			document.querySelector<HTMLElement>('#question_title')?.focus();
+		}
 	}
 </script>
 
@@ -125,7 +118,7 @@
 		<div class="slides-wrap">
 			<section
 				bind:this={section}
-				use:dndzone={{ items: slides, flipDurationMs: 100, dropTargetStyle: {} }}
+				use:dndzone={{ items: slides, flipDurationMs: 100, dropTargetStyle: {}, delayTouchStart: true }}
 				class="slides switched"
 				onconsider={handleConsider}
 				onfinalize={handleFinalize}
@@ -141,10 +134,11 @@
 							{index}
 							selected={index === selectedSlideIndex}
 							onselect={() => changeSelected(index)}
-							ondelete={() => onDelete(index)}
+							ondelete={() => remove(index)}
+							full={slides.length >= limits.fuiz.maxSlidesCount}
 							onduplicate={() => {
 								const sameSlide = structuredClone($state.snapshot(slide));
-								sameSlide.id = Date.now();
+								sameSlide.id = newId();
 								slides.splice(index + 1, 0, sameSlide);
 								slides = slides;
 								changeSelected(index + 1);
@@ -153,6 +147,12 @@
 					</div>
 				{/each}
 			</section>
+		</div>
+		<div class="notice" role="status">
+			{#if deleted}
+				<span>{m.question_deleted()}</span>
+				<button type="button" onclick={onundo}>{m.undo()}</button>
+			{/if}
 		</div>
 		<div id="add-button">
 			<QuietButton
@@ -230,14 +230,6 @@
 	{/each}
 </Modal>
 
-<ConfirmationDialog
-	bind:this={deleteDialog}
-	title={m.delete_forever()}
-	message={pendingTitle ? m.delete_quiz_message({ title: isolate(pendingTitle) }) : ''}
-	confirmText={m.delete_confirm()}
-	onConfirm={confirmDelete}
-/>
-
 <style>
 	#sidebar {
 		width: 12em;
@@ -288,6 +280,35 @@
 
 	.switched {
 		flex-direction: column;
+	}
+
+	.notice:not(:empty) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.3em;
+		margin: 0.4em 0.4em 0;
+		padding: 0.3em 0.3em 0.3em 0.6em;
+		border-radius: 0.5em;
+		background: var(--surface-container-high);
+		font-size: 0.9em;
+	}
+
+	.notice button {
+		appearance: none;
+		font: inherit;
+		font-weight: bold;
+		color: var(--primary-ink);
+		background: none;
+		border: 1px solid transparent;
+		border-radius: 0.35em;
+		padding: 0.3em 0.5em;
+		cursor: pointer;
+	}
+
+	.notice button:hover {
+		background: var(--hover);
 	}
 
 	#add-button {
@@ -454,6 +475,21 @@
 
 		.switched {
 			flex-direction: row;
+		}
+
+		/* The notice gets a line of its own below the questions. */
+		.sidebar-body {
+			flex-wrap: wrap;
+		}
+
+		.notice {
+			order: 1;
+			flex-basis: 100%;
+		}
+
+		.notice:not(:empty) {
+			justify-content: center;
+			margin-top: 0;
 		}
 
 		.would-be-hidden {

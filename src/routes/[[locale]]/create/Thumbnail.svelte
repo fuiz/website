@@ -19,6 +19,7 @@
 		slide,
 		index,
 		selected,
+		full,
 		ondelete,
 		onduplicate,
 		onselect
@@ -26,6 +27,8 @@
 		slide: Slide;
 		index: number;
 		selected: boolean;
+		/** Whether there is no room for another question */
+		full: boolean;
 		ondelete: () => void;
 		onduplicate: () => void;
 		onselect: () => void;
@@ -39,7 +42,7 @@
 			<IconButton onclick={ondelete} alt={m.delete_confirm()}>
 				<DeleteOutline height="1em" />
 			</IconButton>
-			<IconButton onclick={onduplicate} alt={m.duplicate()}>
+			<IconButton onclick={onduplicate} disabled={full} alt={m.duplicate()}>
 				<ContentCopyOutline height="1em" />
 			</IconButton>
 		</div>

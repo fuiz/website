@@ -6,6 +6,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import type { SliderSlide } from '$lib/types';
+	import NumberField from '$lib/ui/NumberField.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
 
@@ -14,16 +15,6 @@
 	}: {
 		slide: SliderSlide;
 	} = $props();
-
-	/**
-	 * Numbers are edited as text so a half-typed value like "-" or "1." doesn't
-	 * get coerced to something surprising mid-keystroke; the slide only takes the
-	 * value once it parses.
-	 */
-	function parse(text: string, apply: (value: number) => void) {
-		const parsed = Number(text);
-		if (text.trim() !== '' && Number.isFinite(parsed)) apply(parsed);
-	}
 
 	// The preview only makes sense on a range that actually spans something.
 	let usableRange = $derived(slide.range.max > slide.range.min && slide.range.step > 0);
@@ -62,37 +53,16 @@
 		{/if}
 
 		<div class="fields">
-			<Textfield
-				id="slider_min"
-				placeholder={m.minimum()}
-				required={false}
-				disabled={false}
-				inputmode="decimal"
-				bind:value={
-					() => String(slide.range.min),
-					(text) => parse(text, (value) => (slide.range.min = value))
-				}
-			/>
-			<Textfield
-				id="slider_max"
-				placeholder={m.maximum()}
-				required={false}
-				disabled={false}
-				inputmode="decimal"
-				bind:value={
-					() => String(slide.range.max),
-					(text) => parse(text, (value) => (slide.range.max = value))
-				}
-			/>
-			<Textfield
+			<NumberField id="slider_min" signed label={m.minimum()} bind:value={slide.range.min} />
+			<NumberField id="slider_max" signed label={m.maximum()} bind:value={slide.range.max} />
+			<NumberField
 				id="slider_step"
-				placeholder={m.step_size()}
-				required={false}
-				disabled={false}
-				inputmode="decimal"
+				label={m.step_size()}
 				bind:value={
-					() => String(slide.range.step),
-					(text) => parse(text, (value) => (slide.range.step = value > 0 ? value : slide.range.step))
+					() => slide.range.step,
+					(step) => {
+						if (step > 0) slide.range.step = step;
+					}
 				}
 			/>
 			<Textfield
@@ -107,27 +77,11 @@
 					(value) => (slide.unit = value.length ? value : undefined)
 				}
 			/>
-			<Textfield
-				id="slider_correct"
-				placeholder={m.correct_answer()}
-				required={false}
-				disabled={false}
-				inputmode="decimal"
-				bind:value={
-					() => String(slide.correct),
-					(text) => parse(text, (value) => (slide.correct = value))
-				}
-			/>
-			<Textfield
+			<NumberField id="slider_correct" signed label={m.correct_answer()} bind:value={slide.correct} />
+			<NumberField
 				id="slider_tolerance"
-				placeholder={m.tolerance()}
-				required={false}
-				disabled={false}
-				inputmode="decimal"
-				bind:value={
-					() => String(slide.tolerance),
-					(text) => parse(text, (value) => (slide.tolerance = Math.max(0, value)))
-				}
+				label={m.tolerance()}
+				bind:value={() => slide.tolerance, (tolerance) => (slide.tolerance = Math.max(0, tolerance))}
 			/>
 		</div>
 
@@ -175,6 +129,13 @@
 		grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
 		/* Room between rows for the names on the fields' borders. */
 		gap: 0.8em 0.5em;
+	}
+
+	/* Numbers are short enough for two to a line on a phone. */
+	@media (max-width: 36em) {
+		.fields {
+			grid-template-columns: 1fr 1fr;
+		}
 	}
 
 	.hint,

@@ -221,6 +221,24 @@
 			color 200ms;
 	}
 
+	/* Most questions have no picture, so there it takes as little room as it can. */
+	@media (max-width: 36em) {
+		.dropzone {
+			aspect-ratio: auto;
+			flex-flow: row wrap;
+			column-gap: 0.5em;
+			max-width: none;
+			padding: 0.8em;
+		}
+	}
+
+	/* On a laptop, room for the answers below */
+	@media (min-width: 36em) and (max-height: 850px) {
+		.dropzone {
+			max-height: 22dvh;
+		}
+	}
+
 	.format-error {
 		margin: 0.3em 1em 0;
 		font-size: 0.85em;

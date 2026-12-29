@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { oneLineField } from './oneLineField';
+
 	let {
 		id,
 		placeholder,
@@ -30,13 +32,6 @@
 		editableElement.style.height = (editableElement.scrollHeight + 4).toString() + 'px';
 	});
 
-	const onInput: import('svelte/elements').FormEventHandler<HTMLTextAreaElement> = (e) => {
-		/* @ts-expect-error target will be HTMLTextAreaElement, the type system doesn't know */
-		const target: HTMLTextAreaElement | null = e?.target ?? null;
-		const inputtedValue = target?.value;
-		value = inputtedValue?.replaceAll('\n', '').replaceAll('\r', '') ?? value;
-	};
-
 	function onKeydown(event: KeyboardEvent) {
 		// Enter also accepts a word being composed, as in Chinese, which isn't sending it.
 		if (!submitOnEnter || event.key !== 'Enter' || event.isComposing) return;
@@ -49,12 +44,12 @@
 	<textarea
 		style:--max-h={maxHeight}
 		bind:this={editableElement}
+		{@attach oneLineField((text) => (value = text))}
 		{id}
 		name={id}
 		dir="auto"
 		{required}
 		{disabled}
-		oninput={onInput}
 		onkeydown={onKeydown}
 		enterkeyhint={submitOnEnter ? 'send' : undefined}
 		{value}

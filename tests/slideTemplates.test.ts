@@ -97,11 +97,11 @@ describe('add-slide templates', () => {
 			slideTemplates.map((template) => [template.key, lintSlide(template.create(0))])
 		);
 
-		// Choice-style slides start empty, so they ask for answers up front.
-		expect(issues.quiz).toBe('no_answers');
-		expect(issues.poll).toBe('no_answers');
-		expect(issues.puzzle).toBe('no_answers');
-		expect(issues['type-answer']).toBe('no_answers');
+		// Choice-style slides start with blank answers to fill in.
+		expect(issues.quiz).toBe('no_correct');
+		expect(issues.poll).toBe('empty_answer');
+		expect(issues.puzzle).toBe('empty_answer');
+		expect(issues['type-answer']).toBe('empty_answer');
 		// Pin slides need an image before they mean anything.
 		expect(issues['pin-answer']).toBe('no_media');
 		expect(issues['drop-pin']).toBe('no_media');

@@ -63,7 +63,10 @@ export const slideTemplates: SlideTemplate[] = [
 				introduce_question: question.multipleChoice.introduceQuestion,
 				time_limit: question.multipleChoice.defaultTimeLimit,
 				points_awarded: question.multipleChoice.pointsAwarded,
-				answers: []
+				answers: [
+					{ content: { Text: '' }, correct: false, id: 0 },
+					{ content: { Text: '' }, correct: false, id: 1 }
+				]
 			},
 			id
 		})
@@ -104,7 +107,7 @@ export const slideTemplates: SlideTemplate[] = [
 				time_limit: question.typeAnswer.defaultTimeLimit,
 				points_awarded: question.typeAnswer.pointsAwarded,
 				case_sensitive: false,
-				answers: []
+				answers: [{ text: '', id: 0 }]
 			},
 			id
 		})
@@ -160,7 +163,10 @@ export const slideTemplates: SlideTemplate[] = [
 				time_limit: question.order.defaultTimeLimit,
 				points_awarded: question.order.pointsAwarded,
 				axis_labels: { from: '', to: '' },
-				answers: []
+				answers: [
+					{ text: '', id: 0 },
+					{ text: '', id: 1 }
+				]
 			},
 			id
 		})
@@ -179,7 +185,10 @@ export const slideTemplates: SlideTemplate[] = [
 				introduce_question: question.poll.introduceQuestion,
 				time_limit: question.poll.defaultTimeLimit,
 				points_awarded: 0,
-				answers: []
+				answers: [
+					{ content: { Text: '' }, id: 0 },
+					{ content: { Text: '' }, id: 1 }
+				]
 			},
 			id
 		})

@@ -27,34 +27,34 @@ export type LintIssue =
 	| 'no_entries';
 
 function hasDuplicates(values: string[]): boolean {
-	return new Set(values).size !== values.length;
+	return new Set(values.map((value) => value.trim())).size !== values.length;
 }
 
 export function lintMultipleChoice<T>(slide: GenericMultipleChoiceSlide<T>): LintIssue | undefined {
 	if (slide.answers.length === 0) return 'no_answers';
 	if (slide.answers.every((a) => !a.correct)) return 'no_correct';
-	if (slide.answers.some((a) => !a.content.Text.length)) return 'empty_answer';
+	if (slide.answers.some((a) => !a.content.Text.trim())) return 'empty_answer';
 	if (hasDuplicates(slide.answers.map((a) => a.content.Text))) return 'duplicate_answers';
 	return undefined;
 }
 
 export function lintTypeAnswer<T>(slide: GenericTypeAnswer<T>): LintIssue | undefined {
 	if (slide.answers.length === 0) return 'no_answers';
-	if (slide.answers.some((a) => !a.text.length)) return 'empty_answer';
+	if (slide.answers.some((a) => !a.text.trim())) return 'empty_answer';
 	if (hasDuplicates(slide.answers.map((a) => a.text))) return 'duplicate_answers';
 	return undefined;
 }
 
 export function lintOrder<T>(slide: GenericOrderSlide<T>): LintIssue | undefined {
 	if (slide.answers.length === 0) return 'no_answers';
-	if (slide.answers.some((a) => !a.text.length)) return 'empty_answer';
+	if (slide.answers.some((a) => !a.text.trim())) return 'empty_answer';
 	if (hasDuplicates(slide.answers.map((a) => a.text))) return 'duplicate_answers';
 	return undefined;
 }
 
 export function lintPoll<T>(slide: GenericPollSlide<T>): LintIssue | undefined {
 	if (slide.answers.length === 0) return 'no_answers';
-	if (slide.answers.some((a) => !a.content.Text.length)) return 'empty_answer';
+	if (slide.answers.some((a) => !a.content.Text.trim())) return 'empty_answer';
 	if (hasDuplicates(slide.answers.map((a) => a.content.Text))) return 'duplicate_answers';
 	return undefined;
 }

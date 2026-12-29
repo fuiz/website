@@ -18,10 +18,17 @@
 
 	let {
 		config = $bindable(),
-		selectedSlideIndex = $bindable(0)
+		selectedSlideIndex = $bindable(0),
+		deleted,
+		ondeleted,
+		onundo
 	}: {
 		config: FuizConfig;
 		selectedSlideIndex?: number;
+		/** Whether a question was just deleted, and can still be brought back */
+		deleted: boolean;
+		ondeleted: () => void;
+		onundo: () => void;
 	} = $props();
 
 	let sidebar = $state<Sidebar>();
@@ -45,14 +52,16 @@
 </script>
 
 <div id="editor">
-	<Sidebar bind:this={sidebar} bind:slides={config.slides} bind:selectedSlideIndex />
+	<Sidebar bind:this={sidebar} bind:slides={config.slides} bind:selectedSlideIndex {deleted} {ondeleted} {onundo} />
 	<main class="editor-main">
 		{#if problem}
 			<div class="problem">
 				<ErrorMessage errorMessage={problem} />
 			</div>
 		{/if}
-		<SlideEditor bind:slide={config.slides[selectedSlideIndex]} onadd={() => sidebar?.add()} />
+		{#key activeSlide}
+			<SlideEditor slide={activeSlide} onadd={() => sidebar?.add()} />
+		{/key}
 	</main>
 	{#if activeSlide}
 		{#if 'MultipleChoice' in activeSlide}

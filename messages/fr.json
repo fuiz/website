@@ -698,5 +698,8 @@
 	"time_to_answer": "À vous de répondre",
 	"team": "Équipe",
 	"total": "Total",
-	"results": "Résultats"
+	"results": "Résultats",
+	"undo": "Annuler",
+	"redo": "Rétablir",
+	"question_deleted": "Question supprimée"
 }

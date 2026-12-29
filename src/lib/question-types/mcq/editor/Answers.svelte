@@ -4,7 +4,9 @@
 	import { scale } from 'svelte/transition';
 	import { limits } from '$lib/clientOnly';
 	import * as m from '$lib/paraglide/messages.js';
+	import { type AnswerList, addAnswer, answerList } from '$lib/question-types/editor/answerList';
 	import type { MultipleChoiceAnswer } from '$lib/types';
+	import { newId } from '$lib/typing';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Add from '~icons/material-symbols/add';
 	import Answer from './Answer.svelte';
@@ -14,9 +16,21 @@
 	}: {
 		answers: MultipleChoiceAnswer[];
 	} = $props();
+
+	let grid = $state<HTMLElement>();
+
+	const list: AnswerList = {
+		texts: () => answers.map(({ content }) => content.Text),
+		set: (index, text) => {
+			answers[index].content.Text = text;
+		},
+		add: (text) => answers.push({ correct: false, content: { Text: text }, id: newId() }),
+		remove: (index) => answers.splice(index, 1),
+		max: limits.fuiz.multipleChoice.maxAnswerCount
+	};
 </script>
 
-<div class="grid">
+<div class="grid" bind:this={grid} {@attach answerList(list)}>
 	{#each answers as answer, index (answer.id)}
 		<div transition:scale={{ easing: backOut, duration: 300 }} animate:flip={{ duration: 300 }}>
 			<Answer
@@ -34,16 +48,7 @@
 	{#if answers.length < limits.fuiz.multipleChoice.maxAnswerCount}
 		<div class="add-cell" transition:scale={{ easing: backOut, duration: 300 }}>
 			<QuietButton
-				onclick={() => {
-					answers.push({
-						correct: false,
-						content: {
-							Text: ''
-						},
-						id: Date.now()
-					});
-					answers = answers;
-				}}
+				onclick={() => addAnswer(grid, list)}
 			>
 				<div class="add-label">
 					<Add height="1.25em" title={m.add_answer()} />

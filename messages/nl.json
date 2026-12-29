@@ -698,5 +698,8 @@
 	"time_to_answer": "Tijd om te antwoorden",
 	"team": "Team",
 	"total": "Totaal",
-	"results": "Resultaten"
+	"results": "Resultaten",
+	"undo": "Ongedaan maken",
+	"redo": "Opnieuw",
+	"question_deleted": "Vraag verwijderd"
 }

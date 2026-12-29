@@ -702,5 +702,8 @@
 	"time_to_answer": "Time to answer",
 	"team": "Team",
 	"total": "Total",
-	"results": "Results"
+	"results": "Results",
+	"undo": "Undo",
+	"redo": "Redo",
+	"question_deleted": "Question deleted"
 }

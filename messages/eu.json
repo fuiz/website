@@ -558,5 +558,8 @@
 	"time_to_answer": "Erantzuteko unea",
 	"team": "Taldea",
 	"total": "Guztira",
-	"results": "Emaitzak"
+	"results": "Emaitzak",
+	"undo": "Desegin",
+	"redo": "Berregin",
+	"question_deleted": "Galdera ezabatu da"
 }

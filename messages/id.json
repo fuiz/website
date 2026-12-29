@@ -558,5 +558,8 @@
 	"time_to_answer": "Saatnya menjawab",
 	"team": "Tim",
 	"total": "Total",
-	"results": "Hasil"
+	"results": "Hasil",
+	"undo": "Urungkan",
+	"redo": "Ulangi",
+	"question_deleted": "Pertanyaan dihapus"
 }

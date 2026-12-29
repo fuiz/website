@@ -2,8 +2,10 @@
 	import { limits } from '$lib/clientOnly';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import { type AnswerList, addAnswer, answerList } from '$lib/question-types/editor/answerList';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import type { PollSlide } from '$lib/types';
+	import { newId } from '$lib/typing';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
@@ -18,9 +20,17 @@
 		slide: PollSlide;
 	} = $props();
 
-	function addOption() {
-		slide.answers = [...slide.answers, { content: { Text: '' }, id: Date.now() }];
-	}
+	let answers = $state<HTMLElement>();
+
+	const list: AnswerList = {
+		texts: () => slide.answers.map((answer) => answer.content.Text),
+		set: (index, text) => {
+			slide.answers[index].content.Text = text;
+		},
+		add: (text) => slide.answers.push({ content: { Text: text }, id: newId() }),
+		remove: (index) => slide.answers.splice(index, 1),
+		max: limits.fuiz.poll.maxAnswerCount
+	};
 </script>
 
 <SlideEditorLayout>
@@ -38,7 +48,7 @@
 		/>
 	{/snippet}
 
-	<div class="answers">
+	<div class="answers" bind:this={answers} {@attach answerList(list)}>
 		{#each slide.answers as answer, index (answer.id)}
 			<div class="answer-row">
 				<FancyButton palette={index} active={false}>
@@ -62,7 +72,7 @@
 		{/each}
 
 		{#if slide.answers.length < limits.fuiz.poll.maxAnswerCount}
-			<QuietButton onclick={addOption}>
+			<QuietButton onclick={() => addAnswer(answers, list)}>
 				<Add height="1.25em" />
 				{m.add_answer()}
 			</QuietButton>

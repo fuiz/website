@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import BrainstormSlideEditor from '$lib/question-types/brainstorm/editor/SlideEditor.svelte';
 	import FreeTextSlideEditor from '$lib/question-types/free-text/editor/SlideEditor.svelte';
@@ -16,13 +17,19 @@
 	import Add from '~icons/material-symbols/add';
 
 	let {
-		slide = $bindable(),
+		slide: selected,
 		onadd
 	}: {
 		slide: Slide | undefined;
 		/** Offers the kinds of question to start with, while there are none */
 		onadd: () => void;
 	} = $props();
+
+	/**
+	 * Every question gets an editor of its own, which stays with it. A picture that is still
+	 * being read goes to the question it was picked for, whichever is open by then.
+	 */
+	const slide = untrack(() => selected);
 </script>
 
 {#if slide === undefined}

@@ -558,5 +558,8 @@
 	"time_to_answer": "请作答",
 	"team": "团队",
 	"total": "总分",
-	"results": "结果"
+	"results": "结果",
+	"undo": "撤销",
+	"redo": "重做",
+	"question_deleted": "题目已删除"
 }

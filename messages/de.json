@@ -684,5 +684,8 @@
 	"time_to_answer": "Jetzt antworten",
 	"team": "Team",
 	"total": "Gesamt",
-	"results": "Ergebnisse"
+	"results": "Ergebnisse",
+	"undo": "Rückgängig",
+	"redo": "Wiederholen",
+	"question_deleted": "Frage gelöscht"
 }

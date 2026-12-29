@@ -558,5 +558,8 @@
 	"time_to_answer": "Cavab vaxtıdır",
 	"team": "Komanda",
 	"total": "Cəmi",
-	"results": "Nəticələr"
+	"results": "Nəticələr",
+	"undo": "Geri al",
+	"redo": "Təkrarla",
+	"question_deleted": "Sual silindi"
 }

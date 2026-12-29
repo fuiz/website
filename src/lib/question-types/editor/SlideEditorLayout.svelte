@@ -10,11 +10,25 @@
 		title?: Snippet;
 		children?: Snippet;
 	} = $props();
+
+	let editor = $state<HTMLElement>();
+
+	/** From the question on to its first answer. */
+	function onkeydown(event: KeyboardEvent) {
+		if (event.key !== 'Enter' || event.isComposing) return;
+		event.preventDefault();
+		const fields = ['textarea', 'input:not([type=checkbox])'].map((field) =>
+			editor?.querySelector<HTMLElement>(`:scope > :not(.header) ${field}`)
+		);
+		(fields[0] ?? fields[1])?.focus();
+	}
 </script>
 
-<div class="editor">
+<div class="editor" bind:this={editor}>
 	<div class="header">
-		<div class="title-cell">{@render title?.()}</div>
+		<!-- Only listens to the field inside -->
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="title-cell" {onkeydown}>{@render title?.()}</div>
 		<div class="media-cell">{@render media?.()}</div>
 	</div>
 	{@render children?.()}

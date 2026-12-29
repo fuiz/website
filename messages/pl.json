@@ -605,5 +605,8 @@
 	"time_to_answer": "Czas na odpowiedź",
 	"team": "Drużyna",
 	"total": "Suma",
-	"results": "Wyniki"
+	"results": "Wyniki",
+	"undo": "Cofnij",
+	"redo": "Ponów",
+	"question_deleted": "Pytanie usunięte"
 }
