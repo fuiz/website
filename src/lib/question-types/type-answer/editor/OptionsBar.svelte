@@ -7,8 +7,8 @@
 	import OptionsField from '$lib/ui/OptionsField.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import Switch from '$lib/ui/Switch.svelte';
-	import SportsScore from '~icons/material-symbols/sports-score';
-	import TimerOutline from '~icons/material-symbols/timer-outline';
+	import SportsScore from '~icons/ui/cup';
+	import TimerOutline from '~icons/ui/stopwatch';
 
 	let {
 		activeSlide = $bindable()

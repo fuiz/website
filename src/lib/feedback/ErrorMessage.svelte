@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
 
-	import WarningOutlineRounded from '~icons/material-symbols/warning-outline-rounded';
+	import WarningOutlineRounded from '~icons/ui/warning';
 	import Message from './Message.svelte';
 
 	let {

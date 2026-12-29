@@ -1,10 +1,10 @@
 <script lang="ts">
-	import Check from '~icons/custom/check';
-	import Close from '~icons/custom/close';
-	import HourglassBottom from '~icons/material-symbols/hourglass-bottom';
-	import HourglassTop from '~icons/material-symbols/hourglass-top';
-	import MoreHoriz from '~icons/material-symbols/more-horiz';
-	import TvOutline from '~icons/material-symbols/tv-outline';
+	import Check from '~icons/ui/check';
+	import Close from '~icons/ui/close';
+	import MoreHoriz from '~icons/ui/dots';
+	import HourglassBottom from '~icons/ui/hourglass-bottom';
+	import HourglassTop from '~icons/ui/hourglass-top';
+	import TvOutline from '~icons/ui/screen-eye';
 
 	type Variant =
 		| 'correct'

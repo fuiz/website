@@ -51,4 +51,4 @@ the same function, so they can't drift apart. The splash's copy is
 Multiple choice and true or false are icons only. Their splash is four answer tiles with the
 symbols the host picked.
 
-For actions such as add, delete and share, use Material Symbols, outlined where there's a choice.
+For actions such as add, delete and share, see [the icons](../icons/README.md).

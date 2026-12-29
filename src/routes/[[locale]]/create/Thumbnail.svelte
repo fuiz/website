@@ -13,8 +13,8 @@
 	import TypeAnswerThumbnail from '$lib/question-types/type-answer/editor/Thumbnail.svelte';
 	import type { Slide } from '$lib/types';
 	import IconButton from '$lib/ui/IconButton.svelte';
-	import ContentCopyOutline from '~icons/material-symbols/content-copy-outline';
-	import DeleteOutline from '~icons/material-symbols/delete-outline';
+	import DeleteOutline from '~icons/ui/bin';
+	import ContentCopyOutline from '~icons/ui/copy';
 
 	let {
 		slide,

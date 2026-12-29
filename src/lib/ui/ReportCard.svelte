@@ -6,9 +6,9 @@
 	import { formatAccuracy, headcount, overallAccuracy } from '$lib/reports';
 	import type { InternalReport, ReportId } from '$lib/storage';
 	import Card from '$lib/ui/Card.svelte';
-	import Groups from '~icons/material-symbols/groups-outline';
-	import HelpCenter from '~icons/material-symbols/help-center-outline';
-	import Target from '~icons/material-symbols/target';
+	import Groups from '~icons/ui/people';
+	import HelpCenter from '~icons/ui/question-cards';
+	import Target from '~icons/ui/target';
 
 	let { id, report }: { id: ReportId; report: InternalReport } = $props();
 

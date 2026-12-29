@@ -29,3 +29,7 @@ src/paraglide
 
 # Local demo route
 src/routes/\[\[locale\]\]/demo
+
+# The icon kit, built from scripts/icons/geom.cpp
+scripts/icons/libgeom.so
+__pycache__

@@ -8,11 +8,11 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import Card from '$lib/ui/Card.svelte';
-	import AlbumOutline from '~icons/material-symbols/album-outline';
-	import BrushOutline from '~icons/material-symbols/brush-outline';
-	import ComputerOutline from '~icons/material-symbols/computer-outline';
-	import Language from '~icons/material-symbols/language';
-	import MailOutline from '~icons/material-symbols/mail-outline';
+	import BrushOutline from '~icons/ui/brush';
+	import ComputerOutline from '~icons/ui/computer';
+	import Language from '~icons/ui/globe';
+	import MailOutline from '~icons/ui/mail';
+	import AlbumOutline from '~icons/ui/notes';
 
 	const title = m.credits_title();
 	const description = m.credits_desc();
@@ -42,7 +42,7 @@
 						<img src={khaleel} alt="" />
 						<div class="name"><!-- i18n-ignore -->Khaleel Al-Adhami</div>
 						<div class="role">
-							<ComputerOutline height="0.9em" width="0.9em" />
+							<ComputerOutline height="1.2em" width="1.2em" />
 							<span>{m.developer()}</span>
 						</div>
 					</Card>
@@ -52,7 +52,7 @@
 						<img src={yichen} alt="" />
 						<div class="name"><!-- i18n-ignore -->Yichen Gao</div>
 						<div class="role">
-							<MailOutline height="0.9em" width="0.9em" />
+							<MailOutline height="1.2em" width="1.2em" />
 							<span>{m.community_lead()}</span>
 						</div>
 					</Card>
@@ -62,7 +62,7 @@
 						<img src={barish} alt="" />
 						<div class="name"><!-- i18n-ignore -->Abutalib (Barish) Namazov</div>
 						<div class="role">
-							<ComputerOutline height="0.9em" width="0.9em" />
+							<ComputerOutline height="1.2em" width="1.2em" />
 							<span>{m.developer()}</span>
 						</div>
 					</Card>
@@ -72,7 +72,7 @@
 						<img src={sebastian} alt="" />
 						<div class="name"><!-- i18n-ignore -->Sebastian Wich</div>
 						<div class="role">
-							<MailOutline height="0.9em" width="0.9em" />
+							<MailOutline height="1.2em" width="1.2em" />
 							<span>{m.community_lead()}</span>
 						</div>
 					</Card>

@@ -28,13 +28,13 @@
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import StatedIconButton from '$lib/ui/StatedIconButton.svelte';
 	import { shrinkToFit } from '$lib/ui/shrinkToFit';
-	import Groups3Outline from '~icons/material-symbols/groups-3-outline';
-	import LockOpenRightOutline from '~icons/material-symbols/lock-open-right-outline';
-	import LockOutline from '~icons/material-symbols/lock-outline';
-	import PersonOutline from '~icons/material-symbols/person-outline';
-	import PlayArrow from '~icons/material-symbols/play-arrow';
-	import VolumeOffOutline from '~icons/material-symbols/volume-off-outline';
-	import VolumeUpOutline from '~icons/material-symbols/volume-up-outline';
+	import LockOutline from '~icons/ui/locked';
+	import PersonOutline from '~icons/ui/person';
+	import PlayArrow from '~icons/ui/play';
+	import VolumeOffOutline from '~icons/ui/sound-off';
+	import VolumeUpOutline from '~icons/ui/sound-on';
+	import Groups3Outline from '~icons/ui/team-list';
+	import LockOpenRightOutline from '~icons/ui/unlocked';
 
 	let {
 		code,

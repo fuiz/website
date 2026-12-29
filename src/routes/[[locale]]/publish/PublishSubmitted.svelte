@@ -4,7 +4,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
-	import CheckCircle from '~icons/material-symbols/check-circle-outline';
+	import CheckCircle from '~icons/ui/check-circle';
 
 	let { prUrl, title }: { prUrl: string; title: string } = $props();
 

@@ -5,7 +5,7 @@
 
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
-	import Forum from '~icons/material-symbols/forum-outline';
+	import Forum from '~icons/ui/bubbles';
 	import { inView } from './inView';
 	import ShowcaseButton from './ShowcaseButton.svelte';
 	import ShowcaseText from './ShowcaseText.svelte';

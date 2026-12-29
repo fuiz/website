@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import ExpandMore from '~icons/material-symbols/expand-more';
+	import ExpandMore from '~icons/ui/chevron-down';
 
 	/** A filter button above the library results that opens its options below it */
 	let {

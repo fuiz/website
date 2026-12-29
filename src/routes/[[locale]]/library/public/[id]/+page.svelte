@@ -30,15 +30,15 @@
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import FuizIcon from '~icons/custom/icon';
-	import ArrowBack from '~icons/material-symbols/arrow-back';
-	import AutoAwesome from '~icons/material-symbols/auto-awesome-outline';
-	import Community from '~icons/material-symbols/diversity-1';
-	import LanguageIcon from '~icons/material-symbols/language';
-	import LicenseIcon from '~icons/material-symbols/license-outline';
-	import PersonIcon from '~icons/material-symbols/person-outline';
-	import QuizIcon from '~icons/material-symbols/quiz-outline';
-	import VisibilityOff from '~icons/material-symbols/visibility-off-outline';
-	import Visibility from '~icons/material-symbols/visibility-outline';
+	import ArrowBack from '~icons/ui/arrow-left';
+	import Community from '~icons/ui/community';
+	import LicenseIcon from '~icons/ui/copyright';
+	import Visibility from '~icons/ui/eye';
+	import VisibilityOff from '~icons/ui/eye-off';
+	import LanguageIcon from '~icons/ui/globe';
+	import PersonIcon from '~icons/ui/person';
+	import QuizIcon from '~icons/ui/question-cards';
+	import AutoAwesome from '~icons/ui/sparkles';
 	import { lastSearch } from '../../lastSearch';
 	import type { FuizDetails } from './+page.server';
 

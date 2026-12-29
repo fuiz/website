@@ -9,7 +9,7 @@
 	import { lintProblemMessages, onlyProblemSlide } from '$lib/question-types/lintMessages';
 	import { type ExportedFuiz } from '$lib/storage';
 	import { type Base64Media, type FullOnlineFuiz, getMedia } from '$lib/types';
-	import ArrowBack from '~icons/material-symbols/arrow-back';
+	import ArrowBack from '~icons/ui/arrow-left';
 	import type { PublishingState } from '../../api/library/publish-stream/types';
 	import { publishDraft } from './draft';
 	import PublishForm from './PublishForm.svelte';

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import Close from '~icons/custom/close';
+	import Close from '~icons/ui/close';
 
 	let {
 		selected = false,

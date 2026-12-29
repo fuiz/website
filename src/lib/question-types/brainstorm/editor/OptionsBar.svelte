@@ -5,9 +5,9 @@
 	import { countMap, timeMap } from '$lib/question-types/editor/optionMaps';
 	import type { BrainstormSlide } from '$lib/types';
 	import OptionsField from '$lib/ui/OptionsField.svelte';
-	import HowToVote from '~icons/material-symbols/how-to-vote-outline';
-	import Lightbulb from '~icons/material-symbols/lightbulb-outline';
-	import TimerOutline from '~icons/material-symbols/timer-outline';
+	import HowToVote from '~icons/ui/ballot-box';
+	import Lightbulb from '~icons/ui/bulb';
+	import TimerOutline from '~icons/ui/stopwatch';
 
 	let {
 		activeSlide = $bindable()

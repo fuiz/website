@@ -6,7 +6,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Base64Media } from '$lib/types';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
-	import AddPhotoAlternateOutline from '~icons/material-symbols/add-photo-alternate-outline';
+	import AddPhotoAlternateOutline from '~icons/ui/add-picture';
 
 	/**
 	 * Picks the picture shown for the fuiz in the library: one of its slide images, or one

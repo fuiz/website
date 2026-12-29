@@ -35,17 +35,17 @@
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import { isNotUndefined, isolate, toSorted } from '$lib/util';
-	import BackupOutline from '~icons/material-symbols/backup-outline';
-	import Close from '~icons/material-symbols/close';
-	import CloudDoneOutline from '~icons/material-symbols/cloud-done-outline';
-	import CloudOffOutline from '~icons/material-symbols/cloud-off-outline';
-	import CloudSyncOutline from '~icons/material-symbols/cloud-sync-outline';
-	import DeleteOutline from '~icons/material-symbols/delete-outline';
-	import Download from '~icons/material-symbols/download';
-	import FolderOpenOutline from '~icons/material-symbols/folder-open-outline';
-	import NoteAddOutline from '~icons/material-symbols/note-add-outline';
-	import Refresh from '~icons/material-symbols/refresh';
-	import SelectAllIcon from '~icons/material-symbols/select-all';
+	import DeleteOutline from '~icons/ui/bin';
+	import SelectAllIcon from '~icons/ui/checkboxes';
+	import Close from '~icons/ui/close';
+	import CloudDoneOutline from '~icons/ui/cloud-check';
+	import CloudOffOutline from '~icons/ui/cloud-off';
+	import CloudSyncOutline from '~icons/ui/cloud-sync';
+	import BackupOutline from '~icons/ui/cloud-up';
+	import Download from '~icons/ui/download';
+	import DrawingPencil from '~icons/ui/drawing-pencil';
+	import FolderOpenOutline from '~icons/ui/folder';
+	import Refresh from '~icons/ui/refresh';
 	import GalleryCreation from './GalleryCreation.svelte';
 
 	let {
@@ -462,7 +462,7 @@
 					<div class="action">
 						<FancyButton onclick={newCreation}>
 							<div class="new">
-								<NoteAddOutline height="1.2em" width="1.2em" />
+								<DrawingPencil height="1.2em" width="1.2em" />
 								{m.start_blank()}
 							</div>
 						</FancyButton>
@@ -581,7 +581,7 @@
 				</div>
 			{:else}
 				<button class="empty" onclick={newCreation}>
-					<NoteAddOutline height="min(10vh, 30vw)" width="min(10vh, 30vw)" />
+					<DrawingPencil height="min(10vh, 30vw)" width="min(10vh, 30vw)" />
 					<span>{m.start_blank()}</span>
 				</button>
 			{/if}

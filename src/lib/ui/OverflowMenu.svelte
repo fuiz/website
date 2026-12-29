@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Component } from 'svelte';
-	import MoreVert from '~icons/material-symbols/more-vert';
+	import MoreVert from '~icons/ui/dots-vertical';
 
 	export type OverflowItem = {
 		label: string;

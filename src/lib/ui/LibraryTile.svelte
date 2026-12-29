@@ -6,7 +6,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
 	import { fitWords } from '$lib/ui/fitWords';
-	import Community from '~icons/material-symbols/diversity-1';
+	import Community from '~icons/ui/community';
 
 	/** What a fuiz looks like in the library: its picture, title and a line of details */
 	let {

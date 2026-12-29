@@ -5,8 +5,8 @@
 	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import type { Media } from '$lib/types';
-	import Check from '~icons/custom/check';
-	import Close from '~icons/custom/close';
+	import Check from '~icons/ui/check';
+	import Close from '~icons/ui/close';
 	import { symbolsFrom } from '../shared/symbolsFrom';
 
 	let {

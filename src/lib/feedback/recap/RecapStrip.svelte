@@ -3,9 +3,9 @@
 	import { celebration, streakRun } from '$lib/feedback/celebration';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import History from '~icons/material-symbols/history';
-	import LocalFireDepartment from '~icons/material-symbols/local-fire-department-rounded';
-	import Lock from '~icons/material-symbols/lock-outline';
+	import LocalFireDepartment from '~icons/ui/flame';
+	import History from '~icons/ui/history';
+	import Lock from '~icons/ui/locked';
 	import type { Recap, RecapVerdict } from './context';
 	import RecapDot from './RecapDot.svelte';
 	import { verdictLabel } from './verdict';

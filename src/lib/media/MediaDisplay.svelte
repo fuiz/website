@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Media } from '$lib/types';
-	import BrokenImageOutline from '~icons/material-symbols/broken-image-outline';
+	import BrokenImageOutline from '~icons/ui/broken-picture';
 	import { fitTransparent } from './fitTransparent';
 	import { getImageInfo } from './imageInfo';
 	import MediaFallback from './MediaFallback.svelte';

@@ -9,8 +9,8 @@
 	import { getLocale } from '$lib/paraglide/runtime.js';
 	import { composes } from '$lib/typing';
 	import SelectTrigger from '$lib/ui/SelectTrigger.svelte';
-	import Language from '~icons/material-symbols/language';
-	import Search from '~icons/material-symbols/search';
+	import Language from '~icons/ui/globe';
+	import Search from '~icons/ui/search';
 
 	let {
 		value = $bindable(),

@@ -8,9 +8,9 @@
 	import type { Media } from '$lib/types';
 	import { composes } from '$lib/typing';
 	import { fitting } from '$lib/ui/oneLineField';
-	import AddPhotoAlternateOutline from '~icons/material-symbols/add-photo-alternate-outline';
-	import DeleteOutline from '~icons/material-symbols/delete-outline';
-	import EditOutline from '~icons/material-symbols/edit-outline';
+	import AddPhotoAlternateOutline from '~icons/ui/add-picture';
+	import DeleteOutline from '~icons/ui/bin';
+	import EditOutline from '~icons/ui/pencil';
 	import { prepareImage, readImage } from './convertImage';
 	import { PICTURE, type PictureSlot } from './pictureLoad';
 

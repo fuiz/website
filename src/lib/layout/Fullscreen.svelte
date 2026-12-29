@@ -2,8 +2,8 @@
 	import { onMount } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import IconButton from '$lib/ui/IconButton.svelte';
-	import CloseFullscreen from '~icons/material-symbols/close-fullscreen';
-	import OpenInFull from '~icons/material-symbols/open-in-full';
+	import OpenInFull from '~icons/ui/full-screen';
+	import CloseFullscreen from '~icons/ui/leave-full-screen';
 
 	let fullscreen = $state(false);
 	/** iPhones have no full screen for pages, and some embedded pages aren't allowed it. */

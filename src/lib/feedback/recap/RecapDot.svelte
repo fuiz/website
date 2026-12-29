@@ -1,8 +1,8 @@
 <script lang="ts">
-	import Check from '~icons/custom/check';
-	import Close from '~icons/custom/close';
-	import BarChart from '~icons/material-symbols/bar-chart';
-	import Remove from '~icons/material-symbols/remove';
+	import BarChart from '~icons/ui/bars';
+	import Check from '~icons/ui/check';
+	import Close from '~icons/ui/close';
+	import Remove from '~icons/ui/remove';
 	import type { RecapVerdict } from './context';
 
 	/**

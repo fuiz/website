@@ -5,7 +5,7 @@
 	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import type { Media, PinResults, PinShape } from '$lib/types';
-	import Check from '~icons/custom/check';
+	import Check from '~icons/ui/check';
 
 	let {
 		bindableGameInfo = $bindable(),

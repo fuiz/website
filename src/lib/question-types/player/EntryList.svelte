@@ -5,8 +5,8 @@
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
-	import Add from '~icons/material-symbols/add';
-	import DeleteOutline from '~icons/material-symbols/delete-outline';
+	import Add from '~icons/ui/add';
+	import DeleteOutline from '~icons/ui/bin';
 	import { ignoreDoubleTaps } from './earlyTaps';
 
 	/** The fields for an answer of one or more entries, with buttons to add and remove some. */

@@ -5,7 +5,7 @@
 	import type { Slide } from '$lib/types';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
-	import ExpandMore from '~icons/material-symbols/expand-more';
+	import ExpandMore from '~icons/ui/chevron-down';
 	import { applyToAll, followsAll, hasTimes, isScored, slideKind } from './convert';
 	import { slideTemplates } from './slideTemplates';
 

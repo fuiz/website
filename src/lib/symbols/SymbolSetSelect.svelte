@@ -2,7 +2,7 @@
 	import { fade } from 'svelte/transition';
 	import * as m from '$lib/paraglide/messages.js';
 	import SelectTrigger from '$lib/ui/SelectTrigger.svelte';
-	import CategoryOutline from '~icons/material-symbols/category-outline';
+	import CategoryOutline from '~icons/ui/shapes';
 	import { type AnswerSymbol, type SymbolSetName, symbolSets } from './index';
 
 	/**

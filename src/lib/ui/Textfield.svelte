@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { FullAutoFill } from 'svelte/elements';
 	import * as m from '$lib/paraglide/messages.js';
-	import ErrorOutline from '~icons/material-symbols/error-outline';
+	import ErrorOutline from '~icons/ui/error';
 	import { fitting } from './oneLineField';
 
 	let {

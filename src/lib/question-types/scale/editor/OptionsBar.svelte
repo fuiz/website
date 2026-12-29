@@ -5,8 +5,8 @@
 	import { timeMap } from '$lib/question-types/editor/optionMaps';
 	import type { ScaleSlide } from '$lib/types';
 	import OptionsField from '$lib/ui/OptionsField.svelte';
-	import LinearScale from '~icons/material-symbols/linear-scale';
-	import TimerOutline from '~icons/material-symbols/timer-outline';
+	import LinearScale from '~icons/ui/scale-points';
+	import TimerOutline from '~icons/ui/stopwatch';
 
 	let {
 		activeSlide = $bindable()

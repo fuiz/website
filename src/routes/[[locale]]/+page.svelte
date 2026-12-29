@@ -22,7 +22,7 @@
 	import { remembered } from '$lib/remembered';
 	import Card from '$lib/ui/Card.svelte';
 	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
-	import Palette from '~icons/material-symbols/palette';
+	import DrawingPencil from '~icons/ui/drawing-pencil';
 
 	let { data } = $props();
 
@@ -114,7 +114,7 @@
 				<div class="hero-cta">
 					<FancyAnchorButton href={resolve(localizeHref('/create'))}>
 						<div class="hero-cta-inner">
-							<Palette height="1.2em" aria-hidden="true" />
+							<DrawingPencil height="1.2em" aria-hidden="true" />
 							<div>{m.create()}</div>
 						</div>
 					</FancyAnchorButton>

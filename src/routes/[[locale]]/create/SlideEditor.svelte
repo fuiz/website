@@ -15,7 +15,7 @@
 	import type { Media, Slide } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import GhostIcon from '~icons/custom/ghost';
-	import Add from '~icons/material-symbols/add';
+	import Add from '~icons/ui/add';
 
 	import { slideVariant } from './convert';
 

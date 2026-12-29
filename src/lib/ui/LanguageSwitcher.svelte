@@ -3,7 +3,7 @@
 	import { chooseLocale, localesByName } from '$lib/localeStrategies';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, type Locale } from '$lib/paraglide/runtime.js';
-	import Language from '~icons/material-symbols/language';
+	import Language from '~icons/ui/globe';
 	import IconButton from './IconButton.svelte';
 
 	let popoverElement = $state<HTMLElement>();

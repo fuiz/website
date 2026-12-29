@@ -7,8 +7,8 @@
 	} from '$lib/question-types/mcq/shared/correctness';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
 	import type { AnswerResult, TextOrMedia } from '$lib/types';
-	import Check from '~icons/custom/check';
-	import Close from '~icons/custom/close';
+	import Check from '~icons/ui/check';
+	import Close from '~icons/ui/close';
 	import FeedbackSign from './FeedbackSign.svelte';
 
 	let {

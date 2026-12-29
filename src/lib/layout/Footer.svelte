@@ -5,10 +5,10 @@
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import DarkModeSwitcher from '$lib/ui/DarkModeSwitcher.svelte';
 	import LanguageSwitcher from '$lib/ui/LanguageSwitcher.svelte';
-	import Balance from '~icons/material-symbols/balance';
-	import Description from '~icons/material-symbols/description';
-	import Diversity1 from '~icons/material-symbols/diversity-1';
-	import Policy from '~icons/material-symbols/policy';
+	import Diversity1 from '~icons/ui/community';
+	import Policy from '~icons/ui/privacy';
+	import Balance from '~icons/ui/scales';
+	import Description from '~icons/ui/sheet';
 
 	// Leaving these would lose a game, its results or a filled-in form.
 	let newTab = $derived(/\/(host|play|publish)(\/|$)/.test(page.route.id ?? ''));
@@ -17,26 +17,26 @@
 <div class="footer">
 	<Anchor plain {newTab} href={localizeHref('/credits')}>
 		<div class="link">
-			<Diversity1 height="1em" width="1em" aria-hidden="true" />
+			<Diversity1 height="1.15em" width="1.15em" aria-hidden="true" />
 			<div>{m.community()}</div>
 		</div>
 	</Anchor>
 	<Anchor plain href="https://gitlab.com/fuiz/website">
 		<div class="link">
-			<Balance height="1em" width="1em" aria-hidden="true" />
+			<Balance height="1.15em" width="1.15em" aria-hidden="true" />
 			<!-- i18n-ignore -->
 			<div>GNU AGPLv3</div>
 		</div>
 	</Anchor>
 	<Anchor plain {newTab} href={localizeHref('/privacy')}>
 		<div class="link">
-			<Policy height="1em" width="1em" aria-hidden="true" />
+			<Policy height="1.15em" width="1.15em" aria-hidden="true" />
 			<div>{m.privacy_policy()}</div>
 		</div>
 	</Anchor>
 	<Anchor plain {newTab} href={localizeHref('/terms')}>
 		<div class="link">
-			<Description height="1em" width="1em" aria-hidden="true" />
+			<Description height="1.15em" width="1.15em" aria-hidden="true" />
 			<div>{m.terms_of_service()}</div>
 		</div>
 	</Anchor>

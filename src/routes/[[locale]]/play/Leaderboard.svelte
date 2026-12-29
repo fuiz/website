@@ -10,7 +10,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
 	import Card from '$lib/ui/Card.svelte';
-	import WorkspacePremiumOutline from '~icons/material-symbols/workspace-premium-outline';
+	import WorkspacePremiumOutline from '~icons/ui/medal';
 
 	let {
 		name,

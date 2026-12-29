@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
-	import LibraryBooks from '~icons/material-symbols/library-books';
+	import LibraryBooks from '~icons/ui/books';
 	import LibraryTile from './LibraryTile.svelte';
 	import ShowcaseButton from './ShowcaseButton.svelte';
 	import ShowcaseText from './ShowcaseText.svelte';

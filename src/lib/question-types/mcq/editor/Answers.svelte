@@ -12,9 +12,9 @@
 	import type { MultipleChoiceAnswer } from '$lib/types';
 	import { newId } from '$lib/typing';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
-	import Add from '~icons/material-symbols/add';
-	import Check from '~icons/material-symbols/check';
-	import SwapVert from '~icons/material-symbols/swap-vert';
+	import Add from '~icons/ui/add';
+	import Check from '~icons/ui/check';
+	import SwapVert from '~icons/ui/swap-vertical';
 	import Answer from './Answer.svelte';
 
 	let {

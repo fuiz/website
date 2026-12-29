@@ -4,7 +4,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { formatPercent } from '$lib/percent';
 	import { longestWord } from '$lib/ui/FitText.svelte';
-	import Check from '~icons/custom/check';
+	import Check from '~icons/ui/check';
 
 	export type ResultBar = {
 		/** What the bar is labelled with. */

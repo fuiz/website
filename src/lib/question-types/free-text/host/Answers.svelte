@@ -3,7 +3,7 @@
 	import AnswersLayout from '$lib/question-types/host/AnswersLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import type { FreeTextMode, Media } from '$lib/types';
-	import Keyboard from '~icons/material-symbols/keyboard-outline';
+	import Keyboard from '~icons/ui/keyboard';
 
 	let {
 		bindableGameInfo = $bindable(),

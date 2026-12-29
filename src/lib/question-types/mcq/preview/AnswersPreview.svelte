@@ -2,7 +2,7 @@
 	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { IdlessMultipleChoiceSlide } from '$lib/types';
-	import Check from '~icons/custom/check';
+	import Check from '~icons/ui/check';
 
 	let {
 		slide,

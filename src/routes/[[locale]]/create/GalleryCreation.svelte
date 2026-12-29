@@ -12,12 +12,12 @@
 	import type { OverflowItem } from '$lib/ui/OverflowMenu.svelte';
 	import OverflowMenu from '$lib/ui/OverflowMenu.svelte';
 	import RegularCheckbox from '$lib/ui/regular-checkbox.svelte';
-	import BarChart from '~icons/material-symbols/bar-chart';
-	import CheckBoxOutline from '~icons/material-symbols/check-box-outline';
-	import DeleteOutline from '~icons/material-symbols/delete-outline';
-	import Download from '~icons/material-symbols/download';
-	import Share from '~icons/material-symbols/share';
-	import SlideshowOutlineSharp from '~icons/material-symbols/slideshow-outline-sharp';
+	import BarChart from '~icons/ui/bars';
+	import DeleteOutline from '~icons/ui/bin';
+	import CheckBoxOutline from '~icons/ui/checkbox';
+	import Download from '~icons/ui/download';
+	import SlideshowOutlineSharp from '~icons/ui/screen-play';
+	import Share from '~icons/ui/share';
 
 	let {
 		id,

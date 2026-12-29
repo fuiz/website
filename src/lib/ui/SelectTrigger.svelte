@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import ExpandMore from '~icons/material-symbols/expand-more';
+	import ExpandMore from '~icons/ui/chevron-down';
 
 	let {
 		value,

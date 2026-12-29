@@ -10,15 +10,15 @@
 	import LanguageSwitcher from '$lib/ui/LanguageSwitcher.svelte';
 	import StatedIconButton from '$lib/ui/StatedIconButton.svelte';
 	import SwitchTrack from '$lib/ui/SwitchTrack.svelte';
-	import Groups3Outline from '~icons/material-symbols/groups-3-outline';
-	import GroupsOutline from '~icons/material-symbols/groups-outline';
-	import LockOpenRightOutline from '~icons/material-symbols/lock-open-right-outline';
-	import LockOutline from '~icons/material-symbols/lock-outline';
-	import Pause from '~icons/material-symbols/pause';
-	import PlayArrow from '~icons/material-symbols/play-arrow';
-	import SkipNext from '~icons/material-symbols/skip-next';
-	import VolumeOffOutline from '~icons/material-symbols/volume-off-outline';
-	import VolumeUpOutline from '~icons/material-symbols/volume-up-outline';
+	import LockOutline from '~icons/ui/locked';
+	import Pause from '~icons/ui/pause';
+	import GroupsOutline from '~icons/ui/people';
+	import PlayArrow from '~icons/ui/play';
+	import SkipNext from '~icons/ui/skip';
+	import VolumeOffOutline from '~icons/ui/sound-off';
+	import VolumeUpOutline from '~icons/ui/sound-on';
+	import Groups3Outline from '~icons/ui/team-list';
+	import LockOpenRightOutline from '~icons/ui/unlocked';
 	import ExitFuiz from './ExitFuiz.svelte';
 	import TeamRosters from './TeamRosters.svelte';
 	import {

@@ -7,7 +7,7 @@
 	import type { Creation } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import { toSorted } from '$lib/util';
-	import NoteAddOutline from '~icons/material-symbols/note-add-outline';
+	import DrawingPencil from '~icons/ui/drawing-pencil';
 
 	let {
 		creations,
@@ -52,7 +52,7 @@
 	</div>
 {:else}
 	<a class="empty" href={resolve(localizeHref('/create'))}>
-		<NoteAddOutline height="min(8vh, 24vw)" width="min(8vh, 24vw)" />
+		<DrawingPencil height="min(8vh, 24vw)" width="min(8vh, 24vw)" />
 		<span>{m.start_blank()}</span>
 	</a>
 {/if}

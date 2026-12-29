@@ -11,11 +11,11 @@
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import { plainCopy } from '$lib/util';
-	import Add from '~icons/material-symbols/add';
-	import ChevronLeft from '~icons/material-symbols/chevron-left';
-	import ChevronRight from '~icons/material-symbols/chevron-right';
-	import FirstPage from '~icons/material-symbols/first-page';
-	import LastPage from '~icons/material-symbols/last-page';
+	import Add from '~icons/ui/add';
+	import ChevronLeft from '~icons/ui/chevron-left';
+	import ChevronRight from '~icons/ui/chevron-right';
+	import FirstPage from '~icons/ui/first';
+	import LastPage from '~icons/ui/last';
 	import { changeSlide, type Forms, isDragged, slideKind } from './convert';
 	import type { SlideTemplate } from './slideTemplates';
 	import Thumbnail from './Thumbnail.svelte';
@@ -564,6 +564,11 @@
 			background: color-mix(in srgb, currentColor 20%, transparent);
 			border-radius: 0.2em;
 		}
+	}
+
+	/* Back points the way the page reads from. */
+	#controls:dir(rtl) :global(svg) {
+		transform: scaleX(-1);
 	}
 
 	/* The slides list is a flex child that must not grow past its parent, so it

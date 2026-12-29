@@ -2,8 +2,8 @@
 	import { tick } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import IconButton from '$lib/ui/IconButton.svelte';
-	import ArrowDownward from '~icons/material-symbols/arrow-downward';
-	import ArrowUpward from '~icons/material-symbols/arrow-upward';
+	import ArrowDownward from '~icons/ui/arrow-down';
+	import ArrowUpward from '~icons/ui/arrow-up';
 
 	/** The arrows that move an answer among the others. */
 	let {

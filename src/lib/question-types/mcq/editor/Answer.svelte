@@ -7,7 +7,7 @@
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import Textbox from '$lib/ui/Textbox.svelte';
-	import DeleteOutline from '~icons/material-symbols/delete-outline';
+	import DeleteOutline from '~icons/ui/bin';
 
 	let {
 		correct = $bindable(),

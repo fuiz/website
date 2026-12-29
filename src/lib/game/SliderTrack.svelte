@@ -2,9 +2,9 @@
 	import { onDestroy } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { SliderRange, SliderValueCount } from '$lib/types';
-	import Check from '~icons/custom/check';
-	import Add from '~icons/material-symbols/add';
-	import Remove from '~icons/material-symbols/remove';
+	import Add from '~icons/ui/add';
+	import Check from '~icons/ui/check';
+	import Remove from '~icons/ui/remove';
 	import {
 		formatSliderValue,
 		isWithinTolerance,

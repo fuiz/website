@@ -3,7 +3,7 @@
 	import { enlarge, putBack } from '$lib/animation/enlarge';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Media } from '$lib/types';
-	import Close from '~icons/custom/close';
+	import Close from '~icons/ui/close';
 	import { getImageInfo } from './imageInfo';
 	import MediaDisplay from './MediaDisplay.svelte';
 	import MediaFallback from './MediaFallback.svelte';

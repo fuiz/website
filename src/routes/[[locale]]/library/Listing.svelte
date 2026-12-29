@@ -26,13 +26,13 @@
 	import Chip from '$lib/ui/Chip.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import { debounce } from '$lib/util';
-	import Check from '~icons/custom/check';
 	import GhostIcon from '~icons/custom/ghost';
-	import ChevronRight from '~icons/material-symbols/chevron-right';
-	import Close from '~icons/material-symbols/close';
-	import Community from '~icons/material-symbols/diversity-1';
-	import Search from '~icons/material-symbols/search';
-	import Translate from '~icons/material-symbols/translate';
+	import Check from '~icons/ui/check';
+	import ChevronRight from '~icons/ui/chevron-right';
+	import Close from '~icons/ui/close';
+	import Community from '~icons/ui/community';
+	import Search from '~icons/ui/search';
+	import Translate from '~icons/ui/translate';
 	import FilterMenu from './FilterMenu.svelte';
 	import OnlinePublised from './OnlinePublised.svelte';
 

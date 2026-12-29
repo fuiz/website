@@ -3,7 +3,7 @@
 	import { chooseLocale, localesByName } from '$lib/localeStrategies';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, locales } from '$lib/paraglide/runtime';
-	import Code from '~icons/material-symbols/code-rounded';
+	import Code from '~icons/ui/code';
 	import { LocaleCycle } from './localeCycle.svelte';
 	import ShowcaseButton from './ShowcaseButton.svelte';
 	import TranslatedTitle from './TranslatedTitle.svelte';

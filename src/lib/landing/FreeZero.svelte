@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import VolunteerActivism from '~icons/material-symbols/volunteer-activism';
+	import Mug from '~icons/ui/mug';
 	import { inView } from './inView';
 	import ShowcaseButton from './ShowcaseButton.svelte';
 	import ShowcaseText from './ShowcaseText.svelte';
@@ -38,7 +38,7 @@
 	<ShowcaseText title={m.free_of_charge()} description={m.free_of_charge_desc()}>
 		<ShowcaseButton
 			href="https://opencollective.com/beyond-expiry/projects/fuiz"
-			icon={VolunteerActivism}
+			icon={Mug}
 			label={m.donate()}
 		/>
 	</ShowcaseText>

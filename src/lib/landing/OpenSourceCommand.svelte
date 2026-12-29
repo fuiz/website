@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
-	import Code from '~icons/material-symbols/code-rounded';
+	import Code from '~icons/ui/code';
 	import ShowcaseButton from './ShowcaseButton.svelte';
 	import ShowcaseText from './ShowcaseText.svelte';
 

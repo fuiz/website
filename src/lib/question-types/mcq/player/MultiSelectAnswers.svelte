@@ -9,7 +9,7 @@
 	import type { TextOrMedia } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import FitText, { fitMetrics } from '$lib/ui/FitText.svelte';
-	import Check from '~icons/custom/check';
+	import Check from '~icons/ui/check';
 
 	let {
 		questionText,

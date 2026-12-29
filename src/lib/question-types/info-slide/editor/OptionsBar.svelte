@@ -5,7 +5,7 @@
 	import { timeMap } from '$lib/question-types/editor/optionMaps';
 	import type { InfoSlide } from '$lib/types';
 	import OptionsField from '$lib/ui/OptionsField.svelte';
-	import TimerOutline from '~icons/material-symbols/timer-outline';
+	import TimerOutline from '~icons/ui/stopwatch';
 
 	let {
 		activeSlide = $bindable()

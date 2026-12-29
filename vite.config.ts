@@ -22,7 +22,8 @@ export default defineConfig({
 		Icons({
 			compiler: SvelteTitleCompiler,
 			customCollections: {
-				custom: FileSystemIconLoader('./src/lib/assets/icons')
+				custom: FileSystemIconLoader('./src/lib/assets/icons'),
+				ui: FileSystemIconLoader('./src/lib/assets/ui-icons')
 			}
 		}),
 		paraglideVitePlugin(paraglideOptions)

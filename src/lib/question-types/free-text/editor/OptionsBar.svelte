@@ -5,8 +5,8 @@
 	import { countMap, timeMap } from '$lib/question-types/editor/optionMaps';
 	import type { FreeTextSlide } from '$lib/types';
 	import OptionsField from '$lib/ui/OptionsField.svelte';
-	import FormatListNumbered from '~icons/material-symbols/format-list-numbered';
-	import TimerOutline from '~icons/material-symbols/timer-outline';
+	import FormatListNumbered from '~icons/ui/numbered-list';
+	import TimerOutline from '~icons/ui/stopwatch';
 
 	let {
 		activeSlide = $bindable()

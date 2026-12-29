@@ -17,10 +17,10 @@
 	import { deleteReport, loadLocalOnly } from '$lib/storage';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import ReportBody from '$lib/ui/ReportBody.svelte';
-	import Delete from '~icons/material-symbols/delete-outline';
-	import Download from '~icons/material-symbols/download';
-	import Quiz from '~icons/material-symbols/quiz-outline';
-	import Warning from '~icons/material-symbols/warning-outline';
+	import Delete from '~icons/ui/bin';
+	import Download from '~icons/ui/download';
+	import Quiz from '~icons/ui/question-cards';
+	import Warning from '~icons/ui/warning';
 	import ReportTitle from './ReportTitle.svelte';
 
 	let { data } = $props();

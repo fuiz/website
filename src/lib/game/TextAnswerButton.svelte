@@ -4,8 +4,8 @@
 	import { symbolFor } from '$lib/symbols';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import FitText, { type FitMetrics, longestWord } from '$lib/ui/FitText.svelte';
-	import Check from '~icons/custom/check';
-	import Close from '~icons/custom/close';
+	import Check from '~icons/ui/check';
+	import Close from '~icons/ui/close';
 
 	let {
 		index,

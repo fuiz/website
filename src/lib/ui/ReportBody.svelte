@@ -19,10 +19,10 @@
 	import ResultsGrid from '$lib/ui/ResultsGrid.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import { isolate, toSorted } from '$lib/util';
-	import Groups from '~icons/material-symbols/groups-outline';
-	import Scoreboard from '~icons/material-symbols/scoreboard-outline';
-	import Target from '~icons/material-symbols/target';
-	import TrendingDown from '~icons/material-symbols/trending-down';
+	import Scoreboard from '~icons/ui/cup';
+	import TrendingDown from '~icons/ui/falling';
+	import Groups from '~icons/ui/people';
+	import Target from '~icons/ui/target';
 
 	let { report }: { report: ReportBody } = $props();
 
@@ -48,21 +48,21 @@
 
 <div class="metrics">
 	<div class="metric">
-		<span class="metric-label"><Groups height="1em" width="1em" />{m.number_of_players()}</span>
+		<span class="metric-label"><Groups height="1.15em" width="1.15em" />{m.number_of_players()}</span>
 		<span class="metric-value">{headcount(report)}</span>
 	</div>
 	<div class="metric">
-		<span class="metric-label"><Target height="1em" width="1em" />{m.accuracy()}</span>
+		<span class="metric-label"><Target height="1.15em" width="1.15em" />{m.accuracy()}</span>
 		<span class="metric-value">{formatAccuracy(overallAccuracy(report))}</span>
 	</div>
 	<div class="metric">
-		<span class="metric-label"><Scoreboard height="1em" width="1em" />{m.average_score()}</span>
+		<span class="metric-label"><Scoreboard height="1.15em" width="1.15em" />{m.average_score()}</span>
 		<span class="metric-value">
 			{anyScored ? formatNumber(averageScore(report)) : '—'}
 		</span>
 	</div>
 	<div class="metric">
-		<span class="metric-label"><TrendingDown height="1em" width="1em" />{m.hardest_question()}</span>
+		<span class="metric-label"><TrendingDown height="1.15em" width="1.15em" />{m.hardest_question()}</span>
 		<span class="metric-value">
 			{hardest ? m.question_number({ number: hardest.index + 1 }) : '—'}
 		</span>

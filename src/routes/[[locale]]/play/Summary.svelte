@@ -11,7 +11,7 @@
 	import { type FuizConfig, getPointsAwarded, getTitle } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
-	import MilitaryTech from '~icons/material-symbols/military-tech';
+	import MilitaryTech from '~icons/ui/medal';
 
 	type Score = { points: number; position: number } | undefined;
 

@@ -2,8 +2,8 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
-	import ChevronLeft from '~icons/material-symbols/chevron-left';
-	import ChevronRight from '~icons/material-symbols/chevron-right';
+	import ChevronLeft from '~icons/ui/chevron-left';
+	import ChevronRight from '~icons/ui/chevron-right';
 	import type { RecapEntry } from './context';
 	import RecapCard from './RecapCard.svelte';
 

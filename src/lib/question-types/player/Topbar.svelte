@@ -24,8 +24,8 @@
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import LanguageSwitcher from '$lib/ui/LanguageSwitcher.svelte';
 	import { theme } from '$lib/ui/theme.svelte';
-	import SettingsOutline from '~icons/material-symbols/settings-outline';
-	import SportsScore from '~icons/material-symbols/sports-score';
+	import SettingsOutline from '~icons/ui/gear';
+	import SportsScore from '~icons/ui/cup';
 
 	let {
 		name,

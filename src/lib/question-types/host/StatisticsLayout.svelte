@@ -6,8 +6,8 @@
 	import type { Media } from '$lib/types';
 	import StatedIconButton from '$lib/ui/StatedIconButton.svelte';
 	import { shrinkToFit } from '$lib/ui/shrinkToFit';
-	import BarChart from '~icons/material-symbols/bar-chart';
-	import ImageOutline from '~icons/material-symbols/image-outline';
+	import BarChart from '~icons/ui/bars';
+	import ImageOutline from '~icons/ui/picture';
 	import HostLayout from './HostLayout.svelte';
 	import type { BindableGameInfo, ResponseSummary, SharedGameInfo } from './types';
 

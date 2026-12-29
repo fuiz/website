@@ -5,7 +5,7 @@
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import type { Media } from '$lib/types';
 	import { longestWord } from '$lib/ui/FitText.svelte';
-	import Check from '~icons/custom/check';
+	import Check from '~icons/ui/check';
 	import { shortlist, tally } from './tally';
 
 	let {

@@ -11,12 +11,12 @@
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
-	import Download from '~icons/material-symbols/download';
-	import LiveTv from '~icons/material-symbols/live-tv-outline';
-	import Publish from '~icons/material-symbols/publish';
-	import Redo from '~icons/material-symbols/redo';
-	import Share from '~icons/material-symbols/share';
-	import Undo from '~icons/material-symbols/undo';
+	import Download from '~icons/ui/download';
+	import Publish from '~icons/ui/paper-plane';
+	import Redo from '~icons/ui/redo';
+	import LiveTv from '~icons/ui/screen-play';
+	import Share from '~icons/ui/share';
+	import Undo from '~icons/ui/undo';
 
 	let {
 		title = $bindable(),

@@ -11,8 +11,8 @@
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import { longestWord } from '$lib/ui/FitText.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
-	import ArrowDownward from '~icons/material-symbols/arrow-downward';
-	import ArrowUpward from '~icons/material-symbols/arrow-upward';
+	import ArrowDownward from '~icons/ui/arrow-down';
+	import ArrowUpward from '~icons/ui/arrow-up';
 	import { moved, placeOf, type Slot, stepsAside } from './reorder';
 
 	type Item = { answer: string; id: number };

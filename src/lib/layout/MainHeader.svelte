@@ -6,10 +6,10 @@
 	import DarkModeSwitcher from '$lib/ui/DarkModeSwitcher.svelte';
 	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
 	import LanguageSwitcher from '$lib/ui/LanguageSwitcher.svelte';
-	import LibraryBooks from '~icons/material-symbols/library-books';
-	import Palette from '~icons/material-symbols/palette';
-	import StadiaController from '~icons/material-symbols/stadia-controller';
-	import VolunteerActivism from '~icons/material-symbols/volunteer-activism';
+	import LibraryBooks from '~icons/ui/books';
+	import DrawingPencil from '~icons/ui/drawing-pencil';
+	import StadiaController from '~icons/ui/gamepad';
+	import Mug from '~icons/ui/mug';
 
 	let { showLibrary = false, selfHosted = false } = $props();
 </script>
@@ -20,7 +20,7 @@
 		<div>
 			<FancyAnchorButton href={resolve(localizeHref('/create'))}>
 				<div class="a">
-					<Palette height="1.2em" aria-hidden="true" />
+					<DrawingPencil height="1.2em" aria-hidden="true" />
 					<div>{m.create()}</div>
 				</div>
 			</FancyAnchorButton>
@@ -47,7 +47,7 @@
 			<div>
 				<FancyAnchorButton href="https://opencollective.com/beyond-expiry/projects/fuiz">
 					<div class="a">
-						<VolunteerActivism height="1.2em" aria-hidden="true" />
+						<Mug height="1.2em" aria-hidden="true" />
 						<div>{m.donate()}</div>
 					</div>
 				</FancyAnchorButton>

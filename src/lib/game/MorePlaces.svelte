@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import ExpandLess from '~icons/material-symbols/expand-less';
-	import ExpandMore from '~icons/material-symbols/expand-more';
+	import ExpandMore from '~icons/ui/chevron-down';
+	import ExpandLess from '~icons/ui/chevron-up';
 
 	/** "And 5 more", which brings the rest of the places onto the page. */
 	let { count, open = $bindable() }: { count: number; open: boolean } = $props();

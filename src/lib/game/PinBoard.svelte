@@ -4,8 +4,8 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { isPinOnTarget, middleOf } from '$lib/question-types/pin/shared/correctness';
 	import type { Media, PinPoint, PinShape, PinTool } from '$lib/types';
-	import BrokenImageOutline from '~icons/material-symbols/broken-image-outline';
-	import LocationOn from '~icons/material-symbols/location-on';
+	import BrokenImageOutline from '~icons/ui/broken-picture';
+	import LocationOn from '~icons/ui/pin';
 
 	/**
 	 * The pinnable image, shared by the editor (drawing the correct area), the

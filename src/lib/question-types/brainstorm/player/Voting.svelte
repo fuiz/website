@@ -4,7 +4,7 @@
 	import { draftPicks, keepDraft } from '$lib/question-types/player/draft';
 	import { ignoreDoubleTaps } from '$lib/question-types/player/earlyTaps';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
-	import Check from '~icons/custom/check';
+	import Check from '~icons/ui/check';
 
 	let {
 		questionText,

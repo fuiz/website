@@ -2,8 +2,8 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import { theme } from '$lib/ui/theme.svelte';
-	import DarkModeOutline from '~icons/material-symbols/dark-mode-outline';
-	import LightModeOutline from '~icons/material-symbols/light-mode-outline';
+	import DarkModeOutline from '~icons/ui/moon';
+	import LightModeOutline from '~icons/ui/sun';
 
 	let dark = $derived(theme.current === 'dark');
 </script>

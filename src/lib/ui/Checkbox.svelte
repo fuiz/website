@@ -3,7 +3,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { scale } from 'svelte/transition';
 	import * as m from '$lib/paraglide/messages.js';
-	import Check from '~icons/custom/check';
+	import Check from '~icons/ui/check';
 
 	let {
 		value = $bindable(),

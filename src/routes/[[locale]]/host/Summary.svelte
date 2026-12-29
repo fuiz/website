@@ -15,13 +15,13 @@
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import { wholeQuiz } from '$lib/wholeQuiz';
-	import CorrectMark from '~icons/custom/check';
-	import Bookmark from '~icons/material-symbols/bookmark-outline';
-	import Check from '~icons/material-symbols/check-circle-outline';
-	import Download from '~icons/material-symbols/download';
-	import GroupsOutline from '~icons/material-symbols/groups-outline';
-	import Repeat from '~icons/material-symbols/repeat';
-	import Warning from '~icons/material-symbols/warning-outline';
+	import Bookmark from '~icons/ui/bookmark';
+	import CorrectMark from '~icons/ui/check';
+	import Check from '~icons/ui/check-circle';
+	import Download from '~icons/ui/download';
+	import GroupsOutline from '~icons/ui/people';
+	import Repeat from '~icons/ui/repeat';
+	import Warning from '~icons/ui/warning';
 	import { gameEnd } from './answersSoFar';
 
 	let {

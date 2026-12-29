@@ -11,7 +11,7 @@
 	} from '$lib/storage';
 	import Textbox from '$lib/ui/Textbox.svelte';
 	import { debounce } from '$lib/util';
-	import Edit from '~icons/material-symbols/edit-outline';
+	import Edit from '~icons/ui/pencil';
 
 	let {
 		id,

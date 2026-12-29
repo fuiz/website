@@ -16,11 +16,11 @@
 	import { type PinShape, type PinSlide, type PinTool, pinTools } from '$lib/types';
 	import Switch from '$lib/ui/Switch.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
-	import DeleteOutline from '~icons/material-symbols/delete-outline';
-	import Gesture from '~icons/material-symbols/gesture';
-	import RadioButtonUnchecked from '~icons/material-symbols/radio-button-unchecked';
-	import Refresh from '~icons/material-symbols/refresh';
-	import SquareOutline from '~icons/material-symbols/square-outline';
+	import DeleteOutline from '~icons/ui/bin';
+	import Gesture from '~icons/ui/free-shape';
+	import RadioButtonUnchecked from '~icons/ui/ellipse';
+	import Refresh from '~icons/ui/refresh';
+	import SquareOutline from '~icons/ui/rectangle';
 	import { moveShape, resizeShape } from './moveShape';
 
 	let {

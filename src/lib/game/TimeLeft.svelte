@@ -1,6 +1,6 @@
 <script lang="ts">
-	import Hourglass from '~icons/material-symbols/hourglass';
-	import HourglassEmpty from '~icons/material-symbols/hourglass-empty';
+	import HourglassEmpty from '~icons/ui/hourglass-empty';
+	import Hourglass from '~icons/ui/hourglass-full';
 
 	let { timeLeft, timeStarted }: { timeLeft: number; timeStarted: number } = $props();
 

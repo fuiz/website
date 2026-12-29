@@ -5,8 +5,8 @@
 	import { pointsMap, timeMap } from '$lib/question-types/editor/optionMaps';
 	import type { OrderSlide } from '$lib/types';
 	import OptionsField from '$lib/ui/OptionsField.svelte';
-	import SportsScore from '~icons/material-symbols/sports-score';
-	import TimerOutline from '~icons/material-symbols/timer-outline';
+	import SportsScore from '~icons/ui/cup';
+	import TimerOutline from '~icons/ui/stopwatch';
 
 	let {
 		activeSlide = $bindable()

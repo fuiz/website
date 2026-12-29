@@ -33,18 +33,18 @@
 	import Stepper from '$lib/ui/Stepper.svelte';
 	import Switch from '$lib/ui/Switch.svelte';
 	import WavyCircular from '$lib/ui/WavyCircular.svelte';
-	import CasinoOutline from '~icons/material-symbols/casino-outline';
-	import Gavel from '~icons/material-symbols/gavel';
-	import GroupsOutline from '~icons/material-symbols/groups-outline';
-	import LeaderboardOutline from '~icons/material-symbols/leaderboard-outline';
-	import MotionPlayOutline from '~icons/material-symbols/motion-play-outline';
-	import PersonAddOutline from '~icons/material-symbols/person-add-outline';
-	import PhoneAndroidOutline from '~icons/material-symbols/phone-android-outline';
-	import ShortText from '~icons/material-symbols/short-text';
-	import Shuffle from '~icons/material-symbols/shuffle';
-	import SwapVert from '~icons/material-symbols/swap-vert';
-	import TheaterComedyOutline from '~icons/material-symbols/theater-comedy-outline';
-	import TimerOffOutline from '~icons/material-symbols/timer-off-outline';
+	import PersonAddOutline from '~icons/ui/add-person';
+	import Die from '~icons/ui/die';
+	import TheaterComedyOutline from '~icons/ui/masks';
+	import NotAllowedText from '~icons/ui/not-allowed-text';
+	import GroupsOutline from '~icons/ui/people';
+	import PhoneAndroidOutline from '~icons/ui/phone';
+	import LeaderboardOutline from '~icons/ui/podium';
+	import ShortText from '~icons/ui/short-text';
+	import Shuffle from '~icons/ui/shuffle';
+	import StopwatchEndless from '~icons/ui/stopwatch-endless';
+	import StopwatchPlay from '~icons/ui/stopwatch-play';
+	import TradingTiles from '~icons/ui/trading-tiles';
 
 	type Quiz = ExportedFuiz | 'blocked' | undefined;
 
@@ -301,7 +301,7 @@
 						<!-- Random names are never rude -->
 						<div in:fly={arriving}>
 						<Switch id="censor" bind:checked={options.censorNames}>
-							<Gavel height="1.2em" width="1.2em" />
+							<NotAllowedText height="1.2em" width="1.2em" />
 							{m.censor_names()}
 						</Switch>
 						</div>
@@ -323,7 +323,7 @@
 								{m.optimal_team_size()}
 							</Stepper>
 							<Switch id="assign_random" bind:checked={options.assignRandom}>
-								<CasinoOutline height="1.2em" width="1.2em" />
+								<Die height="1.2em" width="1.2em" />
 								{m.assign_random()}
 							</Switch>
 							</div>
@@ -348,11 +348,11 @@
 							{m.leaderboard()}
 						</Switch>
 						<Switch id="unlimited_time" bind:checked={options.hostPaced}>
-							<TimerOffOutline height="1.2em" width="1.2em" />
+							<StopwatchEndless height="1.2em" width="1.2em" />
 							{m.unlimited_time()}
 						</Switch>
 						<Switch id="auto_advance" bind:checked={options.autoAdvance}>
-							<MotionPlayOutline height="1.2em" width="1.2em" />
+							<StopwatchPlay height="1.2em" width="1.2em" />
 							{m.auto_advance()}
 						</Switch>
 						<SymbolSetSelect id="symbols" bind:value={options.symbols} />
@@ -367,7 +367,7 @@
 							{m.shuffle_slides()}
 						</Switch>
 						<Switch id="shuffle_answers" bind:checked={options.shuffleAnswers}>
-							<SwapVert height="1.2em" width="1.2em" />
+							<TradingTiles height="1.2em" width="1.2em" />
 							{m.shuffle_answers()}
 						</Switch>
 					</Card>

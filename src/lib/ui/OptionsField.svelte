@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
-	import ExpandMore from '~icons/material-symbols/expand-more';
+	import ExpandMore from '~icons/ui/chevron-down';
 	import SectionLabel from './SectionLabel.svelte';
 
 	let {

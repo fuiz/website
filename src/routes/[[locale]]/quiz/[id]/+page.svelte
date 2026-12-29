@@ -24,13 +24,13 @@
 	import OverflowMenu from '$lib/ui/OverflowMenu.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import { isolate } from '$lib/util';
-	import DeleteOutline from '~icons/material-symbols/delete-outline';
-	import Download from '~icons/material-symbols/download';
-	import Edit from '~icons/material-symbols/edit-outline';
-	import Groups from '~icons/material-symbols/groups-outline';
-	import Publish from '~icons/material-symbols/publish';
-	import Share from '~icons/material-symbols/share';
-	import Slideshow from '~icons/material-symbols/slideshow-outline-sharp';
+	import DeleteOutline from '~icons/ui/bin';
+	import Download from '~icons/ui/download';
+	import Publish from '~icons/ui/paper-plane';
+	import Edit from '~icons/ui/pencil';
+	import Groups from '~icons/ui/people';
+	import Slideshow from '~icons/ui/screen-play';
+	import Share from '~icons/ui/share';
 	import { galleryCache } from '../../create/galleryCache';
 
 	let { data } = $props();
@@ -202,7 +202,7 @@
 										<span class="run-when">{timeFormat.format(report.playedAt)}</span>
 										<span class="run-players" title={m.number_of_players()}>
 											<span class="sr-only">{m.number_of_players()}:</span>
-											<Groups height="0.9em" width="0.9em" />
+											<Groups height="1.1em" width="1.1em" />
 											{headcount(report)}
 										</span>
 										<span class="run-bar">
