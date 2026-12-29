@@ -25,7 +25,7 @@
 	<p class="desc">{m.submitted_desc()}</p>
 	<div class="cta">
 		<FancyAnchorButton href={prUrl} palette="gitlab">
-			<div class="cta-label">{m.view_on_gitlab()}</div>
+			<span class="cta-label">{m.view_on_gitlab()}</span>
 		</FancyAnchorButton>
 	</div>
 	<a class="secondary" href={resolve(localizeHref('/library'))}>{m.browse_library()}</a>
@@ -68,6 +68,7 @@
 	}
 
 	.cta-label {
+		display: block;
 		font-family: var(--alternative-font);
 		padding: 0 1em;
 	}

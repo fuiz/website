@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { setContext, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import EmptyState from '$lib/feedback/EmptyState.svelte';
-	import { PICTURE, type PictureLoad, type PictureSlot } from '$lib/media/pictureLoad';
+	import { type PictureLoad, setPictureSlot } from '$lib/media/pictureLoad';
 	import * as m from '$lib/paraglide/messages.js';
 	import BrainstormSlideEditor from '$lib/question-types/brainstorm/editor/SlideEditor.svelte';
 	import FreeTextSlideEditor from '$lib/question-types/free-text/editor/SlideEditor.svelte';
@@ -57,7 +57,7 @@
 	 * then, and also when that has got another type or was put together anew by undoing.
 	 */
 	const id = first?.id ?? -1;
-	setContext<PictureSlot>(PICTURE, {
+	setPictureSlot({
 		get load() {
 			return loads.get(id);
 		},
@@ -80,7 +80,7 @@
 			{#snippet actions()}
 				<div>
 					<FancyButton onclick={onadd}>
-						<div class="add"><Add height="1.2em" width="1.2em" />{m.add_slide()}</div>
+						<span class="add"><Add height="1.2em" width="1.2em" />{m.add_slide()}</span>
 					</FancyButton>
 				</div>
 				{#if onundo}

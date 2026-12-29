@@ -21,10 +21,7 @@
 
 <button
 	type="button"
-	class="chip"
-	class:selected
-	class:removable
-	class:sm={size === 'sm'}
+	class={['chip', { selected, removable, sm: size === 'sm' }]}
 	aria-label={ariaLabel}
 	aria-pressed={removable ? undefined : selected}
 	{onclick}

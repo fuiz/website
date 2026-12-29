@@ -135,15 +135,15 @@
 			{@render children()}
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div class="submit" style:--wait="{wait}ms" onmousedown={keepFocus}>
-				<FancyButton disabled={sending}>
-					<div class="action">
+				<FancyButton type="submit" disabled={sending}>
+					<span class="action">
 						<span class="label">
 							{#if sending}
 								<span class="spinner"><LoadingCircle borderWidth={3} /></span>
 							{/if}
 							{action}
 						</span>
-					</div>
+					</span>
 				</FancyButton>
 			</div>
 		</form>

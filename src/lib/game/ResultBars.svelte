@@ -45,12 +45,11 @@
 {#if bars.length === 0}
 	<div class="empty" data-spoken>{emptyMessage ?? m.no_responses()}</div>
 {:else}
-	<ul class="grid" class:none={maxCount === 0} class:with-pct={total}>
+	<ul class={['grid', { none: maxCount === 0, 'with-pct': total }]}>
 		{#each bars as bar, index (index)}
 			<li data-spoken>
 			<div
-				class="label"
-				class:faded={bar.correct === false}
+				class={['label', { faded: bar.correct === false }]}
 				style:--longest={longestWord(bar.label)}
 			>
 				<span class="label-text" data-appear={index}>
@@ -60,7 +59,7 @@
 					<bdi>{bar.label}</bdi>
 				</span>
 			</div>
-			<div class={['bar-row', paletteClass(bar.palette ?? index)]} class:faded={bar.correct === false}>
+			<div class={['bar-row', paletteClass(bar.palette ?? index), { faded: bar.correct === false }]}>
 				<div class="bar" data-grow="end" style:--share={bar.count / Math.max(maxCount, 1)}>
 					<span class="count">{formatNumber(bar.count)}</span>
 				</div>

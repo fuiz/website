@@ -57,14 +57,15 @@
 		multiline={mode === 'OpenEnded'}
 	/>
 	{#snippet footer()}
-		<FancyButton disabled={filled.length === 0}>
-			<div class="submit">{m.submit()}</div>
+		<FancyButton type="submit" disabled={filled.length === 0}>
+			<span class="submit">{m.submit()}</span>
 		</FancyButton>
 	{/snippet}
 </AnswerStage>
 
 <style>
 	.submit {
+		display: block;
 		padding: 0.2em 0.6em;
 	}
 </style>

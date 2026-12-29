@@ -4,13 +4,13 @@
 </script>
 
 <script lang="ts">
-	import { getContext } from 'svelte';
 	import { leave } from '$lib/animation/leave';
 	import { getRecap, type RecapVerdict } from '$lib/feedback/recap/context';
 	import RecapStrip from '$lib/feedback/recap/RecapStrip.svelte';
 	import RecapView from '$lib/feedback/recap/RecapView.svelte';
 	import NiceBackground from '$lib/layout/NiceBackground.svelte';
 	import Topbar from './Topbar.svelte';
+	import { getPlayerGame } from '$lib/question-types/player/game';
 
 	let {
 		name,
@@ -42,7 +42,7 @@
 	const recap = getRecap();
 
 	// The first screen after a refresh is there as it was left, without its entrance.
-	const gameCode = getContext<(() => string) | undefined>('gameCode')?.();
+	const gameCode = getPlayerGame()?.code;
 	const settled = gameCode !== undefined && gameCode !== shownGame;
 	$effect(() => {
 		shownGame = gameCode;
@@ -69,10 +69,10 @@
 	let viewing = $derived(viewingAt === -1 ? undefined : recap?.entries[viewingAt]);
 </script>
 
-<div class="page" class:settled out:leave|global={{ when: () => leaves && !recap?.locked }}>
+<div class={['page', { settled }]} out:leave|global={{ when: () => leaves && !recap?.locked }}>
 	<!-- A past slide open from the recap sits on the plain background, so the
 	     flood steps aside while it is. -->
-	<div class="below" class:flooded={celebrate && !viewing} {@attach measureSign}>
+	<div class={['below', { flooded: celebrate && !viewing }]} {@attach measureSign}>
 		<NiceBackground pinned={false} flood={celebrate && !viewing ? floodFrom : undefined}>
 			<div class="stack">
 				<!-- On the page's own background, so with the recap below it the header

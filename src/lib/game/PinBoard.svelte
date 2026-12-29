@@ -378,17 +378,14 @@
 	);
 </script>
 
-<div class="board" class:hug bind:this={board}>
+<div class={['board', { hug }]} bind:this={board}>
 	{#if info}
-		{@const { src, alt } = info}
+		{const { src, alt } = $derived(info)}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div
 			bind:this={frame}
-			class="frame"
+			class={['frame', { interactive: placeable, drawing, measured: fitted !== undefined }]}
 			data-keep="picture"
-			class:interactive={placeable}
-			class:drawing
-			class:measured={fitted !== undefined}
 			role={placeable ? 'application' : 'img'}
 			aria-label={placeable
 				? [alt, m.pin_place_hint(), m.pin_arrow_keys()].filter(Boolean).join('. ')
@@ -404,7 +401,7 @@
 		>
 			<img
 				bind:this={imageEl}
-				class:broken
+				class={{ broken }}
 				{src}
 				{alt}
 				draggable="false"
@@ -427,7 +424,7 @@
 				     needed and the outline never distorts with the image. -->
 				<svg class="overlay" data-appear="6" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
 					{#if 'Rectangle' in visibleShape}
-						{@const r = visibleShape.Rectangle}
+						{const r = $derived(visibleShape.Rectangle)}
 						<rect
 							x={Math.min(r.x, r.x + r.width)}
 							y={Math.min(r.y, r.y + r.height)}
@@ -436,7 +433,7 @@
 							vector-effect="non-scaling-stroke"
 						/>
 					{:else if 'Ellipse' in visibleShape}
-						{@const e = visibleShape.Ellipse}
+						{const e = $derived(visibleShape.Ellipse)}
 						<ellipse
 							cx={e.center.x}
 							cy={e.center.y}
@@ -452,10 +449,8 @@
 
 			{#each broken ? [] : pins as pin, i (i)}
 				<span
-					class="dot"
+					class={['dot', { 'on-target': scored?.(pin) === true, missed: scored?.(pin) === false }]}
 					data-drop={i}
-					class:on-target={scored?.(pin) === true}
-					class:missed={scored?.(pin) === false}
 					style:--x="{pin.x * 100}%"
 					style:--y="{pin.y * 100}%"
 				></span>

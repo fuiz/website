@@ -58,8 +58,8 @@
 				src={image.src}
 				alt={image.alt}
 				loading="lazy"
-				use:fitTransparent
-				use:whenBroken={() => (broken = image.src)}
+				{@attach fitTransparent}
+				{@attach whenBroken(() => (broken = image.src))}
 			/>
 		{:else}
 			<div class="stand-in" aria-hidden="true"><MediaFallback /></div>

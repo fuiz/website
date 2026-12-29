@@ -49,7 +49,7 @@
 	};
 </script>
 
-<div class="grid" class:reordering bind:this={grid} {@attach answerList(list)}>
+<div class={['grid', { reordering }]} bind:this={grid} {@attach answerList(list)}>
 	{#each answers as answer, index (answer.id)}
 		<div class="answer" in:appear out:vanish animate:glide>
 			<Answer
@@ -66,18 +66,18 @@
 	<div class="actions">
 		{#if answers.length < limits.fuiz.multipleChoice.maxAnswerCount}
 			<QuietButton onclick={() => addAnswer(grid, list)}>
-				<div class="label"><Add height="1.25em" />{m.add_answer()}</div>
+				<span class="label"><Add height="1.25em" />{m.add_answer()}</span>
 			</QuietButton>
 		{/if}
 		{#if answers.length > 1}
 			<QuietButton onclick={reorder}>
-				<div class="label">
+				<span class="label">
 					{#if reordering}
 						<Check height="1.25em" />{m.done()}
 					{:else}
 						<SwapVert height="1.25em" />{m.change_order()}
 					{/if}
-				</div>
+				</span>
 			</QuietButton>
 		{/if}
 	</div>

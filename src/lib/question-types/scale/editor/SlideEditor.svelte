@@ -39,7 +39,7 @@
 	{/snippet}
 
 	<div class="editor">
-		<div class="preview" class:dense={points.length > 7}>
+		<div class={['preview', { dense: points.length > 7 }]}>
 			<ScalePicker {points} labels={slide.labels} style={slide.style} />
 		</div>
 

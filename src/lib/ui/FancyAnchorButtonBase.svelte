@@ -17,11 +17,11 @@
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -->
 <a {href} {download} class={['root', paletteClass(palette)]}>
-	<div class="back">
-		<div class="front">
+	<span class="back">
+		<span class="front">
 			{@render children?.()}
-		</div>
-	</div>
+		</span>
+	</span>
 </a>
 <!-- eslint-enable svelte/no-navigation-without-resolve -->
 
@@ -41,6 +41,7 @@
 	}
 
 	.back {
+		display: block;
 		background: var(--btn-deep, var(--primary-deep));
 		border-radius: 0.7em;
 		transform: translateY(0);
@@ -49,6 +50,7 @@
 	}
 
 	.front {
+		display: block;
 		background: var(--btn-bg, var(--primary));
 		border: 0.1em solid var(--btn-deep, var(--primary-deep));
 		border-radius: 0.7em;

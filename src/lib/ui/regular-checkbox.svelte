@@ -2,17 +2,18 @@
 	let { checked }: { checked: boolean } = $props();
 </script>
 
-<div class="container" class:checked>
-	<div class="outline"></div>
-	<div class="background"></div>
+<span class={['container', { checked }]}>
+	<span class="outline"></span>
+	<span class="background"></span>
 	<svg class="icon" viewBox="0 0 18 18" aria-hidden="true">
 		<rect class="mark short" />
 		<rect class="mark long" />
 	</svg>
-</div>
+</span>
 
 <style>
 	.container {
+		display: block;
 		position: relative;
 		width: 1em;
 		height: 1em;

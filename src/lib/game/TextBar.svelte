@@ -23,19 +23,26 @@
 	} = $props();
 </script>
 
-<div class="bar" class:with-next={showNext} class:long={text.length > 80}>
+<div class={['bar', { 'with-next': showNext, long: text.length > 80 }]}>
 	<!-- The question can be in another language than the page, running the other way. -->
-	<div class="text" data-keep={heading || !text ? undefined : 'question'} data-appear={heading || !text ? undefined : ''} class:heading class:fit dir="auto" role={text ? 'heading' : undefined} aria-level={text ? 2 : undefined} data-spoken>
+	<svelte:element
+		this={text ? 'h2' : 'div'}
+		class={['text', { heading, fit }]}
+		data-keep={heading || !text ? undefined : 'question'}
+		data-appear={heading || !text ? undefined : ''}
+		dir="auto"
+		data-spoken
+	>
 		{#if fit}
 			<FitText {text} contained={false} />
 		{:else}
 			{text}
 		{/if}
-	</div>
+	</svelte:element>
 	{#if showNext}
 		<div class="next" data-next data-keep="next" data-appear>
 			<FancyButton onclick={onnext}>
-				<div class="next-padding">{m.next()}</div>
+				<span class="next-padding">{m.next()}</span>
 			</FancyButton>
 		</div>
 	{/if}
@@ -69,6 +76,7 @@
 
 	.text {
 		flex: 1;
+		margin: 0;
 		font-size: 1.8em;
 		font-weight: 500;
 		word-break: break-word;
@@ -100,6 +108,7 @@
 	}
 
 	.next-padding {
+		display: block;
 		/* Chinese may break after any character */
 		white-space: nowrap;
 		padding: 0.2em 0.4em;

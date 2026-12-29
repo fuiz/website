@@ -27,7 +27,7 @@
 			<span class="sr-only">{warning}</span>
 		</span>
 	{/if}
-	<div class="title" dir="auto" class:with-badge={warning !== undefined}>{title || '...'}</div>
+	<div class={['title', { 'with-badge': warning !== undefined }]} dir="auto">{title || '...'}</div>
 	<VerticalSplit>
 		{#snippet top()}
 			{#if imageInfo}
@@ -87,15 +87,6 @@
 		font-size: 11px;
 		font-weight: 700;
 		line-height: 1;
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	/* adds no box of its own */

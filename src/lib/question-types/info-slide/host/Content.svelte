@@ -35,12 +35,13 @@
 
 <HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext} scrolls>
 	<div
-		class="slide"
+		class={['slide', {
+			'with-media': media !== undefined,
+			'with-body': Boolean(body),
+			long: (body?.length ?? 0) > 400,
+			'long-title': title.length > 90
+		}]}
 		data-appear="2"
-		class:with-media={media !== undefined}
-		class:with-body={Boolean(body)}
-		class:long={(body?.length ?? 0) > 400}
-		class:long-title={title.length > 90}
 		{@attach shrinkToFit(undefined, 0.7)}
 	>
 		{#if timeLeft !== null && timeStarted !== null}
@@ -49,7 +50,7 @@
 			<!-- Nothing moves this slide on but the host. -->
 			<div class="next" data-next>
 				<FancyButton onclick={onnext}>
-					<div class="next-padding">{m.next()}</div>
+					<span class="next-padding">{m.next()}</span>
 				</FancyButton>
 			</div>
 		{/if}
@@ -110,6 +111,7 @@
 	}
 
 	.next-padding {
+		display: block;
 		padding: 0.2em 0.4em;
 	}
 

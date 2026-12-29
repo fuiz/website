@@ -45,7 +45,7 @@
 </svelte:head>
 
 {#if id}
-	{@const filteredId = id}
+	{const filteredId = $derived(id)}
 	{#await loadDatabase().then((db) => joinCreation(db, filteredId))}
 		<Loading />
 	{:then { creation }}

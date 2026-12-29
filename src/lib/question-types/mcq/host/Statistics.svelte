@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { getContext } from 'svelte';
 	import Answers from '$lib/game/Answers.svelte';
 	import Statistics from '$lib/game/Statistics.svelte';
 	import TimeLeft from '$lib/game/TimeLeft.svelte';
@@ -8,8 +7,7 @@
 	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
 	import {
 		type BindableGameInfo,
-		HOST_RESPONSES,
-		type HostResponses,
+		getHostResponses,
 		type SharedGameInfo
 	} from '$lib/question-types/host/types';
 	import type { Media } from '$lib/types';
@@ -39,7 +37,7 @@
 		onnext?: () => void;
 	} = $props();
 
-	const hostResponses = getContext<HostResponses | undefined>(HOST_RESPONSES);
+	const hostResponses = getHostResponses();
 
 	// Where players may pick several answers, the bars add up to more than the players.
 	let players = $derived(

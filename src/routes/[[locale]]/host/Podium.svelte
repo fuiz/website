@@ -115,7 +115,7 @@
 {/snippet}
 
 <HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext} long={open}>
-	<div class="screen" class:still class:carried>
+	<div class={['screen', { still, carried }]}>
 		<div class="next"><TextBar {onnext} text="" showNext={true} /></div>
 		<div class="stage">
 			<ol class="podium" style:--blocks={Math.max(3, blocks.length)} aria-label={m.scores()}>
@@ -128,7 +128,7 @@
 						style:--name-at="{at + NAME_DELAY}ms"
 					>
 						{#if revealed}
-							<span class="for-screen-readers" data-spoken>{place + 1}. {name}: {points(score)}</span>
+							<span class="sr-only" data-spoken>{place + 1}. {name}: {points(score)}</span>
 						{/if}
 						<div class="who" aria-hidden="true" {@attach (who) => stepUp(who, name)}>
 							{#if place === 0}
@@ -146,7 +146,7 @@
 		</div>
 		{#if below.length > 0}
 			<div class="rest" style:--at="{rest}ms">
-				<div class="chips" class:held={open}>
+				<div class={['chips', { held: open }]}>
 					{@render chips(below.slice(0, named))}
 					{#if more > 0}
 						<MorePlaces count={more} bind:open={() => false, setOpen} />
@@ -199,15 +199,6 @@
 		justify-content: center;
 		align-items: flex-end;
 		gap: var(--gap);
-	}
-
-	.for-screen-readers {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	.place {

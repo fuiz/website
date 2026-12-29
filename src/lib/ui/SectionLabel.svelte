@@ -29,8 +29,7 @@
 <svelte:element
 	this={as}
 	for={as === 'label' ? htmlFor : undefined}
-	class="section-label"
-	class:split={trailing !== undefined}
+	class={['section-label', { split: trailing !== undefined }]}
 >
 	<span>{@render children()}</span>
 	{#if trailing}

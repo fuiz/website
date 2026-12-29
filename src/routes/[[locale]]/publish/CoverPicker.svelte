@@ -65,13 +65,12 @@
 		{#each choices as image, i (i + image.Image.Base64.data.slice(-32))}
 			<button
 				type="button"
-				class="choice"
+				class={['choice', { selected: same(cover, image) }]}
 				role="radio"
 				aria-checked={same(cover, image)}
-				class:selected={same(cover, image)}
 				onclick={() => (cover = same(cover, image) ? null : image)}
 			>
-				<img src={image.Image.Base64.data} alt={image.Image.Base64.alt} use:fitTransparent />
+				<img src={image.Image.Base64.data} alt={image.Image.Base64.alt} {@attach fitTransparent} />
 			</button>
 		{/each}
 		<label class="choice upload" title={m.upload_image()}>

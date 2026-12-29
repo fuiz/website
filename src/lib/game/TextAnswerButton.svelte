@@ -32,11 +32,11 @@
 
 <div class="root" data-keep="answer-{index}" data-appear={onclick ? undefined : index} style:--opacity={opacity}>
 	<FancyButton type="button" active={onclick !== undefined} {onclick} palette={index} height="100%">
-		<div class="row" data-spoken>
-			<div class="icon">
+		<span class="row" data-spoken>
+			<span class="icon">
 				<symbol.icon title={symbol.label()} height="1em" width="1em" />
-			</div>
-			<div class="text" dir="auto">
+			</span>
+			<span class="text" dir="auto">
 				{#if fit}
 					<FitText text={answerText} metrics={fit} />
 				{:else}
@@ -46,30 +46,22 @@
 						>{answerText}</span
 					>
 				{/if}
-			</div>
+			</span>
 			{#if correct === false}
-				<div class="icon">
+				<span class="icon">
 					<Close height="1em" title={m.wrong()} />
-				</div>
+				</span>
 			{:else if correct === true}
-				<div class="icon">
+				<span class="icon">
 					<Check height="1em" title={m.correct()} />
-				</div>
+				</span>
 			{/if}
-			{#if count !== undefined}<span class="for-screen-readers">: {count}</span>{/if}
-		</div>
+			{#if count !== undefined}<span class="sr-only">: {count}</span>{/if}
+		</span>
 	</FancyButton>
 </div>
 
 <style>
-	.for-screen-readers {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
 
 	.root {
 		opacity: var(--opacity);

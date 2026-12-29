@@ -7,7 +7,7 @@
 
 <div class="outer">
 	<div class="inner" style:--h="{height}px">
-		<img height="100%" src={logo} alt={m.logo_alt()} />
+		<img src={logo} alt={m.logo_alt()} />
 	</div>
 </div>
 
@@ -23,5 +23,9 @@
 		display: flex;
 		width: auto;
 		height: var(--h);
+	}
+
+	img {
+		height: 100%;
 	}
 </style>

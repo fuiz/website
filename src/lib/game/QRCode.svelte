@@ -22,7 +22,7 @@
 		darkColor: string
 	): string {
 		if (border < 0) throw new RangeError('Border must be non-negative');
-		let parts: Array<string> = [];
+		const parts: Array<string> = [];
 		for (let y = 0; y < qr.size; y++) {
 			// Each run of dark squares in one piece, or faint lines show between them
 			for (let x = 0; x < qr.size; x++) {
@@ -89,13 +89,13 @@
 	aria-haspopup="dialog"
 	onclick={open}
 >
-	<img bind:this={small} class="thumb-img" class:away data-keep="qr" src={image} alt={m.qr_code()} />
+	<img bind:this={small} class={['thumb-img', { away }]} data-keep="qr" src={image} alt={m.qr_code()} />
 </button>
 
 <dialog class="modal" bind:this={dialogElement} closedby="any" aria-label={m.qr_code()} {onclose} onclick={pressedBeside}>
 	<button type="button" class="modal-btn" title={m.close()} onclick={() => dialogElement?.close()}>
 		<img bind:this={large} class="modal-img" src={image} alt={m.qr_code()} />
-		<div class="under">{@render children?.()}</div>
+		<span class="under">{@render children?.()}</span>
 	</button>
 </dialog>
 
@@ -163,6 +163,10 @@
 		aspect-ratio: 1;
 		image-rendering: pixelated;
 		border-radius: 5px;
+	}
+
+	.under {
+		display: block;
 	}
 
 	.modal::backdrop {

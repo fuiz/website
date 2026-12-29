@@ -16,5 +16,14 @@ export default defineConfig(includeIgnoreFile(gitignorePath), ...svelte.configs.
 			parser: ts.parser,
 			svelteConfig
 		}
+	},
+	rules: {
+		// Svelte's current way of writing things, over the one it replaced
+		'svelte/no-at-const-tags': 'error',
+		'svelte/prefer-derived-over-derived-by': 'error',
+		'svelte/prefer-const': 'error',
+		// A button in a form sends it unless it says otherwise
+		'svelte/button-has-type': 'error',
+		'svelte/no-target-blank': ['error', { allowReferrer: true }]
 	}
 });

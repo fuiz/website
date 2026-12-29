@@ -33,13 +33,12 @@
 				<div class="members">
 					{#each team.members as member (member.name)}
 						<span
-							class="member"
-							class:offline={!member.connected}
+							class={['member', { offline: !member.connected }]}
 							title={member.connected ? undefined : m.member_offline()}
 						>
 							<bdi>{member.name}</bdi>
 							{#if !member.connected}
-								<span class="for-screen-readers">({m.member_offline()})</span>
+								<span class="sr-only">({m.member_offline()})</span>
 							{/if}
 						</span>
 					{/each}
@@ -130,15 +129,6 @@
 
 	.compact .member {
 		font-size: 0.7em;
-	}
-
-	.for-screen-readers {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	/* Struck through rather than only faded, so a missing player reads as absent

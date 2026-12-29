@@ -81,10 +81,10 @@
 	{#if current.length === 0}
 		<div class="nobody" data-spoken><EmptyState icon={Podium} title={m.no_points_yet()} quiet /></div>
 	{:else}
-	<div class="stage" class:short={!open}>
+	<div class={['stage', { short: !open }]}>
 		<div class="board" style:--rows={rows}>
 			<!-- Read row by row, and at once rather than while the points are counting up. -->
-			<ol class="for-screen-readers" aria-label={m.scores()}>
+			<ol class="sr-only" aria-label={m.scores()}>
 				{#each moves.next as { name, score }, index (name)}
 					<li data-spoken={index < 3 ? '' : undefined}>
 						{score > 0 ? `${moves.places[index].now}. ` : ''}{name}: {formatNumber(score)}
@@ -97,10 +97,10 @@
 				style:--moving="{MOVE_MS}ms"
 			>
 				<!-- The places stay put while the names move between them. -->
-				<div class="column places" class:unplaced={(current[0]?.[1] ?? 0) === 0} aria-hidden="true">
+				<div class={['column places', { unplaced: (current[0]?.[1] ?? 0) === 0 }]} aria-hidden="true">
 					{#each moves.places as { before, now }, index (index)}
 						<div class="place" style:--turn={index}>
-							<span class:turned={moving && before !== now}>{now}</span>
+							<span class={{ turned: moving && before !== now }}>{now}</span>
 							{#if moving && before !== now}<span class="last">{before}</span>{/if}
 						</div>
 					{/each}
@@ -131,7 +131,7 @@
 				{/if}
 			</div>
 			{#if more > 0}
-				<div class="more" class:held={open}>
+				<div class={['more', { held: open }]}>
 					<MorePlaces count={more} bind:open={() => false, setOpen} />
 				</div>
 			{/if}
@@ -195,15 +195,6 @@
 		grid-template-columns: auto minmax(0, 1fr);
 		align-content: start;
 		gap: 0.7em;
-	}
-
-	.for-screen-readers {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		list-style: none;
 	}
 
 	.column {

@@ -31,17 +31,17 @@
 	style:--fill={color ?? 'var(--btn-bg, var(--primary))'}
 	onclick={() => (value = !value)}
 >
-	<div class="box" class:on={value} class:attention={attention && !value}>
+	<span class={['box', { on: value, attention: attention && !value }]}>
 		{#if value}
-			<div
+			<span
 				class="fill"
 				in:scale={{ easing: cubicOut, duration, start: 0.5 }}
 				out:scale={{ easing: cubicOut, duration: duration / 2, start: 0.5 }}
 			>
 				<Check height="100%" />
-			</div>
+			</span>
 		{/if}
-	</div>
+	</span>
 </button>
 
 <style>
@@ -58,6 +58,7 @@
 	}
 
 	.box {
+		display: block;
 		height: 100%;
 		width: auto;
 		aspect-ratio: 1 / 1;

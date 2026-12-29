@@ -62,17 +62,17 @@
 			<div class="nobody" data-spoken data-appear>{m.nobody_answered()}</div>
 		{/if}
 		<div class="answers-center">
-			<div class="answers-grid" class:none={total === 0}>
+			<div class={['answers-grid', { none: total === 0 }]}>
 				{#each rows as { text, count, correct }, index (text)}
-					<div class="label" data-appear={index} class:faded={!correct} data-spoken={correct ? '' : undefined} style:--longest={longestWord(text)}>
+					<div class={['label', { faded: !correct }]} data-appear={index} data-spoken={correct ? '' : undefined} style:--longest={longestWord(text)}>
 						{#if correct}
 							<Check height="1em" title={m.correct()} />
 						{/if}
 						<bdi>{text}</bdi>
 						<!-- The number is on the bar beside it, for those who see it -->
-						{#if total > 0}<span class="for-screen-readers">: {count}</span>{/if}
+						{#if total > 0}<span class="sr-only">: {count}</span>{/if}
 					</div>
-					<div class="bar-row palette-0" data-appear={index} class:faded={!correct}>
+					<div class={['bar-row palette-0', { faded: !correct }]} data-appear={index}>
 						<div class="track" aria-hidden="true">
 							<div class="bar" data-grow="end" style:--width="{(count / maxCount) * 100}%">
 								<span class="bar-count">{count}</span>
@@ -142,15 +142,6 @@
 		text-wrap: balance;
 		line-height: 1.25;
 		overflow-wrap: anywhere;
-	}
-
-	.for-screen-readers {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	.label :global(svg) {

@@ -56,8 +56,7 @@
 		{/if}
 		<button
 			type="button"
-			class="item"
-			class:danger={item.danger}
+			class={['item', { danger: item.danger }]}
 			onclick={() => {
 				popoverEl?.hidePopover();
 				item.onclick();

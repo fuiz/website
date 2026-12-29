@@ -17,11 +17,11 @@
 
 <div class="wrapper" data-keep="answer-{index}">
 	<FancyButton active={onclick !== undefined} {onclick} palette={index} height="100%">
-		<div class="content" data-spoken>
-			<div class="icon">
+		<span class="content" data-spoken>
+			<span class="icon">
 				<symbol.icon title={symbol.label()} height="100%" width="100%" />
-			</div>
-		</div>
+			</span>
+		</span>
 	</FancyButton>
 </div>
 

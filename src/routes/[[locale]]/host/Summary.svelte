@@ -190,10 +190,10 @@
 						</div>
 					</div>
 					<FancyButton onclick={save} disabled={saveState === 'saving'}>
-						<div class="action">
+						<span class="action">
 							<Bookmark height="1.1em" width="1.1em" />
 							{m.save_report()}
-						</div>
+						</span>
 					</FancyButton>
 				{/if}
 			{/if}
@@ -204,10 +204,10 @@
 				onclick={playAgain}
 				disabled={restarting}
 			>
-				<div class="action">
+				<span class="action">
 					<Repeat height="1.1em" width="1.1em" />
 					{m.play_again()}
-				</div>
+				</span>
 			</FancyButton>
 			</div>
 			{#if restartError}
@@ -223,20 +223,20 @@
 					palette="secondary"
 					onclick={() => downloadResults(report)}
 				>
-					<div class="action">
+					<span class="action">
 						<Download height="1.1em" width="1.1em" />
 						{m.download_results()}
-					</div>
+					</span>
 				</FancyButton>
 				{#if hasResponses(report)}
 					<FancyButton
 						palette="secondary"
 						onclick={() => downloadResponses(report)}
 					>
-						<div class="action">
+						<span class="action">
 							<Download height="1.1em" width="1.1em" />
 							{m.download_responses()}
-						</div>
+						</span>
 					</FancyButton>
 				{/if}
 				</div>
@@ -245,8 +245,8 @@
 
 		<div id="lines">
 			{#each config.slides as slide, index (slide.id)}
-				{@const { correct, wrong, unanswered, scored } = rows[index]}
-				{@const responded = capturedResponses[index]?.length}
+				{const { correct, wrong, unanswered, scored } = $derived(rows[index])}
+				{const responded = $derived(capturedResponses[index]?.length)}
 				<div class="line">
 					<div class="label">
 						<SectionLabel as="span">{m.question_number({ number: index + 1 })}</SectionLabel>

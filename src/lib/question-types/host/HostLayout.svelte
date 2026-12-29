@@ -1,10 +1,9 @@
 <script lang="ts">
-	import { getContext } from 'svelte';
 	import NiceBackground from '$lib/layout/NiceBackground.svelte';
 	import Topbar from './Topbar.svelte';
 	import {
 		type BindableGameInfo,
-		HOST_RESPONSES,
+		getHostResponses,
 		type ResponseSummary,
 		type SharedGameInfo
 	} from './types';
@@ -34,7 +33,7 @@
 		children: import('svelte').Snippet;
 	} = $props();
 
-	const inGame = getContext(HOST_RESPONSES) !== undefined;
+	const inGame = getHostResponses() !== undefined;
 
 	// What makes a slide long is below the screen, so scroll some of it into view.
 	function revealBelow(column: HTMLElement) {
@@ -48,7 +47,7 @@
 	<!-- The background sits behind the top bar too, so it shows around the floating pill.
 	     Not pinned to the screen, as the home page shows a slide inside a card. -->
 	<NiceBackground pinned={false}>
-		<div class="column" class:scrolls {@attach revealBelow}>
+		<div class={['column', { scrolls }]} {@attach revealBelow}>
 			<Topbar
 				bind:bindableGameInfo
 				{gameInfo}
@@ -58,9 +57,9 @@
 				{extraControls}
 			/>
 			<!-- The home page shows a slide too, but that page has its own main part -->
-			<div class="layout" role={inGame ? 'main' : undefined}>
+			<svelte:element this={inGame ? 'main' : 'div'} class="layout">
 				{@render children()}
-			</div>
+			</svelte:element>
 		</div>
 	</NiceBackground>
 </div>

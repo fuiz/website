@@ -158,10 +158,10 @@
 					else goto(resolve(localizeHref(`/quiz/${id}/host`)));
 				}}
 			>
-				<div class="host-label">
+				<span class="host-label">
 					<LiveTv height="1.1em" />
 					<span>{m.host()}</span>
-				</div>
+				</span>
 			</FancyButton>
 			{#if problems.length > 0}
 				<div bind:this={problemList} id="error-popover" popover="auto" class="fuiz-popover lines">

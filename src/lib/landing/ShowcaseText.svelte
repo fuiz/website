@@ -18,7 +18,7 @@
 	} = $props();
 </script>
 
-<div class="text" class:center>
+<div class={['text', { center }]}>
 	<h2>{title}</h2>
 	<p>{description}</p>
 	{#if children}

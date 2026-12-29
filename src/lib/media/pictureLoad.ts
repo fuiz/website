@@ -1,3 +1,4 @@
+import { createContext } from 'svelte';
 import type { Media } from '$lib/types';
 
 /** A picture being read, or why it couldn't be */
@@ -9,5 +10,5 @@ export type PictureSlot = {
 	put: (media: Media) => void;
 };
 
-/** The context with the `PictureSlot` of the question being edited */
-export const PICTURE = Symbol('picture');
+/** The `PictureSlot` of the question being edited */
+export const [getPictureSlot, setPictureSlot] = createContext<PictureSlot>();

@@ -36,8 +36,8 @@
 		knownAnswers: KnownAnswer[];
 		unknownAnswers: UnknownAnswer[];
 	} {
-		let knownAnswers: KnownAnswer[] = [];
-		let unknownAnswers: UnknownAnswer[] = [];
+		const knownAnswers: KnownAnswer[] = [];
+		const unknownAnswers: UnknownAnswer[] = [];
 		answers.forEach(({ text, correct, count }, index) => {
 			if (text) {
 				knownAnswers.push({
@@ -66,7 +66,7 @@
 </script>
 
 <div id="container">
-	<div id="inner" class:fill class:mixed={fill && answersFiltered.unknownAnswers.length > 0}>
+	<div id="inner" class={{ fill, mixed: fill && answersFiltered.unknownAnswers.length > 0 }}>
 		{#each answersFiltered.knownAnswers as answer (answer.index)}
 			<TextAnswerButton
 				index={answer.index}

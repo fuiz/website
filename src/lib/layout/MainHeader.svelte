@@ -19,37 +19,37 @@
 	<nav>
 		<div>
 			<FancyAnchorButton href={resolve(localizeHref('/create'))}>
-				<div class="a">
+				<span class="a">
 					<DrawingPencil height="1.2em" aria-hidden="true" />
-					<div>{m.create()}</div>
-				</div>
+					<span>{m.create()}</span>
+				</span>
 			</FancyAnchorButton>
 		</div>
 		<div>
 			<FancyAnchorButton href={resolve(localizeHref('/play'))}>
-				<div class="a">
+				<span class="a">
 					<StadiaController height="1.2em" aria-hidden="true" />
-					<div>{m.play()}</div>
-				</div>
+					<span>{m.play()}</span>
+				</span>
 			</FancyAnchorButton>
 		</div>
 		{#if showLibrary}
 			<div>
 				<FancyAnchorButton href={resolve(localizeHref('/library'))}>
-					<div class="a">
+					<span class="a">
 						<LibraryBooks height="1.2em" aria-hidden="true" />
-						<div>{m.library()}</div>
-					</div>
+						<span>{m.library()}</span>
+					</span>
 				</FancyAnchorButton>
 			</div>
 		{/if}
 		{#if !selfHosted}
 			<div>
 				<FancyAnchorButton href="https://opencollective.com/beyond-expiry/projects/fuiz">
-					<div class="a">
+					<span class="a">
 						<Mug height="1.2em" aria-hidden="true" />
-						<div>{m.donate()}</div>
-					</div>
+						<span>{m.donate()}</span>
+					</span>
 				</FancyAnchorButton>
 			</div>
 		{/if}

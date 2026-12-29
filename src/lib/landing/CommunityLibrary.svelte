@@ -27,7 +27,7 @@
 	</ShowcaseText>
 	<div class="shelf" aria-hidden="true">
 		{#each subjects as subject, i (subject)}
-			<div class="place" class:outer={i === 0 || i === subjects.length - 1}>
+			<div class={['place', { outer: i === 0 || i === subjects.length - 1 }]}>
 				<LibraryTile {subject} />
 			</div>
 		{/each}

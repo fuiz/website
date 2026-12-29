@@ -1,3 +1,5 @@
+import { createOptionalContext } from '$lib/context';
+
 export type SharedGameInfo = {
 	gameCode: string;
 	questionIndex: number;
@@ -18,9 +20,6 @@ export type ResponseSummary = {
 	count: number;
 };
 
-/** Context key for the host's on-demand list of who answered what. */
-export const HOST_RESPONSES = Symbol('host-responses');
-
 /**
  * How the topbar asks for, and reads, the per-player answers.
  *
@@ -36,8 +35,7 @@ export type HostResponses = {
 	readonly list: { name: string; answer: string }[] | undefined;
 };
 
-/** Context key for pausing and resuming auto-advance. */
-export const HOST_AUTO_ADVANCE = Symbol('host-auto-advance');
+export const [getHostResponses, setHostResponses] = createOptionalContext<HostResponses>();
 
 /**
  * Whether the game moves past host-paced screens on its own, the switch for
@@ -60,6 +58,8 @@ export type HostAutoAdvance = {
 		| undefined;
 };
 
+export const [getHostAutoAdvance, setHostAutoAdvance] = createOptionalContext<HostAutoAdvance>();
+
 /** One team and who is on it, as the host's roster list shows it. */
 export type TeamRoster = {
 	/** The team's name, as the team display screen shows it. */
@@ -69,15 +69,12 @@ export type TeamRoster = {
 };
 
 /**
- * Context key for ending the quiz early, for everyone. Takes what to do when there
- * are no results to stay for. Absent outside a live game.
+ * Ends the quiz early, for everyone. Takes what to do when there are no results to
+ * stay for. Absent outside a live game.
  */
-export const HOST_END = Symbol('host-end');
-
 export type HostEnd = (leave: () => void) => void;
 
-/** Context key for the host's on-demand team rosters. */
-export const HOST_TEAM_ROSTERS = Symbol('host-team-rosters');
+export const [getHostEnd, setHostEnd] = createOptionalContext<HostEnd>();
 
 /**
  * How a host screen asks for, and reads, the team rosters.
@@ -95,3 +92,5 @@ export type HostTeamRosters = {
 	/** Whether teams have been formed yet. */
 	readonly formed: boolean;
 };
+
+export const [getHostTeamRosters, setHostTeamRosters] = createOptionalContext<HostTeamRosters>();

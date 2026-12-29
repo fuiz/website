@@ -48,7 +48,7 @@
 {#if responses.length === 0}
 	<div class="empty" data-spoken data-appear><EmptyState icon={emptyIcon} title={emptyMessage ?? m.no_responses()} quiet /></div>
 {:else}
-	<ul bind:this={wall} class="wall" class:packed={responses.length > 24} style:--size="{cardSize(responses.length)}em">
+	<ul bind:this={wall} class={['wall', { packed: responses.length > 24 }]} style:--size="{cardSize(responses.length)}em">
 		{#each responses as response, index (index)}
 			<!-- The room is told the favourites; the rest are there to be read. -->
 			<li
@@ -61,7 +61,7 @@
 				{#if response.badge !== undefined && response.badge > 0}
 					<span class="badge" data-appear>
 						{response.badge}
-						{#if badgeLabel}<span class="for-screen-readers">{badgeLabel}</span>{/if}
+						{#if badgeLabel}<span class="sr-only">{badgeLabel}</span>{/if}
 					</span>
 				{/if}
 			</li>
@@ -130,15 +130,6 @@
 		font-family: var(--alternative-font);
 		font-weight: 800;
 		font-size: 0.9em;
-	}
-
-	.for-screen-readers {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	.empty {

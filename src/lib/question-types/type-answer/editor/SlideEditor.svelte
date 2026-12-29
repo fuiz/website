@@ -114,7 +114,7 @@
 				{m.add_answer()}
 			</QuietButton>
 		{/if}
-		<p class="alike" class:kept={slide.answers.length > 1} role="status">
+		<p class={['alike', { kept: slide.answers.length > 1 }]} role="status">
 			{#if alike}{m.answers_alike({ first: alike[0], second: alike[1] })}{/if}
 		</p>
 	</div>

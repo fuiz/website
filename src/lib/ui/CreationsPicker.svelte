@@ -47,7 +47,10 @@
 				<div class="info">
 					<div class="title" dir="auto">{title}</div>
 					<div class="desc">
-						{dateToString(new Date(lastEdited))} · {m.slides_count({ count: slidesCount })}
+						<time datetime={new Date(lastEdited).toISOString()}>
+							{dateToString(new Date(lastEdited))}
+						</time>
+						· {m.slides_count({ count: slidesCount })}
 					</div>
 				</div>
 			</Card>
@@ -58,10 +61,10 @@
 		{#snippet actions()}
 			<div>
 				<FancyAnchorButton href={resolve(localizeHref('/create'))}>
-					<div class="new">
+					<span class="new">
 						<DrawingPencil height="1.2em" width="1.2em" />
 						{m.start_blank()}
-					</div>
+					</span>
 				</FancyAnchorButton>
 			</div>
 		{/snippet}

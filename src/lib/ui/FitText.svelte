@@ -49,20 +49,21 @@
 	say) grows to fit the text at --fit-min rather than letting it spill out.
 -->
 {#if contained}
-	<div class="fit contained" style:--fit-length={sizing.length} style:--fit-word={sizing.longestWord}>
+	<span class="fit contained" style:--fit-length={sizing.length} style:--fit-word={sizing.longestWord}>
 		<span class="ghost" aria-hidden="true">{text}</span>
-		<div class="box">
+		<span class="box">
 			<span class="text">{text}</span>
-		</div>
-	</div>
+		</span>
+	</span>
 {:else}
-	<div class="fit" style:--fit-length={sizing.length} style:--fit-word={sizing.longestWord}>
+	<span class="fit" style:--fit-length={sizing.length} style:--fit-word={sizing.longestWord}>
 		<span class="text">{text}</span>
-	</div>
+	</span>
 {/if}
 
 <style>
 	.fit {
+		display: block;
 		/* Average glyph advance and line height in em, and how many longest words each line
 		   break may waste. The defaults are cautious; text that may run a little long (it
 		   just takes more room) can loosen them. */

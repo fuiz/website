@@ -17,13 +17,14 @@
 </script>
 
 <FancyAnchorButtonBase {palette} {href} {download}>
-	<div class="content">
+	<span class="content">
 		{@render children?.()}
-	</div>
+	</span>
 </FancyAnchorButtonBase>
 
 <style>
 	.content {
+		display: block;
 		height: 100%;
 		padding: 5px;
 		font-weight: bold;

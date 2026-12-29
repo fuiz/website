@@ -41,12 +41,12 @@
 <section class="team">
 	<ShowcaseText center title={m.collab_over_comp()} description={m.collab_over_comp_desc()} />
 
-	<div class="scene" class:whole aria-hidden="true" {@attach inView(onVisible, 0.5)}>
+	<div class={['scene', { whole }]} aria-hidden="true" {@attach inView(onVisible, 0.5)}>
 		<span class="outline"></span>
 		{#each hands as hand, p (p)}
 			<div class="phone" style:--shift={1 - p}>
 				{#each hand as answer (answer)}
-					{@const Icon = symbols[answer].icon}
+					{const Icon = $derived(symbols[answer].icon)}
 					<span class="tile palette-{answer}"><Icon /></span>
 				{/each}
 			</div>

@@ -52,7 +52,7 @@
 		<!-- The question is in the middle of the screen, and the button where it always is. -->
 		<div class="next"><TextBar {onnext} text="" showNext={true} /></div>
 	{/if}
-	<div class="content" data-appear="2" class:alone={!media} {@attach shrinkToFit()}>
+	<div class={['content', { alone: !media }]} data-appear="2" {@attach shrinkToFit()}>
 		<QuestionHeader {questionText} {timeLeft} {timeStarted} onnext={media ? onnext : undefined} />
 		{#if timeStarted !== null && timeLeft === null}
 			<div class="progress" style:--duration="{timeStarted}ms">

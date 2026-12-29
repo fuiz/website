@@ -78,7 +78,7 @@
 		return (await checkGame(code)) === 'on' ? code : undefined;
 	}
 
-	let options = $state(lastGameOptions());
+	const options = $state(lastGameOptions());
 
 	// Kept as they change, not only on starting: a quiz with a problem sends the host off to
 	// the editor first.
@@ -207,9 +207,9 @@
 	{:else if !fuiz}
 		<MissingQuiz />
 	{:else}
-		{@const { config, uniqueId, versionId } = fuiz}
-		{@const lintMessage = lintProblemMessages(addIds(config))}
-		{@const fixSlide = onlyProblemSlide(addIds(config))}
+		{const { config, uniqueId, versionId } = $derived(fuiz)}
+		{const lintMessage = $derived(lintProblemMessages(addIds(config)))}
+		{const fixSlide = $derived(onlyProblemSlide(addIds(config)))}
 		<TypicalPage>
 			<form
 				bind:this={form}
@@ -267,8 +267,8 @@
 							{m.randomized_names()}
 						</Switch>
 						{#if options.nameStyle !== null}
-							{@const len = 'Roman' in options.nameStyle ? options.nameStyle.Roman : options.nameStyle.Petname}
-							{@const currentKind: StyleKey = 'Roman' in options.nameStyle ? 'Roman' : 'Pet'}
+							{const len = $derived('Roman' in options.nameStyle ? options.nameStyle.Roman : options.nameStyle.Petname)}
+							{const currentKind: StyleKey = $derived('Roman' in options.nameStyle ? 'Roman' : 'Pet')}
 							<div class="more" in:fly={arriving}>
 							<div class="style-grid">
 								{#each styleKinds as k (k)}
@@ -383,15 +383,15 @@
 						: undefined}
 				/>
 				<div class="start-row" data-keep="start">
-					<FancyButton disabled={loading || lintMessage !== undefined}>
-						<div id="button">
+					<FancyButton type="submit" disabled={loading || lintMessage !== undefined}>
+						<span id="button">
 							{#if loading}
-								{@const uploading = progress?.phase === 'uploading' ? progress : undefined}
-								{@const label = uploading
+								{const uploading = $derived(progress?.phase === 'uploading' ? progress : undefined)}
+								{const label = $derived(uploading
 									? m.uploading_images({ done: uploading.done, total: uploading.total })
 									: progress
 										? m.creating_game()
-										: m.start()}
+										: m.start())}
 								<!-- Counting images and making the game are separate indicators,
 								     so the switch between them starts the second one fresh. -->
 								{#key uploading !== undefined}
@@ -406,14 +406,14 @@
 							{:else}
 								{m.start()}
 							{/if}
-						</div>
+						</span>
 					</FancyButton>
 				</div>
 				{#await findOpenGame(uniqueId) then code}
 					{#if code !== undefined}
 						<div class="start-row">
 							<FancyAnchorButton palette="tertiary" href={resolve(localizeHref(`/host/${code}`))}>
-								<div class="back">{m.back_to_game()} <bdi>{code}</bdi></div>
+								<span class="back">{m.back_to_game()} <bdi>{code}</bdi></span>
 							</FancyAnchorButton>
 						</div>
 					{/if}
@@ -495,6 +495,7 @@
 	}
 
 	.back {
+		display: block;
 		padding: 0.1em 0.5em;
 		text-align: center;
 		font-family: var(--alternative-font);

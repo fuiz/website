@@ -9,7 +9,7 @@
 	 * where it is a flat fill.
 	 *
 	 * Renders an `<a>` if `href` is set, a `<button>` if `onclick` is set, otherwise a
-	 * `<div>`.
+	 * `<div>`, or the `as` it is given.
 	 *
 	 * To style the card itself (size, flex direction, font size), pass a `class` and
 	 * target it with `:global()` from the parent. Set `--card-bg` to change the
@@ -23,6 +23,7 @@
 		selected,
 		padding = '0.7em 0.8em',
 		gap,
+		as = 'div',
 		class: className,
 		...rest
 	}: {
@@ -34,6 +35,8 @@
 		selected?: boolean;
 		padding?: string;
 		gap?: string;
+		/** What it is, when it is neither a link nor a button. */
+		as?: 'div' | 'li';
 		class?: ClassValue;
 	} & Omit<HTMLAttributes<HTMLElement>, 'class' | 'children' | 'onclick'> = $props();
 
@@ -73,9 +76,9 @@
 		{@render children()}
 	</button>
 {:else}
-	<div {...rest} class={classes} style:--card-base={base} style:padding style:gap>
+	<svelte:element this={as} {...rest} class={classes} style:--card-base={base} style:padding style:gap>
 		{@render children()}
-	</div>
+	</svelte:element>
 {/if}
 
 <style>

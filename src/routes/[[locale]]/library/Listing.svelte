@@ -226,12 +226,12 @@
 	};
 
 	let langQuery = $state('');
-	let filteredLanguages = $derived.by(() => {
-		return availableLanguages
+	let filteredLanguages = $derived(
+		availableLanguages
 			.filter((code) => matchesLanguage(langQuery, code, locale))
 			.map((code) => ({ code, label: languageName(code) }))
-			.sort((a, b) => a.label.localeCompare(b.label, locale));
-	});
+			.sort((a, b) => a.label.localeCompare(b.label, locale))
+	);
 
 	let filtered = $derived(!isBrowsing({ ...wanted, term }));
 	/** Tiles name their language unless every result is in the same one */
@@ -265,7 +265,7 @@
 </script>
 
 {#snippet rowHeading(row: LibraryRow)}
-	{@const Icon = subjectIcon(row.subject ?? undefined)}
+	{const Icon = $derived(subjectIcon(row.subject ?? undefined))}
 	<h2>
 		<span class="row-icon">
 			{#if row.subject}
@@ -293,28 +293,28 @@
 	<header class="hero">
 		<h1>{m.library()}</h1>
 		<p class="tagline">{m.library_lede()}</p>
-		<form
-			class="search"
-			role="search"
-			oncompositionupdate={compose}
-			oncompositionend={() => (composing = false)}
-			onsubmit={(event) => {
-				event.preventDefault();
-				sendTerm.flush();
-				// puts a phone's keyboard away, so the results can be seen
-				if (matchMedia('(pointer: coarse)').matches) document.getElementById('search')?.blur();
-			}}
-		>
-			<Textfield
-				id="search"
-				required={false}
-				disabled={false}
-				bind:value={term}
-				placeholder={m.search()}
-				maxLength={MAX_TERM_LENGTH}
-				inputmode="search"
-			/>
-		</form>
+		<search class="search">
+			<form
+				oncompositionupdate={compose}
+				oncompositionend={() => (composing = false)}
+				onsubmit={(event) => {
+					event.preventDefault();
+					sendTerm.flush();
+					// puts a phone's keyboard away, so the results can be seen
+					if (matchMedia('(pointer: coarse)').matches) document.getElementById('search')?.blur();
+				}}
+			>
+				<Textfield
+					id="search"
+					required={false}
+					disabled={false}
+					bind:value={term}
+					placeholder={m.search()}
+					maxLength={MAX_TERM_LENGTH}
+					inputmode="search"
+				/>
+			</form>
+		</search>
 		<div class="filterbar">
 			<FilterMenu
 				id="filter-language"
@@ -412,8 +412,7 @@
 			</FilterMenu>
 			<button
 				type="button"
-				class="toggle"
-				class:active={wanted.community}
+				class={['toggle', { active: wanted.community }]}
 				aria-pressed={wanted.community}
 				title={m.community_fuiz_desc()}
 				onclick={() => navigate({ community: !wanted.community })}
@@ -440,8 +439,8 @@
 		</div>
 	</header>
 
-	<div class="announcement" role="status">{announcement}</div>
-	<section class="results" class:loading aria-busy={loading}>
+	<div class="sr-only" role="status">{announcement}</div>
+	<section class={['results', { loading }]} aria-busy={loading}>
 		{#if failed}
 			<div class="state">
 				<div class="ghost" aria-hidden="true"><GhostIcon height="1em" width="1em" /></div>
@@ -794,15 +793,6 @@
 	.see-all-name {
 		font-size: 0.75em;
 		opacity: 0.7;
-	}
-
-	/* only for screen readers */
-	.announcement {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
 	}
 
 	.close-matches {

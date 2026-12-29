@@ -47,12 +47,12 @@
 </script>
 
 <button class="trigger" type="button" popovertarget={id} style:anchor-name="--{id}">
-	<SectionLabel>{label}</SectionLabel>
-	<div class="value">
+	<SectionLabel as="span">{label}</SectionLabel>
+	<span class="value">
 		{@render leading?.()}
 		<span class="chosen">{current === undefined ? '' : map(current)}</span>
 		<span class="chev"><ExpandMore height="1.1em" width="1.1em" /></span>
-	</div>
+	</span>
 </button>
 
 <!-- Only listens to the options inside -->
@@ -69,8 +69,7 @@
 	{#each options as opt, i (i)}
 		<button
 			type="button"
-			class="opt"
-			class:selected={opt === current}
+			class={['opt', { selected: opt === current }]}
 			aria-pressed={opt === current}
 			onclick={() => {
 				selected = opt;

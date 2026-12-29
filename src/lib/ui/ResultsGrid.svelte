@@ -69,12 +69,13 @@
 
 {#snippet cells(row: PlayerRow)}
 	{#each questionTitles as title, index (index)}
-		{@const score = row.scores.at(index) ?? 0}
+		{const score = $derived(row.scores.at(index) ?? 0)}
 		<span
-			class="cell"
+			class={['cell', {
+				unscored: !scored[index],
+				wrong: scored[index] && row.outcomes[index] === 'wrong'
+			}]}
 			role={stacked ? 'img' : 'cell'}
-			class:unscored={!scored[index]}
-			class:wrong={scored[index] && row.outcomes[index] === 'wrong'}
 			data-level={scoreLevel(score, maxima.at(index) ?? 0)}
 			title="{row.name} — {index + 1}. {title}: {scored[index]
 				? outcomes[row.outcomes[index]](score)
@@ -283,15 +284,6 @@
 		font-size: 0.75em;
 		font-variant-numeric: tabular-nums;
 		text-align: end;
-		white-space: nowrap;
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
 		white-space: nowrap;
 	}
 

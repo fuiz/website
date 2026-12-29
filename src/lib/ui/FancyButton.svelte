@@ -9,7 +9,7 @@
 		muted = false,
 		interestfor = undefined,
 		active = true,
-		type = undefined,
+		type = 'button',
 		height = undefined,
 		pressed = undefined,
 		onclick = undefined,
@@ -32,13 +32,14 @@
 </script>
 
 <FancyButtonBase {type} {palette} {disabled} {muted} {interestfor} {active} {height} {pressed} {onclick}>
-	<div class="content">
+	<span class="content">
 		{@render children?.()}
-	</div>
+	</span>
 </FancyButtonBase>
 
 <style>
 	.content {
+		display: block;
 		height: 100%;
 		padding: 5px;
 		font-weight: 500;

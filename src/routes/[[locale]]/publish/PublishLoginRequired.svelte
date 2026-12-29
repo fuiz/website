@@ -10,7 +10,7 @@
 	<p class="desc">{m.connect_gitlab_desc()}</p>
 	<div class="cta">
 		<FancyAnchorButton href={gitLoginUrl} palette="gitlab">
-			<div class="cta-label">{m.connect_gitlab()}</div>
+			<span class="cta-label">{m.connect_gitlab()}</span>
 		</FancyAnchorButton>
 	</div>
 </div>
@@ -42,6 +42,7 @@
 	}
 
 	.cta-label {
+		display: block;
 		font-family: var(--alternative-font);
 		padding: 0 1em;
 	}

@@ -1,4 +1,4 @@
-import type { Action } from 'svelte/action';
+import type { Attachment } from 'svelte/attachments';
 
 /**
  * For an image shown filling its frame (`object-fit: cover`): an image with transparency, a
@@ -6,15 +6,13 @@ import type { Action } from 'svelte/action';
  * crop into, so filling the frame would cut into its subject; and it usually brings its own
  * empty margins, so it gets no padding on top. Opaque images keep filling the frame.
  */
-export const fitTransparent: Action<HTMLImageElement> = (img) => {
+export const fitTransparent: Attachment<HTMLImageElement> = (img) => {
 	const apply = () => {
 		img.style.objectFit = isTransparent(img) ? 'contain' : '';
 	};
 	if (img.complete && img.naturalWidth > 0) apply();
 	img.addEventListener('load', apply);
-	return {
-		destroy: () => img.removeEventListener('load', apply)
-	};
+	return () => img.removeEventListener('load', apply);
 };
 
 /** Results by image source, as an image is often shown in several places */

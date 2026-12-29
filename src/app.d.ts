@@ -34,6 +34,9 @@ declare global {
 	namespace svelteHTML {
 		interface HTMLAttributes {
 			interestfor?: string;
+			/** From svelte-dnd-action, while an item is dragged and once it is dropped. */
+			onconsider?: (event: CustomEvent<DndEvent<any>>) => void;
+			onfinalize?: (event: CustomEvent<DndEvent<any>>) => void;
 		}
 	}
 	namespace App {

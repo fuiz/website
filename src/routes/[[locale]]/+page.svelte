@@ -34,7 +34,7 @@
 	let answered = $state<(typeof fields)[number]>();
 
 	onMount(() => {
-		let answeredStored = remembered.get('answered');
+		const answeredStored = remembered.get('answered');
 		for (const field of fields) {
 			if (answeredStored === field) {
 				answered = field;
@@ -113,10 +113,10 @@
 				{/if}
 				<div class="hero-cta">
 					<FancyAnchorButton href={resolve(localizeHref('/create'))}>
-						<div class="hero-cta-inner">
+						<span class="hero-cta-inner">
 							<DrawingPencil height="1.2em" aria-hidden="true" />
-							<div>{m.create()}</div>
-						</div>
+							<span>{m.create()}</span>
+						</span>
 					</FancyAnchorButton>
 				</div>
 				<p class="terms">{m.free_no_account()}</p>

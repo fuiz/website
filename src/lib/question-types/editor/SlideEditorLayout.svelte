@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { getContext, type Snippet } from 'svelte';
+	import { type Snippet } from 'svelte';
+	import { on } from 'svelte/events';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { composes, copiedText, splitQuestion } from '$lib/typing';
 	import { LEFT_OUT, pasteAnswers, pasteInstead } from './answerList';
-	import { PROBLEM, type Problem } from './problem';
+	import { getProblem } from './problem';
 
 	let {
 		media,
@@ -18,8 +19,8 @@
 
 	let editor = $state<HTMLElement>();
 
-	const getProblem = getContext<(() => Problem | undefined) | undefined>(PROBLEM);
-	let problem = $derived(getProblem?.());
+	const currentProblem = getProblem();
+	let problem = $derived(currentProblem?.());
 
 	/** The answers there is room for, when more of them were pasted */
 	let room = $state<number>();
@@ -59,13 +60,10 @@
 	data-question
 	bind:this={editor}
 	oninput={() => (room = undefined)}
-	{@attach (element) => {
-		const leftOut = (event: Event) => {
+	{@attach (element) =>
+		on(element, LEFT_OUT, (event) => {
 			if (event instanceof CustomEvent) room = event.detail;
-		};
-		element.addEventListener(LEFT_OUT, leftOut);
-		return () => element.removeEventListener(LEFT_OUT, leftOut);
-	}}
+		})}
 >
 	<div class="header">
 		<!-- Only listens to the field inside -->

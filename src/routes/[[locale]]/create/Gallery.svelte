@@ -130,7 +130,7 @@
 	async function newCreation() {
 		if (making) return;
 		making = true;
-		let newSlide = {
+		const newSlide = {
 			lastEdited: Date.now(),
 			uniqueId: generateUuid(),
 			versionId: 0,
@@ -414,8 +414,7 @@
 		onchange={loadFromInput}
 	/>
 	<div
-		class="page"
-		class:dragging={dragDepth > 0}
+		class={['page', { dragging: dragDepth > 0 }]}
 	>
 		<header class="hero">
 			<h1>{m.create_title()}</h1>
@@ -423,8 +422,8 @@
 		</header>
 
 		<section class="recent">
-			<div class="recent-header" class:selecting class:bare={!creations.length}>
-				<h2 class:sr-only={!creations.length} tabindex="-1" bind:this={heading}>{m.recent_fuizzes()}</h2>
+			<div class={['recent-header', { selecting, bare: !creations.length }]}>
+				<h2 class={{ 'sr-only': !creations.length }} tabindex="-1" bind:this={heading}>{m.recent_fuizzes()}</h2>
 				<div class="actions">
 					{#if reports.length}
 						<!-- Reports live on each quiz's own page; this catches the ones whose quiz was
@@ -473,18 +472,18 @@
 					{#if creations.length}
 						<div class="action">
 							<FancyButton onclick={newCreation}>
-								<div class="new">
+								<span class="new">
 									<DrawingPencil height="1.2em" width="1.2em" />
 									{m.start_blank()}
-								</div>
+								</span>
 							</FancyButton>
 						</div>
 					{/if}
 				</div>
 			</div>
-			<div class="selbar-wrap" class:open={selecting} inert={!selecting} bind:this={selectionBar}>
+			<div class={['selbar-wrap', { open: selecting }]} inert={!selecting} bind:this={selectionBar}>
 				<div class="selbar">
-					<button
+					<button type="button"
 						class="clear"
 						title={m.clear_selection()}
 						bind:this={clearButton}
@@ -495,7 +494,7 @@
 					</button>
 					<span class="count" role="status">{m.selected_count({ count: selected.length })}</span>
 					{#if !allSelected}
-						<button class="clear" title={m.select_all()} onclick={selectAll}>
+						<button type="button" class="clear" title={m.select_all()} onclick={selectAll}>
 							<SelectAllIcon height="1.1em" width="1.1em" />
 							<span>{m.select_all()}</span>
 						</button>
@@ -518,7 +517,7 @@
 				</div>
 			</div>
 			{#if searchable}
-				<div class="search" role="search">
+				<search>
 					<Textfield
 						id="search"
 						required={false}
@@ -527,7 +526,7 @@
 						placeholder={m.search()}
 						inputmode="search"
 					/>
-				</div>
+				</search>
 			{/if}
 			{#if failure}
 				<p class="problem" role="alert">{failure}</p>
@@ -549,12 +548,12 @@
 				<p class="problem" role="alert">
 					{#if signedOut}
 						{m.backup_signed_out({ provider: db.remote.displayName })}
-						<button class="retry" onclick={() => backupProvider?.login(here())}>
+						<button type="button" class="retry" onclick={() => backupProvider?.login(here())}>
 							{m.log_in_again()}
 						</button>
 					{:else}
 						{m.backup_failed({ provider: db.remote.displayName })}
-						<button class="retry" onclick={onsync}>{m.retry()}</button>
+						<button type="button" class="retry" onclick={onsync}>{m.retry()}</button>
 					{/if}
 				</p>
 			{/if}
@@ -609,18 +608,18 @@
 					{#snippet actions()}
 						<div>
 							<FancyButton onclick={newCreation}>
-								<div class="new">
+								<span class="new">
 									<DrawingPencil height="1.2em" width="1.2em" />
 									{m.start_blank()}
-								</div>
+								</span>
 							</FancyButton>
 						</div>
 						<div>
 							<FancyAnchorButton palette="ghost" href={resolve(localizeHref('/library'))}>
-								<div class="new">
+								<span class="new">
 									<Books height="1.2em" width="1.2em" />
 									{m.browse_library()}
-								</div>
+								</span>
 							</FancyAnchorButton>
 						</div>
 					{/snippet}
@@ -839,17 +838,6 @@
 		width: 1.2em;
 		height: 1.2em;
 		flex: none;
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		margin: 0;
-		padding: 0;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	.recent-header {

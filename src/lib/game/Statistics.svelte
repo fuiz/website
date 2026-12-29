@@ -12,10 +12,9 @@
 <!-- The answers below say these numbers too, in words -->
 <div class="stats" aria-hidden="true" data-appear>
 	{#each statistics as { count, correct }, index (index)}
-		{@const symbol = symbolFor(look.symbols, index)}
+		{const symbol = $derived(symbolFor(look.symbols, index))}
 		<div
-			class={['bar-stack', paletteClass(index)]}
-			class:faded={!correct}
+			class={['bar-stack', paletteClass(index), { faded: !correct }]}
 			style:--height-pct={maximum === 0 ? 0 : count / maximum}
 		>
 			<div class="symbol">

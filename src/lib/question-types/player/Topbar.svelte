@@ -10,7 +10,6 @@
 </script>
 
 <script lang="ts">
-	import { getContext } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -26,6 +25,7 @@
 	import { theme } from '$lib/ui/theme.svelte';
 	import SettingsOutline from '~icons/ui/gear';
 	import SportsScore from '~icons/ui/cup';
+	import { getPlayerGame } from '$lib/question-types/player/game';
 
 	let {
 		name,
@@ -35,12 +35,11 @@
 		score?: number;
 	} = $props();
 
-	let gameCodeGetter = getContext<(() => string) | undefined>('gameCode');
-	let gameCode = $derived(gameCodeGetter?.());
+	const game = getPlayerGame();
+	let gameCode = $derived(game?.code);
 
 	// A game of only polls has no points to count, and others keep them to themselves.
-	const hasPoints = getContext<(() => boolean) | undefined>('hasPoints');
-	let showScore = $derived(score !== undefined && (hasPoints?.() ?? true));
+	let showScore = $derived(score !== undefined && (game?.hasPoints ?? true));
 
 	// svelte-ignore state_referenced_locally
 	const scoreFrom = previousScore(gameCode);
@@ -97,7 +96,7 @@
 			<DarkModeSwitcher />
 		</div>
 		<FancyButton onclick={confirmExit}>
-			<div class="leave-label">{m.exit()}</div>
+			<span class="leave-label">{m.exit()}</span>
 		</FancyButton>
 	</div>
 </Modal>
@@ -170,6 +169,7 @@
 	}
 
 	.leave-label {
+		display: block;
 		padding: 0.25em 1em;
 	}
 </style>

@@ -40,7 +40,7 @@
 	{onfocus}
 	{tabindex}
 	title={alt}
-	aria-label={label}
+	aria-label={label ?? alt}
 >
 	{@render children()}
 </button>

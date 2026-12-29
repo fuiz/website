@@ -150,15 +150,15 @@
 							onkeydown={onToolKey}
 						>
 							{#each pinTools as name (name)}
-								{@const Icon = TOOL_ICONS[name]}
+								{const Icon = $derived(TOOL_ICONS[name])}
 								<button
 									type="button"
-									class="tool"
-									class:active={tool === name}
+									class={['tool', { active: tool === name }]}
 									role="radio"
 									aria-checked={tool === name}
 									tabindex={tool === name ? 0 : -1}
 									title={TOOL_LABELS[name]()}
+									aria-label={TOOL_LABELS[name]()}
 									onclick={() => (tool = name)}
 								>
 									<Icon height="1.2em" />
@@ -168,18 +168,19 @@
 				{/if}
 						<!-- Actions rather than more ways to draw, so they sit outside the
 						     radio group and are styled as such. -->
-						<div class="actions" class:divided={scored}>
+						<div class={['actions', { divided: scored }]}>
 							{#if scored}
 							<button
 								type="button"
 								class="reset"
 								title={m.reset_area()}
+								aria-label={m.reset_area()}
 								onclick={() => (slide.correct_area = defaultShape())}
 							>
 								<Refresh height="1.1em" />
 							</button>
 							{/if}
-							<button type="button" class="reset" title={m.remove()} onclick={remove}>
+							<button type="button" class="reset" title={m.remove()} aria-label={m.remove()} onclick={remove}>
 								<DeleteOutline height="1.1em" />
 							</button>
 						</div>

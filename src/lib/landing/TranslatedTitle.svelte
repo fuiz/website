@@ -9,9 +9,9 @@
 </script>
 
 <h2 class="sr-only">{m.well_translated()}</h2>
-<div class="stack" class:center aria-hidden="true">
+<div class={['stack', { center }]} aria-hidden="true">
 	{#each texts as text (text.locale)}
-		<span class="title" class:shown={text.locale === shown} lang={text.locale} dir="auto">
+		<span class={['title', { shown: text.locale === shown }]} lang={text.locale} dir="auto">
 			{text.title}
 		</span>
 	{/each}
@@ -53,14 +53,5 @@
 			opacity var(--appear) var(--ease-out) var(--leave),
 			translate var(--appear) var(--ease-out) var(--leave),
 			visibility 0s;
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 </style>

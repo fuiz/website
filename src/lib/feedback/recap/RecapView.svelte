@@ -72,7 +72,7 @@
 	</div>
 	<div class="back">
 		<FancyButton palette="ghost" onclick={onback}>
-			<div class="back-label">{m.back_to_game()}</div>
+			<span class="back-label">{m.back_to_game()}</span>
 		</FancyButton>
 	</div>
 </div>
@@ -153,6 +153,7 @@
 	}
 
 	.back-label {
+		display: block;
 		padding: 0.2em 0.6em;
 	}
 </style>

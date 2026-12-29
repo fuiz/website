@@ -209,13 +209,12 @@
 				<div class="arrow-body"></div>
 				<div class="arrow-head"></div>
 			</div>
-			<ol role="list" class="list" class:long class:dragging={drag !== undefined} bind:this={list}>
+			<ol role="list" class={['list', { long, dragging: drag !== undefined }]} bind:this={list}>
 				{#each items as item, index (item.id)}
-					{@const symbol = symbolFor(look.symbols, item.id)}
+					{const symbol = $derived(symbolFor(look.symbols, item.id))}
 					<li
-						class="item"
+						class={['item', { held: drag?.from === index }]}
 						data-keep="item-{index}"
-						class:held={drag?.from === index}
 						style:translate={shifts ? `0 ${shifts[index]}px` : undefined}
 						animate:flip={{ duration: prefersReducedMotion.current ? 0 : 200 }}
 					>
@@ -223,14 +222,14 @@
 						<!-- The arrows beside it do the same from the keyboard. -->
 						<div class="tile" onpointerdown={(event) => grab(event, index)}>
 							<FancyButton active={false} palette={item.id} height="100%">
-								<div class="tile-content" data-spoken>
-									<div class="icon">
+								<span class="tile-content" data-spoken>
+									<span class="icon">
 										<symbol.icon title={symbol.label()} height="1em" width="1em" />
-									</div>
-									<div class="text" dir="auto">
+									</span>
+									<span class="text" dir="auto">
 										<span style:--longest={longestWord(item.answer)}>{item.answer}</span>
-									</div>
-								</div>
+									</span>
+								</span>
 							</FancyButton>
 						</div>
 						<div class="moves">
@@ -256,11 +255,11 @@
 		{#if axisLabels.to?.length}
 			<div class="axis-label" dir="auto" data-spoken>{axisLabels.to}</div>
 		{/if}
-		<div class="said" role="status">{said}</div>
+		<div class="sr-only" role="status">{said}</div>
 	</div>
 	{#snippet footer()}
-		<FancyButton>
-			<div class="submit">{m.submit()}</div>
+		<FancyButton type="submit">
+			<span class="submit">{m.submit()}</span>
 		</FancyButton>
 	{/snippet}
 </AnswerStage>
@@ -278,16 +277,8 @@
 		overflow-wrap: anywhere;
 	}
 
-	.said {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-
 	.submit {
+		display: block;
 		padding: 0.2em 0.6em;
 	}
 
@@ -374,6 +365,7 @@
 	}
 
 	.text {
+		display: block;
 		flex: 1;
 		min-width: 0;
 		text-align: center;

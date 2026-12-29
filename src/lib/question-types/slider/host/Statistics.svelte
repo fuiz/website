@@ -49,7 +49,7 @@
 	     already shows. The chart is the whole screen. -->
 	<div class="area">
 		<!-- The chart is a picture; this is what it says. -->
-		<p class="for-screen-readers" data-spoken>
+		<p class="sr-only" data-spoken>
 			{m.correct()}: {formatSliderValue(correct, range, unit)}.
 			{average === null
 				? m.nobody_answered()
@@ -71,15 +71,6 @@
 </StatisticsLayout>
 
 <style>
-	.for-screen-readers {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		margin: 0;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
 
 	.area {
 		position: relative;

@@ -63,13 +63,14 @@
 		bind:value
 	/>
 	</div>
-	<FancyButton disabled={answer === ''}>
-		<div class="submit">{m.submit()}</div>
+	<FancyButton type="submit" disabled={answer === ''}>
+		<span class="submit">{m.submit()}</span>
 	</FancyButton>
 </AnswerStage>
 
 <style>
 	.submit {
+		display: block;
 		padding: 0.2em 0.6em;
 	}
 </style>

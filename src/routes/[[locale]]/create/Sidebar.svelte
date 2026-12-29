@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
+	import { fromAction } from 'svelte/attachments';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { type DndEvent, dndzone, TRIGGERS } from 'svelte-dnd-action';
 	import { limits } from '$lib/limits';
@@ -320,7 +321,7 @@
 	bind:this={nav}
 	bind:clientHeight={navHeight}
 	id="sidebar"
-	class:bare={slides.length === 0}
+	class={{ bare: slides.length === 0 }}
 	aria-label={m.questions_title()}
 	style:--strip="{stripHeight}px"
 	style:--bar="{barInView}px"
@@ -329,9 +330,9 @@
 		<!-- Only listens to the questions inside -->
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div class="slides-wrap" bind:this={strip} bind:clientHeight={stripHeight} {onkeydown} {onclickcapture}>
-			<div
+			<ol
 				bind:this={section}
-				use:dndzone={{
+				{@attach fromAction(dndzone, () => ({
 					items: slides,
 					flipDurationMs: prefersReducedMotion.current ? 0 : DRAG_MS,
 					dropTargetStyle: {},
@@ -343,18 +344,16 @@
 					autoAriaDisabled: true,
 					zoneTabIndex: -1,
 					zoneItemTabIndex: -1
-				}}
+				}))}
 				role="list"
 				class="slides"
 				onconsider={handleConsider}
 				onfinalize={handleFinalize}
 			>
 				{#each slides as slide, index (slide.id)}
-					<div
+					<li
 						id="slide_{index}"
-						class="slide-wrap"
-						class:open={index === selectedSlideIndex}
-						role="listitem"
+						class={['slide-wrap', { open: index === selectedSlideIndex }]}
 						in:arrive={slide}
 						animate:glide={dragging ? { duration: DRAG_MS } : {}}
 					>
@@ -382,9 +381,9 @@
 								focusSelected();
 							}}
 						/>
-					</div>
+					</li>
 				{/each}
-			</div>
+			</ol>
 		</div>
 		<div class="notice" role="status">
 			{#if deleted}
@@ -398,12 +397,12 @@
 				disabled={slides.length >= limits.fuiz.maxSlidesCount}
 				onclick={add}
 			>
-				<div class="add-label">
+				<span class="add-label">
 					<span>
 						<Add height="1.2em" />
 						<span class="words">{m.add_slide()}</span>
 					</span>
-				</div>
+				</span>
 			</QuietButton>
 		</div>
 	</div>
@@ -491,6 +490,9 @@
 		flex-direction: column;
 		gap: 0.2em;
 		overflow: auto;
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 
 	.slide-wrap {
@@ -518,15 +520,6 @@
 		text-align: center;
 		font-weight: bold;
 		line-height: 1.2;
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	.notice:not(:empty) {

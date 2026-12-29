@@ -217,12 +217,11 @@
 	</button>
 {/snippet}
 
-<div class="track" class:has-results={hasResults} class:fill class:bare={!showBubble && !hasResults} style:--n={tickCount}>
+<div class={['track', { 'has-results': hasResults, fill, bare: !showBubble && !hasResults }]} style:--n={tickCount}>
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<!-- The input inside is the accessible control; this only handles pointers. -->
 	<div
-		class="rail"
-		class:interactive
+		class={['rail', { interactive }]}
 		bind:this={rail}
 		onpointerdown={interactive ? grab : undefined}
 		onpointermove={interactive ? drag : undefined}
@@ -245,14 +244,15 @@
 		<div class="ticks">
 			{#each { length: tickCount } as _, index (index)}
 				<span
-					class="tick"
+					class={['tick', {
+						target: index === targetIndex,
+						picked: correct === undefined && index === pickedIndex,
+						'in-margin': withinMargin(index),
+						empty: hasResults && counts[index] === 0
+					}]}
 					data-keep={interactive ? undefined : `tick-${index}`}
 					data-appear={interactive ? undefined : 2}
 					data-stretch
-					class:target={index === targetIndex}
-					class:picked={correct === undefined && index === pickedIndex}
-					class:in-margin={withinMargin(index)}
-					class:empty={hasResults && counts[index] === 0}
 					style:--h="{hasResults ? (counts[index] / maxCount) * 100 : 0}%"
 					title={hasResults ? `${format(snapSliderValue(tickValue(index), range))} — ${counts[index]}` : undefined}
 				>
@@ -260,8 +260,7 @@
 						<!-- Rides its own tick rather than a row of its own, so it points at
 						     the bar it names however tall that bar happens to be. -->
 						<span
-							class="bubble"
-							class:correct={correct !== undefined}
+							class={['bubble', { correct: correct !== undefined }]}
 							data-keep={interactive ? 'mine' : undefined}
 							style:--along="{(index / (tickCount - 1)) * 100}%"
 							style:--length={lengthOf(format(bubbleValue))}
@@ -324,7 +323,7 @@
 		</div>
 	{/if}
 
-	<div class="ends" class:wide={wideEnds}>
+	<div class={['ends', { wide: wideEnds }]}>
 		<span data-keep={interactive ? undefined : 'low'} data-appear={interactive ? undefined : 2}>{format(range.min)}</span>
 		{#if interactive && fine}
 			<div class="steps">

@@ -15,7 +15,7 @@
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { lintProblemMessages } from '$lib/question-types/lintMessages';
 	import { formatAccuracy, headcount, outcomeTotals, overallAccuracy } from '$lib/reports';
-	import { deleteCreation, type InternalReport, loadLocalOnly } from '$lib/storage';
+	import { deleteCreation, loadLocalOnly } from '$lib/storage';
 	import type { IdlessFullFuizConfig } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import CopyOutcome from '$lib/ui/CopyOutcome.svelte';
@@ -139,8 +139,8 @@
 {:else if !data.quiz}
 	<MissingQuiz />
 {:else}
-	{@const { fuiz, media, reports } = data.quiz}
-	{@const problems = lintProblemMessages(addIds(fuiz.config))}
+	{const { fuiz, media, reports } = $derived(data.quiz)}
+	{const problems = $derived(lintProblemMessages(addIds(fuiz.config)))}
 	<TypicalPage>
 		<div class="wrapper">
 			<div class="split">
@@ -161,7 +161,9 @@
 					</div>
 					<div class="panel-meta">
 						{m.slides_count({ count: fuiz.config.slides.length })}
-						· {m.edited_on({ date: dateFormat.format(fuiz.lastEdited) })}
+						· <time datetime={new Date(fuiz.lastEdited).toISOString()}>
+							{m.edited_on({ date: dateFormat.format(fuiz.lastEdited) })}
+						</time>
 					</div>
 
 					{#if failure}
@@ -169,14 +171,14 @@
 					{/if}
 					<div class="panel-actions">
 						<FancyButton onclick={() => goto(resolve(localizeHref(`/quiz/${id}/edit`)))}>
-							<div class="action"><Edit height="1.1em" width="1.1em" /> {m.edit()}</div>
+							<span class="action"><Edit height="1.1em" width="1.1em" /> {m.edit()}</span>
 						</FancyButton>
 						<FancyButton
 							palette="secondary"
 							disabled={problems !== undefined}
 							onclick={() => goto(resolve(localizeHref(`/quiz/${id}/host`)))}
 						>
-							<div class="action"><Slideshow height="1.1em" width="1.1em" /> {m.host()}</div>
+							<span class="action"><Slideshow height="1.1em" width="1.1em" /> {m.host()}</span>
 						</FancyButton>
 					</div>
 					{#if problems}
@@ -194,14 +196,16 @@
 					{#if reports.length}
 						<ol class="runs">
 							{#each reports as [reportId, report] (reportId)}
-								{@const t = outcomeTotals(report)}
+								{const t = $derived(outcomeTotals(report))}
 								<li>
 									<Card
 										href={resolve(localizeHref(`/reports/${reportId}`))}
 										padding="0.5em 0.6em"
 										class="run"
 									>
-										<span class="run-when">{timeFormat.format(report.playedAt)}</span>
+										<time class="run-when" datetime={new Date(report.playedAt).toISOString()}>
+											{timeFormat.format(report.playedAt)}
+										</time>
 										<span class="run-players" title={m.number_of_players()}>
 											<span class="sr-only">{m.number_of_players()}:</span>
 											<Groups height="1.1em" width="1.1em" />
@@ -362,15 +366,6 @@
 		gap: 0.25em;
 		opacity: 0.7;
 		font-variant-numeric: tabular-nums;
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	.run-bar {

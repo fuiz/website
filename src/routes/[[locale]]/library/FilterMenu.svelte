@@ -24,8 +24,7 @@
 
 <button
 	type="button"
-	class="pill"
-	class:active
+	class={['pill', { active }]}
 	popovertarget={id}
 	aria-label={label.startsWith(name) ? undefined : `${name}: ${label}`}
 	style:anchor-name="--{id}"

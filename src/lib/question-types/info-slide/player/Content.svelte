@@ -33,7 +33,7 @@
 			</div>
 		{/if}
 		<div class="text">
-			<h1 class:long={title.length > 60} dir="auto" data-spoken>{title}</h1>
+			<h1 class={{ long: title.length > 60 }} dir="auto" data-spoken>{title}</h1>
 			{#if body && showAnswers}
 				<p dir="auto" data-spoken>{body}</p>
 			{/if}

@@ -27,7 +27,7 @@
 	};
 </script>
 
-<div class="group" class:disabled={stuck !== undefined}>
+<div class={['group', { disabled: stuck !== undefined }]}>
 	<input
 		{id}
 		type="checkbox"

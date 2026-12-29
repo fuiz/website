@@ -18,7 +18,7 @@
 </script>
 
 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-<a href={resolveIfInternal(href)} target={newTab ? '_blank' : undefined} class:plain>
+<a href={resolveIfInternal(href)} target={newTab ? '_blank' : undefined} class={{ plain }}>
 	{@render children?.()}
 </a>
 

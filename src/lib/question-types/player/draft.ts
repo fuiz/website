@@ -1,5 +1,5 @@
-import { getContext } from 'svelte';
 import { remembered } from '$lib/remembered';
+import { getPlayerGame } from './game';
 
 /** An answer still being put together, and the question it is for. */
 export type Draft = {
@@ -36,8 +36,9 @@ export function draftFor(kept: string | null, slide: Omit<Draft, 'value'>): unkn
  * back when the connection was lost as they sent it. Call it while a component is set up.
  */
 export function keepDraft(phase: string, question: string) {
-	const code = getContext<(() => string) | undefined>('gameCode')?.();
-	const index = getContext<(() => number | undefined) | undefined>('slideIndex')?.();
+	const game = getPlayerGame();
+	const code = game?.code;
+	const index = game?.slideIndex;
 	const slide =
 		code === undefined || index === undefined
 			? undefined

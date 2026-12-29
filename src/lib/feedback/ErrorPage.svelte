@@ -35,13 +35,13 @@
 			{#if retry}
 				<div>
 					<FancyButton onclick={() => location.reload()}>
-						<div class="label strong">{m.retry()}</div>
+						<span class="label strong">{m.retry()}</span>
 					</FancyButton>
 				</div>
 			{/if}
 			<div>
 				<FancyAnchorButton href={way.href} palette={retry ? 'tertiary' : undefined}>
-					<div class="label">{way.label}</div>
+					<span class="label">{way.label}</span>
 				</FancyAnchorButton>
 			</div>
 		</div>
@@ -93,6 +93,7 @@
 	}
 
 	.label {
+		display: block;
 		padding: 0.1em 0.8em;
 	}
 

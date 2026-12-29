@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { setContext, tick, untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import type { PictureLoad } from '$lib/media/pictureLoad';
 	import * as m from '$lib/paraglide/messages.js';
 	import BrainstormOptionsBar from '$lib/question-types/brainstorm/editor/OptionsBar.svelte';
 	import { glideOver } from '$lib/question-types/editor/motion';
-	import { PROBLEM, type Problem } from '$lib/question-types/editor/problem';
+	import { type Problem, setProblem } from '$lib/question-types/editor/problem';
 	import FreeTextOptionsBar from '$lib/question-types/free-text/editor/OptionsBar.svelte';
 	import InfoSlideOptionsBar from '$lib/question-types/info-slide/editor/OptionsBar.svelte';
 	import { type LintIssue, lintSlide } from '$lib/question-types/lint';
@@ -122,7 +122,7 @@
 		if (!text || (inPlace && SHOWN_IN_PLACE.includes(issue))) return undefined;
 		return { text, inTitle: issue === 'text_too_long' && 'MultipleChoice' in activeSlide };
 	});
-	setContext(PROBLEM, () => problem);
+	setProblem(() => problem);
 
 	/** The pictures being read, by the question each is for */
 	const loads = new SvelteMap<Slide['id'], PictureLoad>();
@@ -137,7 +137,7 @@
 <div id="editor">
 	<Sidebar bind:this={sidebar} bind:slides={config.slides} bind:selectedSlideIndex {deleted} {ondeleted} {onundo} />
 	<main class="editor-main" bind:this={main}>
-		<h1>{config.title || m.fuiz_title()}</h1>
+		<h1 class="sr-only">{config.title || m.fuiz_title()}</h1>
 		{#key editor}
 			<SlideEditor slide={activeSlide} onadd={() => sidebar?.add()} onundo={deleted ? () => sidebar?.undoDelete() : undefined} {loads} onpicture={setPicture} />
 		{/key}
@@ -190,17 +190,6 @@
 		flex-direction: column;
 		background: var(--surface);
 		border-radius: 0.7em 0.7em 0 0;
-	}
-
-	/* The title is in a field at the top, which is no heading to those who go by them. */
-	h1 {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		margin: 0;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	@media only screen and (max-width: 900px) {

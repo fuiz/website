@@ -5,20 +5,17 @@
 	import OpenInFull from '~icons/ui/full-screen';
 	import CloseFullscreen from '~icons/ui/leave-full-screen';
 
-	let fullscreen = $state(false);
 	/** iPhones have no full screen for pages, and some embedded pages aren't allowed it. */
 	let available = $state(false);
 
 	let { fullscreenElement = undefined }: { fullscreenElement?: HTMLElement } = $props();
 
+	/** What fills the screen now, if anything does. */
+	let filling = $state<Element | null>();
+	const fullscreen = $derived(Boolean(filling));
+
 	onMount(() => {
-		const update = () => {
-			fullscreen = document.fullscreenElement !== null;
-		};
-		document.addEventListener('fullscreenchange', update);
 		available = document.fullscreenEnabled === true;
-		if (available) update();
-		return () => document.removeEventListener('fullscreenchange', update);
 	});
 
 	async function toggle() {
@@ -29,6 +26,8 @@
 		}
 	}
 </script>
+
+<svelte:document bind:fullscreenElement={filling} />
 
 {#if available}
 	<IconButton onclick={toggle} alt={fullscreen ? m.exit_fullscreen() : m.enter_fullscreen()}>

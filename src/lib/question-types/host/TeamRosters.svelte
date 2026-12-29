@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { getContext, onDestroy } from 'svelte';
+	import { onDestroy } from 'svelte';
 	import Modal from '$lib/feedback/Modal.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { HOST_TEAM_ROSTERS, type HostTeamRosters } from './types';
+	import { getHostTeamRosters } from './types';
 
-	const teamRosters = getContext<HostTeamRosters | undefined>(HOST_TEAM_ROSTERS);
+	const teamRosters = getHostTeamRosters();
 
 	const id = $props.id();
 
@@ -45,24 +45,23 @@
 	{:else}
 		<div class="teams-list">
 			{#each teams as team (team.name)}
-				{@const online = team.members.filter((member) => member.connected).length}
+				{const online = $derived(team.members.filter((member) => member.connected).length)}
 				<section class="team">
 					<div class="team-header">
 						<h3 class="team-name" dir="auto">{team.name}</h3>
-						<span class="team-count" class:short={online < team.members.length}>
+						<span class={['team-count', { short: online < team.members.length }]}>
 							{m.team_connected_count({ online, total: team.members.length })}
 						</span>
 					</div>
 					<div class="members">
 						{#each team.members as member (member.name)}
 							<span
-								class="member"
-								class:offline={!member.connected}
+								class={['member', { offline: !member.connected }]}
 								title={member.connected ? m.member_online() : m.member_offline()}
 							>
 								<bdi>{member.name}</bdi>
 								{#if !member.connected}
-									<span class="for-screen-readers">({m.member_offline()})</span>
+									<span class="sr-only">({m.member_offline()})</span>
 								{/if}
 							</span>
 						{/each}
@@ -140,15 +139,6 @@
 		/* The same height whatever script the name is in. */
 		line-height: 1.25;
 		overflow-wrap: anywhere;
-	}
-
-	.for-screen-readers {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	/* Struck through rather than merely faded, so it reads as absent on a

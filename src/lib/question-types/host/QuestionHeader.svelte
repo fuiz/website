@@ -30,7 +30,7 @@
 	{#if onnext && timeLeft === null && timeStarted === null}
 		<div class="next" data-next data-keep="next" data-appear>
 			<FancyButton onclick={onnext}>
-				<div class="next-padding">{m.next()}</div>
+				<span class="next-padding">{m.next()}</span>
 			</FancyButton>
 		</div>
 	{/if}
@@ -64,6 +64,7 @@
 	}
 
 	.next-padding {
+		display: block;
 		padding: 0.2em 0.4em;
 	}
 

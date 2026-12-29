@@ -47,7 +47,7 @@
 	<ol dir={getTextDirection()}>
 		{#each slide.answered ?? [] as item, index (index)}
 			<li data-keep="item-{index}">
-				<bdi class:in-place={isOver && slide.answers?.[index] === item}>{item}</bdi>
+				<bdi class={{ 'in-place': isOver && slide.answers?.[index] === item }}>{item}</bdi>
 			</li>
 		{/each}
 	</ol>
@@ -58,12 +58,12 @@
 		</span>
 	{/if}
 {:else if 'Scale' in slide}
-	{@const { answered, points, labels } = slide}
-	{@const end = answered === points?.[0] ? labels?.low : answered === points?.at(-1) ? labels?.high : undefined}
+	{const { answered, points, labels } = $derived(slide)}
+	{const end = $derived(answered === points?.[0] ? labels?.low : answered === points?.at(-1) ? labels?.high : undefined)}
 	<span class="point" data-keep="point-{answered}">{answered}</span>
 	{#if end}<bdi class="end">{end}</bdi>{/if}
 {:else if 'Pin' in slide}
-	{@const { correct_area: target, answered } = slide}
+	{const { correct_area: target, answered } = $derived(slide)}
 	<div class="pin">
 		<PinBoard
 			media={slide.media}
@@ -77,7 +77,7 @@
 	<span class="words" data-keep="mine">{slide.answered?.map(isolate).join(' · ')}</span>
 {:else if 'Brainstorm' in slide}
 	<!-- Their own ideas, unless it is the votes that were just given. -->
-	{@const { contributed, answered, ideas } = slide}
+	{const { contributed, answered, ideas } = $derived(slide)}
 	{#if answered !== undefined && (slide.Brainstorm === 'VotingAnnouncement' || contributed === undefined)}
 		{#each answered as picked (picked)}
 			<p data-keep="idea-{picked}"><bdi>{ideas?.[picked] ?? ''}</bdi></p>

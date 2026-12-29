@@ -1,23 +1,22 @@
 <script lang="ts">
-	import { getContext } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import FuizIcon from '~icons/custom/icon';
-	import { HOST_END, type HostEnd } from './types';
+	import { getHostEnd } from './types';
 
-	const end = getContext<HostEnd | undefined>(HOST_END);
+	const end = getHostEnd();
 	const leave = () => goto(resolve(localizeHref('/create')));
 
 	let exitDialog = $state<ConfirmationDialog>();
 </script>
 
-<button class="exit-fuiz" onclick={() => exitDialog?.open()}>
+<button type="button" class="exit-fuiz" onclick={() => exitDialog?.open()}>
 	<FuizIcon height="1em" width="1em" title={m.exit()} />
 	<!-- i18n-ignore -->
-	<div>fuiz</div>
+	<span>fuiz</span>
 </button>
 
 <ConfirmationDialog

@@ -28,7 +28,7 @@
 	// svelte-ignore state_referenced_locally
 	const draft = keepDraft('MultipleChoice', questionText);
 	// svelte-ignore state_referenced_locally
-	let selectedIndices = new SvelteSet<number>(draftPicks(draft.read(), answers.length));
+	const selectedIndices = new SvelteSet<number>(draftPicks(draft.read(), answers.length));
 	$effect(() => draft.write([...selectedIndices]));
 	let count = $derived(selectedIndices.size);
 	let texts = $derived(answers.map((a) => (showAnswers ? a?.Text : undefined)));
@@ -46,11 +46,11 @@
 	}
 </script>
 
-<div class="root" class:icons={!showAnswers}>
+<div class={['root', { icons: !showAnswers }]}>
 	<div class="grid-wrap">
-		<div class="grid" class:icon-grid={!showAnswers} class:mixed {@attach ignoreDoubleTaps}>
+		<div class={['grid', { 'icon-grid': !showAnswers, mixed }]} {@attach ignoreDoubleTaps}>
 			{#each texts as text, index (index)}
-				{@const symbol = symbolFor(look.symbols, index)}
+				{const symbol = $derived(symbolFor(look.symbols, index))}
 				<div class="choice" data-keep="answer-{index}">
 				<FancyButton
 					palette={index}
@@ -59,28 +59,28 @@
 					onclick={() => toggleIndex(index)}
 				>
 					{#if text}
-						<div class="row" data-spoken>
-							<div class="checkbox" class:checked={selectedIndices.has(index)}>
+						<span class="row" data-spoken>
+							<span class={['checkbox', { checked: selectedIndices.has(index) }]}>
 								{#if selectedIndices.has(index)}
 									<Check height="1em" width="1em" />
 								{/if}
-							</div>
-							<div class="text" dir="auto"><FitText {text} metrics={fit} /></div>
-							<div class="icon">
+							</span>
+							<span class="text" dir="auto"><FitText {text} metrics={fit} /></span>
+							<span class="icon">
 								<symbol.icon title={symbol.label()} height="1em" width="1em" />
-							</div>
-						</div>
+							</span>
+						</span>
 					{:else}
-						<div class="tile" data-spoken>
-							<div class="checkbox corner" class:checked={selectedIndices.has(index)}>
+						<span class="tile" data-spoken>
+							<span class={['checkbox corner', { checked: selectedIndices.has(index) }]}>
 								{#if selectedIndices.has(index)}
 									<Check height="1em" width="1em" />
 								{/if}
-							</div>
-							<div class="tile-icon">
+							</span>
+							<span class="tile-icon">
 								<symbol.icon title={symbol.label()} height="100%" width="100%" />
-							</div>
-						</div>
+							</span>
+						</span>
 					{/if}
 				</FancyButton>
 				</div>
@@ -95,7 +95,7 @@
 			<div class="bar" in:fade={{ duration: 150 }}>
 				<div class="pulse">
 					<FancyButton onclick={submit}>
-						<div class="bar-label">{m.submit()}</div>
+						<span class="bar-label">{m.submit()}</span>
 					</FancyButton>
 				</div>
 			</div>
@@ -337,6 +337,7 @@
 	}
 
 	.bar-label {
+		display: block;
 		text-align: center;
 		font-weight: 700;
 		/* The same height in every script. */

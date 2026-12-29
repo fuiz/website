@@ -76,16 +76,16 @@
 	<div class="actions">
 		<div class="action">
 			<FancyButton type="button" palette="ghost" onclick={close}>
-				<div class="action-label">
+				<span class="action-label">
 					{cancelText}
-				</div>
+				</span>
 			</FancyButton>
 		</div>
 		<div class="action">
 			<FancyButton type="button" onclick={handleConfirm} disabled={!allChecked}>
-				<div class="action-label">
+				<span class="action-label">
 					{confirmText}
-				</div>
+				</span>
 			</FancyButton>
 		</div>
 	</div>
@@ -139,6 +139,7 @@
 	}
 
 	.action-label {
+		display: block;
 		padding: 0.25em 1em;
 		white-space: nowrap;
 	}

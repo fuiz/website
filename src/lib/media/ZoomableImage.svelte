@@ -58,9 +58,7 @@
 {#if info}
 	<button
 		type="button"
-		class="thumb"
-		class:hug
-		class:away
+		class={['thumb', { hug, away }]}
 		bind:this={thumb}
 		title={m.enlarge_image()}
 		onclick={open}
@@ -88,6 +86,7 @@
 			type="button"
 			class="close"
 			title={m.close()}
+			aria-label={m.close()}
 			onclick={() => dialogElement?.close()}
 		>
 			<Close height="1em" width="1em" aria-hidden="true" />

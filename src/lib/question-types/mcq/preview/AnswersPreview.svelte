@@ -17,7 +17,7 @@
 	);
 </script>
 
-<div class="answers" class:revealed={showAnswers}>
+<div class={['answers', { revealed: showAnswers }]}>
 	{#each slide.answers as answer, answerIndex (answerIndex)}
 		<div class={['bar', paletteClass(answerIndex)]}>
 			{#if correctSet?.has(answerIndex)}

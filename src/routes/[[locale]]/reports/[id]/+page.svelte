@@ -98,18 +98,20 @@
 		{:else if !loaded}
 			{@render missing()}
 		{:else}
-			{@const { report, origin } = loaded}
-			{@const drifted =
-				origin !== undefined &&
+			{const { report, origin } = $derived(loaded)}
+			{const drifted =
+				$derived(origin !== undefined &&
 				report.fuizVersionId !== undefined &&
-				origin.versionId !== report.fuizVersionId}
+				origin.versionId !== report.fuizVersionId)}
 
 			<TypicalPage>
 				<div class="wrapper">
 					<h1 class="sr-only">{pageTitle.trim() || m.untitled()}</h1>
 					<ReportTitle {id} {report} bind:title={pageTitle} />
 					<div class="when">
-						{m.played_on({ date: dateFormat.format(report.playedAt) })}
+						<time datetime={new Date(report.playedAt).toISOString()}>
+							{m.played_on({ date: dateFormat.format(report.playedAt) })}
+						</time>
 						{#if report.gameCode}
 							· {m.game_code()}
 							{report.gameCode}
@@ -128,10 +130,10 @@
 							<FancyButton height="100%"
 								onclick={() => downloadResults({ ...report, title: pageTitle })}
 							>
-								<div class="action">
+								<span class="action">
 									<Download height="1.1em" width="1.1em" />
 									{m.download_results()}
-								</div>
+								</span>
 							</FancyButton>
 						</div>
 						{#if hasResponses(report)}
@@ -139,10 +141,10 @@
 								<FancyButton height="100%"
 									onclick={() => downloadResponses({ ...report, title: pageTitle })}
 								>
-									<div class="action">
+									<span class="action">
 										<Download height="1.1em" width="1.1em" />
 										{m.download_responses()}
-									</div>
+									</span>
 								</FancyButton>
 							</div>
 						{/if}
@@ -152,19 +154,19 @@
 									palette="secondary"
 									onclick={() => goto(resolve(localizeHref(`/quiz/${origin.id}`)))}
 								>
-									<div class="action">
+									<span class="action">
 										<Quiz height="1.1em" width="1.1em" />
 										{m.open_quiz()}
-									</div>
+									</span>
 								</FancyButton>
 							</div>
 						{/if}
 						<div class="action-container">
 							<FancyButton height="100%" palette="tertiary" onclick={() => deleteDialog?.open()}>
-								<div class="action">
+								<span class="action">
 									<Delete height="1.1em" width="1.1em" />
 									{m.delete_report()}
-								</div>
+								</span>
 							</FancyButton>
 						</div>
 					</div>
@@ -193,16 +195,6 @@
 		max-width: 70ch;
 		margin: 1em auto;
 		padding: 0 0.4em;
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		margin: 0;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	.failed {

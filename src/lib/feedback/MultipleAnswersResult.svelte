@@ -61,7 +61,7 @@
 </script>
 
 <PlayerLayout {name} {score} pendingVerdict={verdict} celebrate={verdict === 'Correct'}>
-	<div class="review" class:celebrate={verdict === 'Correct'}>
+	<div class={['review', { celebrate: verdict === 'Correct' }]}>
 		<div class="group" data-keep="group" data-keep-by="top">
 			<FeedbackSign
 				variant={verdict === 'Correct'

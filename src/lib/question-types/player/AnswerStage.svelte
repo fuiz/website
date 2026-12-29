@@ -34,7 +34,7 @@
 </script>
 
 <PlayerLayout {name} {score}>
-	<div class="stage" class:has-media={media}>
+	<div class={['stage', { 'has-media': media }]}>
 		<div class="about">
 			<div class="question"><TextBar text={questionText} fit /></div>
 			{#if media}

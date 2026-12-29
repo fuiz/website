@@ -113,14 +113,14 @@
 					{#snippet actions()}
 						<div>
 							<FancyAnchorButton href={resolve(localizeHref('/create'))}>
-								<div class="way">{m.your_quizzes()}</div>
+								<span class="way">{m.your_quizzes()}</span>
 							</FancyAnchorButton>
 						</div>
 					{/snippet}
 				</EmptyState>
 			{:else}
 				{#if searchable}
-					<div class="search" role="search">
+					<search>
 						<Textfield
 							id="search"
 							required={false}
@@ -129,7 +129,7 @@
 							placeholder={m.search()}
 							inputmode="search"
 						/>
-					</div>
+					</search>
 				{/if}
 				<p class="sr-only" role="status">{shown?.length ? '' : m.no_reports_found()}</p>
 				{#if !shown?.length}
@@ -165,20 +165,12 @@
 	}
 
 	.way {
+		display: block;
 		padding: 0 0.6em;
 	}
 
-	.search {
+	search {
 		margin-bottom: 0.8em;
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		padding: 0;
-		overflow: hidden;
-		clip-path: inset(50%);
 	}
 
 	.list {

@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { getContext, tick } from 'svelte';
+	import { tick } from 'svelte';
 	import { celebration, streakRun } from '$lib/feedback/celebration';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
+	import { getPlayerGame } from '$lib/question-types/player/game';
 	import LocalFireDepartment from '~icons/ui/flame';
 	import History from '~icons/ui/history';
 	import Lock from '~icons/ui/locked';
@@ -36,14 +37,14 @@
 		celebrate?: boolean;
 	} = $props();
 
-	const slideIndex = getContext<(() => number | undefined) | undefined>('slideIndex');
+	const game = getPlayerGame();
 
 	// The slide being shown is in the recap a moment before its screen goes, and would have
 	// two dots.
 	let entries = $derived(
 		pending === undefined
 			? recap.entries
-			: recap.entries.filter((entry) => entry.index !== slideIndex?.())
+			: recap.entries.filter((entry) => entry.index !== game?.slideIndex)
 	);
 
 	let run = $derived(celebrate ? streakRun(entries) : undefined);
@@ -205,7 +206,7 @@
 
 {#if entries.length > 0 || pending !== undefined}
 	<div class="row">
-		<nav class="pill" class:locked={recap.locked} class:celebrate aria-label={m.recap()}>
+		<nav class={['pill', { locked: recap.locked, celebrate }]} aria-label={m.recap()}>
 			<!-- Nothing to open until a question finishes, so no button to press. -->
 			{#if latest === undefined}
 				<span class="title">

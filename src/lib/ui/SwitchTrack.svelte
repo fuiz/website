@@ -36,8 +36,7 @@
 <button
 	type="button"
 	role="switch"
-	class="track"
-	class:with-icons={onIcon !== undefined || offIcon !== undefined}
+	class={['track', { 'with-icons': onIcon !== undefined || offIcon !== undefined }]}
 	data-on={checked}
 	aria-checked={checked}
 	aria-label={label}

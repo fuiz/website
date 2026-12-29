@@ -1,4 +1,4 @@
-import { getContext, setContext } from 'svelte';
+import { createOptionalContext } from '$lib/context';
 import type { Choice } from './replyParts';
 
 /** How a player's answer to a finished slide fared. */
@@ -38,13 +38,5 @@ export type Recap = {
 	view(index: number | undefined): void;
 };
 
-const key = Symbol('recap');
-
-export function setRecap(recap: Recap) {
-	setContext(key, recap);
-}
-
 /** `undefined` outside a game, like the demo pages. */
-export function getRecap(): Recap | undefined {
-	return getContext<Recap | undefined>(key);
-}
+export const [getRecap, setRecap] = createOptionalContext<Recap>();

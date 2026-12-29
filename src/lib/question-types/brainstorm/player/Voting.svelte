@@ -54,12 +54,11 @@
 	<p class="hint" data-spoken>{m.brainstorm_vote_hint({ count: votes })}</p>
 	<ul class="ideas" {@attach ignoreDoubleTaps}>
 		{#each ideas as idea, index (index)}
-			{@const chosen = picked.includes(index)}
+			{const chosen = $derived(picked.includes(index))}
 			<li data-keep="idea-{index}">
 				<button
 					type="button"
-					class="idea"
-					class:chosen
+					class={['idea', { chosen }]}
 					aria-pressed={chosen}
 					disabled={!chosen && maxVotes > 1 && picked.length >= maxVotes}
 					onclick={() => toggle(index)}
@@ -76,14 +75,14 @@
 		{/each}
 	</ul>
 	{#snippet footer()}
-		<FancyButton disabled={picked.length === 0}>
-			<div class="submit">
+		<FancyButton type="submit" disabled={picked.length === 0}>
+			<span class="submit">
 				{m.submit()}
 				{#if votes > 1 && picked.length > 0}
 					<!-- The hint that says how many is out of sight down a long list. -->
 					<span dir="ltr">({picked.length}/{votes})</span>
 				{/if}
-			</div>
+			</span>
 		</FancyButton>
 	{/snippet}
 </AnswerStage>
@@ -150,6 +149,7 @@
 	}
 
 	.submit {
+		display: block;
 		padding: 0.2em 0.6em;
 	}
 </style>

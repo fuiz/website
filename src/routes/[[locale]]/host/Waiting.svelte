@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getContext, tick, untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { cubicOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -19,11 +19,7 @@
 	import Audio from '$lib/media/Audio.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
-	import {
-		type BindableGameInfo,
-		HOST_TEAM_ROSTERS,
-		type HostTeamRosters
-	} from '$lib/question-types/host/types';
+	import { type BindableGameInfo, getHostTeamRosters } from '$lib/question-types/host/types';
 	import CopyOutcome from '$lib/ui/CopyOutcome.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import StatedIconButton from '$lib/ui/StatedIconButton.svelte';
@@ -67,7 +63,7 @@
 	// Undefined outside a live game (the component gallery), where there is no
 	// socket to ask and the control simply does not appear. Gated on `formed`
 	// as well, because this same screen serves the lobby, before any team exists.
-	const teamRosters = getContext<HostTeamRosters | undefined>(HOST_TEAM_ROSTERS);
+	const teamRosters = getHostTeamRosters();
 	const showingTeams = $derived(teamRosters?.enabled === true && teamRosters.formed);
 	/** The same button is pressed twice in a team game: to make the teams, and then to start. */
 	const formsTeams = $derived(teamRosters?.enabled === true && !teamRosters.formed);
@@ -498,7 +494,7 @@
 			</h1>
 			<div class="code-block">
 				{#if stage === 'empty'}<div class="code-back" bind:this={codeBack}></div>{/if}
-				<button
+				<button type="button"
 					data-keep="code"
 					class="code-button"
 					bind:this={copyButton}
@@ -511,7 +507,7 @@
 						{#each code as digit, i (i)}<span class="digit">{digit}</span>{/each}
 					</span>
 					<!-- Digit by digit, or it is read as one large number -->
-					<span class="for-screen-readers">{[...code].join(' ')}</span>
+					<span class="sr-only">{[...code].join(' ')}</span>
 				</button>
 				<CopyOutcome bind:this={outcome} source={copyButton} />
 				<QrCode url={actualUrl} smallSize="var(--qr-size)">
@@ -521,10 +517,10 @@
 			</div>
 			<div class="start-button" data-next data-appear data-keep={stage === 'empty' ? 'start-top' : 'start'}>
 				<FancyButton onclick={start} disabled={nextDisabled} height="100%">
-					<div class="start-label">
+					<span class="start-label">
 						{#if formsTeams}<Groups3Outline />{:else}<PlayArrow />{/if}
 						<span>{formsTeams ? m.make_teams() : m.start()}</span>
-					</div>
+					</span>
 				</FancyButton>
 			</div>
 			<div class="controls">
@@ -546,7 +542,7 @@
 					<span class="counted" aria-hidden="true">
 						{showingTeams ? m.teams_counted({ count }) : m.players_counted({ count })}
 					</span>
-					<span class="for-screen-readers" data-spoken>{spokenCount}</span>
+					<span class="sr-only" data-spoken>{spokenCount}</span>
 				</div>
 				<!-- Before anyone is in, the line under the code says so. -->
 				{#if bindableGameInfo.locked && stage !== 'empty'}
@@ -927,15 +923,6 @@
 		text-align: end;
 		font-weight: bold;
 		line-height: 1.2;
-	}
-
-	.for-screen-readers {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	/* The more have come, the more how many is the news. */

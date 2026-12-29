@@ -17,7 +17,7 @@
 	{/if}
 	{#each slide.answers as answer, answerIndex (answerIndex)}
 		<div class={['bar', paletteClass(answerIndex)]}>
-			<span class="bar-num" class:aside={showAnswers}>{answerIndex + 1}</span>
+			<span class={['bar-num', { aside: showAnswers }]}>{answerIndex + 1}</span>
 			{#if showAnswers}
 				<span class="bar-text" dir="auto">{answer}</span>
 			{/if}

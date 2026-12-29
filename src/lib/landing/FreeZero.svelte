@@ -27,7 +27,7 @@
 
 <section class="free">
 	<svg
-		class:shown
+		class={{ shown }}
 		viewBox="0 0 100 120"
 		aria-hidden="true"
 		{@attach inView(show, 0.3)}

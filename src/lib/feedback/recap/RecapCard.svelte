@@ -90,7 +90,7 @@
 						? m.your_answer()
 						: m.answer_from({ name: isolate(answeredBy) })}
 				</div>
-				<div class="value" dir="auto" class:struck={verdict === 'Incorrect' && !parts}>
+				<div class={['value', { struck: verdict === 'Incorrect' && !parts }]} dir="auto">
 					{#if parts}
 						{#each parts as part, i (i)}{#if part.wrong}<s class="struck">{part.text}</s>{:else}{part.text}{/if}{/each}
 					{:else}

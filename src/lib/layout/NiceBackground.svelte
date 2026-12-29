@@ -35,7 +35,7 @@
 {/snippet}
 
 <div class="root">
-	<div class="backdrop" class:pinned>
+	<div class={['backdrop', { pinned }]}>
 		{@render pattern()}
 		{#if flood}
 			<div class="flood" style:--origin={flood} aria-hidden="true">

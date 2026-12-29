@@ -33,7 +33,7 @@
 
 	<div class="caption">
 		<div class="exit-piece label-group" out:flyOut|global={{ x: -125, y: 30, rotate: -16 }}>
-			<div class="plank" data-spoken role="heading" aria-level="2"><span class="label">{label}</span></div>
+			<h2 class="plank" data-spoken><span class="label">{label}</span></h2>
 			{#if subtext}
 				<span class="subtext" data-spoken>{subtext}</span>
 			{/if}
@@ -86,8 +86,9 @@
 
 	.plank {
 		transform-origin: center bottom;
-		margin-inline: 1em;
+		margin: 0 1em;
 		padding: 0.5em 1em;
+		font: inherit;
 		text-align: center;
 		border-radius: 0.55em;
 		background: var(--secondary);

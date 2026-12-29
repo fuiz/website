@@ -26,6 +26,6 @@
 		if (onchange) onchange(state);
 	}}
 >
-	{@const Component = icon.component}
+	{const Component = $derived(icon.component)}
 	<Component height={size} />
 </IconButton>

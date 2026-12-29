@@ -27,7 +27,7 @@
 </script>
 
 <section class="join">
-	<div class="thread" class:shown aria-hidden="true" {@attach inView(show, 0.5)}>
+	<div class={['thread', { shown }]} aria-hidden="true" {@attach inView(show, 0.5)}>
 		{#each messages as message, i (i)}
 			<div class="message" style:--i={i}>
 				<span class="avatar palette-{message.palette}"></span>

@@ -31,14 +31,14 @@
 </script>
 
 <FancyButton palette={index} active={false}>
-	<div class="row">
-		<div class="check-cell">
+	<span class="row">
+		<span class="check-cell">
 			<Checkbox
 				{attention}
 				label={`${m.correct_answer()}: ${content.Text || index + 1}`}
 				bind:value={correct}
 			/>
-		</div>
+		</span>
 		<Textbox
 			bind:value={content.Text}
 			placeholder={m.answer_text()}
@@ -58,7 +58,7 @@
 				<DeleteOutline height="1.25em" />
 			</IconButton>
 		{/if}
-	</div>
+	</span>
 </FancyButton>
 
 <style>

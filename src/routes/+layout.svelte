@@ -41,7 +41,7 @@
 	 * Returns a function that can be called to clear the timer before it executes.
 	 */
 	const startTimer = (f: () => void, ms: number) => {
-		let timer = setTimeout(f, ms);
+		const timer = setTimeout(f, ms);
 		return () => {
 			clearTimeout(timer);
 		};
@@ -151,6 +151,18 @@
 		.loading::before {
 			animation: none;
 		}
+	}
+
+	/* Read out by a screen reader, and nowhere to be seen */
+	:global(.sr-only) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	/* Text people wrote, in whatever language, reads in its own direction, so its question

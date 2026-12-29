@@ -71,27 +71,26 @@
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div bind:this={types} {onkeydown}>
 	{#each slideGroups as { group, label } (group)}
-		{@const templates = slideTemplates.filter((template) => template.group === group)}
+		{const templates = $derived(slideTemplates.filter((template) => template.group === group))}
 		<section class="group">
 			<SectionLabel as="h3" --section-label-margin="0 0 0.4em">{label()}</SectionLabel>
 			<div class="slide-types">
 				{#each templates as template (template.key)}
 					<button
 						type="button"
-						class="slide-type"
+						class={['slide-type', { current: template.key === current }]}
 						data-type={template.key}
-						class:current={template.key === current}
 						aria-current={template.key === current ? 'true' : undefined}
 						onclick={() => {
 							modal?.close();
 							if (template.key !== current) onpick?.(template);
 						}}
 					>
-						<div class="slide-type-icon"><template.icon height="2em" width="2em" /></div>
-						<div class="slide-type-body">
-							<div class="slide-type-title">{template.label()}</div>
-							<div class="slide-type-desc">{template.description()}</div>
-						</div>
+						<span class="slide-type-icon"><template.icon height="2em" width="2em" /></span>
+						<span class="slide-type-body">
+							<span class="slide-type-title">{template.label()}</span>
+							<span class="slide-type-desc">{template.description()}</span>
+						</span>
 					</button>
 				{/each}
 			</div>
@@ -177,12 +176,14 @@
 	}
 
 	.slide-type-title {
+		display: block;
 		font-family: var(--alternative-font);
 		font-weight: 700;
 		font-size: 0.95em;
 	}
 
 	.slide-type-desc {
+		display: block;
 		font-size: 0.75em;
 		opacity: 0.65;
 		line-height: 1.3;

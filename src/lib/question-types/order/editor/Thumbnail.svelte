@@ -15,7 +15,7 @@
 </script>
 
 <ThumbnailLayout title={slide.title} media={slide.media} {warning}>
-	<div class="bars" class:pairs={slide.answers.length > 4}>
+	<div class={['bars', { pairs: slide.answers.length > 4 }]}>
 		{#each slide.answers as answer, i (answer.id)}
 			<div class={['bar', paletteClass(i)]}></div>
 		{/each}

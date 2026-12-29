@@ -66,8 +66,7 @@
 	</div>
 	<button
 		type="button"
-		class="thumb"
-		class:selected
+		class={['thumb', { selected }]}
 		aria-current={selected ? 'true' : undefined}
 		aria-keyshortcuts="Delete Alt+ArrowUp Alt+ArrowDown"
 		{tabindex}
@@ -134,15 +133,6 @@
 		border-radius: 0.5em;
 		overflow: hidden;
 		cursor: pointer;
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	@media (hover: hover) {

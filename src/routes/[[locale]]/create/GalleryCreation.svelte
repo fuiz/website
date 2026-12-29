@@ -67,7 +67,7 @@
 	};
 
 	function dateToString(date: Date): string {
-		let currentDate = new Date();
+		const currentDate = new Date();
 		if (currentDate.getFullYear() === date.getFullYear()) {
 			return dateFormatter(same_year).format(date);
 		} else {
@@ -114,9 +114,8 @@
 		{/if}
 
 		<!-- Both controls sit outside `.main`, which is itself an anchor. -->
-		<button
-			class="select"
-			class:shown={selecting || selected}
+		<button type="button"
+			class={['select', { shown: selecting || selected }]}
 			onclick={ontoggle}
 			aria-pressed={selected}
 			aria-label={m.select_item({ title })}
@@ -129,7 +128,7 @@
 			href={quizHref}
 			aria-label={title}
 			{onclick}
-			use:longPress={{ onlongpress: ontoggle }}
+			{@attach longPress(() => ontoggle())}
 			data-transition="cover"
 		>
 			<MediaContainer {media} fit="cover" />
@@ -146,13 +145,13 @@
 				href={quizHref}
 				tabindex="-1"
 				{onclick}
-				use:longPress={{ onlongpress: ontoggle }}
+				{@attach longPress(() => ontoggle())}
 			>
 				<span class="name-slot">
 					<span class="name" dir="auto" {title} data-transition="title">{title}</span>
 				</span>
 				<span class="desc">
-					<span>{dateToString(new Date(lastEdited))}</span> •
+					<time datetime={new Date(lastEdited).toISOString()}>{dateToString(new Date(lastEdited))}</time> •
 					<span>{m.slides_count({ count: slidesCount })}</span>
 				</span>
 			</a>
@@ -252,7 +251,7 @@
 	}
 
 	/* The line breaks between the date and the count, never inside them. */
-	.desc span {
+	.desc :is(span, time) {
 		white-space: nowrap;
 	}
 

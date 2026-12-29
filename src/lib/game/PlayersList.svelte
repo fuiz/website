@@ -79,11 +79,13 @@
 
 {#each players as [player, selected], index (player)}
 	<button
+		type="button"
 		data-name={player}
-		class="player"
-		class:kickable={onkick !== undefined && !selectable}
-		class:selected
-		class:armed={armed === player || pointed === player}
+		class={['player', {
+			kickable: onkick !== undefined && !selectable,
+			selected,
+			armed: armed === player || pointed === player
+		}]}
 		disabled={!interactive}
 		title={onkick !== undefined && !selectable ? m.remove_player({ name: player }) : undefined}
 		aria-label={onkick !== undefined && !selectable

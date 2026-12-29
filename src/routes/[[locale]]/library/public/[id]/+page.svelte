@@ -178,7 +178,7 @@
 	}
 
 	/** Question pictures that couldn't be loaded, which leave only their description */
-	let brokenPictures = $state<string[]>([]);
+	const brokenPictures = $state<string[]>([]);
 
 	/** The cover that couldn't be loaded, which gets the stand-in */
 	let brokenCover = $state<string>();
@@ -198,7 +198,7 @@
 {/snippet}
 
 {#snippet licenseName(name: string)}
-	{@const url = licenseUrl(name)}
+	{const url = $derived(licenseUrl(name))}
 	{#if url}
 		<a href={url} target="_blank" rel="license external noopener">{name}</a>
 	{:else}
@@ -234,7 +234,7 @@
 {#if license || !fuiz.generated}
 	<div class="pills">
 		{#if license}
-			{@const url = licenseUrl(license)}
+			{const url = $derived(licenseUrl(license))}
 			{#if url}
 				<a
 					class="pill"
@@ -285,8 +285,8 @@
 						<img
 							src={fuiz.thumbnail}
 							alt={fuiz.thumbnail_alt ?? ''}
-							use:fitTransparent
-							use:whenBroken={() => (brokenCover = fuiz.thumbnail ?? undefined)}
+							{@attach fitTransparent}
+							{@attach whenBroken(() => (brokenCover = fuiz.thumbnail ?? undefined))}
 						/>
 					{:else}
 						<div class="stand-in" aria-hidden="true"><MediaFallback /></div>
@@ -324,9 +324,9 @@
 					{#await data.details}
 						{@render pills(fuiz.license ?? undefined)}
 					{:then loaded}
-						{@const sources = loaded?.sources ?? []}
-						{@const license = loaded?.license ?? fuiz.license ?? undefined}
-						{@const basedOn = basedOnOf(sources)}
+						{const sources = $derived(loaded?.sources ?? [])}
+						{const license = $derived(loaded?.license ?? fuiz.license ?? undefined)}
+						{const basedOn = $derived(basedOnOf(sources))}
 						{#if basedOn.length}
 							<div class="based-on">
 								<SectionLabel>{m.based_on()}</SectionLabel>
@@ -401,17 +401,17 @@
 				</div>
 			{:then loaded}
 				{#if loaded}
-				{@const { config, sources } = loaded}
-				{@const basedOn = basedOnOf(sources)}
-				{@const imageCredits = sources.filter((source) => isImageCredit(source.url))}
-				<div class="slides-grid" role="list">
+				{const { config, sources } = $derived(loaded)}
+				{const basedOn = $derived(basedOnOf(sources))}
+				{const imageCredits = $derived(sources.filter((source) => isImageCredit(source.url)))}
+				<ol class="slides-grid" role="list">
 					{#each config.slides as slide, index (index)}
-						{@const title = getTitle(slide)}
-						{@const media = getMedia(slide)}
+						{const title = $derived(getTitle(slide))}
+						{const media = $derived(getMedia(slide))}
 						<Card
 							padding="0"
 							class="slide-card"
-							role="listitem"
+							as="li"
 							lang={describesItself(slide) ? undefined : fuiz.language}
 						>
 							{#if title}
@@ -421,7 +421,7 @@
 							{#if !('Pin' in slide)}
 								<div class="slide-media">
 									{#if media}
-										{@const info = getImageInfo(media)}
+										{const info = $derived(getImageInfo(media))}
 										{#if info && brokenPictures.includes(info.src)}
 											<p class="lost-media" dir="auto">{info.alt}</p>
 										{:else if info}
@@ -430,7 +430,7 @@
 												src={info.src}
 												alt={info.alt}
 												loading="lazy"
-												use:whenBroken={() => brokenPictures.push(info.src)}
+												{@attach whenBroken(() => brokenPictures.push(info.src))}
 											/>
 										{/if}
 									{/if}
@@ -440,7 +440,7 @@
 							<AnswersPreview {slide} {showAnswers} />
 						</Card>
 					{/each}
-				</div>
+				</ol>
 				{#if sources.length}
 					<section class="sources" aria-labelledby="sources-heading">
 						<h2 id="sources-heading">{m.sources()}</h2>
@@ -896,6 +896,9 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(22ch, 100%), 1fr));
 		gap: 0.5em;
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 
 	.slides-grid :global(.slide-card) {

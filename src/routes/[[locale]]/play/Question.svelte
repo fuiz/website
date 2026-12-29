@@ -31,7 +31,7 @@
 <PlayerLayout {name} {score}>
 	<!-- The question and the picture fade in as the announcement leaves, each by itself: all of
 	     the screen coming up from below would bring a scroll bar with it. -->
-	<div class="content" class:has-media={media}>
+	<div class={['content', { 'has-media': media }]}>
 		<!-- Above the picture, as on the screens to answer on. -->
 		<TextBar text={questionText} fit />
 		{#if media}

@@ -8,7 +8,7 @@
 		muted = false,
 		interestfor = undefined,
 		active = true,
-		type = undefined,
+		type = 'button',
 		height = undefined,
 		pressed = undefined,
 		children,
@@ -31,18 +31,17 @@
 </script>
 
 {#snippet body()}
-	<div class="back">
-		<div class="front">
+	<span class="back">
+		<span class="front">
 			{@render children?.()}
-		</div>
-	</div>
+		</span>
+	</span>
 {/snippet}
 
 {#if active}
 	<button
 		{type}
-		class={['root', paletteClass(palette)]}
-		class:disabled={disabled || muted}
+		class={['root', paletteClass(palette), { disabled: disabled || muted }]}
 		style:height={height ?? 'fit-content'}
 		disabled={disabled || !active}
 		aria-pressed={pressed}
@@ -55,8 +54,7 @@
 	</button>
 {:else}
 	<div
-		class={['root', paletteClass(palette)]}
-		class:disabled
+		class={['root', paletteClass(palette), { disabled }]}
 		style:height={height ?? 'fit-content'}
 	>
 		{@render body()}
@@ -82,6 +80,7 @@
 	}
 
 	.back {
+		display: block;
 		background-color: var(--btn-deep, var(--primary-deep));
 		transition: background-color var(--quick) var(--ease-out);
 		border-radius: 0.7em;
@@ -91,6 +90,7 @@
 	}
 
 	.front {
+		display: block;
 		background-color: var(--btn-bg, var(--primary));
 		border: 0.1em solid var(--btn-deep, var(--primary-deep));
 		border-radius: 0.7em;

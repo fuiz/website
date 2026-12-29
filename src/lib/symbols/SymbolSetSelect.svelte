@@ -54,11 +54,10 @@
 
 <div {id} bind:this={popoverEl} popover="auto" class="popover" style:position-anchor="--{id}">
 	{#each names as name (name)}
-		{@const set = symbolSets[name]}
+		{const set = $derived(symbolSets[name])}
 		<button
 			type="button"
-			class="option"
-			class:current={name === value}
+			class={['option', { current: name === value }]}
 			aria-pressed={name === value}
 			onclick={() => {
 				value = name;

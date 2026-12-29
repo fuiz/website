@@ -530,7 +530,7 @@
 			<ErrorMessage errorMessage={unsaved ? m.changes_not_saved() : m.download_failed()} />
 		</div>
 	{/if}
-	<p class="kept" class:empty={kept.length === 0} role="status">
+	<p class={['kept', { empty: kept.length === 0 }]} role="status">
 		{kept.length > 0 ? m.kept_both_versions({ titles: listNames(kept) }) : ''}
 	</p>
 	<Main bind:this={main} bind:config bind:selectedSlideIndex {deleted} {ondeleted} onundo={history.undo} />

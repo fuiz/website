@@ -43,10 +43,10 @@
 			</div>
 		</div>
 		<div class="actions">
-			<div class="position" role="status">{position}</div>
+			<div class="sr-only" role="status">{position}</div>
 			<p class="hint" data-spoken={pin ? undefined : ''}>{pin ? m.pin_move_hint() : m.pin_place_hint()}</p>
 			<FancyButton disabled={pin === undefined} onclick={() => pin && onanswer(pin)}>
-				<div class="submit">{m.submit()}</div>
+				<span class="submit">{m.submit()}</span>
 			</FancyButton>
 		</div>
 	</div>
@@ -93,16 +93,8 @@
 		opacity: 0.75;
 	}
 
-	.position {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-
 	.submit {
+		display: block;
 		padding: 0.2em 0.6em;
 	}
 

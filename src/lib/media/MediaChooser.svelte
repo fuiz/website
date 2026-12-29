@@ -1,6 +1,6 @@
 <script lang="ts">
 	import objectHash from 'object-hash';
-	import { getContext, onDestroy, type Snippet, tick, untrack } from 'svelte';
+	import { onDestroy, type Snippet, tick, untrack } from 'svelte';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
@@ -12,7 +12,7 @@
 	import DeleteOutline from '~icons/ui/bin';
 	import EditOutline from '~icons/ui/pencil';
 	import { prepareImage, readImage } from './convertImage';
-	import { PICTURE, type PictureSlot } from './pictureLoad';
+	import { getPictureSlot } from './pictureLoad';
 
 	let {
 		media = $bindable(),
@@ -23,7 +23,7 @@
 		picture?: Snippet<[remove: () => void]>;
 	} = $props();
 
-	const slot = getContext<PictureSlot>(PICTURE);
+	const slot = getPictureSlot();
 
 	let gone = false;
 	onDestroy(() => {
@@ -186,9 +186,7 @@
 	/>
 	<label
 		for="image_input"
-		class="dropzone palette-0"
-		class:drag-over={dragOver}
-		class:loading
+		class={['dropzone palette-0', { 'drag-over': dragOver, loading }]}
 		aria-busy={loading}
 	>
 		{#if loading}
@@ -202,12 +200,9 @@
 		{/if}
 	</label>
 {:else if 'Image' in media && 'Base64' in media.Image}
-	{@const currentAlt = media.Image.Base64.alt}
+	{const currentAlt = $derived(media.Image.Base64.alt)}
 	<div
-		class="image-card"
-		class:wide={picture}
-		class:drag-over={dragOver}
-		class:loading
+		class={['image-card', { wide: picture, 'drag-over': dragOver, loading }]}
 		aria-busy={loading}
 		in:appear
 	>

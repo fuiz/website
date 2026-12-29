@@ -51,14 +51,12 @@
 	};
 </script>
 
-<div class="container" class:compact>
+<div class={['container', { compact }]}>
 	<div
-		class="placard"
+		class={['placard', { 'on-colour': onColour, pale: variant === 'partial' }]}
 		data-keep="sign"
 		data-keep-by="width"
 		data-appear
-		class:on-colour={onColour}
-		class:pale={variant === 'partial'}
 		style:--sign-color={signs[variant].color}
 		aria-hidden="true"
 	>
@@ -76,9 +74,9 @@
 			<HourglassTop />
 		{/if}
 	</div>
-	<div class="caption" data-keep="caption" data-appear style:--cap-max={captionMaxWidth} role="heading" aria-level="2" data-spoken>
+	<h2 class="caption" data-keep="caption" data-appear style:--cap-max={captionMaxWidth} data-spoken>
 		{@render children()}
-	</div>
+	</h2>
 </div>
 
 <style>
@@ -157,6 +155,7 @@
 	}
 
 	.caption {
+		margin: 0;
 		font-size: 1.4em;
 		font-weight: bold;
 		text-align: center;

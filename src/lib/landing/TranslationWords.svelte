@@ -25,7 +25,7 @@
 			<li>
 				<button
 					type="button"
-					class:shown={locale === cycle.shown}
+					class={{ shown: locale === cycle.shown }}
 					aria-current={locale === current ? 'true' : undefined}
 					lang={locale}
 					onclick={() => chooseLocale(locale)}

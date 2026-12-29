@@ -31,10 +31,9 @@
 </script>
 
 {#if info}
-	{@const { src, alt } = info}
+	{const { src, alt } = $derived(info)}
 	<img
-		class="img"
-		class:broken
+		class={['img', { broken }]}
 		data-spoken
 		data-keep="picture"
 		data-appear
@@ -44,15 +43,8 @@
 		onload={() => {
 			failed = undefined;
 		}}
-		{@attach (image) => {
-			const { destroy } = whenBroken(image, () => lost(image, src)) ?? {};
-			return destroy;
-		}}
-		{@attach fit === 'cover' &&
-			((image) => {
-				const { destroy } = fitTransparent(image) ?? {};
-				return destroy;
-			})}
+		{@attach whenBroken((image) => lost(image, src))}
+		{@attach fit === 'cover' && fitTransparent}
 	/>
 	{#if broken}
 		{#if fit !== 'cover'}

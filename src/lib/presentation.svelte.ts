@@ -1,4 +1,4 @@
-import { getContext, setContext } from 'svelte';
+import { createOptionalContext } from './context';
 import { resolveSymbolSet, type SymbolSet } from './symbols';
 
 /**
@@ -18,12 +18,12 @@ export type Look = {
 	readonly symbols: SymbolSet;
 };
 
-const key = Symbol('presentation');
+const [getSetLook, setLook] = createOptionalContext<Look>();
 
 /** Sets how everything below looks. Takes a function, so it can change once the game says. */
 export function setPresentation(presentation: () => Presentation | undefined) {
-	const symbols = $derived.by(() => resolveSymbolSet(presentation()?.symbols));
-	setContext<Look>(key, {
+	const symbols = $derived(resolveSymbolSet(presentation()?.symbols));
+	setLook({
 		get symbols() {
 			return symbols;
 		}
@@ -34,5 +34,5 @@ const defaultLook: Look = { symbols: resolveSymbolSet(undefined) };
 
 /** How things should look here: as the host chose in a game, the default elsewhere. */
 export function getLook(): Look {
-	return getContext<Look | undefined>(key) ?? defaultLook;
+	return getSetLook() ?? defaultLook;
 }

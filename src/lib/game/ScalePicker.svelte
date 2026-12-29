@@ -94,13 +94,14 @@
      zero minimum happily invents empty tracks. When counts are shown the bars
      have to stay directly above their numbers, so that layout never wraps. -->
 <div
-	class="scale"
-	class:dense
-	class:odd={points.length % 2 === 1}
-	class:fill
-	class:has-counts={counts !== undefined}
-	class:has-ends={labels.low || labels.high}
-	class:roomy={interactive && points.length <= 4}
+	class={['scale', {
+		dense,
+		odd: points.length % 2 === 1,
+		fill,
+		'has-counts': counts !== undefined,
+		'has-ends': labels.low || labels.high,
+		roomy: interactive && points.length <= 4
+	}]}
 	style:--n={points.length}
 	style:--half={Math.ceil(points.length / 2)}
 >
@@ -113,15 +114,15 @@
 			{#if counts}
 				<div class="columns">
 					{#each points as point, index (point)}
-						{@const count = counts[index] ?? 0}
+						{const count = $derived(counts[index] ?? 0)}
 						<div class={['column', `palette-${paletteOf(point)}`]}>
 							<span class="column-space">
 								<span class="column-room" style:--h="{(count / maxCount) * 100}%">
 									<span class="column-bar" data-grow="up"></span>
 								</span>
 							</span>
-							<span class="tally" data-appear class:whole={count === total}>
-								<span class="for-screen-readers">{nameOf(point)}:</span>
+							<span class={['tally', { whole: count === total }]} data-appear>
+								<span class="sr-only">{nameOf(point)}:</span>
 								{tally(count)}
 							</span>
 						</div>
@@ -131,12 +132,11 @@
 
 			<div class="points" aria-hidden={counts ? 'true' : undefined}>
 				{#each points as point, index (point)}
-					{@const voted = (counts?.[index] ?? 0) > 0}
+					{const voted = $derived((counts?.[index] ?? 0) > 0)}
 					{#if interactive}
 						<button
 							type="button"
-							class={['point', `palette-${paletteOf(point)}`]}
-							class:selected={selected === point}
+							class={['point', `palette-${paletteOf(point)}`, { selected: selected === point }]}
 							data-keep="point-{point}"
 							aria-pressed={selected === point}
 							aria-label={nameOf(point)}
@@ -146,11 +146,12 @@
 						</button>
 					{:else}
 						<div
-							class={['point', `palette-${paletteOf(point)}`]}
-							class:selected={selected === point}
+							class={['point', `palette-${paletteOf(point)}`, {
+								selected: selected === point,
+								voted
+							}]}
 							data-keep="point-{point}"
 							data-appear="2"
-							class:voted
 						>
 							{point}
 						</div>
@@ -195,14 +196,6 @@
 </div>
 
 <style>
-	.for-screen-readers {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
 
 	.scale {
 		--chip: 3.2em;

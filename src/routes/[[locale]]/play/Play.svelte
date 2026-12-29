@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { setContext, tick, untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
+	import { on } from 'svelte/events';
 	import { browser } from '$app/environment';
 	import { env } from '$env/dynamic/public';
 	import { carryOver } from '$lib/animation/carryOver.svelte';
@@ -23,6 +24,7 @@
 	import { type Presentation, setPresentation } from '$lib/presentation.svelte';
 	import { isMcqAnswerCorrect } from '$lib/question-types/mcq/shared/correctness';
 	import { isPinOnTarget } from '$lib/question-types/pin/shared/correctness';
+	import { setPlayerGame } from '$lib/question-types/player/game';
 	import { isTypedAnswerCorrect } from '$lib/question-types/type-answer/shared';
 	import { remembered } from '$lib/remembered';
 	import type { PinPoint } from '$lib/types';
@@ -100,19 +102,22 @@
 
 	let points = $state<number>();
 
-	setContext('gameCode', () => code);
-	setContext('slideIndex', () =>
-		currentState && 'Slide' in currentState ? currentState.index : undefined
-	);
-
 	let recapEntries = $state<RecapEntry[]>([]);
 
-	// Whether the game keeps score, and shows it, is known from the first question that was
-	// marked: a game that keeps its scores to itself leaves the points out of the recap.
-	// Until then there is nothing to show but a zero.
-	setContext('hasPoints', () =>
-		recapEntries.some((entry) => entry.graded && typeof entry.points === 'number')
-	);
+	setPlayerGame({
+		get code() {
+			return code;
+		},
+		get slideIndex() {
+			return currentState && 'Slide' in currentState ? currentState.index : undefined;
+		},
+		// Known from the first question that was marked: a game that keeps its scores to
+		// itself leaves the points out of the recap. Until then there is nothing to show
+		// but a zero.
+		get hasPoints() {
+			return recapEntries.some((entry) => entry.graded && typeof entry.points === 'number');
+		}
+	});
 
 	let recapViewing = $state<number>();
 
@@ -435,7 +440,7 @@
 
 		// Listen for messages
 		socket.addEventListener('message', (event) => {
-			let newMessage: IncomingMessage = JSON.parse(event.data);
+			const newMessage: IncomingMessage = JSON.parse(event.data);
 			heard = true;
 			everHeard = true;
 			// Counted from the last word, as a long game's recap may take a slow phone a while.
@@ -444,7 +449,7 @@
 			const shown = currentState;
 			const known = stale ? undefined : currentState;
 
-			let {
+			const {
 				index: previousIndex = 0,
 				count: previousCount = 1,
 				score: previousScore = points || 0
@@ -767,7 +772,7 @@
 		const hide = () => {
 			if (document.visibilityState === 'hidden') hiddenAt = Date.now();
 		};
-		document.addEventListener('visibilitychange', hide);
+		const unlisten = on(document, 'visibilitychange', hide);
 		const stop = onReturn(() => {
 			const away = hiddenAt !== undefined;
 			const glance = hiddenAt !== undefined && Date.now() - hiddenAt < AWAY_MS;
@@ -780,7 +785,7 @@
 			connectServer(gameCode, 1);
 		});
 		return () => {
-			document.removeEventListener('visibilitychange', hide);
+			unlisten();
 			stop();
 		};
 	});
@@ -998,17 +1003,17 @@
 	<!-- Whatever went wrong, the way back is a code: another one, or this one again. -->
 	<Join {code} joining={currentState === undefined} problem={currentState?.Error} />
 {:else if 'Game' in currentState && 'NameChoose' in currentState.Game}
-	{@const { sending, error: errorMessage } = currentState.Game.NameChoose}
+	{const { sending, error: errorMessage } = $derived(currentState.Game.NameChoose)}
 	<ChooseName setName={requestName} {sending} {errorMessage} />
 {:else if screens === undefined}
 	<Loading />
 {:else if 'Game' in currentState}
-	{@const { AwaitPodium, ChooseTeammates, FindTeam, Summary, WaitingMobile } = screens}
-	{@const game = currentState.Game}
+	{const { AwaitPodium, ChooseTeammates, FindTeam, Summary, WaitingMobile } = $derived(screens)}
+	{const game = $derived(currentState.Game)}
 	{#if 'WaitingScreen' in game}
 		<WaitingMobile {name} />
 	{:else if 'Summary' in game}
-		{@const { score, points, config } = game.Summary}
+		{const { score, points, config } = $derived(game.Summary)}
 		{#snippet summary()}
 			<Summary name={setName && name} {score} recap={recapEntries} {points} {config} />
 		{/snippet}
@@ -1034,7 +1039,7 @@
 		/>
 	{/if}
 {:else if 'Slide' in currentState}
-	{@const {
+	{const {
 		MultipleAnswersResult,
 		PinBoard,
 		BrainstormIdeas,
@@ -1057,13 +1062,13 @@
 		Result,
 		SlideAnnouncement,
 		WaitingOthers
-	} = screens}
-	{@const { Slide: slide, index, count, score } = currentState}
+	} = $derived(screens)}
+	{const { Slide: slide, index, count, score } = $derived(currentState)}
 	{#snippet ownAnswerShown()}
 		<OwnAnswer {slide} {showAnswers} />
 	{/snippet}
 	{#if 'MultipleChoice' in slide}
-		{@const { MultipleChoice: kind, question, answers, media, results, answered, answer_mode } = slide}
+		{const { MultipleChoice: kind, question, answers, media, results, answered, answer_mode } = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement {name} {score} questionType="MultipleChoice" answerMode={answer_mode} pointsAwarded={slide.points_awarded ?? 0} />
 		{:else if kind === 'QuestionAnnouncement'}
@@ -1114,8 +1119,8 @@
 				{/if}
 		{/if}
 	{:else if 'Score' in slide}
-		{@const { points, position, behind, next, tied } = slide.Score}
-		{@const final = index + 1 === count}
+		{const { points, position, behind, next, tied } = $derived(slide.Score)}
+		{const final = $derived(index + 1 === count)}
 		{#snippet leaderboard()}
 			<Leaderboard {name} score={points} {position} {behind} {next} {tied} {final} earned={recapEntries.find((entry) => entry.index === index)?.points} />
 		{/snippet}
@@ -1127,7 +1132,7 @@
 			{@render leaderboard()}
 		{/if}
 	{:else if 'TypeAnswer' in slide}
-		{@const {
+		{const {
 			TypeAnswer: kind,
 			question,
 			answers,
@@ -1135,7 +1140,7 @@
 			answered,
 			accept_answers,
 			case_sensitive
-		} = slide}
+		} = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement {name} {score} questionType="TypeAnswer" pointsAwarded={slide.points_awarded ?? 0} />
 		{:else if kind === 'QuestionAnnouncement'}
@@ -1171,7 +1176,7 @@
 			</Result>
 		{/if}
 	{:else if 'Order' in slide}
-		{@const { Order: kind, question, answers, media, answered, axis_labels } = slide}
+		{const { Order: kind, question, answers, media, answered, axis_labels } = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement {name} {score} questionType="Order" pointsAwarded={slide.points_awarded ?? 0} />
 		{:else if kind === 'QuestionAnnouncement'}
@@ -1212,7 +1217,7 @@
 			</Result>
 		{/if}
 	{:else if 'Slider' in slide}
-		{@const { Slider: kind, question, media, range, unit, answered, correct, tolerance } = slide}
+		{const { Slider: kind, question, media, range, unit, answered, correct, tolerance } = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement {name} {score} questionType="Slider" pointsAwarded={slide.points_awarded ?? 0} />
 		{:else if kind === 'QuestionAnnouncement'}
@@ -1255,7 +1260,7 @@
 			</Result>
 		{/if}
 	{:else if 'Scale' in slide}
-		{@const { Scale: kind, question, media, points, labels, style, answered } = slide}
+		{const { Scale: kind, question, media, points, labels, style, answered } = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement
 				{name}
@@ -1292,7 +1297,7 @@
 			/>
 		{/if}
 	{:else if 'Poll' in slide}
-		{@const { Poll: kind, question, media, answers, answered } = slide}
+		{const { Poll: kind, question, media, answers, answered } = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement {name} {score} questionType="Poll" pointsAwarded={slide.points_awarded ?? 0} />
 		{:else if kind === 'QuestionAnnouncement'}
@@ -1321,7 +1326,7 @@
 			/>
 		{/if}
 	{:else if 'Pin' in slide}
-		{@const { Pin: kind, question, media, answered, scored, correct_area } = slide}
+		{const { Pin: kind, question, media, answered, scored, correct_area } = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement
 				{name}
@@ -1374,7 +1379,7 @@
 			{/if}
 		{/if}
 	{:else if 'FreeText' in slide}
-		{@const { FreeText: kind, question, media, mode, answered } = slide}
+		{const { FreeText: kind, question, media, mode, answered } = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement
 				{name}
@@ -1411,7 +1416,7 @@
 			/>
 		{/if}
 	{:else if 'Brainstorm' in slide}
-		{@const { Brainstorm: kind, question, media, ideas, answered, contributed } = slide}
+		{const { Brainstorm: kind, question, media, ideas, answered, contributed } = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement {name} {score} questionType="Brainstorm" pointsAwarded={slide.points_awarded ?? 0} />
 		{:else if kind === 'QuestionAnnouncement'}

@@ -152,8 +152,7 @@
 				<SectionLabel as="label" for="publish-author">{m.author()}</SectionLabel>
 				<input
 					id="publish-author"
-					class="text"
-					class:invalid={tried && missing.author}
+					class={['text', { invalid: tried && missing.author }]}
 					type="text"
 					autocomplete="name"
 					dir="auto"
@@ -162,7 +161,7 @@
 					aria-describedby="publish-author-help"
 					bind:value={author}
 				/>
-				<p id="publish-author-help" class="help" class:problem={tried && missing.author}>
+				<p id="publish-author-help" class={['help', { problem: tried && missing.author }]}>
 					{tried && missing.author ? m.need_author() : m.author_help()}
 				</p>
 			</div>
@@ -176,7 +175,7 @@
 			<SectionLabel as="h2">{m.library_guidelines()}</SectionLabel>
 			<div class="guidelines">
 				{#each guidelines as guideline (guideline.id)}
-					{@const checked = confirmed.includes(guideline.id)}
+					{const checked = $derived(confirmed.includes(guideline.id))}
 					<button
 						type="button"
 						id="publish-guideline-{guideline.id}"
@@ -200,8 +199,8 @@
 				<ErrorMessage errorMessage={blocked ?? publishError ?? ''} {fix} />
 			{/if}
 			<div class="button">
-				<FancyButton disabled={blocked !== undefined || progress !== undefined}>
-					<div class="btn-label">
+				<FancyButton type="submit" disabled={blocked !== undefined || progress !== undefined}>
+					<span class="btn-label">
 						{#if progress}
 							<!-- Sending the quiz and counting the steps are separate indicators,
 							     so the switch between them starts the second one fresh. -->
@@ -212,7 +211,7 @@
 						{:else}
 							{m.submit_for_review()}
 						{/if}
-					</div>
+					</span>
 				</FancyButton>
 			</div>
 		</div>

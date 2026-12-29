@@ -20,7 +20,9 @@
 
 <Card href={resolve(localizeHref(`/reports/${id}`))} gap="0.15em" data-fuiz={id}>
 	<span class="title" dir="auto" data-transition="title">{report.title.trim() || m.untitled()}</span>
-	<span class="when">{m.played_on({ date: dateFormat.format(report.playedAt) })}</span>
+	<time class="when" datetime={new Date(report.playedAt).toISOString()}>
+		{m.played_on({ date: dateFormat.format(report.playedAt) })}
+	</time>
 	<span class="stats">
 		<span class="stat" title={m.number_of_players()}>
 			<span class="sr-only">{m.number_of_players()}:</span>
@@ -59,15 +61,6 @@
 		font-size: 0.8em;
 		opacity: 0.8;
 		font-variant-numeric: tabular-nums;
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	.stat {

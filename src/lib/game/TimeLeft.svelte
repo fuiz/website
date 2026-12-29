@@ -7,7 +7,7 @@
 	let maxDigits = $derived(String(Math.ceil(timeStarted / 1000)).length);
 </script>
 
-<div class="container" class:flashing={timeLeft <= 5000}>
+<div class={['container', { flashing: timeLeft <= 5000 }]}>
 	<div class="hourglass" aria-hidden="true">
 		<div class="layer top-filled">
 			<Hourglass height="1.2em" />

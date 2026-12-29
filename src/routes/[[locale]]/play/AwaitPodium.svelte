@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { getContext, type Snippet, untrack } from 'svelte';
+	import { type Snippet, untrack } from 'svelte';
 	import FeedbackSign from '$lib/feedback/FeedbackSign.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import { getPlayerGame } from '$lib/question-types/player/game';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
 	import { podiumWait } from './podiumWait';
 
@@ -22,7 +23,7 @@
 		children: Snippet;
 	} = $props();
 
-	const code = getContext<() => string>('gameCode')();
+	const code = getPlayerGame()?.code ?? '';
 	let shown = $state(untrack(() => podiumWait(code, place, score)) === 0);
 
 	$effect(() => {

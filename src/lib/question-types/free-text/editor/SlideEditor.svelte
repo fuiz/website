@@ -31,7 +31,7 @@
 	{/snippet}
 
 	<div class="editor">
-		<div class="mock" class:cloud={isCloud}>
+		<div class={['mock', { cloud: isCloud }]}>
 			{#if isCloud}
 				<!-- Word-shaped blanks rather than sample words: the mock has to
 				     read the same in every language. -->

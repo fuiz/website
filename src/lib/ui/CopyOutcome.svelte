@@ -59,9 +59,7 @@
 	bind:this={popover}
 	popover="manual"
 	role="status"
-	class="fuiz-popover outcome"
-	class:below
-	class:failed={!working && result !== true}
+	class={['fuiz-popover outcome', { below, failed: !working && result !== true }]}
 >
 	{#if working}
 		<span class="spinner"><LoadingCircle borderWidth={2} /></span>

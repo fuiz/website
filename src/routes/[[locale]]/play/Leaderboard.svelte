@@ -4,13 +4,13 @@
 </script>
 
 <script lang="ts">
-	import { getContext } from 'svelte';
 	import { formatNumber } from '$lib/numbers';
 	import { medalColors } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
 	import Card from '$lib/ui/Card.svelte';
 	import WorkspacePremiumOutline from '~icons/ui/medal';
+	import { getPlayerGame } from '$lib/question-types/player/game';
 
 	let {
 		name,
@@ -36,8 +36,9 @@
 		final: boolean;
 	} = $props();
 
-	const game = getContext<(() => string) | undefined>('gameCode')?.();
-	const slideIndex = getContext<(() => number | undefined) | undefined>('slideIndex')?.() ?? 0;
+	const playerGame = getPlayerGame();
+	const game = playerGame?.code;
+	const slideIndex = playerGame?.slideIndex ?? 0;
 
 	/** The place before this question, if it was another. */
 	// svelte-ignore state_referenced_locally
@@ -58,7 +59,7 @@
 </script>
 
 <PlayerLayout {name} {score} centered leaves>
-	<div class="stack" class:final={final && score > 0} data-spoken>
+	<div class={['stack', { final: final && score > 0 }]} data-spoken>
 		{#if score === 0}
 			<!-- Everyone without points shares the bottom, so a medal would mean nothing. -->
 			<Card padding="0.5em 1em" class="none"><p>{final ? m.points_earned({ count: 0, shown: formatNumber(0) }) : m.no_points_yet()}</p></Card>
@@ -97,7 +98,7 @@
 						</p>
 					</Card>
 				{/if}
-				<p class="sticker" class:under={position >= 3}>
+				<p class={['sticker', { under: position >= 3 }]}>
 					{#if position < 3}
 						{final ? m.great_job() : m.keep_it_up()}
 					{:else}

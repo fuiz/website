@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getContext, onDestroy } from 'svelte';
+	import { onDestroy } from 'svelte';
 	import Modal from '$lib/feedback/Modal.svelte';
 	import { rememberMusic } from '$lib/gameOptions';
 	import Fullscreen from '$lib/layout/Fullscreen.svelte';
@@ -23,12 +23,9 @@
 	import TeamRosters from './TeamRosters.svelte';
 	import {
 		type BindableGameInfo,
-		HOST_AUTO_ADVANCE,
-		HOST_RESPONSES,
-		HOST_TEAM_ROSTERS,
-		type HostAutoAdvance,
-		type HostResponses,
-		type HostTeamRosters,
+		getHostAutoAdvance,
+		getHostResponses,
+		getHostTeamRosters,
 		type ResponseSummary,
 		type SharedGameInfo
 	} from './types';
@@ -56,11 +53,11 @@
 
 	// Absent outside a live game, and false in a game without teams. Any screen
 	// with a topbar is past team formation, so `enabled` is the whole check.
-	const teamRosters = getContext<HostTeamRosters | undefined>(HOST_TEAM_ROSTERS);
+	const teamRosters = getHostTeamRosters();
 
 	// Absent outside a live game (the component gallery), where there is no
 	// server to advance anything.
-	const autoAdvance = getContext<HostAutoAdvance | undefined>(HOST_AUTO_ADVANCE);
+	const autoAdvance = getHostAutoAdvance();
 
 	/** The running countdown, as a CSS animation already part-way through. */
 	let countdown = $derived.by(() => {
@@ -72,7 +69,7 @@
 
 	// Absent outside a live game (the component gallery), where the aggregate is
 	// all there is.
-	const hostResponses = getContext<HostResponses | undefined>(HOST_RESPONSES);
+	const hostResponses = getHostResponses();
 
 	/** Every player's own answer, once the server has replied. */
 	let players = $derived(hostResponses?.list);
@@ -126,7 +123,7 @@
 	<div class="controls">
 		{#if responses}
 			{#if openable}
-				<button class="responses" data-keep="count" data-appear onclick={openResponses} title={m.answered_count()} aria-label="{m.answered_count()}: {formatNumber(responses.count)}">
+				<button type="button" class="responses" data-keep="count" data-appear onclick={openResponses} title={m.answered_count()} aria-label="{m.answered_count()}: {formatNumber(responses.count)}">
 					<GroupsOutline height="1em" />
 					<span>{formatNumber(responses.count)}</span>
 				</button>

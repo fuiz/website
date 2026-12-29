@@ -32,11 +32,11 @@
 		}))
 	);
 
-	let filtered = $derived.by(() => {
-		return entries
+	let filtered = $derived(
+		entries
 			.filter((l) => matchesLanguage(query, l.code, getLocale()))
-			.sort((a, b) => a.en.localeCompare(b.en, getLocale()));
-	});
+			.sort((a, b) => a.en.localeCompare(b.en, getLocale()))
+	);
 
 	function pick(code: string) {
 		value = code;
@@ -93,7 +93,7 @@
 			<li>
 				<button
 					type="button"
-					class:current={value === code}
+					class={{ current: value === code }}
 					aria-current={value === code ? 'true' : undefined}
 				 onclick={() => pick(code)}>
 					<span class="native" lang={code}>{native}</span>

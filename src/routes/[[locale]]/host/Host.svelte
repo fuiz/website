@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { onMount, setContext, tick, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
+	import { on } from 'svelte/events';
 	import { env } from '$env/dynamic/public';
 	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import { getFuizOrigin } from '$lib/clientOnly';
@@ -29,14 +30,10 @@
 	import FreeTextStatistics from '$lib/question-types/free-text/host/Statistics.svelte';
 	import {
 		type BindableGameInfo,
-		HOST_AUTO_ADVANCE,
-		HOST_END,
-		HOST_RESPONSES,
-		HOST_TEAM_ROSTERS,
-		type HostAutoAdvance,
-		type HostEnd,
-		type HostResponses,
-		type HostTeamRosters,
+		setHostAutoAdvance,
+		setHostEnd,
+		setHostResponses,
+		setHostTeamRosters,
 		type TeamRoster
 	} from '$lib/question-types/host/types';
 	import InfoSlideContent from '$lib/question-types/info-slide/host/Content.svelte';
@@ -275,10 +272,10 @@
 				if (heardAt < asked) cut();
 			}, OFFLINE_MS);
 		};
-		window.addEventListener('offline', offline);
+		const unlisten = on(window, 'offline', offline);
 		return () => {
 			clearTimeout(timer);
-			window.removeEventListener('offline', offline);
+			unlisten();
 		};
 	});
 
@@ -286,7 +283,7 @@
 	function connectServer(code: string, attempt = 0) {
 		tabs?.postMessage(code);
 		let watcherId = remembered.get(code + '_host');
-		let socket = new WebSocket(env.PUBLIC_WS_URL + '/watch/' + code + '/' + (watcherId ?? ''));
+		const socket = new WebSocket(env.PUBLIC_WS_URL + '/watch/' + code + '/' + (watcherId ?? ''));
 
 		let finished = false;
 		let spokeAt = Infinity;
@@ -331,7 +328,7 @@
 		// Listen for messages
 		socket.addEventListener('message', (event) => {
 			if (handled || intentionallyClosed) return;
-			let newMessage: IncomingMessage = JSON.parse(event.data);
+			const newMessage: IncomingMessage = JSON.parse(event.data);
 			stopWaiting();
 			joined = true;
 			askedResults = false;
@@ -646,7 +643,7 @@
 	// The server has "ben" after "Zoe", where nobody looking for one name would.
 	const { compare: byName } = new Intl.Collator(getLocale(), { numeric: true });
 
-	setContext<HostResponses>(HOST_RESPONSES, {
+	setHostResponses({
 		request: () => onrequestresponses(),
 		get list() {
 			const index = resultsSlideIndex(currentState);
@@ -679,7 +676,7 @@
 		}, END_PATIENCE_MS);
 	}
 
-	setContext<HostEnd>(HOST_END, (exit) => {
+	setHostEnd((exit) => {
 		// The quiz is over already, and its results are behind the podium.
 		if (closingPodium) {
 			closingPodium = undefined;
@@ -705,7 +702,7 @@
 		expectReply();
 	});
 
-	setContext<HostTeamRosters>(HOST_TEAM_ROSTERS, {
+	setHostTeamRosters({
 		request: () => onrequestteamrosters(),
 		get list() {
 			return teamRosters;
@@ -718,7 +715,7 @@
 		}
 	});
 
-	setContext<HostAutoAdvance>(HOST_AUTO_ADVANCE, {
+	setHostAutoAdvance({
 		get running() {
 			return autoAdvance.running;
 		},
@@ -744,47 +741,41 @@
 		sendEvent(JSON.stringify({ Host: { Kick: name } }));
 	}
 
-	onMount(() => {
-		const handleKeydown = (e: KeyboardEvent) => {
-			// Held down, a key repeats, and would run through the quiz.
-			if (e.repeat) {
-				if (e.key === 'Enter' && e.target instanceof HTMLButtonElement) e.preventDefault();
-				return;
-			}
-			// With a modifier, it is a shortcut of the browser's, like switching tabs.
-			if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-			// Presenter remotes send one or the other, depending on the make.
-			// The space bar is easily hit, so it only moves on what waits for the host anyway.
-			const isSpace =
-				e.key === ' ' &&
-				document.activeElement === document.body &&
-				document.querySelector('.layout [data-next]') !== null;
-			if (e.key !== 'PageDown' && e.key !== 'ArrowRight' && !isSpace) return;
-			// In an open dialog, the key scrolls its list.
-			if (document.querySelector('dialog[open], :popover-open')) return;
-			// The space bar reads on before it moves on, as there is no way back to a list.
-			const column = document.querySelector('.column.scrolls');
-			if (isSpace && column && column.scrollHeight - column.clientHeight - column.scrollTop > 2) {
-				e.preventDefault();
-				column.scrollBy({ top: column.clientHeight * 0.85 });
-				return;
-			}
-			// Once the game is over, it scrolls the page.
-			if (currentScreen === undefined || (currentScreen === 'Summary' && !closingPodium)) return;
-			// Or the next screen would come up scrolled down.
+	function onkeydown(e: KeyboardEvent) {
+		// Held down, a key repeats, and would run through the quiz.
+		if (e.repeat) {
+			if (e.key === 'Enter' && e.target instanceof HTMLButtonElement) e.preventDefault();
+			return;
+		}
+		// With a modifier, it is a shortcut of the browser's, like switching tabs.
+		if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+		// Presenter remotes send one or the other, depending on the make.
+		// The space bar is easily hit, so it only moves on what waits for the host anyway.
+		const isSpace =
+			e.key === ' ' &&
+			document.activeElement === document.body &&
+			document.querySelector('.layout [data-next]') !== null;
+		if (e.key !== 'PageDown' && e.key !== 'ArrowRight' && !isSpace) return;
+		// In an open dialog, the key scrolls its list.
+		if (document.querySelector('dialog[open], :popover-open')) return;
+		// The space bar reads on before it moves on, as there is no way back to a list.
+		const column = document.querySelector('.column.scrolls');
+		if (isSpace && column && column.scrollHeight - column.clientHeight - column.scrollTop > 2) {
 			e.preventDefault();
-			onnext();
-		};
+			column.scrollBy({ top: column.clientHeight * 0.85 });
+			return;
+		}
+		// Once the game is over, it scrolls the page.
+		if (currentScreen === undefined || (currentScreen === 'Summary' && !closingPodium)) return;
+		// Or the next screen would come up scrolled down.
+		e.preventDefault();
+		onnext();
+	}
 
-		window.addEventListener('keydown', handleKeydown);
-
-		return () => {
-			window.removeEventListener('keydown', handleKeydown);
-			closeEvent();
-		};
-	});
+	onMount(() => () => closeEvent());
 </script>
 
+<svelte:window {onkeydown} />
 <!--
 	A game shows the quiz exactly as written: browsers that translate pages on their own (Edge,
 	Chrome) would otherwise translate questions and answers, which ruins a language quiz. The
@@ -825,8 +816,8 @@
 			standings={closingPodium.standings}
 		/>
 	{:else if 'Summary' in currentState.Game}
-		{@const { stats, player_count, config, options, results, team_mapping } =
-			currentState.Game.Summary}
+		{const { stats, player_count, config, options, results, team_mapping } =
+			$derived(currentState.Game.Summary)}
 		<Summary
 			{stats}
 			{player_count}
@@ -840,13 +831,13 @@
 		/>
 	{/if}
 {:else if 'Slide' in currentState}
-	{@const { Slide: slide, index, count } = currentState}
-	{@const gameInfo = {
+	{const { Slide: slide, index, count } = $derived(currentState)}
+	{const gameInfo = $derived({
 		gameCode: code,
 		questionIndex: index,
 		questionTotalCount: count,
 		nextDisabled
-	}}
+	})}
 	{#if 'Leaderboard' in slide && index + 1 === count && hasWinner(slide.Leaderboard.current)}
 		<Podium
 			{onnext}
@@ -866,14 +857,14 @@
 			leaves={closingPodium === undefined}
 		/>
 	{:else if 'MultipleChoice' in slide}
-		{@const {
+		{const {
 			MultipleChoice: kind,
 			question,
 			media,
 			answers,
 			answered_count: answeredCount,
 			results
-		} = slide}
+		} = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement
 				{onnext}
@@ -924,14 +915,14 @@
 			/>
 		{/if}
 	{:else if 'TypeAnswer' in slide}
-		{@const {
+		{const {
 			TypeAnswer: kind,
 			question,
 			media,
 			answers,
 			results,
 			case_sensitive: caseSensitive
-		} = slide}
+		} = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement
 				{onnext}
@@ -979,7 +970,7 @@
 			/>
 		{/if}
 	{:else if 'Order' in slide}
-		{@const { Order: kind, question, media, answers, results, axis_labels, answered_count } = slide}
+		{const { Order: kind, question, media, answers, results, axis_labels, answered_count } = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement
 				{onnext}
@@ -1034,7 +1025,7 @@
 			/>
 		{/if}
 	{:else if 'Slider' in slide}
-		{@const { Slider: kind, question, media, range, unit, correct, tolerance, results } = slide}
+		{const { Slider: kind, question, media, range, unit, correct, tolerance, results } = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement
 				{onnext}
@@ -1089,7 +1080,7 @@
 			/>
 		{/if}
 	{:else if 'Scale' in slide}
-		{@const { Scale: kind, question, media, points, labels, style, results } = slide}
+		{const { Scale: kind, question, media, points, labels, style, results } = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement
 				{onnext}
@@ -1140,7 +1131,7 @@
 			/>
 		{/if}
 	{:else if 'Poll' in slide}
-		{@const { Poll: kind, question, media, answers, results } = slide}
+		{const { Poll: kind, question, media, answers, results } = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement
 				{onnext}
@@ -1186,7 +1177,7 @@
 			/>
 		{/if}
 	{:else if 'Pin' in slide}
-		{@const { Pin: kind, question, media, correct_area, results, scored } = slide}
+		{const { Pin: kind, question, media, correct_area, results, scored } = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement
 				{onnext}
@@ -1232,7 +1223,7 @@
 			/>
 		{/if}
 	{:else if 'FreeText' in slide}
-		{@const { FreeText: kind, question, media, mode, results } = slide}
+		{const { FreeText: kind, question, media, mode, results } = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement
 				{onnext}
@@ -1280,7 +1271,7 @@
 			/>
 		{/if}
 	{:else if 'Brainstorm' in slide}
-		{@const { Brainstorm: kind, question, media, ideas, results } = slide}
+		{const { Brainstorm: kind, question, media, ideas, results } = $derived(slide)}
 		{#if kind === 'SlideAnnouncement'}
 			<SlideAnnouncement
 				{onnext}

@@ -21,13 +21,13 @@
 		<Language style="anchor-name: --lang-{id}" />
 	</IconButton>
 
-	<div {id} bind:this={popoverElement} popover="auto" class:up style:position-anchor="--lang-{id}">
+	<div {id} bind:this={popoverElement} popover="auto" class={{ up }} style:position-anchor="--lang-{id}">
 		<ul>
 			{#each localesByName as lang (lang)}
-				{@const current = getLocale() === lang}
+				{const current = $derived(getLocale() === lang)}
 				<li>
-					<button
-						class:current
+					<button type="button"
+						class={{ current }}
 						lang={lang}
 						aria-current={current ? 'true' : undefined}
 						onclick={() => handleLanguageSelect(lang)}

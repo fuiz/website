@@ -40,7 +40,7 @@
 	<!-- One group, centred: the sign, then what was answered. A right answer
 	     needs only a quiet reminder; anything else gets the card, with the
 	     question at its head. -->
-	<div class="screen" class:celebrate={correct}>
+	<div class={['screen', { celebrate: correct }]}>
 		<div class="group" data-keep="group" data-keep-by="top">
 			<FeedbackSign
 				variant={correct ? 'correct' : answered ? 'wrong' : 'time-up'}

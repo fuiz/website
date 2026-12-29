@@ -21,9 +21,8 @@
 
 {#if typeof message === 'string' ? message : message.length}
 	<div
-		class="message"
+		class={['message', { list: typeof message !== 'string' && message.length > 1 }]}
 		in:fade={{ duration: 150 }}
-		class:list={typeof message !== 'string' && message.length > 1}
 		style:--bg={background}
 		style:--fg={color}
 	>

@@ -71,7 +71,7 @@
 		autocorrect={literal ? 'off' : undefined}
 	/>
 	<label for={id}>{placeholder}</label>
-	<div id="error">
+	<div class="error">
 		<ErrorOutline height="1.2em" title={m.length_too_short()} />
 	</div>
 </div>
@@ -117,14 +117,14 @@
 		opacity: 1;
 	}
 
-	#error {
+	.error {
 		display: none;
 	}
 
 	input.show-invalid:invalid {
 		padding-inline-end: 1.8em;
 
-		& ~ #error {
+		& ~ .error {
 			color: var(--primary-ink);
 			display: flex;
 			justify-content: center;
