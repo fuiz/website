@@ -1,3 +1,4 @@
+import { picksFor } from '$lib/landing/readyMade';
 import { readLibraryQuery } from '$lib/libraryQuery';
 import { getLocale } from '$lib/paraglide/runtime';
 import { fixPublish } from '$lib/serverOnlyUtils';
@@ -22,8 +23,9 @@ const FRESH_MS = 10 * 60 * 1000;
 const picked = new Map<string, { at: number; fuizzes: PublishedFuiz[] }>();
 
 /**
- * A few quizzes from the library in the visitor's language. Those made by people come first,
- * and only ones with a picture: a row of empty covers says nothing.
+ * The quizzes picked for the visitor's language. Where the library doesn't have them, a few
+ * others: those made by people first, and only ones with a picture, as a row of empty covers
+ * says nothing.
  */
 async function getReadyMade(locals: App.Locals): Promise<PublishedFuiz[]> {
 	const db = locals.database;
@@ -32,6 +34,12 @@ async function getReadyMade(locals: App.Locals): Promise<PublishedFuiz[]> {
 	const kept = picked.get(locale);
 	if (kept && Date.now() - kept.at < FRESH_MS) return kept.fuizzes;
 	try {
+		const chosen = await Promise.all(picksFor(locale).ids.map((id) => db.getById(id)));
+		if (chosen.every((fuiz) => fuiz?.thumbnail_file)) {
+			const fuizzes = chosen.filter((fuiz) => fuiz !== null).map(fixPublish);
+			picked.set(locale, { at: Date.now(), fuizzes });
+			return fuizzes;
+		}
 		const { languages } = readLibraryQuery(
 			new URLSearchParams(),
 			locale,

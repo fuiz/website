@@ -17,7 +17,7 @@
 	import Anchor from '$lib/navigation/Anchor.svelte';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import { localizeHref } from '$lib/paraglide/runtime';
+	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
 	import DrawingPencil from '~icons/ui/drawing-pencil';
 	import type { Snapshot } from './$types';
@@ -30,6 +30,9 @@
 
 	/** Around the name, which is a link and stands elsewhere in each language */
 	const [beforeName, afterName] = m.run_by({ name: '\n' }).split('\n');
+
+	/** Said where it is another language than the page, though not for a kind of the same one. */
+	const isIn = (language: string | null) => language?.split('-')[0] === getLocale().split('-')[0];
 
 	const example = exampleQuestion();
 	let question = $state.raw<FirstQuestion>(example);
@@ -119,7 +122,11 @@
 				</div>
 				<div class="shelf">
 					{#each data.readyMade as fuiz (fuiz.id)}
-						<OnlinePublised data={fuiz} showCommunity={false} />
+						<OnlinePublised
+							data={fuiz}
+							showCommunity={false}
+							showLanguage={!isIn(fuiz.language)}
+						/>
 					{/each}
 				</div>
 			</section>

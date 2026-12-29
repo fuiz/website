@@ -27,7 +27,7 @@ export const arrive: Attachment<HTMLElement> = (scene) => {
 				);
 			}
 		},
-		{ threshold: 0.5 }
+		{ threshold: 0.35 }
 	);
 	observer.observe(scene);
 	return () => observer.disconnect();

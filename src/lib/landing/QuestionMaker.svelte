@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { scale } from 'svelte/transition';
+	import { isStill } from '$lib/animation/settle';
 	import EmptyAnswerButton from '$lib/game/EmptyAnswerButton.svelte';
 	import TextAnswerButton from '$lib/game/TextAnswerButton.svelte';
 	import { limits } from '$lib/limits';
@@ -73,7 +75,9 @@
 		<PhoneFrame question={question.title}>
 			<div class={['tiles', { symbols: written.length === 0 }]}>
 				{#each written as { text, index } (index)}
-					<TextAnswerButton {index} answerText={text} correct={undefined} {fit} />
+					<div class="tile" in:scale={{ start: 0.9, duration: isStill() ? 0 : 220 }}>
+						<TextAnswerButton {index} answerText={text} correct={undefined} {fit} />
+					</div>
 				{:else}
 					{#each question.answers.keys() as index (index)}
 						<EmptyAnswerButton {index} />
@@ -196,6 +200,14 @@
 	/* Beside a name this large, the symbol is there to be seen too. */
 	.tiles :global(.row > .icon) {
 		font-size: 1.5em;
+	}
+
+	.tile {
+		min-height: 0;
+	}
+
+	.tile > :global(*) {
+		height: 100%;
 	}
 
 	.tiles.symbols {
