@@ -210,12 +210,15 @@
 		margin-bottom: 0.7em;
 	}
 
-	/* The first screen, whatever its height, unless there is no room for the question. */
+	/*
+	 * The first screen but for the next heading, whatever its height, unless there is no room for
+	 * the question.
+	 */
 	.first {
 		display: grid;
 		grid-template:
 			'title create' auto
-			'maker maker' minmax(20rem, 1fr)
+			'maker maker' minmax(17rem, 1fr)
 			'problem problem' auto / minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 1.3em 1.5em;
@@ -223,8 +226,12 @@
 	}
 
 	@media (width > 43.75rem) {
+		.first + section {
+			padding-top: 5em;
+		}
+
 		.first {
-			min-height: min(100svh - 6.7rem, 48rem);
+			min-height: min(100svh - 15.8rem, 44rem);
 		}
 	}
 
@@ -370,6 +377,12 @@
 
 		.last .create {
 			min-height: 0;
+		}
+
+		/* Level with the button, not with what is under it too. */
+		.first h1 {
+			align-self: start;
+			margin-top: 0.06em;
 		}
 	}
 

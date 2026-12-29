@@ -318,8 +318,8 @@
 			--selected: rgb(255 251 245 / 14%);
 			--shadow-color: #000;
 			/* The darkest answers get an edge lighter than their face: a darker one is lost on the page. */
-			--btn-deep-1: hsl(205, 70%, 44%);
-			--btn-deep-2: hsl(120, 55%, 30%);
+			--btn-deep-1: hsl(205, 70%, 38%);
+			--btn-deep-2: hsl(120, 60%, 25%);
 			--btn-deep-4: hsl(318, 55%, 40%);
 			--btn-deep-7: hsl(0, 0%, 38%);
 			/* Lighter than the fills, to read as text on the dark page. */
@@ -331,7 +331,7 @@
 			--btn-ink-4: hsl(318, 75%, 67%);
 			--btn-ink-5: hsl(179, 75%, 38%);
 			--btn-ink-6: hsl(276, 75%, 71%);
-			--btn-ink-7: hsl(0, 0%, 60%);
+			--btn-ink-7: hsl(0, 0%, 72%);
 			--correct-soft: hsl(205 75% 57% / 60%);
 			--danger: #ffb4ab;
 			--danger-container: #8c1d18;
@@ -427,8 +427,8 @@
 			--selected: rgb(255 251 245 / 14%);
 			--shadow-color: #000;
 			/* The darkest answers get an edge lighter than their face: a darker one is lost on the page. */
-			--btn-deep-1: hsl(205, 70%, 44%);
-			--btn-deep-2: hsl(120, 55%, 30%);
+			--btn-deep-1: hsl(205, 70%, 38%);
+			--btn-deep-2: hsl(120, 60%, 25%);
 			--btn-deep-4: hsl(318, 55%, 40%);
 			--btn-deep-7: hsl(0, 0%, 38%);
 			/* Lighter than the fills, to read as text on the dark page. */
@@ -440,7 +440,7 @@
 			--btn-ink-4: hsl(318, 75%, 67%);
 			--btn-ink-5: hsl(179, 75%, 38%);
 			--btn-ink-6: hsl(276, 75%, 71%);
-			--btn-ink-7: hsl(0, 0%, 60%);
+			--btn-ink-7: hsl(0, 0%, 72%);
 			--correct-soft: hsl(205 75% 57% / 60%);
 			--danger: #ffb4ab;
 			--danger-container: #8c1d18;

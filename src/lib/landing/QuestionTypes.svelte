@@ -42,16 +42,19 @@
 
 	const guesses = [
 		[30, 1],
-		[50, 2],
+		[45, 1],
 		[60, 2],
+		[65, 1],
 		[70, 3],
 		[80, 4],
+		[85, 2],
 		[90, 3],
 		[95, 3],
-		[100, 9],
+		[100, 8],
 		[105, 3],
 		[110, 1],
-		[120, 1]
+		[115, 1],
+		[130, 1]
 	].map(([value, count]) => ({ value, count }));
 </script>
 
@@ -75,11 +78,11 @@
 	<div>
 		<div class="scene slider" inert aria-hidden="true" {@attach arrive}>
 			<SliderTrack
-				range={{ min: 0, max: 200, step: 5 }}
+				range={{ min: 0, max: 150, step: 5 }}
 				unit="°C"
 				correct={100}
 				tolerance={5}
-				average={87}
+				average={88}
 				distribution={guesses}
 				fill
 			/>
@@ -156,6 +159,7 @@
 	/* In step with its word, down to what can be read. */
 	.cloud :global(.count) {
 		font-size: max(0.45em, 0.7rem);
+		opacity: 0.85;
 	}
 
 	.slider {
@@ -183,13 +187,20 @@
 		font-size: 1.45em;
 	}
 
-	.sizes :global(.icon) {
-		font-size: 1.15em;
+	/* The name right after its symbol, as on the big screen at the top. */
+	.sizes :global(.row) {
+		gap: 0.35em;
+		padding-inline-start: 0.2em;
 	}
 
-	/* As much on the other side as the symbol takes, so the name is in the middle. */
+	.sizes :global(.icon) {
+		padding: 0;
+		font-size: 1.3em;
+	}
+
 	.sizes :global(.text) {
-		padding-inline-end: 1.61em;
+		justify-content: start;
+		text-align: start;
 	}
 
 	.axis {
