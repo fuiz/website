@@ -9,6 +9,7 @@
 		getLocalCreations,
 		getLocalReports,
 		loadDatabase,
+		loadLocalOnly,
 		syncRemote,
 		syncRemoteReports
 	} from '$lib/storage';
@@ -49,7 +50,10 @@
 			if (flag.cancelled || !isGallery(status)) return;
 			const fresh = await getLocalCreations(db);
 			if (flag.cancelled || !isGallery(status)) return;
-			if (!creationsEqual(status.creations, fresh)) {
+			if (status.creations.length === 0) {
+				// nothing on screen that new ones could push around
+				status.creations = fresh;
+			} else if (!creationsEqual(status.creations, fresh)) {
 				status.pendingCreations = fresh;
 			}
 
@@ -60,8 +64,11 @@
 			status.reports = await getLocalReports(db);
 
 			status.syncing = false;
-		} catch {
-			if (!flag.cancelled && isGallery(status)) status.syncing = false;
+		} catch (error) {
+			console.error('Failed to sync', error);
+			if (flag.cancelled || !isGallery(status)) return;
+			status.syncing = false;
+			status.syncFailed = true;
 		}
 	}
 
@@ -69,26 +76,30 @@
 		if (pendingSync) pendingSync.cancelled = true;
 		pendingSync = undefined;
 
-		const db = await loadDatabase();
-		const creations = await getLocalCreations(db);
-		const reports = await getLocalReports(db);
+		const flag = { cancelled: false };
+		pendingSync = flag;
+
+		// The quizzes are here already, and don't wait for the network to say who is logged in
+		const local = await loadLocalOnly();
+		const creations = await getLocalCreations(local);
+		const reports = await getLocalReports(local);
+		if (flag.cancelled) return;
 		if (isGallery(status)) {
 			// shown from the cache: brought up to date in place, before anything is touched
 			if (!creationsEqual(status.creations, creations)) status.creations = creations;
 			status.pendingCreations = undefined;
 			status.reports = reports;
-			status.syncing = !!db.remote;
-			status.db = db;
 		} else {
-			status = { creations, reports, syncing: !!db.remote, db };
+			status = { creations, reports, syncing: false, db: local };
 		}
 		galleryCache.status = status;
 
-		if (db.remote) {
-			const flag = { cancelled: false };
-			pendingSync = flag;
-			syncInBackground(db, flag);
-		}
+		const db = await loadDatabase();
+		if (flag.cancelled) return;
+		status.db = db;
+		status.syncing = !!db.remote;
+		status.syncFailed = false;
+		if (db.remote) await syncInBackground(db, flag);
 	}
 
 	$effect(() => {
@@ -120,6 +131,8 @@
 		bind:pendingCreations={status.pendingCreations}
 		reports={status.reports}
 		syncing={status.syncing}
+		syncFailed={status.syncFailed}
+		onsync={loadGallery}
 		db={status.db}
 		showShare={data.showShare}
 	/>

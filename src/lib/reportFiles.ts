@@ -22,7 +22,8 @@ const sheet = (): ReportSheet => ({
 
 function download(csv: string, title: string, kind: string) {
 	// Without a byte order mark, Excel reads the names in the wrong alphabet
-	downloadBlob(['\uFEFF', csv], `${safeFileName(`${title} - ${kind}`)}.csv`, {
+	const name = safeFileName(title.trim() || m.untitled());
+	downloadBlob(['\uFEFF', csv], `${name} - ${safeFileName(kind)}.csv`, {
 		type: 'text/csv;charset=utf-8'
 	});
 }

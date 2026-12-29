@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { type FuizOrigin, playBackendReadyIdConfig } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
@@ -12,11 +13,14 @@
 	import Card from '$lib/ui/Card.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
+	import CorrectMark from '~icons/custom/check';
 	import Bookmark from '~icons/material-symbols/bookmark-outline';
 	import Check from '~icons/material-symbols/check-circle-outline';
 	import Download from '~icons/material-symbols/download';
+	import GroupsOutline from '~icons/material-symbols/groups-outline';
 	import Repeat from '~icons/material-symbols/repeat';
 	import Warning from '~icons/material-symbols/warning-outline';
+	import { gameEnd } from './answersSoFar';
 
 	let {
 		stats,
@@ -45,7 +49,13 @@
 
 	// Captured once so the saved report records when the game actually ended, not when the
 	// host got around to pressing save.
-	const playedAt = Date.now();
+	// Nor when they refreshed this page.
+	const gameCode = untrack(() => code);
+	const ended = gameCode === undefined ? undefined : gameEnd.load(gameCode);
+	const playedAt = ended?.playedAt ?? Date.now();
+	if (gameCode !== undefined && ended === undefined) gameEnd.save(gameCode, { playedAt });
+
+	const title = $derived(config.title.trim() || m.untitled());
 
 	// In team mode the scoreboard is keyed by team, but answers are always keyed
 	// by the individual who typed them, so the roster has to come from the team
@@ -57,7 +67,7 @@
 	let responses = $derived(pivotResponses(config.slides.length, capturedResponses, roster));
 
 	let report: ReportBody = $derived({
-		title: config.title.trim() || m.untitled(),
+		title,
 		playedAt,
 		gameCode: code,
 		fuizUniqueId: origin?.uniqueId,
@@ -72,8 +82,11 @@
 		responses: responses.length > 0 ? responses : undefined
 	});
 
-	let saveState = $state<'unsaved' | 'saving' | 'saved'>('unsaved');
-	let savedId = $state<ReportId>();
+	let saveState = $state<'unsaved' | 'saving' | 'saved'>(
+		ended?.savedId === undefined ? 'unsaved' : 'saved'
+	);
+	let savedId = $state<ReportId | undefined>(ended?.savedId);
+	let justSaved = false;
 	let saveError = $state('');
 
 	let saved = $derived(saveState === 'saved' && savedId !== undefined);
@@ -84,6 +97,8 @@
 		try {
 			const database = await loadDatabase();
 			savedId = await addReport(report, database);
+			if (gameCode !== undefined) gameEnd.save(gameCode, { playedAt, savedId });
+			justSaved = true;
 			saveState = 'saved';
 		} catch (error) {
 			console.error('Failed to save report', error);
@@ -104,6 +119,10 @@
 
 <TypicalPage>
 	<div id="summary">
+		<div id="game">
+			<h1 dir="auto" data-spoken>{title}</h1>
+			<div class="players">{m.number_of_players()}: {player_count}</div>
+		</div>
 		<!--
 			The actions come first in the source so that on a phone, where the panes
 			collapse into one column, the host meets "save this" before scrolling a
@@ -116,7 +135,13 @@
 						<Check class="ok-icon" height="1.1em" width="1.1em" />
 						<div>
 							<div class="title">{m.report_saved()}</div>
-							<a class="link" href={resolve(localizeHref(`/reports/${savedId}`))}>
+							<!-- The button that had the focus is gone. -->
+							<a
+								class="link"
+								{@attach (link) => {
+									if (justSaved) link.focus();
+								}}
+								href={resolve(localizeHref(`/reports/${savedId}`))}>
 								{m.view_report()}
 							</a>
 						</div>
@@ -126,7 +151,9 @@
 						<Warning class="warn-icon" height="1.1em" width="1.1em" />
 						<div>
 							<div class="title">{m.report_unsaved_title()}</div>
-							<div class="detail">{saveError || m.report_unsaved_detail()}</div>
+							<div class="detail" role={saveError ? 'alert' : undefined}>
+								{saveError || m.report_unsaved_detail()}
+							</div>
 						</div>
 					</div>
 					<FancyButton onclick={save} disabled={saveState === 'saving'}>
@@ -183,7 +210,6 @@
 			{#each config.slides as slide, index (slide.id)}
 				{@const [correct, wrong] = stats.at(index) || [0, 0]}
 				{@const unanswered = Math.max(0, player_count - correct - wrong)}
-				{@const title = getTitle(slide)}
 				{@const scored = getPointsAwarded(slide) > 0}
 				{@const responded = capturedResponses[index]?.length}
 				<div class="line">
@@ -194,16 +220,18 @@
 								class="score"
 								title="{correct} {m.correct()} · {wrong} {m.wrong()} · {unanswered} {m.no_answer()}"
 							>
+								<CorrectMark height="0.8em" title={m.correct()} />
 								{correct}/{player_count}
 							</span>
 						{:else if responded !== undefined}
 							<!-- Nothing was right or wrong here, so the tally counts who spoke up. -->
 							<span class="score neutral" title={m.responses()}>
+								<GroupsOutline height="1em" width="1em" aria-hidden="true" />
 								{responded}/{player_count}
 							</span>
 						{/if}
 					</div>
-					<Card padding="0.5em 0.7em"><span class="question-title"><bdi>{title}</bdi></span></Card>
+					<Card padding="0.5em 0.7em"><span class="question-title"><bdi>{getTitle(slide)}</bdi></span></Card>
 				</div>
 			{/each}
 		</div>
@@ -237,18 +265,38 @@
 			gap: 1.2em;
 		}
 
+		#game {
+			grid-column: 1 / -1;
+		}
+
 		#lines {
 			grid-column: 1;
-			grid-row: 1;
+			grid-row: 2;
 		}
 
 		#actions {
 			grid-column: 2;
-			grid-row: 1;
+			grid-row: 2;
 			/* The question list is the long thing here, so the actions follow it down. */
 			position: sticky;
 			top: 0.5em;
 		}
+	}
+
+	#game {
+		padding: 0 0.3em;
+	}
+
+	h1 {
+		margin: 0;
+		font-family: var(--alternative-font);
+		font-size: 1.6em;
+		line-height: 1.25;
+		overflow-wrap: anywhere;
+	}
+
+	.players {
+		color: var(--on-surface-variant);
 	}
 
 	#actions {
@@ -337,6 +385,10 @@
 	}
 
 	.score {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35em;
+		white-space: nowrap;
 		font-size: 0.75em;
 		padding: 0.15em 0.5em;
 		border-radius: 999px;

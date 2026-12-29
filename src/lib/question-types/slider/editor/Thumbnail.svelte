@@ -39,9 +39,10 @@
 
 	.mark {
 		position: absolute;
-		left: var(--x);
+		/* From the side the range starts on, which in Arabic is the right */
+		inset-inline-start: calc(var(--x) - 0.35em);
 		top: 50%;
-		transform: translate(-50%, -50%);
+		transform: translateY(-50%);
 		width: 0.7em;
 		height: 0.7em;
 		border-radius: 50%;

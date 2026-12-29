@@ -4,6 +4,7 @@
 	import ZoomableImage from '$lib/media/ZoomableImage.svelte';
 	import type { Media } from '$lib/types';
 	import PlayerLayout from './PlayerLayout.svelte';
+	import { readyToType } from './readyToType';
 
 	/**
 	 * Where a player answers anything but a grid of buttons: the question, and
@@ -16,6 +17,7 @@
 		questionText,
 		media,
 		onsubmit,
+		footer,
 		children
 	}: {
 		name: string;
@@ -25,24 +27,34 @@
 		onsubmit?: () => void;
 		/** The controls. */
 		children: Snippet;
+		/** The way to send the answer, kept in sight below controls longer than the screen. */
+		footer?: Snippet;
 	} = $props();
 </script>
 
 <PlayerLayout {name} {score}>
 	<div class="stage" class:has-media={media}>
-		<div class="question"><TextBar text={questionText} fit /></div>
-		{#if media}
-			<div class="media">
-				<ZoomableImage {media} />
-			</div>
-		{/if}
+		<div class="about">
+			<div class="question"><TextBar text={questionText} fit /></div>
+			{#if media}
+				<div class="media">
+					<ZoomableImage {media} hug />
+				</div>
+			{/if}
+		</div>
 		<form
+			{@attach readyToType}
 			onsubmit={(event) => {
 				event.preventDefault();
 				onsubmit?.();
 			}}
 		>
 			{@render children()}
+			{#if footer}
+				<div class="footer">
+					<div class="footer-content">{@render footer()}</div>
+				</div>
+			{/if}
 		</form>
 	</div>
 </PlayerLayout>
@@ -66,9 +78,15 @@
 		--text-bar-height: 25cqh;
 	}
 
-	/* Gives up height before the controls leave the screen. */
+	.about {
+		display: contents;
+	}
+
+	/* No taller than a wide picture needs. Gives up height before the controls leave the
+	   screen. */
 	.media {
-		flex: 0 1 32dvh;
+		flex: 0 1 auto;
+		max-height: 32dvh;
 		min-height: 18dvh;
 	}
 
@@ -86,13 +104,45 @@
 		font-size: 1.2em;
 	}
 
+	.stage:has(.footer) {
+		padding-bottom: 0;
+	}
+
+	.footer {
+		position: sticky;
+		bottom: 0;
+		z-index: 1;
+		margin-inline: -1em;
+	}
+
+	/* Covers what scrolls by under it. */
+	.footer-content {
+		padding: 0.2em 1em 1em;
+		background: var(--surface);
+	}
+
+	/* Where the browser can tell, only while something does. */
+	@supports (container-type: scroll-state) {
+		.footer {
+			container-type: scroll-state;
+		}
+
+		.footer-content {
+			background: none;
+		}
+
+		@container scroll-state(stuck: bottom) {
+			.footer-content {
+				background: var(--surface);
+			}
+		}
+	}
+
 	/* On its side, a phone has no height for both, so they sit next to each other. */
 	@media (max-height: 30rem) and (min-width: 40rem) {
 		.stage {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-			align-content: safe center;
-			align-items: center;
 			--text-bar-width: 48cqw;
 			--text-bar-height: 85cqh;
 			gap: 0.5em 1em;
@@ -100,33 +150,34 @@
 		}
 
 		/* Stays whole beside controls that scroll, like a long list to put in order. */
-		.stage:not(.has-media) .question {
+		.about {
 			position: sticky;
-			inset-block: 0;
+			top: 0;
+			height: 100cqh;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			gap: 0.5em;
 		}
 
 		/* Still at the 16px that keeps iPhones from zooming in. */
 		form {
+			align-self: center;
 			gap: 0.5em;
 			font-size: 1.07em;
+		}
+
+		.footer-content {
+			padding-bottom: 0.4em;
 		}
 
 		.stage.has-media {
 			--text-bar-height: 35cqh;
 		}
 
-		.has-media .question {
-			grid-column: 1;
-		}
-
-		.has-media .media {
-			grid-column: 1;
-			height: 45dvh;
-		}
-
-		.has-media form {
-			grid-column: 2;
-			grid-row: 1 / -1;
+		.media {
+			max-height: 50dvh;
+			min-height: 0;
 		}
 	}
 </style>

@@ -21,8 +21,8 @@
 		{/each}
 	</div>
 	<div class="labels">
-		<span>{slide.labels.low ?? ''}</span>
-		<span class="high">{slide.labels.high ?? ''}</span>
+		<bdi>{slide.labels.low ?? ''}</bdi>
+		<bdi class="high">{slide.labels.high ?? ''}</bdi>
 	</div>
 </div>
 
@@ -39,12 +39,13 @@
 		display: flex;
 		gap: 0.2em;
 		justify-content: center;
-		flex-wrap: wrap;
 	}
 
 	.point {
-		min-width: 1.4em;
-		padding: 0.1em 0.2em;
+		/* all of them on one line, 0 to 10 included */
+		flex: 0 1 1.9em;
+		min-width: 0;
+		padding-block: 0.1em;
 		text-align: center;
 		border-radius: 0.3em;
 		/* Only visible in forced-colors mode, where the fill is dropped. */
@@ -59,7 +60,12 @@
 		justify-content: space-between;
 		gap: 0.4em;
 		font-size: 0.7em;
-		opacity: 0.65;
+		opacity: 0.75;
+	}
+
+	.labels > * {
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 
 	.high {

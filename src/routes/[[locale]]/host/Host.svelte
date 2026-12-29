@@ -9,6 +9,7 @@
 	import { CONNECT_ATTEMPTS, gameStatus, RECONNECT_ATTEMPTS } from '$lib/game/connection';
 	import { keepAwake } from '$lib/game/keepAwake';
 	import { finalStandings, hasWinner, type Standings } from '$lib/game/podium';
+	import { musicWasOn } from '$lib/gameOptions';
 	import * as m from '$lib/paraglide/messages.js';
 	import { type Presentation, setPresentation } from '$lib/presentation.svelte';
 	import BrainstormIdeas from '$lib/question-types/brainstorm/host/Ideas.svelte';
@@ -49,6 +50,7 @@
 		resultsSlideIndex,
 		type State
 	} from '.';
+	import { type AnswersSoFar, answersSoFar } from './answersSoFar';
 	import Leaderboard from './Leaderboard.svelte';
 	import {
 		handleBrainstormMessage,
@@ -90,6 +92,10 @@
 
 	let teamMode = $state(false);
 	let teamsFormed = $state(false);
+	let formedAt = -Infinity;
+	$effect(() => {
+		if (teamsFormed) formedAt = performance.now();
+	});
 	let autoAdvance = $state<AutoAdvanceStatus>({ running: false, next: null });
 	// When the latest countdown runs out, on the `performance.now()` clock. Taken
 	// on arrival, so a topbar that mounts later still shows the time left.
@@ -98,7 +104,7 @@
 	// Every slide's answers, kept by slide index for the end-of-game response
 	// log. The live list above can't serve this: it is cleared on each advance,
 	// and the server only joins names to answers while the slide is still up.
-	let capturedResponses = $state<Record<number, { name: string; answer: string }[]>>({});
+	let capturedResponses = $state<AnswersSoFar>({});
 
 	// The slide we last asked about, so a reply that lands after the host has
 	// advanced is filed against the right question, or dropped.
@@ -129,7 +135,7 @@
 	let { code }: { code: string } = $props();
 
 	let bindableGameInfo = $state<BindableGameInfo>({
-		volumeOn: true,
+		volumeOn: musicWasOn(),
 		locked: false
 	});
 
@@ -180,6 +186,7 @@
 		let opened = false;
 		if (attempt === 0) {
 			currentState = undefined;
+			capturedResponses = answersSoFar.load(code);
 			bindableGameInfo = {
 				volumeOn: bindableGameInfo.volumeOn,
 				locked: false
@@ -202,6 +209,10 @@
 				});
 				if (result.newState !== undefined) {
 					closingPodium = podiumBefore(result.newState);
+					if ('WaitingScreen' in newMessage.Game) {
+						answersSoFar.forget(code);
+						capturedResponses = {};
+					}
 					currentState = result.newState;
 				}
 				if (result.newWatcherId !== undefined) {
@@ -243,6 +254,7 @@
 					// Only file it if the room is still on the slide we asked about.
 					if (requestedIndex !== undefined && resultsSlideIndex(currentState) === requestedIndex) {
 						capturedResponses[requestedIndex] = result.newPlayerResponses;
+						answersSoFar.save(code, requestedIndex, result.newPlayerResponses);
 					}
 				}
 			} else if ('MultipleChoice' in newMessage) {
@@ -455,10 +467,19 @@
 				if (e.key === 'Enter' && e.target instanceof HTMLButtonElement) e.preventDefault();
 				return;
 			}
+			// With a modifier, it is a shortcut of the browser's, like switching tabs.
+			if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+			// Presenter remotes send one or the other, depending on the make.
+			if (e.key !== 'PageDown' && e.key !== 'ArrowRight') return;
 			// In an open dialog, the key scrolls its list.
-			if (e.key === 'PageDown' && !document.querySelector('dialog[open]')) {
-				onnext();
-			}
+			if (document.querySelector('dialog[open]')) return;
+			// Pressed twice, a remote would skip the teams before anyone could read them.
+			if (currentScreen === 'Lobby' && performance.now() - formedAt < 1000) return;
+			// Once the game is over, it scrolls the page.
+			if (currentScreen === undefined || (currentScreen === 'Summary' && !closingPodium)) return;
+			// Or the next screen would come up scrolled down.
+			e.preventDefault();
+			onnext();
 		};
 
 		window.addEventListener('keydown', handleKeydown);
@@ -565,6 +586,7 @@
 				bind:bindableGameInfo
 				{gameInfo}
 				questionType="MultipleChoice"
+				answerMode={slide.answer_mode}
 				pointsAwarded={slide.points_awarded ?? 0}
 			/>
 		{:else if kind === 'QuestionAnnouncement'}
@@ -623,7 +645,7 @@
 				questionType="TypeAnswer"
 				pointsAwarded={slide.points_awarded ?? 0}
 			/>
-		{:else if kind === 'QuestionAnnouncement'}
+		{:else if kind === 'QuestionAnnouncement' && !slide.accept_answers}
 			<Question
 				{onnext}
 				{onlock}
@@ -632,6 +654,20 @@
 				{gameInfo}
 				timeStarted={initialTimer}
 				questionText={question || ''}
+			/>
+		{:else if kind === 'QuestionAnnouncement'}
+			<FreeTextAnswers
+				{onnext}
+				{onlock}
+				bind:bindableGameInfo
+				{gameInfo}
+				questionText={question || ''}
+				mode="OpenEnded"
+				maxEntries={1}
+				timeLeft={timer}
+				timeStarted={initialTimer}
+				answeredCount={slide.answered_count}
+				{media}
 			/>
 		{:else if kind === 'AnswersResults'}
 			<TypeAnswerStatistics
@@ -677,7 +713,7 @@
 				answers={answers || []}
 				timeLeft={timer}
 				timeStarted={initialTimer}
-				answeredCount={answered_count ?? 0}
+				answeredCount={answered_count}
 				{media}
 				axis_labels={{
 					from: axis_labels?.from || '',

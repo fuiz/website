@@ -14,10 +14,12 @@
 	let {
 		entries,
 		/** Beyond this the tail is summarised rather than rendered. */
-		limit = 60
+		limit = 60,
+		emptyMessage = undefined
 	}: {
 		entries: FreeTextEntry[];
 		limit?: number;
+		emptyMessage?: string | undefined;
 	} = $props();
 
 	let shown = $derived(entries.slice(0, limit));
@@ -42,8 +44,9 @@
 </script>
 
 {#if entries.length === 0}
-	<div class="empty">{m.no_responses()}</div>
+	<div class="empty">{emptyMessage ?? m.no_responses()}</div>
 {:else}
+	<div class="whole">
 	<div class="cloud">
 		{#each shown as entry, index (entry.text)}
 			<span
@@ -63,10 +66,18 @@
 	{#if hidden > 0}
 		<div class="more">{m.and_more({ count: hidden })}</div>
 	{/if}
+	</div>
 {/if}
 
 <style>
+	.whole {
+		min-height: 100%;
+		display: flex;
+		flex-direction: column;
+	}
+
 	.cloud {
+		flex: 1 0 auto;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
@@ -74,7 +85,6 @@
 		align-content: center;
 		gap: 0.5em 1.4em;
 		padding: 0.6em max(1em, 10%);
-		min-height: 100%;
 		box-sizing: border-box;
 	}
 

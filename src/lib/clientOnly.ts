@@ -5,6 +5,7 @@ import { resolve } from '$app/paths';
 import { env } from '$env/dynamic/public';
 import { stringifyToml, urlifyBase64 } from '$lib';
 import { findBeside, imageType, isOwnFile, safeFileName } from '$lib/fileNames';
+import { readFuiz } from '$lib/fuizFile';
 import { prepareImage, shrinkImage } from '$lib/media/convertImage';
 import * as m from '$lib/paraglide/messages.js';
 import { localizeHref } from '$lib/paraglide/runtime';
@@ -80,10 +81,11 @@ export async function downloadFuiz(configJson: IdlessFullFuizConfig) {
 function uniqueFileName(base: string, extension: string, used: Set<string>): string {
 	let name = `${base}.${extension}`;
 	let attempt = 2;
-	while (used.has(name)) {
+	// Windows and Macs take "Quiz" and "quiz" for the same file
+	while (used.has(name.toLowerCase())) {
 		name = `${base} (${attempt++}).${extension}`;
 	}
-	used.add(name);
+	used.add(name.toLowerCase());
 	return name;
 }
 
@@ -117,41 +119,72 @@ export async function downloadFuizzes(configs: IdlessFullFuizConfig[], name = 'f
 	);
 }
 
-/** Throws unless what a file held is a fuiz, as any other TOML parses just as well. */
-function checkFuiz<T extends IdlessFuizConfig>(config: T): T {
-	if (typeof config.title !== 'string' || !Array.isArray(config.slides)) {
-		throw new Error('not a fuiz');
-	}
-	return config;
-}
+/** What was wrong with the files opened, by their names. */
+export type ImportProblems = {
+	/** Those that held no fuiz */
+	failed: string[];
+	/** Those whose fuiz mentions pictures that didn't come along */
+	withoutPictures: string[];
+};
 
 /**
  * Every fuiz in a file: a bare `.toml`, a `.zip` of one fuiz and its images, or an archive of
- * several, as `downloadFuizzes` makes. Throws when there is none to be had.
+ * several, as `downloadFuizzes` makes. What can't be read is noted in `problems`, and doesn't
+ * keep the rest of an archive from opening.
  */
-export async function loadFuizzes(file: Blob, name: string): Promise<IdlessFullFuizConfig[]> {
-	if (!name.toLowerCase().endsWith('.zip')) return [await loadSingleToml(file)];
+export async function loadFuizzes(
+	file: Blob,
+	name: string,
+	problems: ImportProblems
+): Promise<IdlessFullFuizConfig[]> {
+	try {
+		return await openFuizzes(file, name, problems);
+	} catch (error) {
+		console.error('Failed to open', name, error);
+		problems.failed.push(name);
+		return [];
+	}
+}
 
-	const archive = await new (await loadJSZip())().loadAsync(file);
+async function openFuizzes(
+	file: Blob,
+	name: string,
+	problems: ImportProblems
+): Promise<IdlessFullFuizConfig[]> {
+	if (!name.toLowerCase().endsWith('.zip')) return [await loadSingleToml(file, name, problems)];
+
+	const archive = await new (await loadJSZip())().loadAsync(await file.arrayBuffer());
 	const entries = Object.values(archive.files).filter(
 		(entry) => isOwnFile(entry.name) && /\.(toml|zip)$/i.test(entry.name)
 	);
 	if (entries.length === 0) throw new Error('no fuiz in the archive');
-	if (entries.length === 1 && /\.toml$/i.test(entries[0].name)) return [await loadZip(archive)];
+	if (entries.length === 1 && /\.toml$/i.test(entries[0].name)) {
+		return [await loadZip(archive, name, problems)];
+	}
 
 	return (
 		await Promise.all(
-			entries.map(async (entry) => loadFuizzes(await entry.async('blob'), entry.name))
+			entries.map(async (entry) =>
+				loadFuizzes(
+					new Blob([await entry.async('arraybuffer')]),
+					entry.name.slice(entry.name.lastIndexOf('/') + 1),
+					problems
+				)
+			)
 		)
 	).flat();
 }
 
-async function loadZip(archive: JSZip): Promise<IdlessFullFuizConfig> {
+async function loadZip(
+	archive: JSZip,
+	name: string,
+	problems: ImportProblems
+): Promise<IdlessFullFuizConfig> {
 	const paths = Object.keys(archive.files).filter(isOwnFile);
 	const quizPath = paths.find((path) => /\.toml$/i.test(path));
 	if (!quizPath) throw new Error('no fuiz in the archive');
 
-	const fuiz = checkFuiz(parse(await archive.files[quizPath].async('string')) as IdlessFuizConfig);
+	const fuiz = readFuiz(parse(await archive.files[quizPath].async('string')));
 
 	/** Each picture is read once, however many slides show it. */
 	const read = new Map<string, Promise<string>>();
@@ -166,21 +199,51 @@ async function loadZip(archive: JSZip): Promise<IdlessFullFuizConfig> {
 		return `data:${file.type};base64,` + new Uint8Array(await file.arrayBuffer()).toBase64();
 	}
 
-	return await mapIdlessSlidesMedia(fuiz, async (media): Promise<Base64Media | undefined> => {
-		if (!media?.Image || !('Url' in media.Image)) return undefined;
-		const { url, alt } = media.Image.Url;
-		const path = findBeside(paths, quizPath, url);
-		// a picture that isn't in the archive is left out rather than shown broken
-		if (path === undefined) return undefined;
-		const picture = read.get(path) ?? readPicture(path);
-		read.set(path, picture);
-		return { Image: { Base64: { alt, data: await picture, hash: url.split('.')[0] } } };
-	});
+	let missing = false;
+	const opened = await mapIdlessSlidesMedia(
+		fuiz,
+		async (media): Promise<Base64Media | undefined> => {
+			if (!media?.Image) return undefined;
+			if ('Base64' in media.Image) return { Image: { Base64: media.Image.Base64 } };
+			if (!('Url' in media.Image)) {
+				missing = true;
+				return undefined;
+			}
+			const { url, alt } = media.Image.Url;
+			const path = findBeside(paths, quizPath, url);
+			// a picture that isn't in the archive is left out rather than shown broken
+			if (path === undefined) {
+				missing = true;
+				return undefined;
+			}
+			const picture = read.get(path) ?? readPicture(path);
+			read.set(path, picture);
+			// Known by what it shows, not by its name: two files can both hold a "photo.png"
+			return { Image: { Base64: { alt, data: await picture } } };
+		}
+	);
+	if (missing) problems.withoutPictures.push(name);
+	return opened;
 }
 
-async function loadSingleToml(file: Blob) {
-	const str = await file.text();
-	return checkFuiz(parse(str) as IdlessFullFuizConfig);
+/** A fuiz on its own. The pictures it only names are in the archive it came from. */
+async function loadSingleToml(
+	file: Blob,
+	name: string,
+	problems: ImportProblems
+): Promise<IdlessFullFuizConfig> {
+	let missing = false;
+	const opened = await mapIdlessSlidesMedia(
+		readFuiz(parse(await file.text())),
+		async (media): Promise<Base64Media | undefined> => {
+			if (!media?.Image) return undefined;
+			if ('Base64' in media.Image) return { Image: { Base64: media.Image.Base64 } };
+			missing = true;
+			return undefined;
+		}
+	);
+	if (missing) problems.withoutPictures.push(name);
+	return opened;
 }
 
 /**

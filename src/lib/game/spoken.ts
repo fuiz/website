@@ -3,6 +3,12 @@
  * news on a screen is marked with `data-spoken`, and read from the page in order.
  */
 
+/** Ends a phrase, so the voice pauses after it. */
+function sentence(text: string): string {
+	const words = text.trim();
+	return words === '' || /[\p{P}]$/u.test(words) ? words : `${words}.`;
+}
+
 /** The words in an element, with pictures by their descriptions. */
 function wordsOf(node: Node): string {
 	if (node.nodeType === 3) return node.nodeValue ?? '';
@@ -12,7 +18,9 @@ function wordsOf(node: Node): string {
 	const tag = element.tagName.toLowerCase();
 	if (tag === 'img') return element.getAttribute('alt') ?? '';
 	if (tag === 'svg') return element.querySelector('title')?.textContent ?? '';
-	return Array.from(element.childNodes, wordsOf).join(' ');
+	const words = Array.from(element.childNodes, wordsOf).join(' ');
+	// A list or a heading would otherwise run into what follows, as one long sentence
+	return /^(li|p|h[1-6])$/.test(tag) ? sentence(words) : words;
 }
 
 /** Everything marked as news, leaving out screens on their way off and closed dialogs. */
@@ -27,6 +35,6 @@ export function spokenParts(root: Element): string[] {
 export function news(before: string[], now: string[]): string {
 	return now
 		.filter((part, index) => !before.includes(part) && now.indexOf(part) === index)
-		.map((part) => (/[\p{P}]$/u.test(part) ? part : `${part}.`))
+		.map(sentence)
 		.join(' ');
 }

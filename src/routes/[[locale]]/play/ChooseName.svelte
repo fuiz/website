@@ -20,6 +20,7 @@
 	action={m.lets_start()}
 	{sending}
 	{errorMessage}
+	focus
 	onsubmit={() => setName(name)}
 >
 	<Textfield

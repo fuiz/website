@@ -1,6 +1,6 @@
 <script lang="ts">
 	import objectHash from 'object-hash';
-	import type { Snippet } from 'svelte';
+	import { type Snippet, tick } from 'svelte';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
@@ -26,6 +26,9 @@
 	let editingAlt = $state(false);
 	let altDraft = $state('');
 	let altInput = $state<HTMLInputElement>();
+	/** A question about a picture has another of these for it, so by id rather than in this one */
+	const focusOn = (id: string) => document.getElementById(id)?.focus({ preventScroll: true });
+
 	/** Counts calls to `loadFile`, so a slow conversion can't replace a later file. */
 	let loads = 0;
 
@@ -91,6 +94,12 @@
 			return;
 		}
 
+		// A photo is small by now, but a moving picture stays as it is
+		if (prepared.file.size > limits.fuiz.maxImageSize) {
+			formatError = m.image_too_large({ size: limits.fuiz.maxImageSize / 1e6 });
+			return;
+		}
+
 		const data = await readImage(prepared.file);
 		if (!isLast()) return;
 		if (data === undefined) {
@@ -98,7 +107,12 @@
 			return;
 		}
 		editingAlt = false;
+		// The field goes, so the keyboard goes on to what comes next
+		const focused = document.activeElement?.id === 'image_input';
 		media = { Image: { Base64: { data, alt: '', hash: objectHash(data) } } };
+		if (!focused) return;
+		await tick();
+		focusOn('image_alt');
 	}
 
 	function remove() {
@@ -108,6 +122,7 @@
 		formatError = undefined;
 		media = undefined;
 		editingAlt = false;
+		tick().then(() => focusOn('image_input'));
 	}
 
 	function startEditAlt(currentAlt: string) {
@@ -115,7 +130,15 @@
 		editingAlt = true;
 	}
 
+	/** Done with the keyboard, which stays where it was. */
+	async function leaveAlt(finish: () => void) {
+		finish();
+		await tick();
+		focusOn('image_alt');
+	}
+
 	function commitEditAlt() {
+		if (!editingAlt) return;
 		if (media && 'Image' in media && 'Base64' in media.Image) {
 			media.Image.Base64.alt = altDraft.trim();
 		}
@@ -140,7 +163,12 @@
 		name="image_input"
 		accept="image/png, image/jpeg, image/gif, image/webp, image/avif"
 		id="image_input"
-		onchange={(e) => loadFile(e.currentTarget.files?.item(0) ?? undefined)}
+		onchange={(e) => {
+			const file = e.currentTarget.files?.item(0);
+			// So that picking the same file again, once fixed, counts as a change
+			e.currentTarget.value = '';
+			if (file) loadFile(file);
+		}}
 	/>
 	<label
 		for="image_input"
@@ -181,6 +209,7 @@
 					type="button"
 					class="remove-btn"
 					aria-label={m.remove()}
+					title={m.remove()}
 					onclick={remove}
 				>
 					<DeleteOutline height="1em" />
@@ -198,19 +227,26 @@
 					maxlength={limits.fuiz.maxImageAltLength}
 					bind:value={altDraft}
 					placeholder={m.image_alt()}
+					aria-label={m.image_alt()}
 					onblur={commitEditAlt}
 					onkeydown={(e) => {
 						if (e.key === 'Enter') {
 							e.preventDefault();
-							commitEditAlt();
+							leaveAlt(commitEditAlt);
 						} else if (e.key === 'Escape') {
 							e.preventDefault();
-							cancelEditAlt();
+							leaveAlt(cancelEditAlt);
 						}
 					}}
 				/>
 			{:else}
-				<button type="button" class="alt-caption" onclick={() => startEditAlt(currentAlt)}>
+				<button
+					id="image_alt"
+					type="button"
+					class="alt-caption"
+					aria-label={currentAlt ? `${m.image_alt()}: ${currentAlt}` : undefined}
+					onclick={() => startEditAlt(currentAlt)}
+				>
 					<EditOutline height="0.85em" />
 					<span class="alt-text">
 						{#if currentAlt}
@@ -399,7 +435,7 @@
 		align-items: center;
 		gap: 0.4em;
 		font-size: 0.8em;
-		opacity: 0.7;
+		opacity: 0.75;
 		cursor: pointer;
 		text-align: start;
 		align-self: center;
@@ -420,7 +456,20 @@
 
 	.alt-text .placeholder {
 		font-style: italic;
-		opacity: 0.7;
+	}
+
+	.alt-caption:focus-visible,
+	.remove-btn:focus-visible {
+		opacity: 1;
+		outline: 3px solid var(--on-surface);
+		outline-offset: 2px;
+		border-radius: 0.35em;
+	}
+
+	.remove-btn:focus-visible {
+		border-radius: 999px;
+		outline-color: #fff;
+		outline-offset: -5px;
 	}
 
 	.alt-input {

@@ -9,10 +9,19 @@ export type AnswerList = {
 	set: (index: number, text: string) => void;
 	add: (text: string) => void;
 	remove: (index: number) => void;
+	/** Puts an answer in another place, where the order is the author's to choose */
+	move?: (from: number, to: number) => void;
 	max: number;
 };
 
-const fields = (list: HTMLElement) => [...list.querySelectorAll('textarea')];
+/** The fields of the answers there are, without those still on their way out */
+const fields = (list: HTMLElement) =>
+	[...list.querySelectorAll('textarea')].filter((field) => !field.closest('[inert]'));
+
+/** Takes an item of a list to another place in it. */
+export function moveItem<T>(items: T[], from: number, to: number) {
+	items.splice(to, 0, ...items.splice(from, 1));
+}
 
 /** Adds an answer and goes to it. */
 export async function addAnswer(list: HTMLElement | undefined, answers: AnswerList) {
@@ -22,9 +31,25 @@ export async function addAnswer(list: HTMLElement | undefined, answers: AnswerLi
 	if (list) fields(list).at(-1)?.focus();
 }
 
+/** Removes an answer and goes to the button that removes the next, or to the one adding answers. */
+export async function removeAnswer(
+	list: HTMLElement | undefined,
+	answers: AnswerList,
+	index: number
+) {
+	answers.remove(index);
+	await tick();
+	if (!list) return;
+	const left = fields(list);
+	const next = left.at(Math.min(index, left.length - 1));
+	const row = [...list.children].find((child) => next && child.contains(next));
+	[...(row ?? list).querySelectorAll('button')].at(-1)?.focus({ preventScroll: true });
+}
+
 /**
  * Makes a list of answers quick to type: Enter goes to the next one, adding it after the last,
- * and a list pasted into an empty answer becomes one answer per line.
+ * and a list pasted into an empty answer becomes one answer per line. With Alt, the arrow keys
+ * move the answer being typed.
  */
 export function answerList(answers: AnswerList): Attachment<HTMLElement> {
 	return (list) => {
@@ -35,6 +60,21 @@ export function answerList(answers: AnswerList): Attachment<HTMLElement> {
 		let extra: HTMLTextAreaElement | undefined;
 
 		const keydown = async (event: KeyboardEvent) => {
+			const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+			if (step && event.altKey && answers.move) {
+				const field = event.target;
+				const from = indexOf(field);
+				if (from === -1 || !(field instanceof HTMLTextAreaElement)) return;
+				event.preventDefault();
+				if (from + step < 0 || from + step >= answers.texts().length) return;
+				const caret = field.selectionStart;
+				answers.move(from, from + step);
+				await tick();
+				// Taken to another place in the page, the field loses the focus
+				field.focus();
+				field.setSelectionRange(caret, caret);
+				return;
+			}
 			// Enter also accepts a word being composed, as in Chinese
 			if (event.key !== 'Enter' || event.isComposing) return;
 			const index = indexOf(event.target);

@@ -35,5 +35,6 @@
 		community={showCommunity && !data.generated}
 		details={subject === null ? namedGrades(data.grades).join(', ') : subject && subjectLabel(subject)}
 		language={showLanguage ? data.language : undefined}
+		contentLanguage={data.language}
 	/>
 </Card>

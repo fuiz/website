@@ -34,6 +34,7 @@
 			<SectionLabel as="span">{m.slide_body()}</SectionLabel>
 			<textarea
 				id="info_body"
+				dir="auto"
 				placeholder={m.slide_body_placeholder()}
 				maxlength={limits.fuiz.infoSlide.maxBodyLength}
 				rows="5"

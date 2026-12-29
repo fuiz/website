@@ -7,11 +7,14 @@
 	let {
 		value = $bindable(),
 		color = undefined,
-		attention = false
+		attention = false,
+		label = undefined
 	}: {
 		value: boolean;
 		color?: string;
 		attention?: boolean;
+		/** What it is checked for, which stays the same either way */
+		label?: string;
 	} = $props();
 
 	const duration = 150;
@@ -22,6 +25,7 @@
 	role="checkbox"
 	aria-checked={value}
 	type="button"
+	aria-label={label}
 	title={value ? m.marked_as_correct() : m.marked_as_wrong()}
 	style:--fill={color ?? 'var(--btn-bg, var(--primary))'}
 	onclick={() => (value = !value)}
@@ -77,6 +81,12 @@
 
 	.attention {
 		animation: heartbeat 600ms ease-in-out infinite alternate;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.attention {
+			animation: none;
+		}
 	}
 
 	@keyframes heartbeat {

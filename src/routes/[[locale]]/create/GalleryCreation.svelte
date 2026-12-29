@@ -87,7 +87,12 @@
 <Card padding="0" {selected} data-fuiz={id}>
 	<div class="entry">
 		{#if reportCount > 0}
-			<span class="report-chip" title={m.reports_count({ count: reportCount })}>
+			<span
+				class="report-chip"
+				role="img"
+				title={m.reports_count({ count: reportCount })}
+				aria-label={m.reports_count({ count: reportCount })}
+			>
 				<BarChart height="0.9em" width="0.9em" />
 				{reportCount}
 			</span>
@@ -141,25 +146,14 @@
 	.entry {
 		display: flex;
 		flex-direction: column;
-		max-height: 22ch;
 		/* A long press would otherwise start a text selection and raise the iOS link
 		   callout. `manipulation` keeps vertical scrolling but drops the double-tap
 		   delay, so the press timer is not competing with it. */
 		user-select: none;
 		-webkit-touch-callout: none;
 		touch-action: manipulation;
-		/* Without a set width, Firefox narrows the box to keep 6:5 once max-height
-		   caps it, leaving a gap down the card's right side in a single column. */
 		width: 100%;
-		aspect-ratio: 6 / 5;
 		position: relative;
-	}
-
-	/* Two narrow cards in a row wrap their text more, which mustn't eat up the picture. */
-	@media (max-width: 30em) {
-		.entry {
-			aspect-ratio: 1;
-		}
 	}
 
 	/* The card is a plain box, since its links and menu live inside it, so it takes the
@@ -178,8 +172,8 @@
 	 * antialiased curve along the card's edge.
 	 */
 	.main {
-		flex: 1;
-		min-height: 0;
+		/* Its own shape, whatever the text below takes up, so all pictures are one size */
+		aspect-ratio: 12 / 7;
 		position: relative;
 		display: block;
 		border-radius: var(--card-radius, 0.7em) var(--card-radius, 0.7em) 0 0;
@@ -277,4 +271,11 @@
 		opacity: 1;
 	}
 
+	/* A finger can't hover to bring it up, and would tap it unseen in the picture's corner.
+	   Holding a quiz selects it, and then they all show. */
+	@media (hover: none) {
+		.select:not(.shown) {
+			pointer-events: none;
+		}
+	}
 </style>

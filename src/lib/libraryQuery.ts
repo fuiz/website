@@ -22,6 +22,20 @@ export type LibraryQuery = {
 
 const ALL_LANGUAGES = 'all';
 
+/** The longest search the library looks up */
+export const MAX_TERM_LENGTH = 200;
+
+/** Deep pages cost a scan of everything before them; past this, narrow the search */
+export const MAX_OFFSET = 2400;
+
+const baseLanguage = (code: string) => code.split('-')[0];
+
+/** The site language, or its other variants (Brazilian Portuguese finds Portuguese) */
+function defaultLanguages(siteLanguage: string, availableLanguages: string[]): string[] {
+	if (availableLanguages.includes(siteLanguage)) return [siteLanguage];
+	return availableLanguages.filter((code) => baseLanguage(code) === baseLanguage(siteLanguage));
+}
+
 const pick = <T extends string>(values: string[], allowed: readonly T[]): T[] =>
 	allowed.filter((value) => values.includes(value));
 
@@ -33,14 +47,12 @@ export function readLibraryQuery(
 	const lang = params.get('lang');
 	const languages =
 		lang === null
-			? availableLanguages.includes(siteLanguage)
-				? [siteLanguage]
-				: []
+			? defaultLanguages(siteLanguage, availableLanguages)
 			: lang === ALL_LANGUAGES
 				? []
 				: availableLanguages.filter((code) => lang.split(',').includes(code));
 	return {
-		term: (params.get('q') ?? '').slice(0, 200),
+		term: (params.get('q') ?? '').slice(0, MAX_TERM_LENGTH),
 		languages,
 		subjects: pick(params.getAll('subject'), subjects),
 		grades: pick(params.getAll('grade'), grades),
@@ -59,12 +71,7 @@ export function libraryQueryString(
 	for (const subject of query.subjects) params.append('subject', subject);
 	for (const grade of query.grades) params.append('grade', grade);
 	if (query.community) params.set('community', '1');
-	const defaultLanguages = readLibraryQuery(
-		new URLSearchParams(),
-		siteLanguage,
-		availableLanguages
-	).languages;
-	if (query.languages.join(',') !== defaultLanguages.join(',')) {
+	if (query.languages.join(',') !== defaultLanguages(siteLanguage, availableLanguages).join(',')) {
 		params.set('lang', query.languages.length ? query.languages.join(',') : ALL_LANGUAGES);
 	}
 	const search = params.toString();
@@ -92,4 +99,6 @@ export type LibraryListing = {
 	rows: LibraryRow[] | null;
 	results: PublishedFuiz[];
 	total: number;
+	/** The server couldn't be reached, so there is nothing to show */
+	failed?: boolean;
 };

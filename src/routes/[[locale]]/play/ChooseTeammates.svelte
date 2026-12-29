@@ -9,6 +9,7 @@
 		name,
 		selected,
 		suggestions,
+		notFound = false,
 		max_selection,
 		onsearch,
 		ondeselect
@@ -16,89 +17,103 @@
 		name: string;
 		selected: string[];
 		suggestions: string[];
+		/** Whether the last search matched nobody. */
+		notFound?: boolean;
 		max_selection: number;
 		onsearch: (query: string) => void;
 		ondeselect: (name: string) => void;
 	} = $props();
 
 	let query = $state('');
+	/** What was last searched for, which the server's reply is about. */
+	let searched = $state('');
 
 	function submitSearch() {
 		const value = query.trim();
 		if (value.length === 0) return;
+		searched = value;
 		onsearch(value);
 	}
 
 	function pickSuggestion(suggestion: string) {
+		searched = suggestion;
 		onsearch(suggestion);
-		query = '';
 	}
 
+	// Found and chosen, so the field is free for the next name. A name nobody has stays,
+	// to be corrected.
+	// svelte-ignore state_referenced_locally
+	let count = selected.length;
 	$effect(() => {
-		if (suggestions.length === 0 && selected.length > 0) {
-			query = '';
-		}
+		if (selected.length > count) query = '';
+		count = selected.length;
 	});
 </script>
 
 <PlayerLayout {name} centered>
-	<div class="content">
-		<div class="title">
-			{m.choose_teammates()}
-		</div>
-		<div>{m.choose_teammates_desc()}</div>
+	<div class="screen">
+		<div class="content">
+			<h1 data-spoken>{m.choose_teammates()}</h1>
+			<div class="advice" data-spoken>{m.choose_teammates_desc()}</div>
 
-		{#if selected.length > 0}
-			<div class="chips">
-				{#each selected as teammate (teammate)}
-					<Chip
-						selected
-						removable
-						ariaLabel={m.remove_teammate({ name: teammate })}
-						onclick={() => ondeselect(teammate)}
-					>
-						{teammate}
-					</Chip>
-				{/each}
-			</div>
-		{/if}
-
-		{#if selected.length < max_selection}
-			<form
-				class="search-form"
-				onsubmit={(e) => {
-					e.preventDefault();
-					submitSearch();
-				}}
-			>
-				<Textfield
-					id="teammate-search"
-					placeholder={m.type_teammate_name()}
-					autocomplete="off"
-					required={false}
-					showInvalid={false}
-					disabled={false}
-					bind:value={query}
-				/>
-				<FancyButton type="submit" disabled={query.trim().length === 0}>
-					{m.search()}
-				</FancyButton>
-			</form>
-
-			{#if suggestions.length > 0}
-				<div class="suggestions">
-					{#each suggestions as suggestion (suggestion)}
-						<button
-							class="suggestion"
-							type="button"
-							onclick={() => pickSuggestion(suggestion)}
+			{#if selected.length > 0}
+				<div class="chips">
+					{#each selected as teammate (teammate)}
+						<Chip
+							selected
+							removable
+							ariaLabel={m.remove_teammate({ name: teammate })}
+							onclick={() => ondeselect(teammate)}
 						>
-							{suggestion}
-						</button>
+							{teammate}
+						</Chip>
 					{/each}
 				</div>
 			{/if}
-		{/if}
+
+			{#if selected.length < max_selection}
+				<form
+					class="search-form"
+					onsubmit={(e) => {
+						e.preventDefault();
+						submitSearch();
+					}}
+				>
+					<Textfield
+						id="teammate-search"
+						placeholder={m.type_teammate_name()}
+						autocomplete="off"
+						required={false}
+						showInvalid={false}
+						disabled={false}
+						bind:value={query}
+					/>
+					<FancyButton type="submit" disabled={query.trim().length === 0}>
+						{m.search()}
+					</FancyButton>
+				</form>
+				{#if notFound && query.trim() === searched}
+					<div class="note" data-spoken>{m.teammate_not_found()}</div>
+				{/if}
+
+				{#if suggestions.length > 0}
+					<div class="suggestions">
+						{#each suggestions as suggestion (suggestion)}
+							<button
+								class="suggestion"
+								type="button"
+								onclick={() => pickSuggestion(suggestion)}
+							>
+								<bdi>{suggestion}</bdi>
+							</button>
+						{/each}
+					</div>
+				{/if}
+			{:else}
+				<!-- Everyone is chosen, and nothing left to do -->
+				<div class="note" data-spoken>{m.waiting_host()}</div>
+			{/if}
+		</div>
 	</div>
 </PlayerLayout>
 
@@ -112,12 +127,25 @@
 		padding: 1em;
 		box-sizing: border-box;
 		max-width: 24em;
-		max-height: 100%;
-		overflow-y: auto;
 		width: 100%;
+		margin: auto;
 	}
 
-	.title {
+	/* The screen scrolls, not a box in the middle of it. */
+	.screen {
+		width: 100%;
+		max-height: 100%;
+		display: flex;
+		overflow-y: auto;
+	}
+
+	.note {
+		color: var(--on-surface-variant);
+		text-wrap: balance;
+	}
+
+	h1 {
+		margin: 0;
 		font-weight: bold;
 		font-family: var(--alternative-font);
 		font-size: 1.5em;
@@ -157,5 +185,39 @@
 		color: inherit;
 		text-align: start;
 		cursor: pointer;
+		/* The same height whatever script the name is in. */
+		line-height: 1.25;
+		overflow-wrap: anywhere;
+	}
+
+	.suggestion:hover {
+		background-image: linear-gradient(var(--hover), var(--hover));
+	}
+
+	.suggestion:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 2px;
+	}
+
+	/* A phone on its side with its keyboard up: the field comes first. */
+	@media (max-height: 17em) {
+		.content {
+			gap: 0.5em;
+			padding-block: 0.3em;
+		}
+
+		h1 {
+			font-size: 1.1em;
+		}
+
+		.advice {
+			display: none;
+		}
+
+		.search-form {
+			display: grid;
+			grid-template-columns: 1fr auto;
+			align-items: center;
+		}
 	}
 </style>

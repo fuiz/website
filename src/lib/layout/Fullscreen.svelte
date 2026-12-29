@@ -6,15 +6,19 @@
 	import OpenInFull from '~icons/material-symbols/open-in-full';
 
 	let fullscreen = $state(false);
+	/** iPhones have no full screen for pages, and some embedded pages aren't allowed it. */
+	let available = $state(false);
 
 	let { fullscreenElement = undefined }: { fullscreenElement?: HTMLElement } = $props();
 
 	onMount(() => {
-		document.addEventListener('fullscreenchange', () => {
+		const update = () => {
 			fullscreen = document.fullscreenElement !== null;
-		});
-
-		fullscreen = document.fullscreenElement !== null;
+		};
+		document.addEventListener('fullscreenchange', update);
+		available = document.fullscreenEnabled === true;
+		if (available) update();
+		return () => document.removeEventListener('fullscreenchange', update);
 	});
 
 	async function toggle() {
@@ -26,10 +30,12 @@
 	}
 </script>
 
-<IconButton onclick={toggle} alt={fullscreen ? m.exit_fullscreen() : m.enter_fullscreen()}>
-	{#if fullscreen}
-		<CloseFullscreen />
-	{:else}
-		<OpenInFull />
-	{/if}
-</IconButton>
+{#if available}
+	<IconButton onclick={toggle} alt={fullscreen ? m.exit_fullscreen() : m.enter_fullscreen()}>
+		{#if fullscreen}
+			<CloseFullscreen />
+		{:else}
+			<OpenInFull />
+		{/if}
+	</IconButton>
+{/if}

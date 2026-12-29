@@ -26,6 +26,7 @@
 	let editableElement = $state<HTMLTextAreaElement>();
 
 	$effect(() => {
+		void value;
 		// `field-sizing` in the styles does this wherever it exists.
 		if (!editableElement || CSS.supports('field-sizing', 'content')) return;
 		editableElement.style.height = '0';

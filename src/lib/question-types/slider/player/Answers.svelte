@@ -1,5 +1,6 @@
 <script lang="ts">
 	import SliderTrack from '$lib/game/SliderTrack.svelte';
+	import { snapSliderValue } from '$lib/game/sliderFormat';
 	import * as m from '$lib/paraglide/messages.js';
 	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
 	import type { Media, SliderRange } from '$lib/types';
@@ -29,11 +30,11 @@
 	// submitted value is one the slider can actually stop on. A slide never
 	// swaps its range mid-question, so this is a starting point, not a mirror.
 	// svelte-ignore state_referenced_locally
-	let value = $state(midpoint(range));
+	let value = $state(snapSliderValue((range.min + range.max) / 2, range));
 
-	function midpoint(of: SliderRange): number {
-		return of.min + Math.round((of.max - of.min) / 2 / of.step) * of.step;
-	}
+	/** Past this many steps, a finger covers several of them at once. */
+	const EASY_STEPS = 40;
+	let fine = $derived((range.max - range.min) / range.step > EASY_STEPS);
 </script>
 
 <AnswerStage
@@ -43,7 +44,7 @@
 	media={showAnswers ? media : undefined}
 	onsubmit={() => onanswer(value)}
 >
-	<SliderTrack {range} {unit} bind:value interactive />
+	<SliderTrack {range} {unit} bind:value interactive {fine} />
 	<FancyButton>
 		<div class="submit">{m.submit()}</div>
 	</FancyButton>

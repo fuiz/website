@@ -26,7 +26,12 @@
 			{#each locales as lang (lang)}
 				{@const current = getLocale() === lang}
 				<li>
-					<button class:current onclick={() => handleLanguageSelect(lang)}>
+					<button
+						class:current
+						lang={lang}
+						aria-current={current ? 'true' : undefined}
+						onclick={() => handleLanguageSelect(lang)}
+					>
 						{nativeLanguageName(lang)}
 					</button>
 				</li>

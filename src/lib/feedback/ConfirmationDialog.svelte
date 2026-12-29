@@ -20,6 +20,8 @@
 		checklist?: string[];
 	} = $props();
 
+	const id = $props.id();
+
 	let checked = $state<boolean[]>([]);
 
 	let allChecked = $derived(checked.every(Boolean));
@@ -47,8 +49,8 @@
 	}
 </script>
 
-<Modal bind:this={modal}>
-	<h2 class="title">
+<Modal bind:this={modal} labelledby="{id}-title">
+	<h2 class="title" id="{id}-title">
 		{title}
 	</h2>
 	{#if message.length > 0}
@@ -59,7 +61,12 @@
 	{#if checklist.length > 0}
 		<div class="checklist">
 			{#each checklist as item, i (i)}
-				<button class="checklist-item" onclick={() => (checked[i] = !checked[i])}>
+				<button
+					class="checklist-item"
+					type="button"
+					role="checkbox"
+					aria-checked={checked[i]}
+					onclick={() => (checked[i] = !checked[i])}>
 					<RegularCheckbox checked={checked[i]} />
 					<span>{item}</span>
 				</button>
@@ -94,6 +101,7 @@
 	.message {
 		margin: 0 0 1em 0;
 		line-height: 1.4;
+		overflow-wrap: anywhere;
 	}
 
 	.checklist {

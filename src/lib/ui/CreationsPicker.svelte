@@ -42,7 +42,7 @@
 					<MediaContainer {media} fit="cover" />
 				</div>
 				<div class="info">
-					<div class="title">{title}</div>
+					<div class="title" dir="auto">{title}</div>
 					<div class="desc">
 						{dateToString(new Date(lastEdited))} · {m.slides_count({ count: slidesCount })}
 					</div>
@@ -60,7 +60,7 @@
 <style>
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(18ch, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(18ch, 100%), 1fr));
 		grid-auto-rows: 1fr;
 		gap: 0.5em;
 		width: 100%;
@@ -72,6 +72,7 @@
 
 	.media {
 		flex: 1;
+		min-height: 0;
 		position: relative;
 	}
 
@@ -79,6 +80,15 @@
 		padding: 0.3em 0.4em;
 		font-size: 0.75em;
 		word-wrap: break-word;
+	}
+
+	/* a long name leaves the picture its room */
+	.title {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
 	}
 
 	.desc {

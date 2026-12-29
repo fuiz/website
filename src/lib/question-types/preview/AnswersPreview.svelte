@@ -30,7 +30,7 @@
 {:else if 'Scale' in slide}
 	<ScaleAnswersPreview slide={slide.Scale} />
 {:else if 'Poll' in slide}
-	<PollAnswersPreview slide={slide.Poll} {showAnswers} />
+	<PollAnswersPreview slide={slide.Poll} />
 {:else if 'Pin' in slide}
 	<PinAnswersPreview slide={slide.Pin} {showAnswers} />
 {:else if 'FreeText' in slide}

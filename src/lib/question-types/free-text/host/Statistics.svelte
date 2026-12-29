@@ -42,14 +42,16 @@
 	responses={{ count: results.total_count }}
 >
 	<div class="content">
-		<div class="summary">
-			{m.responses_from({ entries: results.total_entries, players: results.total_count })}
-		</div>
+		{#if results.total_count > 0}
+			<div class="summary">
+				{m.responses_from({ entries: results.total_entries, players: results.total_count })}
+			</div>
+		{/if}
 		<div class="body">
 			{#if mode === 'WordCloud'}
-				<WordCloud entries={results.entries} />
+				<WordCloud entries={results.entries} emptyMessage={m.nobody_answered()} />
 			{:else}
-				<ResponseList {responses} badgeLabel={m.times_said()} />
+				<ResponseList {responses} emptyMessage={m.nobody_answered()} badgeLabel={m.times_said()} />
 			{/if}
 		</div>
 	</div>

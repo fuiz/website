@@ -164,3 +164,21 @@ export function localizedLanguageName(code: string, uiLocale: string): string {
 		return code;
 	}
 }
+
+/** Lower case and without accents, as names are often typed on a phone: "francais" */
+const plain = (text: string) =>
+	text
+		.normalize('NFD')
+		.replace(/\p{Mn}/gu, '')
+		.toLowerCase()
+		.trim();
+
+/** Whether what was typed finds a language: by its code, its own name or its name in the site language */
+export function matchesLanguage(typed: string, code: string, uiLocale: string): boolean {
+	const query = plain(typed);
+	return (
+		code.toLowerCase().includes(query) ||
+		plain(localizedLanguageName(code, uiLocale)).includes(query) ||
+		plain(nativeLanguageName(code)).includes(query)
+	);
+}

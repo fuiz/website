@@ -22,7 +22,7 @@
 		display: grid;
 		align-items: center;
 		font-family: var(--alternative-font);
-		font-size: clamp(1.9em, 4.5vw, 2.8em);
+		font-size: clamp(min(1.9em, 8.6vw), 4.5vw, 2.8em);
 		font-weight: 800;
 		line-height: 1.1;
 		letter-spacing: -0.02em;

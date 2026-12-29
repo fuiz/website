@@ -13,30 +13,50 @@
 		/** Everyone else on the team. */
 		teammates: string[];
 	} = $props();
+
+	// A long word shrinks the name rather than being cut in two.
+	let longest = $derived(
+		Math.max(...teamName.split(/[\s-]+/).map((word) => Array.from(word).length))
+	);
 </script>
 
 <PlayerLayout {name} centered>
 	<div class="screen">
-		<h1>{m.find_your_team()}</h1>
-		<!-- One colour a team, so teammates can spot each other's phones. -->
-		<div class={['team', `palette-${teamPalette(teamName)}`]} dir="auto">{teamName}</div>
-		{#if teammates.length > 0}
-			<ul aria-label={m.your_teammates()}>
-				{#each teammates as teammate, index (index)}
-					<li><bdi>{teammate}</bdi></li>
-				{/each}
-			</ul>
-			<p>{m.first_answer_counts()}</p>
-		{/if}
+		<div class="content" data-spoken>
+			<h1>{m.find_your_team()}</h1>
+			<!-- One colour a team, so teammates can spot each other's phones. -->
+			<div
+				class={['team', `palette-${teamPalette(teamName)}`]}
+				style:--longest={longest}
+				dir="auto"
+			>
+				<div class="team-name">{teamName}</div>
+			</div>
+			{#if teammates.length > 0}
+				<ul aria-label={m.your_teammates()}>
+					{#each teammates as teammate, index (index)}
+						<li><bdi>{teammate}</bdi></li>
+					{/each}
+				</ul>
+				<p>{m.first_answer_counts()}</p>
+			{/if}
+		</div>
 	</div>
 </PlayerLayout>
 
 <style>
+	/* The screen scrolls, not a box in the middle of it. */
 	.screen {
+		width: 100%;
+		max-height: 100%;
+		display: flex;
+		overflow-y: auto;
+	}
+
+	.content {
 		box-sizing: border-box;
 		width: min(24em, 100%);
-		max-height: 100%;
-		overflow-y: auto;
+		margin: auto;
 		display: flex;
 		flex-direction: column;
 		gap: 1em;
@@ -53,17 +73,27 @@
 	}
 
 	.team {
-		padding: 1em 0.5em;
-		border-radius: 0.5em;
+		container-type: inline-size;
+		padding: 2.4em 1.2em;
+		border-radius: 1.2em;
 		background: var(--btn-bg);
-		box-shadow: 0 0.15em 0 var(--btn-deep);
+		box-shadow: 0 0.36em 0 var(--btn-deep);
 		color: var(--palette-light);
 		font-family: var(--alternative-font);
-		font-size: 2.4em;
 		font-weight: 800;
 		line-height: 1.15;
 		overflow-wrap: anywhere;
 		text-wrap: balance;
+	}
+
+	@media (max-height: 30em) {
+		.team {
+			padding-block: 1em;
+		}
+	}
+
+	.team-name {
+		font-size: clamp(1.2em, 100cqi / (var(--longest) * 0.68), 2.4em);
 	}
 
 	ul {

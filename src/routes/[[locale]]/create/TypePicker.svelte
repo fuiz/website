@@ -1,24 +1,40 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import Modal from '$lib/feedback/Modal.svelte';
+	import * as m from '$lib/paraglide/messages.js';
+	import IconButton from '$lib/ui/IconButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
+	import Close from '~icons/material-symbols/close';
 	import { type SlideTemplate, slideGroups, slideTemplates } from './slideTemplates';
 
 	let modal = $state<Modal>();
+	let types = $state<HTMLElement>();
 	let heading = $state('');
 	let current = $state<string>();
 	let onpick: ((template: SlideTemplate) => void) | undefined;
 
 	/** Offers every type of question; `now` is the key of the one there already is, if any. */
-	export function open(title: string, pick: (template: SlideTemplate) => void, now?: string) {
+	export async function open(title: string, pick: (template: SlideTemplate) => void, now?: string) {
 		heading = title;
 		onpick = pick;
 		current = now;
+		await tick();
 		modal?.open();
+		// Rather than on the button to close it, which comes first
+		(types?.querySelector<HTMLElement>('.current') ?? types?.querySelector('button'))?.focus({
+			preventScroll: true
+		});
 	}
 </script>
 
-<Modal bind:this={modal} width="min(72em, calc(100vw - 2em))">
-	<h2 class="modal-title">{heading}</h2>
+<Modal bind:this={modal} width="min(72em, calc(100vw - 2em))" labelledby="type-picker-title">
+	<div class="head">
+		<h2 class="modal-title" id="type-picker-title">{heading}</h2>
+		<IconButton alt={m.close()} padding="0.3em" onclick={() => modal?.close()}>
+			<Close height="1.3em" width="1.3em" />
+		</IconButton>
+	</div>
+	<div bind:this={types}>
 	{#each slideGroups as { group, label } (group)}
 		{@const templates = slideTemplates.filter((template) => template.group === group)}
 		<section class="group">
@@ -45,12 +61,21 @@
 			</div>
 		</section>
 	{/each}
+	</div>
 </Modal>
 
 <style>
+	.head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5em;
+		margin-bottom: 0.6em;
+	}
+
 	.modal-title {
 		font-family: var(--alternative-font);
-		margin: 0 0 0.7em;
+		margin: 0;
 		font-size: 1.25em;
 	}
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { lintProblems } from '../src/lib/question-types/lint';
+import { acceptedStops, lintProblems } from '../src/lib/question-types/lint';
 import { lintProblemMessages } from '../src/lib/question-types/lintMessages';
 import type { GenericFuizConfig } from '../src/lib/types';
 
@@ -44,5 +44,35 @@ describe('lintProblems', () => {
 		expect(lines).toEqual(['Slide 2 (Multiple Choice): Missing a correct answer']);
 		expect(lintProblemMessages(config([mcq([{ text: 'A', correct: true }])]))).toBeUndefined();
 		expect(lintProblemMessages(config([]))).toHaveLength(1);
+	});
+});
+
+describe('slider', () => {
+	const slider = (range: object, correct: number, tolerance?: number) =>
+		lintProblems(config([{ Slider: { title: '', range, correct, tolerance } }])).map(
+			({ issue }) => issue
+		);
+
+	it('asks for a right answer the slider can stop on', () => {
+		expect(slider({ min: 0, max: 100, step: 5 }, 7, 0)).toEqual(['correct_between_stops']);
+		expect(slider({ min: 0, max: 100, step: 5 }, 7, 2)).toEqual([]);
+		// 0, 3, … 99 never gets to 100
+		expect(slider({ min: 0, max: 100, step: 3 }, 100)).toEqual(['correct_between_stops']);
+		expect(slider({ min: 0, max: 5, step: 0.1 }, 2.3)).toEqual([]);
+	});
+
+	it('refuses more stops than the game takes', () => {
+		expect(slider({ min: 0, max: 100000, step: 1 }, 5, 0)).toEqual(['too_many_stops']);
+	});
+
+	it('knows which stops count', () => {
+		const slide = {
+			title: '',
+			points_awarded: 1000,
+			range: { min: 0, max: 100, step: 10 },
+			correct: 95,
+			tolerance: 15
+		};
+		expect(acceptedStops(slide)).toEqual([80, 100]);
 	});
 });

@@ -10,6 +10,7 @@
 	import PlayersList from '$lib/game/PlayersList.svelte';
 	import QrCode from '$lib/game/QRCode.svelte';
 	import TeamsList from '$lib/game/TeamsList.svelte';
+	import { musicWasOn, rememberMusic } from '$lib/gameOptions';
 	import Fullscreen from '$lib/layout/Fullscreen.svelte';
 	import NiceBackground from '$lib/layout/NiceBackground.svelte';
 	import Audio from '$lib/media/Audio.svelte';
@@ -33,7 +34,7 @@
 
 	let {
 		code,
-		players,
+		players: reported,
 		bindableGameInfo = $bindable(),
 		nextDisabled = false,
 		onnext,
@@ -49,9 +50,15 @@
 		onkick?: (name: string) => void;
 	} = $props();
 
-	let actualUrl = $derived(env.PUBLIC_PLAY_URL + localizeHref('/play?code=' + code));
+	if (!musicWasOn()) bindableGameInfo.volumeOn = false;
 
-	let fullscreenElement = $state<HTMLElement>();
+	// A phone that drops off and comes back before the server has noticed is reported twice.
+	const players = $derived([...new Set(reported)]);
+
+	/** The address to type, in parts so that a narrow screen breaks it between them. */
+	let joinUrl = $derived((env.PUBLIC_DISPLAY_PLAY_URL + localizeHref('/play')).split('/'));
+
+	let actualUrl = $derived(env.PUBLIC_PLAY_URL + localizeHref('/play?code=' + code));
 
 	// Undefined outside a live game (the component gallery), where there is no
 	// socket to ask and the control simply does not appear. Gated on `formed`
@@ -65,6 +72,44 @@
 	const displayedTeams = $derived(
 		teamRosters?.list?.length ? teamRosters.list : players.map((name) => ({ name, members: [] }))
 	);
+
+	// Who the count is of: a team that formed late is only in the rosters.
+	const count = $derived(showingTeams ? displayedTeams.length : players.length);
+
+	/** What a screen reader hears of the count. Not each new one: a class joins in a rush. */
+	let spokenCount = $state('');
+	const SPOKEN_EVERY_MS = 3000;
+	let spokenAt = Number.NEGATIVE_INFINITY;
+
+	$effect(() => {
+		if (count === 0) {
+			spokenCount = '';
+			return;
+		}
+		const said = `${showingTeams ? m.teams() : m.number_of_players()}: ${count}`;
+		const timer = setTimeout(
+			() => {
+				spokenAt = performance.now();
+				spokenCount = said;
+			},
+			Math.max(0, spokenAt + SPOKEN_EVERY_MS - performance.now())
+		);
+		return () => clearTimeout(timer);
+	});
+
+	// The button that forms the teams stays in place to start the quiz, so the second press
+	// of a double click would skip the teams before anyone had read them.
+	const TEAMS_SHOWN_MS = 1000;
+	let formedAt = Number.NEGATIVE_INFINITY;
+
+	$effect.pre(() => {
+		if (showingTeams) formedAt = performance.now();
+	});
+
+	function start() {
+		if (performance.now() - formedAt < TEAMS_SHOWN_MS) return;
+		onnext?.();
+	}
 
 	// Without motion, the screen still changes, just at once.
 	const motion = $derived(prefersReducedMotion.current ? 0 : 1);
@@ -88,6 +133,8 @@
 	/** In a crowd, no more names than this are drawn until the host asks for all of
 	 *  them; far fewer ever fit. */
 	const DRAWN = 150;
+	/** Past this many teams, their cards are packed closer to fit the screen. */
+	const MANY_TEAMS = 10;
 
 	const nextStage: Stage = $derived(
 		showingTeams
@@ -264,6 +311,9 @@
 		}
 	}
 
+	/** The smallest a name is drawn, in pixels. */
+	const SMALLEST_TEXT = 12;
+
 	/** The height the button under a crowd takes, in ems. */
 	const BUTTON_ROOM = 3;
 
@@ -289,8 +339,11 @@
 			return bottom + parseFloat(getComputedStyle(node).paddingBottom) <= area.clientHeight + 1;
 		};
 		const fit = () => {
-			// In steps of a twentieth, down to half size.
-			const smallest = crowd ? 14 : 10;
+			// In steps of a twentieth, down to half size, or to the smallest text that can
+			// still be read. On a small phone the rest of the names then scroll.
+			node.style.setProperty('--fit', '1');
+			const readable = (SMALLEST_TEXT / parseFloat(getComputedStyle(node).fontSize)) * 20;
+			const smallest = Math.min(20, Math.max(crowd ? 14 : 10, Math.ceil(readable)));
 			let whole = false;
 			for (let steps = 20; steps >= smallest && !whole; steps--) {
 				node.style.setProperty('--fit', String(steps / 20));
@@ -351,16 +404,14 @@
 </script>
 
 <Audio audioUrl={bee3} volumeOn={bindableGameInfo.volumeOn} />
-<div class="container" bind:this={fullscreenElement}>
+<div class="container">
 	<!-- The background sits behind the header too, so the waiting room reads as one surface. -->
 	<NiceBackground>
 		<div class={['lobby', stage, { open: open && more > 0 }]}>
-			<div class="join-info">
+			<h1 class="join-info" data-spoken>
 				{m.join_at()}
-				<span class="join-url">
-					{env.PUBLIC_DISPLAY_PLAY_URL}{localizeHref('/play')}
-				</span>
-			</div>
+				<span class="join-url" dir="ltr">{#each joinUrl as part, i (i)}{#if i > 0}/<wbr />{/if}{part}{/each}</span>
+			</h1>
 			<div class="code-block">
 				<button
 					class="code-button"
@@ -368,15 +419,17 @@
 					onclick={async () => outcome?.show(await copyText(actualUrl))}
 					interestfor="hover-popover"
 				>
-					<div class="code-label">{m.game_code()}</div>
-					<div class="code-value">{code}</div>
+					<span class="code-label">{m.game_code()}</span>
+					<span class="code-value">{code}</span>
 				</button>
 				<div id="hover-popover" popover="hint" class="fuiz-popover">{m.copy_clipboard()}</div>
 				<CopyOutcome bind:this={outcome} source={copyButton} />
-				<QrCode url={actualUrl} smallSize="var(--qr-size)" />
+				<QrCode url={actualUrl} smallSize="var(--qr-size)">
+					<div class="scan-code">{code}</div>
+				</QrCode>
 			</div>
 			<div class="start-button">
-				<FancyButton onclick={onnext} disabled={nextDisabled}>
+				<FancyButton onclick={start} disabled={nextDisabled}>
 					<div class="start-label">{m.start()}</div>
 				</FancyButton>
 			</div>
@@ -389,13 +442,17 @@
 					{/if}
 					<!-- Each new count rolls up into place. -->
 					<span class="count">
-						{#key players.length}
+						{#key count}
 							<span in:fly={{ y: '0.6em', duration: 250 * motion, easing: cubicOut }}>
-								{players.length}
+								{count}
 							</span>
 						{/key}
 					</span>
+					<span class="for-screen-readers" data-spoken>{spokenCount}</span>
 				</div>
+				{#if bindableGameInfo.locked}
+					<div class="locked" data-spoken>{m.joining_locked()}</div>
+				{/if}
 				<StatedIconButton
 					icons={[
 						{ component: LockOpenRightOutline, alt: m.lock_game() },
@@ -410,18 +467,22 @@
 						{ component: VolumeUpOutline, alt: m.mute_music() }
 					]}
 					bind:state={bindableGameInfo.volumeOn}
+					onchange={rememberMusic}
 				/>
-				<Fullscreen {fullscreenElement} />
+				<!-- The whole page, not this screen, which is gone once the quiz starts. -->
+				<Fullscreen />
 			</div>
 			<div class="players-area">
 				{#if stage === 'rosters'}
-					<div class="players" {@attach shrinkToFit()}>
+					<div class={['players', { packed: count > MANY_TEAMS }]} {@attach shrinkToFit()}>
 						<div class="names">
 							<TeamsList teams={displayedTeams} />
 						</div>
 					</div>
 				{:else if stage === 'empty'}
-					<div class="waiting">{m.waiting_for_players()}</div>
+					{#if !bindableGameInfo.locked}
+						<div class="waiting" data-spoken>{m.waiting_for_players()}</div>
+					{/if}
 				{:else}
 					<div
 						class="players"
@@ -483,7 +544,7 @@
 
 	/* The way in, centred and large, with a line under it saying who is awaited. */
 	.lobby.empty {
-		grid-template-columns: 1fr auto;
+		grid-template-columns: minmax(0, 1fr) auto;
 		grid-template-rows: auto 1fr auto auto auto 1fr;
 		grid-template-areas:
 			'controls start'
@@ -498,17 +559,22 @@
 		grid-area: join;
 		align-self: center;
 		justify-self: start;
+		margin: 0;
 		padding: 0.2em 0.4em;
 		font-size: 1.5em;
+		font-weight: inherit;
 		view-transition-name: lobby-join;
 	}
 
 	.empty .join-info {
 		justify-self: center;
+		text-align: center;
 		font-size: 2.4em;
 	}
 
+	/* On a line of its own before it is broken. */
 	.join-url {
+		display: inline-block;
 		font-weight: bold;
 		overflow-wrap: anywhere;
 	}
@@ -551,11 +617,23 @@
 	}
 
 	.code-label {
+		display: block;
 		font-size: 1.3em;
 		font-weight: bold;
 	}
 
+	/* Under the enlarged QR code, for those who can't scan it. */
+	.scan-code {
+		padding-bottom: 0.25em;
+		font-size: min(12vmin, 7rem);
+		line-height: 1;
+		text-transform: uppercase;
+		font-weight: 800;
+		font-family: var(--alternative-font);
+	}
+
 	.code-value {
+		display: block;
 		font-size: 4.5em;
 		line-height: 1em;
 		text-transform: uppercase;
@@ -579,7 +657,8 @@
 	.controls {
 		grid-area: controls;
 		display: flex;
-		gap: 0.4em;
+		gap: 0.1em;
+		--icon-pad: 0.25em;
 		align-items: center;
 		view-transition-name: lobby-controls;
 	}
@@ -590,6 +669,22 @@
 		align-items: center;
 		gap: 0.2em;
 		font-weight: bold;
+	}
+
+	.locked {
+		margin-inline-end: 0.3em;
+		text-align: end;
+		font-weight: bold;
+		line-height: 1.2;
+	}
+
+	.for-screen-readers {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	/* The more have come, the more how many is the news. */
@@ -679,6 +774,11 @@
 		font-size: calc(1.5em * var(--fit, 1));
 	}
 
+	.rosters .players.packed {
+		max-width: 100%;
+		font-size: calc(1.1em * var(--fit, 1));
+	}
+
 	.rosters .names {
 		width: 100%;
 	}
@@ -762,10 +862,16 @@
 
 	/* On a narrow screen the parts stack in one column. */
 	@media (width <= 700px) {
-		.lobby {
-			grid-template-columns: 1fr;
+		.lobby,
+		.lobby.empty {
+			grid-template-columns: minmax(0, 1fr);
 			gap: 0.5em;
 			padding: 0.4em;
+		}
+
+		/* Room for a finger. */
+		.controls {
+			--icon-pad: 0.45em;
 		}
 
 		.lobby.few,
@@ -784,7 +890,8 @@
 		.join-info,
 		.empty .join-info {
 			justify-self: center;
-			font-size: 1.3em;
+			text-align: center;
+			font-size: min(1.3em, 7vw);
 		}
 
 		.code-block,
@@ -802,7 +909,7 @@
 		}
 
 		.code-value {
-			font-size: 3em;
+			font-size: min(3em, 15vw);
 		}
 
 		.start-button {

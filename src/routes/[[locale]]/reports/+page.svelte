@@ -1,23 +1,52 @@
 <script lang="ts">
 	import Loading from '$lib/feedback/Loading.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
+	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getAllReports, loadDatabase } from '$lib/storage';
+	import {
+		getLocalReports,
+		type InternalReport,
+		loadDatabase,
+		loadLocalOnly,
+		type ReportId,
+		syncRemoteReports
+	} from '$lib/storage';
 	import ReportCard from '$lib/ui/ReportCard.svelte';
+
+	let reports = $state.raw<[ReportId, InternalReport][]>();
+	/** Until a backup had its say, having none here may not mean there are none. */
+	let syncing = $state(true);
+
+	async function load() {
+		reports = await getLocalReports(await loadLocalOnly());
+		try {
+			const db = await loadDatabase();
+			if (!db.remote) return;
+			await syncRemoteReports(db);
+			reports = await getLocalReports(db);
+		} catch (error) {
+			// Those on this device are shown all the same
+			console.error('Failed to sync the reports', error);
+		} finally {
+			syncing = false;
+		}
+	}
+	const loading = load();
 </script>
 
-<svelte:head>
-	<title>{m.reports()}</title>
-	<meta property="og:title" content={m.reports()} />
-</svelte:head>
+<PageHead title={`${m.reports()} | Fuiz`} />
 
-{#await loadDatabase().then((db) => getAllReports(db))}
-	<Loading />
-{:then reports}
+{#if reports === undefined || (reports.length === 0 && syncing)}
+	{#await loading}
+		<Loading />
+	{:catch}
+		<StorageBlocked />
+	{/await}
+{:else}
 	<TypicalPage>
 		<div class="wrapper">
-			<h2>{m.reports()}</h2>
+			<h1>{m.reports()}</h1>
 			{#if reports.length === 0}
 				<div class="empty">
 					<div class="empty-title">{m.no_reports_title()}</div>
@@ -32,9 +61,7 @@
 			{/if}
 		</div>
 	</TypicalPage>
-{:catch}
-	<StorageBlocked />
-{/await}
+{/if}
 
 <style>
 	.wrapper {
@@ -43,7 +70,8 @@
 		padding: 0 0.4em;
 	}
 
-	h2 {
+	h1 {
+		font-size: 1.5em;
 		font-family: var(--alternative-font);
 		line-height: 1;
 		margin: 0 0 0.4em;

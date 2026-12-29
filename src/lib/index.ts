@@ -51,7 +51,8 @@ export function urlifyImage({ data, hash }: { data: string; hash?: string }): {
 	base64: string;
 } {
 	const mimetype = getMimetype(data);
-	const ext = mimeTypeToExtension(mimetype);
+	// An unusual picture mustn't keep the whole quiz from being downloaded
+	const ext = mimeTypeToExtension(mimetype) ?? mimetype.split('/')[1]?.match(/^[a-z0-9]+/)?.[0];
 	if (!ext) throw new Error(`Unsupported image mimetype: ${mimetype}`);
 	const name = (hash ?? objectHash(data)) + '.' + ext;
 	return {

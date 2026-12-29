@@ -39,6 +39,7 @@
 		class:with-media={media !== undefined}
 		class:with-body={Boolean(body)}
 		class:long={(body?.length ?? 0) > 400}
+		class:long-title={title.length > 90}
 		{@attach shrinkToFit()}
 	>
 		{#if timeLeft !== null && timeStarted !== null}
@@ -80,9 +81,10 @@
 		text-align: center;
 	}
 
-	/* A body can fill the slide, up to the button or timer in the corner. */
-	.with-body:not(.with-media) {
-		padding-top: 3.4em;
+	/* A long text can fill the slide, up to the button or timer in the corner. */
+	.with-body:not(.with-media),
+	.long-title:not(.with-media) {
+		padding-top: 4em;
 	}
 
 	/* With an image the text starts at the top, level with that corner. */
@@ -93,13 +95,15 @@
 	.timer {
 		position: absolute;
 		top: 0.5em;
-		inset-inline-start: 0.5em;
+		inset-inline-start: calc(0.4em / 1.4);
+		font-size: 1.4em;
 	}
 
 	.next {
 		position: absolute;
-		top: 0.4em;
-		inset-inline-end: 0.6em;
+		/* Where the other slides have it */
+		top: calc(0.4em / 1.2);
+		inset-inline-end: calc(0.6em / 1.2);
 		font-size: 1.2em;
 		font-family: var(--alternative-font);
 	}
@@ -120,6 +124,10 @@
 		text-wrap: balance;
 		/* A single long word at this size would otherwise run off the slide. */
 		overflow-wrap: anywhere;
+	}
+
+	.long-title h1 {
+		font-size: calc(clamp(1.3em, 3vw, 1.9em) * var(--fit, 1));
 	}
 
 	p {
@@ -148,5 +156,26 @@
 	/* With an image the text takes the top slot and the picture fills the rest. */
 	.slide.with-media {
 		justify-content: flex-start;
+	}
+
+	/* A phone has no width to spare beside the button, so the text starts below it. */
+	@media (max-width: 600px) {
+		.slide.with-media {
+			padding-top: 4em;
+		}
+
+		.with-media .text {
+			max-width: 100%;
+		}
+
+		.timer {
+			font-size: 1.1em;
+		}
+
+		.next {
+			top: 0.2em;
+			inset-inline-end: 0.4em;
+			font-size: 1em;
+		}
 	}
 </style>

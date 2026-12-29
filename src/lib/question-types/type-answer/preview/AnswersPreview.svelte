@@ -12,7 +12,12 @@
 
 <div class="answers">
 	{#if showAnswers}
-		<span class="text">{slide.answers.join(' · ')}</span>
+		<span class="text">
+			{#each slide.answers as answer, index (index)}
+				{#if index > 0}<span class="dot">·</span>{/if}
+				<bdi>{answer}</bdi>
+			{/each}
+		</span>
 	{/if}
 </div>
 
@@ -28,6 +33,10 @@
 		align-items: center;
 		justify-content: center;
 		font-size: 0.85em;
+	}
+
+	.dot {
+		margin-inline-start: 0.25em;
 	}
 
 	.text {

@@ -3,6 +3,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
+	import { theme } from '$lib/ui/theme.svelte';
 	import { inView } from './inView';
 	import ShowcaseText from './ShowcaseText.svelte';
 	import { sharpCanvas } from './sharpCanvas';
@@ -97,6 +98,12 @@
 			frame = t < 1 ? requestAnimationFrame(step) : undefined;
 		});
 	}
+
+	// The dots are drawn, not styled, so they only follow a change of theme when drawn again.
+	$effect(() => {
+		void theme.current;
+		draw();
+	});
 
 	onMount(() => {
 		if (!canvas) return;

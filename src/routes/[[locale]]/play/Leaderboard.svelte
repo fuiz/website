@@ -32,7 +32,7 @@
 	<div class="stack" class:final data-spoken>
 		{#if score === 0}
 			<!-- Everyone without points shares the bottom, so a medal would mean nothing. -->
-			<Card padding="0.5em 1em" class="none">{final ? m.points_none() : m.no_points_yet()}</Card>
+			<Card padding="0.5em 1em" class="none">{final ? m.points_earned({ count: 0, shown: (0).toLocaleString(getLocale()) }) : m.no_points_yet()}</Card>
 			{#if !final}
 				<div class="behind">{m.catch_up()}</div>
 			{/if}

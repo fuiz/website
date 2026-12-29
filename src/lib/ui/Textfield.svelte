@@ -16,7 +16,8 @@
 		maxLength = undefined,
 		minLength = undefined,
 		showInvalid = true,
-		inputmode = undefined
+		inputmode = undefined,
+		literal = false
 	}: {
 		id: string;
 		/** Names the field: sits inside it while empty, on its border once filled. */
@@ -32,6 +33,8 @@
 		minLength?: number;
 		showInvalid?: boolean;
 		inputmode?: 'text' | 'search' | 'none' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal';
+		/** Takes what is typed as it is: the browser neither corrects nor underlines it. */
+		literal?: boolean;
 	} = $props();
 </script>
 
@@ -51,6 +54,9 @@
 		maxlength={maxLength}
 		minlength={minLength}
 		{inputmode}
+		spellcheck={literal ? false : undefined}
+		autocapitalize={literal ? 'off' : undefined}
+		autocorrect={literal ? 'off' : undefined}
 	/>
 	<label for={id}>{placeholder}</label>
 	<div id="error">

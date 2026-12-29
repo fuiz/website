@@ -1,4 +1,4 @@
-import { type Database, getCreation, getLocalReports, loadDatabase } from '$lib/storage';
+import { type Database, getCreation, getLocalReports, loadLocalOnly } from '$lib/storage';
 import { getMedia, type Media } from '$lib/types';
 import type { PageLoad } from './$types';
 
@@ -15,7 +15,7 @@ export const load: PageLoad = async ({ params }) => {
 
 	let database: Database;
 	try {
-		database = await loadDatabase();
+		database = await loadLocalOnly();
 	} catch (error) {
 		console.error('Failed to open the storage', error);
 		return { quiz: undefined, blocked: true };

@@ -2,16 +2,18 @@
 	import { browser } from '$app/environment';
 	import { page } from '$app/state';
 	import { env } from '$env/dynamic/public';
+	import { readGameCode } from '$lib/game/connection';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import Join from './Join.svelte';
 	import Play from './Play.svelte';
 
-	let code = $derived(page.url.searchParams.get('code'));
+	// A link that lost its code asks for one, like the page without.
+	let code = $derived(readGameCode(page.url.searchParams.get('code') ?? ''));
 
 	// Known only once playing: a link with a code in it is still an invitation to join.
 	let title = $derived(
-		browser && code !== null ? `${m.game_code_display({ code })} | Fuiz` : m.play_title()
+		browser && code !== '' ? `${m.game_code_display({ code })} | Fuiz` : m.play_title()
 	);
 	const description = m.play_desc();
 </script>
@@ -24,7 +26,7 @@
 	<link rel="canonical" href={localizeHref(`${env.PUBLIC_PLAY_URL}/play`)} />
 </svelte:head>
 
-{#if code !== null}
+{#if code !== ''}
 	<div class="play-shell">
 		<Play {code} />
 	</div>

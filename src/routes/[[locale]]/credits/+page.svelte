@@ -35,10 +35,11 @@
 
 		<section>
 			<h2 class="section-title">{m.core_team()}</h2>
+			<!-- The pictures are left unnamed: the name follows each one. -->
 			<ul class="people">
 				<li>
 					<Card href="https://adhami.me" padding="1em 0.7em" gap="0.4em" class="person">
-						<img src={khaleel} alt={m.person_avatar({ name: 'Khaleel Al-Adhami' })} />
+						<img src={khaleel} alt="" />
 						<div class="name"><!-- i18n-ignore -->Khaleel Al-Adhami</div>
 						<div class="role">
 							<ComputerOutline height="0.9em" width="0.9em" />
@@ -48,7 +49,7 @@
 				</li>
 				<li>
 					<Card href="https://www.linkedin.com/in/yichen-gao/" padding="1em 0.7em" gap="0.4em" class="person">
-						<img src={yichen} alt={m.person_avatar({ name: 'Yichen Gao' })} />
+						<img src={yichen} alt="" />
 						<div class="name"><!-- i18n-ignore -->Yichen Gao</div>
 						<div class="role">
 							<MailOutline height="0.9em" width="0.9em" />
@@ -58,7 +59,7 @@
 				</li>
 				<li>
 					<Card href="https://barish.me/" padding="1em 0.7em" gap="0.4em" class="person">
-						<img src={barish} alt={m.person_avatar({ name: 'Abutalib (Barish) Namazov' })} />
+						<img src={barish} alt="" />
 						<div class="name"><!-- i18n-ignore -->Abutalib (Barish) Namazov</div>
 						<div class="role">
 							<ComputerOutline height="0.9em" width="0.9em" />
@@ -68,7 +69,7 @@
 				</li>
 				<li>
 					<Card href="mailto:sebastian@wichematik.education" padding="1em 0.7em" gap="0.4em" class="person">
-						<img src={sebastian} alt={m.person_avatar({ name: 'Sebastian Wich' })} />
+						<img src={sebastian} alt="" />
 						<div class="name"><!-- i18n-ignore -->Sebastian Wich</div>
 						<div class="role">
 							<MailOutline height="0.9em" width="0.9em" />
@@ -113,7 +114,7 @@
 							<span class="contrib-name"><!-- i18n-ignore -->Kevin MacLeod</span>
 							<span class="contrib-role">
 								<!-- i18n-ignore -->
-								"Thinking Music" · Licensed under Creative Commons BY 4.0
+								<bdi lang="en" dir="ltr">"Thinking Music" · Licensed under Creative Commons BY 4.0</bdi>
 							</span>
 						</span>
 					</Card>
@@ -128,7 +129,7 @@
 						<span class="contrib-icon"><AlbumOutline height="1em" width="1em" /></span>
 						<span class="contrib-body">
 							<span class="contrib-name"><!-- i18n-ignore -->GroovyDominoes52</span>
-							<span class="contrib-role"><!-- i18n-ignore -->"bee. 3"</span>
+							<span class="contrib-role"><!-- i18n-ignore --><bdi lang="en" dir="ltr">"bee. 3"</bdi></span>
 						</span>
 					</Card>
 				</li>

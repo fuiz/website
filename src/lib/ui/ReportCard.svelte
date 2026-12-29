@@ -18,18 +18,21 @@
 </script>
 
 <Card href={resolve(localizeHref(`/reports/${id}`))} gap="0.15em">
-	<span class="title" dir="auto">{report.title}</span>
+	<span class="title" dir="auto">{report.title.trim() || m.untitled()}</span>
 	<span class="when">{m.played_on({ date: dateFormat.format(report.playedAt) })}</span>
 	<span class="stats">
 		<span class="stat" title={m.number_of_players()}>
+			<span class="sr-only">{m.number_of_players()}:</span>
 			<Groups height="1em" width="1em" />
 			{report.playerCount}
 		</span>
 		<span class="stat" title={m.slides_count({ count: report.questions.length })}>
 			<HelpCenter height="1em" width="1em" />
-			{report.questions.length}
+			<span aria-hidden="true">{report.questions.length}</span>
+			<span class="sr-only">{m.slides_count({ count: report.questions.length })}</span>
 		</span>
 		<span class="stat" title={m.accuracy()}>
+			<span class="sr-only">{m.accuracy()}:</span>
 			<Target height="1em" width="1em" />
 			{formatAccuracy(overallAccuracy(report))}
 		</span>
@@ -54,6 +57,15 @@
 		font-size: 0.8em;
 		opacity: 0.8;
 		font-variant-numeric: tabular-nums;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	.stat {

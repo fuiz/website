@@ -1,12 +1,8 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
 	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
+	import EntryList from '$lib/question-types/player/EntryList.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
-	import IconButton from '$lib/ui/IconButton.svelte';
-	import QuietButton from '$lib/ui/QuietButton.svelte';
-	import Textarea from '$lib/ui/Textarea.svelte';
-	import Add from '~icons/material-symbols/add';
-	import DeleteOutline from '~icons/material-symbols/delete-outline';
 
 	let {
 		questionText,
@@ -39,36 +35,13 @@
 >
 	<p class="hint">{m.brainstorm_idea_hint({ count: maxIdeas })}</p>
 
-	{#each ideas as _idea, index (index)}
-		<div class="entry-row">
-			<Textarea
-				id="idea_{index}"
-				placeholder={m.your_idea()}
-				required={false}
-				disabled={false}
-				maxHeight="6em"
-				maxLength={maxIdeaLength}
-				submitOnEnter
-				bind:value={ideas[index]}
-			/>
-			{#if ideas.length > 1}
-				<IconButton
-					alt={m.delete_answer()}
-					onclick={() => (ideas = ideas.filter((_, i) => i !== index))}
-				>
-					<DeleteOutline height="1.25em" />
-				</IconButton>
-			{/if}
-		</div>
-	{/each}
-
-	{#if ideas.length < maxIdeas}
-		<QuietButton onclick={() => (ideas = [...ideas, ''])}>
-			<Add height="1em" />
-			{m.add_another()}
-		</QuietButton>
-	{/if}
-
+	<EntryList
+		bind:entries={ideas}
+		placeholder={m.your_idea()}
+		max={maxIdeas}
+		maxLength={maxIdeaLength}
+		multiline
+	/>
 	<FancyButton disabled={filled.length === 0}>
 		<div class="submit">{m.submit()}</div>
 	</FancyButton>
@@ -80,18 +53,6 @@
 		text-align: center;
 		font-size: 0.9em;
 		opacity: 0.75;
-	}
-
-	.entry-row {
-		--field-weight: normal;
-		display: flex;
-		align-items: center;
-		gap: 0.4em;
-	}
-
-	.entry-row > :global(div) {
-		flex: 1;
-		min-width: 0;
 	}
 
 	.submit {

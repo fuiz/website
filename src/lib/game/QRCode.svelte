@@ -1,8 +1,18 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { qrcodegen } from '$lib/qrcodegen';
 
-	let { url, smallSize }: { url: string; smallSize: string } = $props();
+	let {
+		url,
+		smallSize,
+		children
+	}: {
+		url: string;
+		smallSize: string;
+		/** Shown under the enlarged code. */
+		children?: Snippet;
+	} = $props();
 
 	function toSvgString(
 		qr: qrcodegen.QrCode,
@@ -13,8 +23,11 @@
 		if (border < 0) throw new RangeError('Border must be non-negative');
 		let parts: Array<string> = [];
 		for (let y = 0; y < qr.size; y++) {
+			// Each run of dark squares in one piece, or faint lines show between them
 			for (let x = 0; x < qr.size; x++) {
-				if (qr.getModule(x, y)) parts.push(`M${x + border},${y + border}h1v1h-1z`);
+				const from = x;
+				while (qr.getModule(x, y)) x++;
+				if (x > from) parts.push(`M${from + border},${y + border}h${x - from}v1h${from - x}z`);
 			}
 		}
 		return `<?xml version="1.0" encoding="UTF-8"?>
@@ -44,13 +57,21 @@
 	let dialogElement = $state<HTMLDialogElement>();
 </script>
 
-<button class="thumb" style:--small-size={smallSize} onclick={() => dialogElement?.showModal()}>
+<button
+	type="button"
+	class="thumb"
+	style:--small-size={smallSize}
+	title={m.enlarge_qr_code()}
+	aria-haspopup="dialog"
+	onclick={() => dialogElement?.showModal()}
+>
 	<img class="thumb-img" src={image} alt={m.qr_code()} />
 </button>
 
-<dialog class="modal" bind:this={dialogElement} closedby="any">
-	<button class="modal-btn" onclick={() => dialogElement?.close()}>
+<dialog class="modal" bind:this={dialogElement} closedby="any" aria-label={m.qr_code()}>
+	<button type="button" class="modal-btn" title={m.close()} onclick={() => dialogElement?.close()}>
 		<img class="modal-img" src={image} alt={m.qr_code()} />
+		{@render children?.()}
 	</button>
 </dialog>
 
@@ -85,17 +106,21 @@
 		border: none;
 		font: inherit;
 		box-sizing: border-box;
-		background: none;
+		display: block;
+		/* The card stays black on white in the dark theme too, as scanners expect. */
+		background: #ffffff;
+		color: #000000;
+		border-radius: 5px;
 		padding: 0;
 		cursor: pointer;
 	}
 
 	.modal-img {
+		display: block;
 		margin: auto;
-		height: 80vmin;
+		height: 76vmin;
 		width: auto;
 		aspect-ratio: 1;
-		max-height: 700px;
 		image-rendering: pixelated;
 		border-radius: 5px;
 	}

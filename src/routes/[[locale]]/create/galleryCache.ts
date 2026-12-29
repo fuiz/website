@@ -6,6 +6,8 @@ export type GalleryStatus = {
 	pendingCreations?: Creation[];
 	reports: [ReportId, InternalReport][];
 	syncing: boolean;
+	/** Whether the last sync left something out of the backup */
+	syncFailed?: boolean;
 	db: Database;
 };
 

@@ -107,7 +107,14 @@
 	<div class="fields">
 		<section>
 			<SectionLabel as="h2">{m.subject()}</SectionLabel>
-			<div class="chips" id="publish-subject" tabindex="-1">
+			<div
+				class="chips"
+				id="publish-subject"
+				tabindex="-1"
+				role="group"
+				aria-label={m.subject()}
+				aria-describedby={tried && missing.subject ? 'publish-subject-problem' : undefined}
+			>
 				{#each subjectsByLabel() as subject (subject)}
 					<Chip
 						size="sm"
@@ -119,13 +126,13 @@
 				{/each}
 			</div>
 			{#if tried && missing.subject}
-				<p class="problem" role="alert">{m.need_subject()}</p>
+				<p id="publish-subject-problem" class="problem" role="alert">{m.need_subject()}</p>
 			{/if}
 		</section>
 
 		<section>
 			<SectionLabel as="h2">{m.grade()} <span class="optional">{m.optional()}</span></SectionLabel>
-			<div class="chips">
+			<div class="chips" role="group" aria-label={m.grade()}>
 				{#each GRADE_ORDER as grade (grade)}
 					<Chip
 						size="sm"
@@ -147,6 +154,9 @@
 					class:invalid={tried && missing.author}
 					type="text"
 					autocomplete="name"
+					dir="auto"
+					aria-required="true"
+					aria-invalid={tried && missing.author}
 					aria-describedby="publish-author-help"
 					bind:value={author}
 				/>
@@ -293,19 +303,20 @@
 		transition: border-color 100ms ease-out;
 	}
 
-	.text:focus {
-		outline: none;
-		border-color: var(--primary);
-	}
-
 	.text.invalid {
 		border-color: var(--danger);
+	}
+
+	/* a missing name still shows where the keyboard is: that is where it was just sent */
+	.text:focus {
+		outline: 1px solid var(--primary);
+		border-color: var(--primary);
 	}
 
 	.help {
 		margin: 0;
 		font-size: 0.8em;
-		opacity: 0.6;
+		opacity: 0.75;
 	}
 
 	.problem {

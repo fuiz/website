@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ScalePicker from '$lib/game/ScalePicker.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import type { Media, ScaleLabels, ScaleResults, ScaleStyle } from '$lib/types';
@@ -29,6 +30,9 @@
 		onlock?: (locked: boolean) => void;
 	} = $props();
 
+	const decimal = (value: number) =>
+		value.toLocaleString(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 	let nps = $derived(style === 'Nps' ? results.nps : null);
 </script>
 
@@ -50,7 +54,7 @@
 					</div>
 				{:else if results.average !== null}
 					<div class="stat headline">
-						<span class="value">{results.average.toFixed(1)}</span>
+						<span class="value">{decimal(results.average)}</span>
 						<span class="caption">{m.average_rating()}</span>
 					</div>
 				{/if}

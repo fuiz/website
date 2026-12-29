@@ -21,6 +21,11 @@
 	} = $props();
 
 	let pin = $state<PinPoint | undefined>(undefined);
+
+	/** Where the pin is, for whoever moves it with the arrow keys without seeing it. */
+	let position = $derived(
+		pin && m.pin_position({ x: Math.round(pin.x * 100), y: Math.round(pin.y * 100) })
+	);
 </script>
 
 <PlayerLayout {name} {score}>
@@ -32,6 +37,7 @@
 			</div>
 		</div>
 		<div class="actions">
+			<div class="position" role="status">{position}</div>
 			<p class="hint">{pin ? m.pin_move_hint() : m.pin_place_hint()}</p>
 			<FancyButton disabled={pin === undefined} onclick={() => pin && onanswer(pin)}>
 				<div class="submit">{m.submit()}</div>
@@ -73,6 +79,15 @@
 		text-align: center;
 		font-size: 0.85em;
 		opacity: 0.75;
+	}
+
+	.position {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	.submit {

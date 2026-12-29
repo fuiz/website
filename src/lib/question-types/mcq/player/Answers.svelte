@@ -35,11 +35,13 @@
 <PlayerLayout {name} {score}>
 	<div class="stack" class:has-media={media && showAnswers}>
 		{#if showAnswers}
-			<TextBar text={questionText} fit />
-		{/if}
-		{#if media && showAnswers}
-			<div class="media">
-				<ZoomableImage {media} hug />
+			<div class="about">
+				<TextBar text={questionText} fit />
+				{#if media}
+					<div class="media">
+						<ZoomableImage {media} hug />
+					</div>
+				{/if}
 			</div>
 		{/if}
 		{#if isMultiSelect}
@@ -74,6 +76,10 @@
 		--text-bar-height: 22cqh;
 	}
 
+	.about {
+		display: contents;
+	}
+
 	/* As tall as the image is at full width (so a wide image leaves no empty bands),
 	   between 20dvh and 40dvh. It gives up height before the answers drop below their
 	   minimum row size; tapping it opens the full-size viewer. */
@@ -91,5 +97,32 @@
 	/* With symbols for some of the answers, as in a team, all of them fit any height. */
 	.answers:has(:global(.mixed)) {
 		min-height: 7em;
+	}
+
+	/* On its side, a phone has room for the picture next to the answers, not above them. */
+	@media (max-height: 30rem) and (min-width: 40rem) {
+		.stack.has-media {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			--text-bar-width: 48cqw;
+			--text-bar-height: 35cqh;
+		}
+
+		.has-media .about {
+			position: sticky;
+			top: 0;
+			height: 100cqh;
+			box-sizing: border-box;
+			padding-bottom: 0.4em;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			gap: 0.4em;
+		}
+
+		.has-media .media {
+			min-height: 0;
+			max-height: none;
+		}
 	}
 </style>

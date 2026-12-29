@@ -73,6 +73,13 @@
 		return bandFor(value)?.palette ?? 0;
 	}
 
+	/** Names the two ends for screen readers, which don't see the labels beside the numbers. */
+	function nameOf(value: number): string {
+		const end =
+			value === points[0] ? labels.low : value === points.at(-1) ? labels.high : undefined;
+		return end ? `${value}, ${end}` : String(value);
+	}
+
 	/** Counts read better as shares of the room than as raw tallies. */
 	function tally(count: number): string {
 		if (total === undefined || total <= 0) return String(count);
@@ -90,6 +97,7 @@
 	class:fill
 	class:has-counts={counts !== undefined}
 	class:has-ends={labels.low || labels.high}
+	class:roomy={interactive && points.length <= 4}
 	style:--n={points.length}
 	style:--half={Math.ceil(points.length / 2)}
 >
@@ -120,6 +128,7 @@
 							class={['point', `palette-${paletteOf(point)}`]}
 							class:selected={selected === point}
 							aria-pressed={selected === point}
+						aria-label={nameOf(point)}
 							onclick={() => onpick?.(point)}
 						>
 							{point}
@@ -176,6 +185,11 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.35em;
+	}
+
+	/* With so few buttons they can be bigger, which also gives the end labels room. */
+	.scale.roomy {
+		--chip: 5em;
 	}
 
 	/* Given a tall container the columns take the slack: the distribution is the
@@ -377,7 +391,11 @@
 	button.point:where(:hover, :focus-visible) {
 		border-color: var(--primary);
 		transform: translateY(-0.1em);
-		outline: none;
+	}
+
+	button.point:focus-visible {
+		outline: 3px solid var(--on-surface);
+		outline-offset: 2px;
 	}
 
 	.point.selected {

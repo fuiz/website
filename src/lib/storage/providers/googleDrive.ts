@@ -14,6 +14,19 @@ import {
 } from '..';
 import { creationEntity, reconcile, reportEntity } from '../utils';
 
+/**
+ * Asks the server for something, and throws unless it went well, so that nothing counts as
+ * backed up that isn't. `fine` is a status that is as good as success: already deleted,
+ * already there, or not there to be read.
+ */
+async function request(url: string, init?: RequestInit, fine?: number): Promise<Response> {
+	const response = await fetch(url, init);
+	if (!response.ok && response.status !== fine) {
+		throw new Error(`Google Drive: ${init?.method ?? 'GET'} ${url} gave ${response.status}`);
+	}
+	return response;
+}
+
 export class GoogleDriveSync {
 	// Static metadata
 	static readonly name = 'google-drive';
@@ -52,11 +65,7 @@ export class GoogleDriveSync {
 		localDatabase: LocalDatabase,
 		existing: [CreationId, InternalFuizMetadata][]
 	): Promise<void> {
-		const res = await bring(`/api/gdrive/fuiz`);
-		if (!res?.ok) {
-			console.error('Failed to fetch fuiz configurations from Google Drive');
-			return;
-		}
+		const res = await request(`/api/gdrive/fuiz`);
 
 		await reconcile(
 			this,
@@ -75,11 +84,7 @@ export class GoogleDriveSync {
 		localDatabase: LocalDatabase,
 		existing: [ReportId, InternalFuizMetadata][]
 	): Promise<void> {
-		const res = await bring(`/api/gdrive/reports`);
-		if (!res?.ok) {
-			console.error('Failed to fetch reports from Google Drive');
-			return;
-		}
+		const res = await request(`/api/gdrive/reports`);
 
 		await reconcile(
 			this,
@@ -93,70 +98,86 @@ export class GoogleDriveSync {
 	}
 
 	async getReport(uuid: string): Promise<ReportBody | undefined> {
-		const res = await bring(`/api/gdrive/reports/${uuid}`);
-		return res?.ok ? ((await res.json()) as ReportBody) : undefined;
+		const res = await request(`/api/gdrive/reports/${uuid}`, undefined, 404);
+		return res.ok ? ((await res.json()) as ReportBody) : undefined;
 	}
 
 	async createReport(uuid: string, report: InternalReport): Promise<void> {
-		await fetch(`/api/gdrive/reports/${uuid}`, {
-			method: 'POST',
-			body: JSON.stringify(report)
-		});
+		await request(
+			`/api/gdrive/reports/${uuid}`,
+			{
+				method: 'POST',
+				body: JSON.stringify(report)
+			},
+			409
+		);
 	}
 
 	async updateReport(uuid: string, report: InternalReport): Promise<void> {
-		await fetch(`/api/gdrive/reports/${uuid}`, {
+		await request(`/api/gdrive/reports/${uuid}`, {
 			method: 'PUT',
 			body: JSON.stringify(report)
 		});
 	}
 
 	async deleteReport(uuid: string): Promise<void> {
-		await fetch(`/api/gdrive/reports/${uuid}`, {
-			method: 'DELETE'
-		});
+		await request(
+			`/api/gdrive/reports/${uuid}`,
+			{
+				method: 'DELETE'
+			},
+			404
+		);
 	}
 
 	async get(uuid: string): Promise<MediaReferencedFuizConfig | undefined> {
-		const res = await bring(`/api/gdrive/fuiz/${uuid}`);
+		const res = await request(`/api/gdrive/fuiz/${uuid}`, undefined, 404);
 
-		return res?.ok
+		return res.ok
 			? strictifyMediaReference((await res.json()) as LooseMediaReferencedFuizConfig)
 			: undefined;
 	}
 
 	async create(uuid: string, internalFuiz: InternalFuiz): Promise<void> {
-		await fetch(`/api/gdrive/fuiz/${uuid}`, {
-			method: 'POST',
-			body: JSON.stringify(internalFuiz)
-		});
+		await request(
+			`/api/gdrive/fuiz/${uuid}`,
+			{
+				method: 'POST',
+				body: JSON.stringify(internalFuiz)
+			},
+			409
+		);
 	}
 
 	async update(uuid: string, internalFuiz: InternalFuiz): Promise<void> {
-		await fetch(`/api/gdrive/fuiz/${uuid}`, {
+		await request(`/api/gdrive/fuiz/${uuid}`, {
 			method: 'PUT',
 			body: JSON.stringify(internalFuiz)
 		});
 	}
 
 	async delete(uuid: string): Promise<void> {
-		await fetch(`/api/gdrive/fuiz/${uuid}`, {
-			method: 'DELETE'
-		});
+		await request(
+			`/api/gdrive/fuiz/${uuid}`,
+			{
+				method: 'DELETE'
+			},
+			404
+		);
 	}
 
 	async createImage(hash: string, value: Base64Media): Promise<void> {
 		const reqExists = await bring(`/api/gdrive/images/${hash}`, { method: 'HEAD' });
 		if (reqExists?.ok) return undefined;
-		await fetch(`/api/gdrive/images/${hash}`, {
+		await request(`/api/gdrive/images/${hash}`, {
 			method: 'POST',
 			body: JSON.stringify(value)
 		});
 	}
 
 	async getImage(hash: string): Promise<Base64Media | undefined> {
-		const res = await bring(`/api/gdrive/images/${hash}`);
-		if (!res?.ok) return undefined;
+		const res = await request(`/api/gdrive/images/${hash}`, undefined, 404);
+		if (!res.ok) return undefined;
 		return await res.json();
 	}
 }

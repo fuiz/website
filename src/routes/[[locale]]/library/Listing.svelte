@@ -1,16 +1,18 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { onDestroy, tick, untrack } from 'svelte';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { navigating } from '$app/state';
-	import { localizedLanguageName, nativeLanguageName } from '$lib/contentLanguages';
+	import { localizedLanguageName, matchesLanguage } from '$lib/contentLanguages';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import { GRADE_ORDER, gradeLabel } from '$lib/gradeLabels';
 	import {
 		isBrowsing,
 		type LibraryQuery,
 		type LibraryRow,
-		libraryQueryString
+		libraryQueryString,
+		MAX_OFFSET,
+		MAX_TERM_LENGTH
 	} from '$lib/libraryQuery';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
@@ -20,6 +22,7 @@
 	import Chip from '$lib/ui/Chip.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import { debounce } from '$lib/util';
+	import Check from '~icons/custom/check';
 	import GhostIcon from '~icons/custom/ghost';
 	import ChevronRight from '~icons/material-symbols/chevron-right';
 	import Close from '~icons/material-symbols/close';
@@ -34,7 +37,8 @@
 		availableLanguages,
 		rows,
 		results,
-		total
+		total,
+		failed = false
 	}: {
 		query: LibraryQuery;
 		availableLanguages: string[];
@@ -42,19 +46,28 @@
 		rows: LibraryRow[] | null;
 		results: PublishedFuiz[];
 		total: number;
+		/** The library couldn't be reached */
+		failed?: boolean;
 	} = $props();
 
 	const locale = getLocale();
 	const libraryPath = resolve(localizeHref('/library'));
 	const queryString = (next: LibraryQuery) => libraryQueryString(next, locale, availableLanguages);
 
+	/** What was last asked for, ahead of `query` while its results load: a second filter
+	    picked in the meantime adds to the first, and shows as picked at once */
+	let wanted = $derived(query);
+
 	/** The library URL for the current query with some of it changed */
 	const hrefWith = (change: Partial<LibraryQuery>) =>
-		`${libraryPath}${queryString({ ...query, term, ...change })}`;
+		`${libraryPath}${queryString({ ...wanted, term, ...change })}`;
 
 	function navigate(change: Partial<LibraryQuery>, replaceState = false) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolved above
-		goto(hrefWith(change), { replaceState, keepFocus: true, noScroll: true });
+		const going = goto(hrefWith(change), { replaceState, keepFocus: true, noScroll: true });
+		sentTerm = term;
+		wanted = { ...wanted, term, ...change };
+		return going;
 	}
 
 	// What is typed in the search box. The URL follows it after a pause, and it
@@ -69,9 +82,15 @@
 		}
 	});
 	const sendTerm = debounce(() => {
-		sentTerm = term;
-		navigate({ term }, true);
+		// Someone who types and then opens a fuiz right away isn't pulled back here
+		const leaving = navigating.to && navigating.to.url.pathname !== navigating.from?.url.pathname;
+		if (left || leaving || term === sentTerm) return;
+		navigate({}, true);
 	}, 400);
+	let left = false;
+	onDestroy(() => {
+		left = true;
+	});
 	$effect(() => {
 		if (term !== sentTerm) untrack(sendTerm);
 	});
@@ -83,9 +102,27 @@
 			(navigating.to !== null && navigating.to.url.pathname === navigating.from?.url.pathname)
 	);
 
+	function clearFilters(event: MouseEvent) {
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+		event.preventDefault();
+		term = '';
+		navigate({ subjects: [], grades: [], community: false });
+		// the link goes away with the filters; without this the keyboard starts over at the top
+		document.getElementById('search')?.focus({ preventScroll: true });
+	}
+
+	let retrying = $state(false);
+	async function retry() {
+		retrying = true;
+		await invalidateAll();
+		retrying = false;
+	}
+
 	/** Fuizzes from "load more", after the first page */
 	let more = $state<PublishedFuiz[]>([]);
 	let loadingMore = $state(false);
+	let moreFailed = $state(false);
+	let grid = $state<HTMLElement>();
 	/** Changes with every new set of results, so a late "load more" answer for an old one is dropped */
 	let generation = 0;
 	/** The results `more` follows on from. Compared rather than reset on every run, so
@@ -97,6 +134,7 @@
 		generation++;
 		more = [];
 		loadingMore = false;
+		moreFailed = false;
 	});
 
 	/**
@@ -114,11 +152,14 @@
 		window.scrollTo(window.scrollX, saved.scrollY);
 	}
 
-	async function loadMore(offset: number) {
+	async function loadMore() {
+		const offset = results.length + more.length;
 		const current = generation;
 		loadingMore = true;
+		moreFailed = false;
 		// the language is always given, since the endpoint's locale can differ from the page's
 		const search = queryString(query);
+		const shown = list.length;
 		const extra = `lang=${encodeURIComponent(query.languages.join(',') || 'all')}&offset=${offset}`;
 		const page: { results: PublishedFuiz[] } | undefined = await fetch(
 			`${resolve(localizeHref('/library/search'))}${search ? `${search}&` : '?'}${extra}`
@@ -127,7 +168,14 @@
 			.catch(() => undefined);
 		if (current !== generation) return;
 		loadingMore = false;
-		if (page) more = [...more, ...page.results];
+		if (!page) {
+			moreFailed = true;
+			return;
+		}
+		more = [...more, ...page.results];
+		// On to the first new one, as the button moves down or goes away
+		await tick();
+		grid?.querySelectorAll<HTMLElement>('a')[shown]?.focus({ preventScroll: true });
 	}
 
 	const formatCount = (n: number) => new Intl.NumberFormat(locale).format(n);
@@ -147,23 +195,30 @@
 
 	let langQuery = $state('');
 	let filteredLanguages = $derived.by(() => {
-		const q = langQuery.toLowerCase().trim();
 		return availableLanguages
-			.map((code) => ({ code, label: languageName(code), native: nativeLanguageName(code) }))
-			.filter(
-				(l) =>
-					!q ||
-					l.label.toLowerCase().includes(q) ||
-					l.native.toLowerCase().includes(q) ||
-					l.code.includes(q)
-			)
-			.sort((a, b) => a.label.localeCompare(b.label));
+			.filter((code) => matchesLanguage(langQuery, code, locale))
+			.map((code) => ({ code, label: languageName(code) }))
+			.sort((a, b) => a.label.localeCompare(b.label, locale));
 	});
 
-	let filtered = $derived(!isBrowsing(query));
+	let filtered = $derived(!isBrowsing({ ...wanted, term }));
 	/** Tiles name their language unless every result is in the same one */
 	let showLanguage = $derived(query.languages.length !== 1);
-	let list = $derived([...results, ...more]);
+	/** Each once: a fuiz published in the meantime pushes others onto the next page as well */
+	let list = $derived([
+		...new Map([...results, ...more].map((fuiz) => [fuiz.storage_id, fuiz])).values()
+	]);
+	let hasMore = $derived(
+		results.length + more.length < total && results.length + more.length <= MAX_OFFSET
+	);
+
+	/** Said by screen readers whenever the results change */
+	let announcement = $derived.by(() => {
+		if (loading || failed || rows?.length) return '';
+		return list.length
+			? m.results_shown_of_total({ shown: formatCount(list.length), total: formatCount(total) })
+			: m.no_quizzes_found();
+	});
 </script>
 
 {#snippet rowHeading(row: LibraryRow)}
@@ -195,20 +250,35 @@
 	<header class="hero">
 		<h1>{m.library()}</h1>
 		<p class="tagline">{m.library_lede()}</p>
-		<div class="search">
+		<form
+			class="search"
+			role="search"
+			onsubmit={(event) => {
+				event.preventDefault();
+				sendTerm.flush();
+				// puts a phone's keyboard away, so the results can be seen
+				if (matchMedia('(pointer: coarse)').matches) document.getElementById('search')?.blur();
+			}}
+		>
 			<Textfield
 				id="search"
 				required={false}
 				disabled={false}
 				bind:value={term}
 				placeholder={m.search()}
+				maxLength={MAX_TERM_LENGTH}
+				inputmode="search"
 			/>
-		</div>
+		</form>
 		<div class="filterbar">
 			<FilterMenu
 				id="filter-language"
-				label={pillLabel(m.all_languages(), query.languages, languageName)}
-				active
+				name={m.language()}
+				label={wanted.languages.length
+					? pillLabel(m.language(), wanted.languages, languageName)
+					: m.all_languages()}
+				active={wanted.languages.length > 0}
+				onclose={() => (langQuery = '')}
 			>
 				<div class="menu-body">
 					{#if availableLanguages.length > 8}
@@ -220,6 +290,14 @@
 								aria-label={m.search()}
 								bind:value={langQuery}
 								autocomplete="off"
+								onkeydown={(event) => {
+									if (event.key !== 'Enter' || !langQuery.trim() || !filteredLanguages.length) return;
+									const { code } = filteredLanguages[0];
+									if (!wanted.languages.includes(code)) {
+										navigate({ languages: [...wanted.languages, code] });
+									}
+									langQuery = '';
+								}}
 							/>
 						</label>
 					{/if}
@@ -227,18 +305,20 @@
 						{#if !langQuery}
 							<Chip
 								size="sm"
-								selected={query.languages.length === 0}
+								selected={wanted.languages.length === 0}
 								onclick={() => navigate({ languages: [] })}
 							>
-								<Translate height="1em" width="1em" />
-								{m.all_languages()}
+								<span class="with-icon">
+									<Translate height="1em" width="1em" />
+									{m.all_languages()}
+								</span>
 							</Chip>
 						{/if}
 						{#each filteredLanguages as { code, label } (code)}
 							<Chip
 								size="sm"
-								selected={query.languages.includes(code)}
-								onclick={() => navigate({ languages: toggle(query.languages, code) })}
+								selected={wanted.languages.includes(code)}
+								onclick={() => navigate({ languages: toggle(wanted.languages, code) })}
 							>
 								{label}
 							</Chip>
@@ -250,15 +330,16 @@
 			</FilterMenu>
 			<FilterMenu
 				id="filter-subject"
-				label={pillLabel(m.subject(), query.subjects, subjectLabel)}
-				active={query.subjects.length > 0}
+				name={m.subject()}
+				label={pillLabel(m.subject(), wanted.subjects, subjectLabel)}
+				active={wanted.subjects.length > 0}
 			>
 				<div class="chips">
 					{#each subjectsByLabel() as subject (subject)}
 						<Chip
 							size="sm"
-							selected={query.subjects.includes(subject)}
-							onclick={() => navigate({ subjects: toggle(query.subjects, subject) })}
+							selected={wanted.subjects.includes(subject)}
+							onclick={() => navigate({ subjects: toggle(wanted.subjects, subject) })}
 						>
 							{subjectLabel(subject)}
 						</Chip>
@@ -267,15 +348,16 @@
 			</FilterMenu>
 			<FilterMenu
 				id="filter-grade"
-				label={pillLabel(m.grade(), query.grades, gradeLabel)}
-				active={query.grades.length > 0}
+				name={m.grade()}
+				label={pillLabel(m.grade(), wanted.grades, gradeLabel)}
+				active={wanted.grades.length > 0}
 			>
 				<div class="chips">
 					{#each GRADE_ORDER as grade (grade)}
 						<Chip
 							size="sm"
-							selected={query.grades.includes(grade)}
-							onclick={() => navigate({ grades: toggle(query.grades, grade) })}
+							selected={wanted.grades.includes(grade)}
+							onclick={() => navigate({ grades: toggle(wanted.grades, grade) })}
 						>
 							{gradeLabel(grade)}
 						</Chip>
@@ -285,12 +367,16 @@
 			<button
 				type="button"
 				class="toggle"
-				class:active={query.community}
-				aria-pressed={query.community}
+				class:active={wanted.community}
+				aria-pressed={wanted.community}
 				title={m.community_fuiz_desc()}
-				onclick={() => navigate({ community: !query.community })}
+				onclick={() => navigate({ community: !wanted.community })}
 			>
-				<Community height="1.1em" width="1.1em" />
+				{#if wanted.community}
+					<Check height="1.1em" width="1.1em" />
+				{:else}
+					<Community height="1.1em" width="1.1em" />
+				{/if}
 				{m.community()}
 			</button>
 			{#if filtered}
@@ -298,6 +384,7 @@
 				<a
 					class="clear"
 					href={hrefWith({ term: '', subjects: [], grades: [], community: false })}
+					onclick={clearFilters}
 				>
 					<Close height="1em" width="1em" />
 					{m.clear_filters()}
@@ -307,8 +394,21 @@
 		</div>
 	</header>
 
-	<section class="results" class:loading>
-		{#if rows}
+	<div class="announcement" role="status">{announcement}</div>
+	<section class="results" class:loading aria-busy={loading}>
+		{#if failed}
+			<div class="state">
+				<div class="ghost" aria-hidden="true"><GhostIcon height="1em" width="1em" /></div>
+				<p role="alert">{m.cannot_connect()}</p>
+				<button type="button" class="load-more" disabled={retrying} onclick={retry}>
+					{#if retrying}
+						<span class="spinner"><LoadingCircle /></span>
+					{:else}
+						{m.retry()}
+					{/if}
+				</button>
+			</div>
+		{:else if rows}
 			{#each rows as row (row.subject)}
 				<section class="row-section">
 					{@render rowHeading(row)}
@@ -326,7 +426,7 @@
 			<div class="results-heading">
 				{m.results_shown_of_total({ shown: formatCount(list.length), total: formatCount(total) })}
 			</div>
-			<div class="grid">
+			<div class="grid" bind:this={grid}>
 				{#each list as fuiz (fuiz.storage_id)}
 					<OnlinePublised
 						data={fuiz}
@@ -335,16 +435,21 @@
 					/>
 				{/each}
 			</div>
-			{#if list.length < total}
+			{#if hasMore}
 				<div class="more">
+					{#if moreFailed}
+						<p class="more-failed" role="alert">{m.cannot_connect()}</p>
+					{/if}
 					<button
 						type="button"
 						class="load-more"
 						disabled={loadingMore}
-						onclick={() => loadMore(list.length)}
+						onclick={loadMore}
 					>
 						{#if loadingMore}
 							<span class="spinner"><LoadingCircle /></span>
+						{:else if moreFailed}
+							{m.retry()}
 						{:else}
 							{m.load_more()}
 						{/if}
@@ -363,6 +468,11 @@
 		<h2>{m.no_quizzes_found()}</h2>
 		{#if filtered || query.languages.length > 0}
 			<p>{m.no_quizzes_found_detail()}</p>
+		{/if}
+		{#if query.languages.length > 0}
+			<button type="button" class="load-more" onclick={() => navigate({ languages: [] })}>
+				{m.search_all_languages()}
+			</button>
 		{/if}
 	</div>
 {/snippet}
@@ -421,10 +531,11 @@
 		color: inherit;
 		display: inline-flex;
 		align-items: center;
-		gap: 0.3em;
-		padding: 0.3em 0.75em;
+		gap: 0.35em;
+		/* the filter buttons' own height and corners */
+		padding: 0.35em 0.8em;
 		border: 1px solid var(--outline);
-		border-radius: 0.6em;
+		border-radius: 0.7em;
 		background: none;
 		cursor: pointer;
 		text-decoration: none;
@@ -457,6 +568,16 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.3em;
+	}
+
+	.with-icon {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35em;
+	}
+
+	.lang-search:focus-within {
+		border-color: var(--primary);
 	}
 
 	.lang-search {
@@ -595,6 +716,14 @@
 		transform: scaleX(-1);
 	}
 
+	.see-all-name {
+		max-width: 100%;
+		padding-inline: 0.4em;
+		box-sizing: border-box;
+		overflow-wrap: anywhere;
+		hyphens: auto;
+	}
+
 	.see-all-label {
 		font-weight: 600;
 	}
@@ -602,6 +731,15 @@
 	.see-all-name {
 		font-size: 0.75em;
 		opacity: 0.7;
+	}
+
+	/* only for screen readers */
+	.announcement {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 	}
 
 	.results-heading {
@@ -634,6 +772,10 @@
 		opacity: 0.25;
 	}
 
+	.state .load-more {
+		margin-top: 0.6em;
+	}
+
 	.state h2,
 	.state p {
 		margin: 0;
@@ -655,7 +797,9 @@
 
 	.more {
 		display: flex;
-		justify-content: center;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.6em;
 		margin-top: 1em;
 	}
 
@@ -679,9 +823,18 @@
 			background 120ms ease-out;
 	}
 
-	.load-more:where(:hover, :focus-visible) {
+	.load-more:hover {
 		border-color: var(--primary);
-		outline: none;
+	}
+
+	.load-more:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 2px;
+	}
+
+	.more-failed {
+		margin: 0;
+		text-align: center;
 	}
 
 	.load-more:disabled {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { limits } from '$lib/clientOnly';
 	import PinBoard from '$lib/game/PinBoard.svelte';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
@@ -13,6 +14,7 @@
 	import RadioButtonUnchecked from '~icons/material-symbols/radio-button-unchecked';
 	import Refresh from '~icons/material-symbols/refresh';
 	import SquareOutline from '~icons/material-symbols/square-outline';
+	import { moveShape, resizeShape } from './moveShape';
 
 	let {
 		slide = $bindable()
@@ -37,7 +39,47 @@
 		return { Ellipse: { center: { x: 0.5, y: 0.5 }, radius_x: 0.15, radius_y: 0.2 } };
 	}
 
-	let tool = $state<PinTool>('Ellipse');
+	/** The shape there is already is the one to go on with */
+	let tool = $state<PinTool>(
+		pinTools.find((name) => slide.correct_area && name in slide.correct_area) ?? 'Ellipse'
+	);
+
+	/** Whether the keyboard is on the target, which then says what the keys do */
+	let byKeyboard = $state(false);
+
+	/** Arrow keys move the target, or with Shift make it wider or higher. */
+	function onBoardKey(event: KeyboardEvent) {
+		if (!slide.correct_area || event.ctrlKey || event.metaKey || event.altKey) return;
+		const by = 0.02;
+		const step = {
+			ArrowLeft: [-by, 0],
+			ArrowRight: [by, 0],
+			ArrowUp: [0, -by],
+			ArrowDown: [0, by]
+		}[event.key];
+		if (!step) return;
+		event.preventDefault();
+		const shape = $state.snapshot(slide.correct_area);
+		// Up makes it higher, as right makes it wider
+		slide.correct_area = event.shiftKey
+			? resizeShape(shape, step[0], -step[1])
+			: moveShape(shape, step[0], step[1]);
+		lastShape = slide.correct_area;
+	}
+
+	/** Goes through the tools as through any group of radio buttons. */
+	async function onToolKey(event: KeyboardEvent) {
+		const forward = ['ArrowDown', 'ArrowRight'].includes(event.key);
+		if (!forward && !['ArrowUp', 'ArrowLeft'].includes(event.key)) return;
+		event.preventDefault();
+		const group = event.currentTarget;
+		const next = pinTools.indexOf(tool) + (forward ? 1 : pinTools.length - 1);
+		tool = pinTools[next % pinTools.length];
+		await tick();
+		if (group instanceof HTMLElement) {
+			group.querySelector<HTMLElement>('[aria-checked=true]')?.focus();
+		}
+	}
 
 	// Remembered so toggling scoring off and back on restores the author's work
 	// rather than dropping a fresh blob in the middle of the image.
@@ -91,7 +133,13 @@
 				{#if scored}
 					<!-- The tool rail sits beside the picture, as in the reference
 					     editors: pick a shape, then drag it out over the image. -->
-						<div class="tool-group" role="radiogroup" aria-label={m.correct_area()}>
+						<div
+							class="tool-group"
+							role="radiogroup"
+							tabindex="-1"
+							aria-label={m.correct_area()}
+							onkeydown={onToolKey}
+						>
 							{#each pinTools as name (name)}
 								{@const Icon = TOOL_ICONS[name]}
 								<button
@@ -100,6 +148,7 @@
 									class:active={tool === name}
 									role="radio"
 									aria-checked={tool === name}
+									tabindex={tool === name ? 0 : -1}
 									title={TOOL_LABELS[name]()}
 									onclick={() => (tool = name)}
 								>
@@ -126,7 +175,17 @@
 							</button>
 						</div>
 					</div>
-				<div class="board">
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<div
+					class="board"
+					role={scored ? 'group' : undefined}
+					aria-label={scored ? m.correct_area() : undefined}
+					aria-describedby={scored ? 'pin_keys' : undefined}
+					tabindex={scored ? 0 : undefined}
+					onkeydown={onBoardKey}
+					onfocus={(event) => (byKeyboard = event.currentTarget.matches(':focus-visible'))}
+					onblur={() => (byKeyboard = false)}
+				>
 					<PinBoard
 						media={slide.media}
 						shape={slide.correct_area ?? undefined}
@@ -155,7 +214,10 @@
 			{:else if needsRedraw}
 				<p class="warn">{m.no_target()}</p>
 			{:else}
-				<p class="hint">{m.pin_draw_hint({ tool: TOOL_LABELS[tool]() })}</p>
+				<p class="hint">
+					{byKeyboard ? m.pin_keys_hint() : m.pin_draw_hint({ tool: TOOL_LABELS[tool]() })}
+				</p>
+				<p id="pin_keys" hidden>{m.pin_keys_hint()}</p>
 			{/if}
 		</div>
 	</div>
@@ -258,7 +320,13 @@
 	.tool:where(:hover, :focus-visible) {
 		border-color: var(--primary);
 		color: var(--primary-ink);
-		outline: none;
+	}
+
+	.tool:focus-visible,
+	.reset:focus-visible,
+	.board:focus-visible {
+		outline: 3px solid var(--on-surface);
+		outline-offset: 2px;
 	}
 
 	.tool.active {
@@ -280,7 +348,7 @@
 		border-radius: 0.4em;
 		background: none;
 		color: inherit;
-		opacity: 0.55;
+		opacity: 0.7;
 		cursor: pointer;
 		transition:
 			opacity 100ms ease-out,
@@ -292,12 +360,12 @@
 		opacity: 1;
 		color: var(--primary-ink);
 		background: color-mix(in srgb, var(--primary) 10%, transparent);
-		outline: none;
 	}
 
 	.board {
 		flex: 1;
 		min-width: 0;
+		border-radius: 0.5em;
 	}
 
 	.controls {
@@ -318,7 +386,7 @@
 	}
 
 	.warn {
-		color: var(--error, #b3261e);
+		color: var(--danger);
 		font-weight: 600;
 	}
 </style>

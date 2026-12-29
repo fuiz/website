@@ -3,20 +3,16 @@
 	import type { IdlessPollSlide } from '$lib/types';
 
 	let {
-		slide,
-		showAnswers
+		slide
 	}: {
 		slide: IdlessPollSlide;
-		showAnswers: boolean;
 	} = $props();
 </script>
 
 <div class="answers">
 	{#each slide.answers as answer, index (index)}
 		<div class={['bar', paletteClass(index)]}>
-			{#if showAnswers}
-				<bdi>{answer.Text}</bdi>
-			{/if}
+			<bdi>{answer.Text}</bdi>
 		</div>
 	{/each}
 </div>

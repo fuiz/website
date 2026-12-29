@@ -38,7 +38,8 @@
 	<Board
 		{responses}
 		badgeLabel={m.votes()}
-		note={m.brainstorm_summary({
+		emptyMessage={m.nobody_answered()}
+		note={results.ideas.length === 0 ? '' : m.brainstorm_summary({
 			ideas: results.ideas.length,
 			contributors: results.contributor_count,
 			voters: results.voter_count

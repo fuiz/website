@@ -7,7 +7,13 @@
 	import Reconnecting from '$lib/feedback/Reconnecting.svelte';
 	import { type RecapEntry, setRecap } from '$lib/feedback/recap/context';
 	import Announcer from '$lib/game/Announcer.svelte';
-	import { CONNECT_ATTEMPTS, gameStatus, RECONNECT_ATTEMPTS } from '$lib/game/connection';
+	import {
+		CONNECT_ATTEMPTS,
+		gameStatus,
+		onReturn,
+		PATIENCE_MS,
+		RECONNECT_ATTEMPTS
+	} from '$lib/game/connection';
 	import { keepAwake } from '$lib/game/keepAwake';
 	import PinBoard from '$lib/game/PinBoard.svelte';
 	import { formatSliderValue } from '$lib/game/sliderFormat';
@@ -28,7 +34,7 @@
 	import TypeAnswerQuestion from '$lib/question-types/type-answer/player/Question.svelte';
 	import { remembered } from '$lib/remembered';
 	import { getPointsAwarded, type PinPoint } from '$lib/types';
-	import { zip } from '$lib/util';
+	import { isolate, zip } from '$lib/util';
 	import type { IncomingMessage, State } from '.';
 	import AwaitPodium from './AwaitPodium.svelte';
 	import ChooseName from './ChooseName.svelte';
@@ -49,6 +55,14 @@
 		handleSliderMessage,
 		handleTypeAnswerMessage
 	} from './messageHandler';
+	import {
+		arrived,
+		type OwnAnswer,
+		ownAnswer,
+		readOwnAnswer,
+		withOwnAnswer,
+		writeOwnAnswer
+	} from './ownAnswer';
 	import Question from './Question.svelte';
 	import Recorded from './Recorded.svelte';
 	import Result from './Result.svelte';
@@ -192,8 +206,46 @@
 	let reconnecting = $state(false);
 	let disconnect = () => {};
 
-	/** `attempt` is above zero when coming back to a game whose connection dropped. */
-	function connectServer(code: string, attempt = 0) {
+	/** Whether the game was given up on for want of a connection, which may yet come back. */
+	let unreachable = $state(false);
+
+	// What the player answered on the question being played, for when the page or the
+	// connection has to start over.
+	let kept: OwnAnswer | undefined = browser ? readOwnAnswer() : undefined;
+
+	function keep(answer: OwnAnswer | undefined) {
+		kept = answer;
+		writeOwnAnswer(answer);
+	}
+
+	$effect(() => {
+		const answer = ownAnswer(code, currentState, kept, Date.now());
+		if (answer !== undefined) keep(answer);
+	});
+
+	/** Whether the server has said anything about this game yet. */
+	let everHeard = false;
+
+	/** Forgets the last game, for a player going from one straight to another. */
+	function startAfresh() {
+		setName = undefined;
+		currentState = undefined;
+		hasPoints = false;
+		points = undefined;
+		leaderboardName = '';
+		teammates = [];
+		recapEntries = [];
+		presentation = undefined;
+		showAnswers = false;
+		podiumFirst = false;
+		everHeard = false;
+	}
+
+	/**
+	 * `attempt` is above zero when coming back to a game whose connection dropped, and `last`
+	 * set when that game is over and only its summary may still be had.
+	 */
+	function connectServer(code: string, attempt = 0, last = false) {
 		let watcherId = browser ? remembered.get(code + '_play') : undefined;
 		const socket = new WebSocket(
 			env.PUBLIC_WS_URL + '/watch/' + code + '/' + (watcherId ?? 'none')
@@ -203,16 +255,24 @@
 		// Until the server has said where the game is now, what is on screen is from before
 		// the drop: an answer in it may never have arrived.
 		let stale = attempt > 0;
-		if (!stale) {
-			setName = undefined;
-			// Coming from another game that didn't work out, there is nothing left to show.
-			currentState = undefined;
-			hasPoints = false;
-		}
+		if (!stale) startAfresh();
+		unreachable = false;
+
+		// A weak signal can leave a connection hanging, or open with nothing coming through.
+		let heard = false;
+		/** Whether the end of this connection has been dealt with. */
+		let handled = false;
+		const patience = setTimeout(() => {
+			if (heard) return;
+			socket.close();
+			dropped();
+		}, PATIENCE_MS);
 
 		// Listen for messages
 		socket.addEventListener('message', (event) => {
 			let newMessage: IncomingMessage = JSON.parse(event.data);
+			heard = true;
+			everHeard = true;
 			const shown = currentState;
 			const known = stale ? undefined : currentState;
 
@@ -233,7 +293,8 @@
 				});
 
 				if (result.newState !== undefined) {
-					podiumFirst = endsOnPodium(result.newState);
+					// Coming back to a game that is over, the podium has been and gone.
+					podiumFirst = known !== undefined && endsOnPodium(result.newState);
 					currentState = result.newState;
 				}
 				if (result.newWatcherId !== undefined) {
@@ -368,25 +429,53 @@
 				);
 			}
 
-			if (currentState !== shown) stale = false;
+			if (currentState !== shown && currentState !== undefined) {
+				stale = false;
+				// Nothing can be answered before the screen is the game's own again.
+				reconnecting = false;
+				if ('Game' in currentState && 'NameChoose' in currentState.Game) {
+					// New to this game, whatever an earlier one with the same code left behind
+					keep(undefined);
+				} else if (
+					'Slide' in currentState &&
+					!(known && 'Slide' in known && known.index === currentState.index)
+				) {
+					currentState = withOwnAnswer(code, currentState, kept, Date.now());
+				}
+			}
 		});
 
 		let intentionallyClosed = false;
 
-		socket.addEventListener('close', async (closeEvent) => {
-			if (intentionallyClosed) return;
+		socket.addEventListener('close', (closeEvent) => {
+			if (!intentionallyClosed && !handled && closeEvent.code === 4141) {
+				// Joining again takes the game back from the other tab.
+				finished = true;
+				reconnecting = false;
+				currentState = { Error: m.open_elsewhere() };
+			}
+			dropped();
+		});
 
-			if (closeEvent.code === 4141) {
-				location.assign('/');
+		async function dropped() {
+			clearTimeout(patience);
+			if (intentionallyClosed || handled || finished) return;
+			handled = true;
+
+			if (last) {
+				reconnecting = false;
+				currentState = { Error: m.game_ended() };
 				return;
 			}
-			if (finished || (currentState && 'Error' in currentState)) return;
+			if (kept !== undefined && !arrived(kept, Date.now())) keep(undefined);
 
-			const joined = opened || attempt > 0;
-			const attempts = joined ? RECONNECT_ATTEMPTS : CONNECT_ATTEMPTS;
-			reconnecting = joined;
+			const joined = opened || everHeard;
+			// Behind a notice that the connection is lost, trying again is quiet.
+			const quiet = currentState !== undefined && 'Error' in currentState;
+			const attempts = joined && !quiet ? RECONNECT_ATTEMPTS : CONNECT_ATTEMPTS;
+			reconnecting = joined && !quiet;
 
-			let tried = opened ? 0 : attempt;
+			let tried = heard ? 0 : attempt;
 			let status: Awaited<ReturnType<typeof gameStatus>>;
 			do {
 				status = await gameStatus(code, tried++);
@@ -397,17 +486,22 @@
 				connectServer(code, tried);
 				return;
 			}
+			if (status === 'over' && joined && watcherId !== undefined) {
+				// It ended while this phone was away: its summary may still be there.
+				connectServer(code, Math.max(tried, 1), true);
+				return;
+			}
 			reconnecting = false;
 			if (status === 'over') {
 				currentState = { Error: joined ? m.game_ended() : m.code_not_exist() };
 			} else {
-				currentState = { Error: joined ? m.connection_closed() : m.cannot_connect() };
+				currentState = { Error: joined ? m.connection_lost_join() : m.cannot_connect() };
+				unreachable = true;
 			}
-		});
+		}
 
 		socket.addEventListener('open', () => {
 			opened = true;
-			reconnecting = false;
 			if (watcherId === undefined) {
 				socket.send(JSON.stringify({ Ghost: 'DemandId' }));
 			} else {
@@ -422,6 +516,7 @@
 		disconnect = () => {
 			intentionallyClosed = true;
 			reconnecting = false;
+			clearTimeout(patience);
 			socket.close();
 		};
 	}
@@ -431,6 +526,16 @@
 
 		untrack(() => connectServer(gameCode));
 		return () => disconnect();
+	});
+
+	// A phone unlocked, or back in reach of the Wi-Fi, gets into the game again by itself.
+	$effect(() => {
+		if (!unreachable) return;
+		const gameCode = code;
+		return onReturn(() => {
+			disconnect();
+			connectServer(gameCode, 1);
+		});
 	});
 
 	onMount(keepAwake);
@@ -644,6 +749,7 @@
 			{name}
 			selected={game.TeammatePicker.selected}
 			suggestions={game.TeammatePicker.suggestions}
+			notFound={game.TeammatePicker.notFound}
 			max_selection={game.TeammatePicker.max_selection}
 			onsearch={sendSearchTeammate}
 			ondeselect={sendDeselectTeammate}
@@ -1019,7 +1125,7 @@
 				{score}
 				questionText={question || ''}
 				answered={answered !== undefined}
-				answer={answered?.join(' · ')}
+				answer={answered?.map(isolate).join(' · ')}
 			/>
 		{/if}
 	{:else if 'Brainstorm' in slide}
@@ -1060,7 +1166,9 @@
 				{score}
 				questionText={question || ''}
 				answered={contributed !== undefined || answered !== undefined}
-				answer={(contributed ?? answered?.map((picked) => ideas?.[picked]))?.join(' · ')}
+				answer={(contributed ?? answered?.map((picked) => ideas?.[picked] ?? ''))
+					?.map(isolate)
+					.join(' · ')}
 			/>
 		{/if}
 	{:else if 'InfoSlide' in slide}

@@ -31,5 +31,6 @@
 		rows={data.rows}
 		results={data.results}
 		total={data.total}
+		failed={data.failed}
 	/>
 </TypicalPage>

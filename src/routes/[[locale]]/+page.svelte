@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
 	import { resolve } from '$app/paths';
 	import { env } from '$env/dynamic/public';
 	import logo from '$lib/assets/same_color_logo_padded.svg';
@@ -52,7 +53,28 @@
 		remembered.set('answered', field);
 
 		answered = field;
+
+		// The answers pressed are gone, so the keyboard goes on from the way back to them.
+		await tick();
+		// The first of the two is Skip, in the demo's top bar.
+		demo?.querySelectorAll<HTMLElement>('[data-next] button')[1]?.focus({ preventScroll: true });
 	}
+
+	/** The demo's "Next": back to the question, to pick something else. */
+	async function askAgain() {
+		remembered.forget('answered');
+		answered = undefined;
+		await tick();
+		demo?.querySelector<HTMLElement>('.answers-large button')?.focus({ preventScroll: true });
+	}
+
+	let demo = $state<HTMLElement>();
+
+	/** The demo is no game to leave, so its exit button is only a picture. */
+	const noExit: Attachment<HTMLElement> = (node) => {
+		void answered;
+		node.querySelector('.exit-fuiz')?.setAttribute('inert', '');
+	};
 
 	// The demo's topbar buttons flip these; nothing listens.
 	let bindableGameInfo = $state({ volumeOn: false, locked: false });
@@ -66,8 +88,9 @@
 	<link rel="canonical" href={env.PUBLIC_PLAY_URL + localizeHref('/')} />
 </svelte:head>
 
-<main>
+<div class="home">
 	<MainHeader showLibrary={data.showLibrary} selfHosted={data.selfHosted} />
+	<main>
 	<section>
 		<div>
 			<!-- Shown at once rather than faded in: it is the page's largest content, and a
@@ -90,12 +113,17 @@
 			<div class="hero-cta hero-enter" style:--hero-delay="360ms">
 				<FancyAnchorButton href={resolve(localizeHref('/create'))}>
 					<div class="hero-cta-inner">
-						<Palette height="1.2em" title={m.create()} />
+						<Palette height="1.2em" aria-hidden="true" />
 						<div>{m.create()}</div>
 					</div>
 				</FancyAnchorButton>
 			</div>
-			<div class="slide-container hero-enter" style:--hero-delay="480ms">
+			<div
+				class="slide-container hero-enter"
+				style:--hero-delay="480ms"
+				bind:this={demo}
+				{@attach noExit}
+			>
 				<Card padding="0" class="slide">
 					{#if answered !== undefined}
 						<QuestionStatistics
@@ -128,6 +156,7 @@
 								questionIndex: 0,
 								questionTotalCount: 1
 							}}
+							onnext={askAgain}
 						/>
 					{:else}
 						<QuestionAnswers
@@ -146,7 +175,9 @@
 							gameInfo={{
 								gameCode: 'Survey',
 								questionIndex: 0,
-								questionTotalCount: 1
+								questionTotalCount: 1,
+								// nothing to skip to until it is answered
+								nextDisabled: true
 							}}
 							media={{
 								Image: {
@@ -174,13 +205,14 @@
 		<CommunityLibrary showLibrary={data.showLibrary} />
 		<JoinConversation />
 	{/if}
+	</main>
 	<footer>
 		<Footer />
 	</footer>
-</main>
+</div>
 
 <style>
-	main {
+	.home {
 		background-color: var(--surface);
 		background-image: radial-gradient(
 			ellipse 120% 40em at center 24em,
@@ -252,10 +284,10 @@
 		align-items: stretch;
 		gap: 1.5em;
 		margin: 1em 0 1.25em;
-		flex-wrap: wrap;
 	}
 
 	.hero-stat {
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -263,7 +295,7 @@
 	}
 
 	.hero-stat-number {
-		font-size: 1.75em;
+		font-size: min(1.75em, 6vw);
 		font-weight: 800;
 		font-family: var(--alternative-font);
 		line-height: 1;

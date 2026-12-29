@@ -49,6 +49,8 @@ async function store(
 ): Promise<number> {
 	const transaction = database.transaction([name], 'readwrite');
 	const request = transaction.objectStore(name).put(value, key);
+	// Done at once, so that it goes through even as the page closes
+	transaction.commit();
 	await finished(transaction);
 	return parseInt(request.result.toString(), 10);
 }

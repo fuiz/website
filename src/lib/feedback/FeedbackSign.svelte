@@ -8,6 +8,7 @@
 
 	type Variant =
 		| 'correct'
+		| 'partial'
 		| 'wrong'
 		| 'recorded'
 		| 'time-up'
@@ -37,6 +38,8 @@
 
 	const signs: Record<Variant, { color: string }> = {
 		correct: { color: 'var(--correct)' },
+		// The recap's colour for it: right, but paler than a full hit.
+		partial: { color: 'color-mix(in srgb, var(--correct) 55%, var(--surface))' },
 		wrong: { color: 'var(--incorrect)' },
 		// Taken in rather than marked, so a tick without the colour of a right answer.
 		recorded: { color: 'var(--secondary)' },
@@ -52,10 +55,11 @@
 	<div
 		class="placard"
 		class:on-colour={onColour}
+		class:pale={variant === 'partial'}
 		style:--sign-color={signs[variant].color}
 		aria-hidden="true"
 	>
-		{#if variant === 'correct' || variant === 'recorded'}
+		{#if variant === 'correct' || variant === 'partial' || variant === 'recorded'}
 			<Check />
 		{:else if variant === 'wrong'}
 			<Close />
@@ -106,6 +110,10 @@
 		background: var(--sign-color);
 		border-radius: 1.5rem;
 		color: #fff;
+	}
+
+	.placard.pale {
+		color: var(--on-surface);
 	}
 
 	/* Turns white as the colour reaches it, with one pop. */

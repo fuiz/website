@@ -1,21 +1,24 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { resolveIfInternal } from './resolveIfInternal';
+	import { isWebsite, resolveIfInternal } from './resolveIfInternal';
 
 	let {
 		href,
 		plain = false,
+		newTab = isWebsite(href),
 		children
 	}: {
 		href: string;
 		/** Without the underline, for navigation rather than a link in running text */
 		plain?: boolean;
+		/** Other websites open in a tab of their own unless told otherwise */
+		newTab?: boolean;
 		children?: Snippet;
 	} = $props();
 </script>
 
 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-<a href={resolveIfInternal(href)} target="_blank" class:plain>
+<a href={resolveIfInternal(href)} target={newTab ? '_blank' : undefined} class:plain>
 	{@render children?.()}
 </a>
 

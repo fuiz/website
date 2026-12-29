@@ -5,7 +5,7 @@
 
 	// Browsers refuse to start sound until the visitor has interacted with the page,
 	// e.g. after the host reloads mid-game. When that happens, start on the next tap or key.
-	const unlockEvents = ['pointerdown', 'keydown', 'touchend'] as const;
+	const unlockEvents = ['pointerdown', 'keydown', 'touchend', 'click'] as const;
 
 	$effect(() => {
 		const element = audio;
@@ -20,8 +20,8 @@
 
 		let active = true;
 		const retry = () => {
-			removeUnlock();
-			element.play().catch(() => {});
+			// The first event of a tap doesn't count as one yet, so keep listening until it plays
+			element.play().then(removeUnlock, () => {});
 		};
 		const removeUnlock = () => {
 			for (const event of unlockEvents) window.removeEventListener(event, retry, true);
@@ -30,7 +30,7 @@
 		element.play().catch((error: unknown) => {
 			if (active && error instanceof DOMException && error.name === 'NotAllowedError') {
 				for (const event of unlockEvents) {
-					window.addEventListener(event, retry, { capture: true, once: true });
+					window.addEventListener(event, retry, true);
 				}
 			}
 		});

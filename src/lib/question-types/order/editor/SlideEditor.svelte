@@ -2,7 +2,14 @@
 	import { limits } from '$lib/clientOnly';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { type AnswerList, addAnswer, answerList } from '$lib/question-types/editor/answerList';
+	import {
+		type AnswerList,
+		addAnswer,
+		answerList,
+		moveItem,
+		removeAnswer
+	} from '$lib/question-types/editor/answerList';
+	import MoveButtons from '$lib/question-types/editor/MoveButtons.svelte';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import type { OrderSlide } from '$lib/types';
 	import { newId } from '$lib/typing';
@@ -13,8 +20,6 @@
 	import Textbox from '$lib/ui/Textbox.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import Add from '~icons/material-symbols/add';
-	import ArrowDownward from '~icons/material-symbols/arrow-downward';
-	import ArrowUpward from '~icons/material-symbols/arrow-upward';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
 
 	let {
@@ -32,12 +37,9 @@
 		},
 		add: (text) => slide.answers.push({ text, id: newId() }),
 		remove: (index) => slide.answers.splice(index, 1),
+		move: (from, to) => moveItem(slide.answers, from, to),
 		max: limits.fuiz.order.maxAnswerCount
 	};
-
-	function swap(a: number, b: number) {
-		[slide.answers[a], slide.answers[b]] = [slide.answers[b], slide.answers[a]];
-	}
 </script>
 
 <SlideEditorLayout>
@@ -65,26 +67,17 @@
 		/>
 		{#each slide.answers as answer, index (answer.id)}
 			<div class="answer-row">
-				<div class="moves">
-					<IconButton
-						alt={m.move_up()}
-						disabled={index === 0}
-						onclick={() => swap(index, index - 1)}
-					>
-						<ArrowUpward height="1.25em" />
-					</IconButton>
-					<IconButton
-						alt={m.move_down()}
-						disabled={index === slide.answers.length - 1}
-						onclick={() => swap(index, index + 1)}
-					>
-						<ArrowDownward height="1.25em" />
-					</IconButton>
-				</div>
+				<MoveButtons
+					{index}
+					count={slide.answers.length}
+					text={answer.text}
+					onmove={(to) => moveItem(slide.answers, index, to)}
+				/>
 				<FancyButton palette={index} active={false}>
 					<Textbox
 						bind:value={slide.answers[index].text}
 						placeholder={m.answer_text()}
+						label={`${m.answer_text()} ${index + 1}`}
 						centered={false}
 						lightText
 						maxLength={limits.fuiz.maxAnswerTextLength}
@@ -92,9 +85,8 @@
 				</FancyButton>
 				<IconButton
 					alt={m.delete_answer()}
-					onclick={() => {
-						slide.answers = slide.answers.filter((a) => a.id !== answer.id);
-					}}
+					label={`${m.delete_answer()}: ${answer.text || index + 1}`}
+					onclick={() => removeAnswer(answers, list, index)}
 				>
 					<DeleteOutline height="1.25em" />
 				</IconButton>
@@ -136,8 +128,8 @@
 		align-items: center;
 	}
 
-	.moves {
-		display: flex;
-		--icon-pad: 0.2em;
+	/* Its name sits on the border, which would touch the button above */
+	.answers > :global(:last-child) {
+		margin-top: 0.4em;
 	}
 </style>

@@ -1,14 +1,18 @@
 <script lang="ts">
-	import { type DragDropState, draggable, droppable } from '@thisux/sveltednd';
+	import { tick } from 'svelte';
 	import { flip } from 'svelte/animate';
-	import TextAnswerButton from '$lib/game/TextAnswerButton.svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import * as m from '$lib/paraglide/messages.js';
+	import { getLook } from '$lib/presentation.svelte';
 	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
+	import { symbolFor } from '$lib/symbols';
 	import type { Media } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
+	import { longestWord } from '$lib/ui/FitText.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import ArrowDownward from '~icons/material-symbols/arrow-downward';
 	import ArrowUpward from '~icons/material-symbols/arrow-upward';
+	import { moved, placeOf, type Slot, stepsAside } from './reorder';
 
 	type Item = { answer: string; id: number };
 
@@ -32,96 +36,177 @@
 		onanswer: (answer: string[]) => void;
 	} = $props();
 
+	const look = getLook();
+
 	// svelte-ignore state_referenced_locally
-	let answersIndexed = $state<Item[]>(answers.map((answer, index) => ({ answer, id: index })));
+	let items = $state<Item[]>(answers.map((answer, index) => ({ answer, id: index })));
 
-	function moveTo(itemId: number, toIndex: number) {
-		const fromIndex = answersIndexed.findIndex((i) => i.id === itemId);
-		if (fromIndex === -1 || fromIndex === toIndex) return;
-		const next = [...answersIndexed];
-		const [moved] = next.splice(fromIndex, 1);
-		next.splice(toIndex, 0, moved);
-		answersIndexed = next;
+	// Long answers are set smaller, so that more of the list is on the screen at once.
+	let long = $derived(Math.max(...answers.map((answer) => answer.length)) > 30);
+
+	let list = $state<HTMLElement>();
+	/** Says where an item has come to, for whoever can't see it move. */
+	let said = $state('');
+
+	function say(index: number) {
+		said = `${items[index].answer}: ${index + 1}/${items.length}`;
 	}
 
-	function swap(a: number, b: number) {
-		if (a < 0 || b < 0 || a >= answersIndexed.length || b >= answersIndexed.length) return;
-		const next = [...answersIndexed];
-		[next[a], next[b]] = [next[b], next[a]];
-		answersIndexed = next;
+	/** Moves an item by its arrows, which stay under the focus wherever the item goes. */
+	async function step(from: number, by: 1 | -1) {
+		const to = from + by;
+		if (to < 0 || to >= items.length) return;
+		items = moved(items, from, to);
+		say(to);
+		await tick();
+		const [up, down] = list?.children[to]?.querySelectorAll<HTMLElement>('.moves button') ?? [];
+		// At either end of the list only the other arrow can still be pressed.
+		const same = by === -1 ? up : down;
+		(same?.matches(':disabled') ? (by === -1 ? down : up) : same)?.focus();
 	}
 
-	function handleDragEnter(state: DragDropState<Item>) {
-		const { draggedItem, targetContainer } = state;
-		if (targetContainer === null) return;
-		moveTo(draggedItem.id, parseInt(targetContainer, 10));
+	/**
+	 * The item being dragged. It follows the pointer and the others make room, but the list
+	 * itself only changes when it is let go: moving an element in the page while a finger is
+	 * on it can end the touch.
+	 */
+	let drag = $state<{
+		pointer: number;
+		from: number;
+		startY: number;
+		y: number;
+		startScroll: number;
+		scroll: number;
+		slots: Slot[];
+	}>();
+	let by = $derived(drag ? drag.y - drag.startY + drag.scroll - drag.startScroll : 0);
+	let to = $derived(drag ? placeOf(drag.slots, drag.from, by) : 0);
+	let shifts = $derived(
+		drag
+			? stepsAside(drag.slots, drag.from, to).map((shift, i) => (i === drag?.from ? by : shift))
+			: undefined
+	);
+
+	function scroller() {
+		return list?.closest('.stage') ?? undefined;
 	}
 
-	function handleDrop(state: DragDropState<Item>) {
-		const { draggedItem, targetContainer, dropPosition } = state;
-		if (targetContainer === null) return;
-		let toIndex = parseInt(targetContainer, 10);
-		if (dropPosition === 'after') toIndex++;
-		const fromIndex = answersIndexed.findIndex((i) => i.id === draggedItem.id);
-		const adjusted = fromIndex !== -1 && fromIndex < toIndex ? toIndex - 1 : toIndex;
-		moveTo(draggedItem.id, adjusted);
+	function grab(event: PointerEvent, from: number) {
+		if (!list || drag || event.button !== 0 || !event.isPrimary) return;
+		// Keeps the drag from selecting text.
+		event.preventDefault();
+		const scroll = scroller()?.scrollTop ?? 0;
+		drag = {
+			pointer: event.pointerId,
+			from,
+			startY: event.clientY,
+			y: event.clientY,
+			startScroll: scroll,
+			scroll,
+			slots: Array.from(list.children, (child) => {
+				const { offsetTop, offsetHeight } = child as HTMLElement;
+				return { top: offsetTop, height: offsetHeight };
+			})
+		};
 	}
+
+	function drop() {
+		if (!drag) return;
+		const { from } = drag;
+		const place = to;
+		drag = undefined;
+		if (place === from) return;
+		items = moved(items, from, place);
+		say(place);
+	}
+
+	/** How near the top or bottom of the screen a dragged item scrolls the list, and how fast. */
+	const EDGE = 48;
+	const SPEED = 10;
+
+	$effect(() => {
+		if (drag === undefined) return;
+		const box = scroller();
+		if (!box) return;
+		let frame = requestAnimationFrame(function scroll() {
+			frame = requestAnimationFrame(scroll);
+			if (!drag || drag.y === drag.startY) return;
+			const { top, bottom } = box.getBoundingClientRect();
+			const over = Math.max(0, drag.y - bottom + EDGE) - Math.max(0, top + EDGE - drag.y);
+			if (over === 0) return;
+			box.scrollTop += Math.max(-1, Math.min(1, over / EDGE)) * SPEED;
+			drag.scroll = box.scrollTop;
+		});
+		return () => cancelAnimationFrame(frame);
+	});
 </script>
+
+<svelte:window
+	onpointermove={(event) => {
+		if (drag?.pointer === event.pointerId) drag.y = event.clientY;
+	}}
+	onpointerup={(event) => {
+		if (drag?.pointer === event.pointerId) drop();
+	}}
+	onpointercancel={(event) => {
+		if (drag?.pointer === event.pointerId) drag = undefined;
+	}}
+	onkeydown={(event) => {
+		if (event.key === 'Escape') drag = undefined;
+	}}
+/>
 
 <AnswerStage
 	{name}
 	{score}
 	{questionText}
 	media={showAnswers ? media : undefined}
-	onsubmit={() => onanswer(answersIndexed.map(({ answer }) => answer))}
+	onsubmit={() => onanswer(items.map(({ answer }) => answer))}
 >
 	<div class="content">
 		{#if axisLabels.from?.length}
-			<div>{axisLabels.from}</div>
+			<div class="axis-label" dir="auto" data-spoken>{axisLabels.from}</div>
 		{/if}
 		<div class="row">
 			<div class="arrow">
 				<div class="arrow-body"></div>
 				<div class="arrow-head"></div>
 			</div>
-			<ol class="list">
-				{#each answersIndexed as item, actualIndex (item.id)}
+			<ol class="list" class:long class:dragging={drag !== undefined} bind:this={list}>
+				{#each items as item, index (item.id)}
+					{@const symbol = symbolFor(look.symbols, item.id)}
 					<li
 						class="item"
-						animate:flip={{ duration: 200 }}
-						use:draggable={{
-							container: actualIndex.toString(),
-							dragData: item,
-							handle: '.item'
-						}}
-						use:droppable={{
-							container: actualIndex.toString(),
-							direction: 'vertical',
-							callbacks: {
-								onDrop: handleDrop,
-								onDragEnter: handleDragEnter
-							}
-						}}
+						class:held={drag?.from === index}
+						style:translate={shifts ? `0 ${shifts[index]}px` : undefined}
+						animate:flip={{ duration: prefersReducedMotion.current ? 0 : 200 }}
 					>
-						<div class="item-answer">
-							<TextAnswerButton
-								answerText={item.answer}
-								index={item.id}
-								correct={undefined}
-							/>
+						<!-- svelte-ignore a11y_no_static_element_interactions -->
+						<!-- The arrows beside it do the same from the keyboard. -->
+						<div class="tile" onpointerdown={(event) => grab(event, index)}>
+							<FancyButton active={false} palette={item.id} height="100%">
+								<div class="tile-content" data-spoken>
+									<div class="icon">
+										<symbol.icon title={symbol.label()} height="1em" width="1em" />
+									</div>
+									<div class="text" dir="auto">
+										<span style:--longest={longestWord(item.answer)}>{item.answer}</span>
+									</div>
+								</div>
+							</FancyButton>
 						</div>
 						<div class="moves">
 							<IconButton
-								alt={m.move_up()}
-								disabled={actualIndex === 0}
-								onclick={() => swap(actualIndex, actualIndex - 1)}
+								alt="{m.move_up()}: {item.answer}"
+								disabled={index === 0}
+								onclick={() => step(index, -1)}
 							>
 								<ArrowUpward height="1.4em" />
 							</IconButton>
 							<IconButton
-								alt={m.move_down()}
-								disabled={actualIndex === answersIndexed.length - 1}
-								onclick={() => swap(actualIndex, actualIndex + 1)}
+								alt="{m.move_down()}: {item.answer}"
+								disabled={index === items.length - 1}
+								onclick={() => step(index, 1)}
 							>
 								<ArrowDownward height="1.4em" />
 							</IconButton>
@@ -131,19 +216,36 @@
 			</ol>
 		</div>
 		{#if axisLabels.to?.length}
-			<div>{axisLabels.to}</div>
+			<div class="axis-label" dir="auto" data-spoken>{axisLabels.to}</div>
 		{/if}
+		<div class="said" role="status">{said}</div>
 	</div>
-	<FancyButton>
-		<div class="submit">{m.submit()}</div>
-	</FancyButton>
+	{#snippet footer()}
+		<FancyButton>
+			<div class="submit">{m.submit()}</div>
+		</FancyButton>
+	{/snippet}
 </AnswerStage>
 
 <style>
 	.content {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		gap: 0.4em;
+	}
+
+	.axis-label {
+		overflow-wrap: anywhere;
+	}
+
+	.said {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	.submit {
@@ -177,7 +279,9 @@
 	}
 
 	.list {
+		position: relative;
 		flex: 1;
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
 		gap: 0.4em;
@@ -190,12 +294,63 @@
 		display: flex;
 		align-items: center;
 		gap: 0.4em;
-		cursor: grab;
-		user-select: none;
 	}
 
-	.item:active {
+	.dragging .item:not(.held) {
+		transition: translate 150ms;
+	}
+
+	.held {
+		position: relative;
+		z-index: 1;
+		filter: drop-shadow(0 0.2em 0.3em rgba(0, 0, 0, 0.35));
+	}
+
+	.tile {
+		flex: 1;
+		min-width: 0;
+		cursor: grab;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-touch-callout: none;
+		/* Dragging starts here; a swipe over the arrows still scrolls a long list. */
+		touch-action: none;
+	}
+
+	.dragging .tile {
 		cursor: grabbing;
+	}
+
+	.tile-content {
+		height: 100%;
+		display: flex;
+		align-items: center;
+	}
+
+	.icon {
+		display: flex;
+		padding: 0.2em;
+	}
+
+	.text {
+		flex: 1;
+		min-width: 0;
+		text-align: center;
+		overflow-wrap: anywhere;
+		container-type: inline-size;
+	}
+
+	/* Small enough for the longest word to stay whole, down to about half. */
+	.text span {
+		font-size: clamp(0.55em, 160cqw / var(--longest), var(--answer-size, 1em));
+	}
+
+	.long {
+		--answer-size: 0.85em;
+	}
+
+	.long .text {
+		line-height: 1.2;
 	}
 
 	/* Big enough to hit in a hurry. */
@@ -204,21 +359,9 @@
 		--icon-pad: 0.3em;
 	}
 
-	.item-answer {
-		flex: 1;
-		min-width: 0;
-		/* Dragging starts here; a swipe over the arrows still scrolls a long list. */
-		touch-action: none;
-	}
-
-	.item:global(.dragging) {
-		opacity: 0.5;
-	}
-
-	.list :global(.drop-before::before),
-	.list :global(.drop-after::after),
-	.list :global(.drop-left::before),
-	.list :global(.drop-right::after) {
-		display: none;
+	@media (prefers-reduced-motion: reduce) {
+		.dragging .item:not(.held) {
+			transition: none;
+		}
 	}
 </style>

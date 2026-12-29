@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import Modal from '$lib/feedback/Modal.svelte';
+	import { rememberMusic } from '$lib/gameOptions';
 	import Fullscreen from '$lib/layout/Fullscreen.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
@@ -35,7 +36,6 @@
 	let {
 		bindableGameInfo = $bindable(),
 		gameInfo,
-		fullscreenElement = undefined,
 		onnext,
 		onlock,
 		responses = undefined,
@@ -43,7 +43,6 @@
 	}: {
 		bindableGameInfo: BindableGameInfo;
 		gameInfo: SharedGameInfo;
-		fullscreenElement?: HTMLElement;
 		onnext?: () => void;
 		onlock?: (locked: boolean) => void;
 		/** How many have answered, kept out of the slide itself so the question
@@ -109,7 +108,7 @@
 	<div class="controls">
 		{#if responses}
 			{#if openable}
-				<button class="responses" onclick={openResponses} title={m.answered_count()}>
+				<button class="responses" onclick={openResponses} title={m.answered_count()} aria-label="{m.answered_count()}: {responses.count.toLocaleString(getLocale())}">
 					<GroupsOutline height="1em" />
 					<span>{responses.count.toLocaleString(getLocale())}</span>
 				</button>
@@ -169,8 +168,10 @@
 				{ component: VolumeUpOutline, alt: m.mute_music() }
 			]}
 			bind:state={bindableGameInfo.volumeOn}
+			onchange={hostResponses && rememberMusic}
 		/>
-		<Fullscreen {fullscreenElement} />
+		<!-- The whole page, not this one screen, which is gone at the next slide. -->
+		<Fullscreen />
 	</div>
 </div>
 

@@ -11,7 +11,7 @@
 		palette
 	}: {
 		href: string;
-		icon: Component<{ height?: string; title?: string }>;
+		icon: Component<{ height?: string; 'aria-hidden'?: 'true' }>;
 		label: string;
 		palette?: Palette;
 	} = $props();
@@ -19,7 +19,7 @@
 
 <FancyAnchorButton {href} {palette}>
 	<span class="inner">
-		<Icon height="1.2em" title={label} />
+		<Icon height="1.2em" aria-hidden="true" />
 		{label}
 	</span>
 </FancyAnchorButton>

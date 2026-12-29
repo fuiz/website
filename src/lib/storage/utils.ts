@@ -1,13 +1,12 @@
 import { type Base64Media, getMedia } from '../types';
 import { isNotUndefined } from '../util';
-import {
-	generateUuid,
-	type InternalFuiz,
-	type InternalFuizMetadata,
-	type InternalReport,
-	type LocalDatabase,
-	type MediaReferencedFuizConfig,
-	type ReportBody
+import type {
+	InternalFuiz,
+	InternalFuizMetadata,
+	InternalReport,
+	LocalDatabase,
+	MediaReferencedFuizConfig,
+	ReportBody
 } from '.';
 import type { RemoteSync } from './interface';
 import {
@@ -22,6 +21,12 @@ import {
 } from './local';
 
 /**
+ * What was deleted since the page was opened. The backup may still have it, when it couldn't
+ * be reached or wasn't known yet, and the next sync would otherwise bring it back.
+ */
+export const deletedHere = new Set<string>();
+
+/**
  * Everything `reconcile` needs to know about one kind of synced record. Creations carry
  * media and live in the `creations` store; reports carry none and live in `reports`.
  */
@@ -32,6 +37,7 @@ export type SyncEntity<TInternal extends InternalFuizMetadata, TBody> = {
 	getRemote(remote: RemoteSync, uniqueId: string): Promise<TBody | undefined>;
 	createRemote(remote: RemoteSync, uniqueId: string, value: TInternal): Promise<void>;
 	updateRemote(remote: RemoteSync, uniqueId: string, value: TInternal): Promise<void>;
+	deleteRemote(remote: RemoteSync, uniqueId: string): Promise<void>;
 	compose(metadata: InternalFuizMetadata, body: TBody): TInternal;
 	mediaReferences(value: TInternal): { hash: string; alt?: string }[];
 };
@@ -43,6 +49,7 @@ export const creationEntity: SyncEntity<InternalFuiz, MediaReferencedFuizConfig>
 	getRemote: (remote, uniqueId) => remote.get(uniqueId),
 	createRemote: (remote, uniqueId, value) => remote.create(uniqueId, value),
 	updateRemote: (remote, uniqueId, value) => remote.update(uniqueId, value),
+	deleteRemote: (remote, uniqueId) => remote.delete(uniqueId),
 	compose: (metadata, config) => ({ ...metadata, config }),
 	mediaReferences: (internal) =>
 		internal.config.slides
@@ -68,6 +75,7 @@ export const reportEntity: SyncEntity<InternalReport, ReportBody> = {
 	getRemote: (remote, uniqueId) => remote.getReport(uniqueId),
 	createRemote: (remote, uniqueId, value) => remote.createReport(uniqueId, value),
 	updateRemote: (remote, uniqueId, value) => remote.updateReport(uniqueId, value),
+	deleteRemote: (remote, uniqueId) => remote.deleteReport(uniqueId),
 	compose: (metadata, body) => ({ ...body, ...metadata }),
 	mediaReferences: () => []
 };
@@ -104,7 +112,11 @@ export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
 		return uniqueIdToLocal.get(id);
 	};
 
-	const onlyInRemote = uniqueIdToRemote.values().filter((c) => getLocal(c.uniqueId) === undefined);
+	const [toDelete, onlyInRemote] = [true, false].map((deleted) =>
+		[...uniqueIdToRemote.values()].filter(
+			(c) => getLocal(c.uniqueId) === undefined && deletedHere.has(c.uniqueId) === deleted
+		)
+	);
 	const onlyInExisting = uniqueIdToLocal
 		.values()
 		.filter(([, c]) => getRemote(c.uniqueId) === undefined);
@@ -130,6 +142,7 @@ export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
 		const references = (
 			await Promise.all(
 				entity.mediaReferences(internal).map(async ({ hash }) => {
+					if (await retrieveMediaFromLocal(hash, localDatabase)) return undefined;
 					const media = await remoteDatabase.getImage(hash);
 					if (!media) return undefined;
 					return [hash, media] satisfies [string, Base64Media];
@@ -174,7 +187,8 @@ export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
 		);
 	};
 
-	return await Promise.all([
+	const outcomes = await Promise.allSettled([
+		...toDelete.map((c) => entity.deleteRemote(remoteDatabase, c.uniqueId)),
 		...onlyInRemote.map(async (c) => {
 			const body = await entity.getRemote(remoteDatabase, c.uniqueId);
 			if (!body) return;
@@ -187,11 +201,8 @@ export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
 		...onlyInExisting.map(async ([key]) => {
 			const existing = await entity.getLocal(key, localDatabase);
 			if (!existing) return;
-			const uniqueId = existing.uniqueId ?? generateUuid();
-			const internal = { ...existing, uniqueId };
-			await entity.updateLocal(key, internal, localDatabase);
-			await pushImages(internal);
-			await entity.createRemote(remoteDatabase, uniqueId, internal);
+			await pushImages(existing);
+			await entity.createRemote(remoteDatabase, existing.uniqueId, existing);
 		}),
 		...remoteNewer.map(async ([c, localKey]) => {
 			const body = await entity.getRemote(remoteDatabase, c.uniqueId);
@@ -200,16 +211,19 @@ export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
 			const internal = entity.compose(c, body);
 
 			await updateLocalImages(internal);
+			// It may have been edited or deleted here while this was on its way
+			const now = await entity.getLocal(localKey, localDatabase);
+			if (!now || now.versionId >= c.versionId) return;
 			await entity.updateLocal(localKey, internal, localDatabase);
 		}),
 		...localNewer.map(async ([key]) => {
 			const existing = await entity.getLocal(key, localDatabase);
 			if (!existing) return;
-			const uniqueId = existing.uniqueId ?? generateUuid();
-			const internal = { ...existing, uniqueId };
-			await entity.updateLocal(key, internal, localDatabase);
-			await pushImages(internal);
-			await entity.updateRemote(remoteDatabase, uniqueId, internal);
+			await pushImages(existing);
+			await entity.updateRemote(remoteDatabase, existing.uniqueId, existing);
 		})
 	]);
+	// One that fails doesn't stop the others, but isn't kept quiet either
+	const failure = outcomes.find((outcome) => outcome.status === 'rejected');
+	if (failure) throw failure.reason;
 }

@@ -296,7 +296,7 @@ export type SlideAnnouncementMessage = {
 };
 
 export type MultipleChoiceIncomingMessage =
-	| SlideAnnouncementMessage
+	| (SlideAnnouncementMessage & { SlideAnnouncement: { answer_mode?: AnswerMode } })
 	| {
 			QuestionAnnouncement: {
 				index: number;
@@ -361,6 +361,7 @@ export type TypeAnswerIncomingMessage =
 	  };
 
 export type OrderSlideIncomingMessage =
+	| AnswersCountMessage
 	| SlideAnnouncementMessage
 	| {
 			QuestionAnnouncement: {
@@ -377,7 +378,6 @@ export type OrderSlideIncomingMessage =
 				count?: number | null;
 				question?: string | null;
 				media?: Media | null;
-				answered_count?: number | null;
 				duration?: number | null;
 				answers: string[];
 				axis_labels: {
@@ -412,6 +412,18 @@ type QuestionAnnouncementMessage = {
 	};
 };
 
+/**
+ * What the state sent to a host who just connected adds to the update everyone else got, for
+ * the slide it finds the room on.
+ */
+type SyncedSlide = {
+	index?: number | null;
+	count?: number | null;
+	question?: string | null;
+	media?: Media | null;
+	answered_count?: number | null;
+};
+
 /** Shared by every slide type that ticks the host's answered counter. */
 type AnswersCountMessage = {
 	AnswersCount: number;
@@ -422,7 +434,7 @@ export type SliderIncomingMessage =
 	| QuestionAnnouncementMessage
 	| AnswersCountMessage
 	| {
-			AnswersAnnouncement: {
+			AnswersAnnouncement: SyncedSlide & {
 				duration?: number | null;
 				range: SliderRange;
 				unit?: string | null;
@@ -447,7 +459,7 @@ export type ScaleIncomingMessage =
 	| QuestionAnnouncementMessage
 	| AnswersCountMessage
 	| {
-			AnswersAnnouncement: {
+			AnswersAnnouncement: SyncedSlide & {
 				duration?: number | null;
 				points: number[];
 				labels: ScaleLabels;
@@ -472,7 +484,7 @@ export type PollIncomingMessage =
 	| QuestionAnnouncementMessage
 	| AnswersCountMessage
 	| {
-			AnswersAnnouncement: {
+			AnswersAnnouncement: SyncedSlide & {
 				duration?: number | null;
 				answers: TextOrMedia[];
 			};
@@ -493,7 +505,7 @@ export type PinIncomingMessage =
 	| QuestionAnnouncementMessage
 	| AnswersCountMessage
 	| {
-			AnswersAnnouncement: {
+			AnswersAnnouncement: SyncedSlide & {
 				duration?: number | null;
 				scored: boolean;
 			};
@@ -514,7 +526,7 @@ export type FreeTextIncomingMessage =
 	| QuestionAnnouncementMessage
 	| AnswersCountMessage
 	| {
-			AnswersAnnouncement: {
+			AnswersAnnouncement: SyncedSlide & {
 				duration?: number | null;
 				mode: FreeTextMode;
 				max_entries: number;
@@ -537,8 +549,10 @@ export type BrainstormIncomingMessage =
 	| QuestionAnnouncementMessage
 	| AnswersCountMessage
 	| {
-			IdeasAnnouncement: {
+			IdeasAnnouncement: SyncedSlide & {
 				duration?: number | null;
+				/** Those already on the board, for a host who just connected. */
+				ideas?: string[];
 				max_ideas: number;
 				max_idea_length: number;
 			};
@@ -548,7 +562,7 @@ export type BrainstormIncomingMessage =
 			IdeaAdded: string;
 	  }
 	| {
-			VotingAnnouncement: {
+			VotingAnnouncement: SyncedSlide & {
 				duration?: number | null;
 				ideas: string[];
 				max_votes: number;

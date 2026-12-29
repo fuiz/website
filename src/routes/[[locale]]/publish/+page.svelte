@@ -68,7 +68,7 @@
 				</header>
 				<section>
 					{#if creations.length > 0}
-						<h2>{m.choose_local()}</h2>
+						<h1>{m.choose_local()}</h1>
 					{/if}
 					<CreationsPicker {creations} href={(id) => resolve(localizeHref(`/publish?id=${id}`))} />
 				</section>
@@ -104,7 +104,8 @@
 		width: 100%;
 	}
 
-	h2 {
+	h1 {
+		font-size: 1.5em;
 		font-family: var(--alternative-font);
 		line-height: 1;
 		margin: 0 0 0.4em;

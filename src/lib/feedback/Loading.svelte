@@ -1,12 +1,14 @@
 <script lang="ts">
 	import NiceBackground from '$lib/layout/NiceBackground.svelte';
+	import * as m from '$lib/paraglide/messages.js';
 	import LoadingCircle from './LoadingCircle.svelte';
 </script>
 
 <div class="root">
 	<div class="fill">
 		<NiceBackground>
-			<div class="center">
+			<div class="center" role="status">
+				<span class="sr-only">{m.loading()}</span>
 				<div class="spinner">
 					<LoadingCircle borderWidth={8} />
 				</div>
@@ -31,6 +33,15 @@
 		display: flex;
 		justify-content: center;
 		align-items: center;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	.spinner {

@@ -38,6 +38,9 @@
 
 	let longNavigating = $state(false);
 
+	// Over as soon as the new page is in, not when the navigation ends, which is a moment later.
+	let loading = $derived(longNavigating && page.url.pathname === navigating.from?.url.pathname);
+
 	let stopTimer = $state(() => {
 		// left empty for a reason
 	});
@@ -72,13 +75,27 @@
 	<meta property="og:image:alt" content={preview.alt} />
 </svelte:head>
 
-{#if longNavigating}
-	<Loading />
-{:else}
+<!-- The page being left stays underneath: the browser notes how far down it was only once the
+     next one is ready, to go back there. -->
+<div class="page" inert={loading}>
 	{@render children?.()}
+</div>
+{#if loading}
+	<div class="loading"><Loading /></div>
 {/if}
 
 <style>
+	.page {
+		display: contents;
+	}
+
+	.loading {
+		position: fixed;
+		inset: 0;
+		z-index: 100;
+		background: var(--surface);
+	}
+
 	/* Text people wrote, in whatever language, reads in its own direction, so its question
 	   mark isn't at the wrong end; it still lines up with the page around it. */
 	:global(:where([dir='auto'])) {

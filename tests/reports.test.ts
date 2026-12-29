@@ -105,6 +105,15 @@ describe('aggregates', () => {
 		expect(hardestQuestion(empty)).toBeUndefined();
 	});
 
+	it('calls no question hard when everybody got them all', () => {
+		const report = makeReport({
+			playerCount: 2,
+			questions: [{ title: '1 + 1?', correct: 2, wrong: 0, pointsAwarded: 1000 }]
+		});
+
+		expect(hardestQuestion(report)).toBeUndefined();
+	});
+
 	it('leaves opinion slides out of the accuracy and the hardest question', () => {
 		const report = makeReport({
 			questions: [

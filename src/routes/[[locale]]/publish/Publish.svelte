@@ -128,7 +128,7 @@
 		publishing = true;
 
 		const fuiz: FullOnlineFuiz = {
-			author,
+			author: author.trim(),
 			subjects,
 			grades,
 			language: lang,
@@ -272,7 +272,16 @@
 	.crumbs a:where(:hover, :focus-visible) {
 		background: var(--hover);
 		opacity: 1;
-		outline: none;
+	}
+
+	.crumbs a:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 1px;
+	}
+
+	/* back points the other way where text runs right to left */
+	.crumbs a:dir(rtl) :global(svg) {
+		transform: scaleX(-1);
 	}
 
 	h1 {

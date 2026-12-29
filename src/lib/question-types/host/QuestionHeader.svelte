@@ -42,21 +42,24 @@
 		/* Centered on the page, not on what the timer leaves over, until the text needs
 		   the room. */
 		grid-template-columns: 1fr minmax(0, auto) 1fr;
+		/* The question and the button are where the results have them, so neither jumps. */
+		grid-template-rows: minmax(3.3em, auto);
 		align-items: center;
-		padding: 0 0.4em;
+		padding: 0.4em 0.6em;
 	}
 
 	.text-slot {
 		grid-column: 2;
 		min-width: 0;
+		margin-block: -0.4em;
 	}
 
 	/* The same button as on the results; see TextBar. */
 	.next {
 		grid-column: 3;
 		justify-self: end;
-		margin-inline: 0.6em 0.2em;
-		font-size: 1.2em;
+		margin-inline-start: 0.6em;
+		font-size: calc(1.2em / var(--fit, 1));
 		font-family: var(--alternative-font);
 	}
 
@@ -67,5 +70,35 @@
 	.control {
 		z-index: 1;
 		justify-self: start;
+		/* Read from the back of the room, so it stays this size when a long question gets
+		   smaller. */
+		font-size: calc(1.4em / var(--fit, 1));
+		margin-inline-start: calc(-0.2em / 1.4);
+	}
+
+	/* A phone has no width to spare beside the question. */
+	@media (max-width: 600px) {
+		.header {
+			grid-template-columns: 1fr auto;
+			grid-template-rows: none;
+			row-gap: calc(0.2em / var(--fit, 1));
+			padding: 0.2em 0.4em;
+		}
+
+		.text-slot {
+			grid-column: 1 / -1;
+			grid-row: 2;
+			margin-block: 0;
+		}
+
+		.control {
+			font-size: calc(1.1em / var(--fit, 1));
+			margin-inline-start: 0;
+		}
+
+		.next {
+			grid-column: 2;
+			font-size: calc(1em / var(--fit, 1));
+		}
 	}
 </style>

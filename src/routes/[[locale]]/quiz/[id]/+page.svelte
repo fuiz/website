@@ -55,7 +55,8 @@
 		if (galleryCache.status) {
 			galleryCache.status.creations = galleryCache.status.creations.filter((c) => c.id !== id);
 		}
-		await goto(resolve(localizeHref('/create')));
+		// so that going back doesn't lead to a quiz that is gone
+		await goto(resolve(localizeHref('/create')), { replaceState: true });
 	}
 
 	let outcome = $state<CopyOutcome>();
@@ -143,7 +144,7 @@
 				</aside>
 
 				<div class="history">
-					<SectionLabel --section-label-margin="0 0 0.5em">
+					<SectionLabel as="h2" --section-label-margin="0 0 0.5em">
 						{reports.length
 							? m.reports_count({ count: reports.length })
 							: m.reports()}
@@ -159,7 +160,8 @@
 										class="run"
 									>
 										<span class="run-when">{timeFormat.format(report.playedAt)}</span>
-										<span class="run-players">
+										<span class="run-players" title={m.number_of_players()}>
+											<span class="sr-only">{m.number_of_players()}:</span>
 											<Groups height="0.9em" width="0.9em" />
 											{report.playerCount}
 										</span>
@@ -189,7 +191,7 @@
 	<ConfirmationDialog
 		bind:this={deleteDialog}
 		title={m.delete_forever()}
-		message={m.delete_quiz_message({ title: isolate(fuiz.config.title) })}
+		message={m.delete_quiz_message({ title: isolate(pageTitle) })}
 		confirmText={m.delete_confirm()}
 		onConfirm={remove}
 	/>
@@ -242,6 +244,8 @@
 
 	.menu-wrap {
 		flex: 0 0 auto;
+		/* Its dots level with the title's first line */
+		margin-top: -0.15em;
 	}
 
 	.panel-title {
@@ -314,6 +318,15 @@
 		gap: 0.25em;
 		opacity: 0.7;
 		font-variant-numeric: tabular-nums;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	.run-bar {

@@ -22,14 +22,27 @@ function storedOverride(): Theme | undefined {
  */
 let override = $state<Theme | undefined>(undefined);
 
+/** The page's background in each theme, for the phone browser's own bars. */
+const barColors = { light: '#fffbf5', dark: '#23212a' };
+
+function show() {
+	if (override === undefined) {
+		document.documentElement.removeAttribute('data-theme');
+	} else {
+		document.documentElement.setAttribute('data-theme', override);
+	}
+	for (const bar of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+		bar.content = barColors[override ?? (bar.media.includes('dark') ? 'dark' : 'light')];
+	}
+}
+
 function apply() {
 	if (override === undefined) {
 		remembered.forget('theme');
-		document.documentElement.removeAttribute('data-theme');
 	} else {
 		remembered.set('theme', override);
-		document.documentElement.setAttribute('data-theme', override);
 	}
+	show();
 }
 
 if (browser) {
@@ -38,6 +51,13 @@ if (browser) {
 	// and would pin the theme if the device preference changed later.
 	override = stored === devicePreference() ? undefined : stored;
 	apply();
+
+	// Changed in another tab
+	window.addEventListener('storage', ({ key }) => {
+		if (key !== 'theme' && key !== null) return;
+		override = storedOverride();
+		show();
+	});
 }
 
 export const theme = {

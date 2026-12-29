@@ -6,12 +6,20 @@ describe('safeFileName', () => {
 		expect(safeFileName('AC/DC: a "quiz"?')).toBe('ACDC a quiz');
 		expect(safeFileName('///')).toBe('fuiz');
 	});
+
+	it('does not hide the file, or outgrow what a name may be', () => {
+		expect(safeFileName('...and then?')).toBe('and then');
+		const long = safeFileName('测'.repeat(200));
+		expect(new TextEncoder().encode(long).length).toBeLessThanOrEqual(200);
+		expect(long).toMatch(/^测+$/);
+	});
 });
 
 describe('archives made on a Mac', () => {
 	it('ignores the copies it adds, and folders', () => {
 		const paths = ['Quiz/', 'Quiz/config.toml', '__MACOSX/Quiz/._config.toml', 'Quiz/.DS_Store'];
 		expect(paths.filter(isOwnFile)).toEqual(['Quiz/config.toml']);
+		expect(isOwnFile('...and then.toml')).toBe(true);
 	});
 
 	it('finds the picture beside the quiz', () => {

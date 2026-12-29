@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { lastGameOptions, rememberGameOptions } from '../src/lib/gameOptions';
+import {
+	lastGameOptions,
+	musicWasOn,
+	rememberGameOptions,
+	rememberMusic
+} from '../src/lib/gameOptions';
 import { remembered } from '../src/lib/remembered';
 
 describe('game options', () => {
@@ -18,5 +23,14 @@ describe('game options', () => {
 		expect(lastGameOptions()).toEqual({ ...usual, leaderboard: false });
 		remembered.set('game_options', '{broken');
 		expect(lastGameOptions()).toEqual(usual);
+	});
+
+	it('keeps the music off once muted', () => {
+		remembered.forget('music');
+		expect(musicWasOn()).toBe(true);
+		rememberMusic(false);
+		expect(musicWasOn()).toBe(false);
+		rememberMusic(true);
+		expect(musicWasOn()).toBe(true);
 	});
 });

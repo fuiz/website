@@ -1,21 +1,29 @@
 <script lang="ts">
-	import { afterNavigate, goto } from '$app/navigation';
+	import { afterNavigate, goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { embedLinkedMedia } from '$lib/clientOnly';
-	import TextBar from '$lib/game/TextBar.svelte';
+	import { localizedLanguageName } from '$lib/contentLanguages';
+	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import { namedGrades } from '$lib/gradeLabels';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
+	import { copyOnce } from '$lib/libraryCopies';
 	import { licenseUrl } from '$lib/licenses';
 	import { fitTransparent } from '$lib/media/fitTransparent';
 	import { getImageInfo } from '$lib/media/imageInfo';
 	import MediaFallback from '$lib/media/MediaFallback.svelte';
+	import { whenBroken } from '$lib/media/whenBroken';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import AnswersPreview from '$lib/question-types/preview/AnswersPreview.svelte';
-	import { addCreation, generateUuid, loadDatabase } from '$lib/storage';
 	import { subjectLabel } from '$lib/subjectStyle';
-	import { getMedia, getTitle, type Source } from '$lib/types';
+	import {
+		getMedia,
+		getTitle,
+		type IdlessFuizConfig,
+		type IdlessFullFuizConfig,
+		type Source
+	} from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
@@ -53,9 +61,7 @@
 	/** Commons credits sometimes start with a "Credit:" of their own */
 	const creditName = (author: string) => author.replace(/^Credits?:\s*/i, '');
 
-	let languageName = $derived(
-		new Intl.DisplayNames([getLocale()], { type: 'language' }).of(fuiz.language)
-	);
+	let languageName = $derived(localizedLanguageName(fuiz.language, getLocale()));
 
 	let showAnswers = $state(false);
 
@@ -76,39 +82,67 @@
 		}
 	}
 
-	async function addToCollection(): Promise<number> {
-		const db = await loadDatabase();
-		const id = await addCreation(
-			{
-				lastEdited: Date.now(),
-				uniqueId: generateUuid(),
-				versionId: 0,
-				config: await embedLinkedMedia((await data.details).config)
-			},
-			db
-		);
+	/** The connection dropped, rather than the browser refusing to save */
+	class Unreachable extends Error {}
 
-		return id;
+	/** The quiz with its pictures, or nothing at all when the connection drops halfway */
+	async function download(): Promise<IdlessFullFuizConfig> {
+		let config: IdlessFuizConfig;
+		try {
+			({ config } = await data.details);
+		} catch (cause) {
+			throw new Unreachable('no questions', { cause });
+		}
+		const full = await embedLinkedMedia(config);
+		const pictures = (slides: IdlessFuizConfig['slides']) => slides.filter(getMedia).length;
+		if (!navigator.onLine && pictures(full.slides) < pictures(config.slides)) {
+			throw new Unreachable('pictures are missing');
+		}
+		return full;
 	}
 
-	/** Whether a copy is being made, which takes a moment when there are many images */
-	let copying = $state(false);
-	let copyFailed = $state(false);
+	/** What a copy is being made for, which takes a moment when there are many images */
+	let copying = $state<'edit' | 'host'>();
+	let copyProblem = $state<string>();
 
 	/** Copies the quiz to this device, then opens it to be edited or hosted. */
 	async function copyThen(open: 'edit' | 'host') {
-		copying = true;
-		copyFailed = false;
+		copying = open;
+		copyProblem = undefined;
 		try {
-			const id = await addToCollection();
+			// a quiz that has been updated in the library since is a new one to copy
+			const id = await copyOnce(`library_${fuiz.id}_${fuiz.git_commit_sha ?? ''}`, download);
 			await goto(resolve(localizeHref(`/quiz/${id}/${open}`)));
 		} catch (error) {
 			console.error('Failed to save the quiz', error);
-			copyFailed = true;
+			copyProblem = error instanceof Unreachable ? m.cannot_connect() : m.quiz_not_saved();
 		}
-		copying = false;
+		copying = undefined;
 	}
+
+	let retrying = $state(false);
+	async function retry() {
+		retrying = true;
+		await invalidateAll();
+		retrying = false;
+	}
+
+	/** The cover that couldn't be loaded, which gets the stand-in */
+	let brokenCover = $state<string>();
+
+	/** Slides whose preview is described in the site's language rather than the quiz's */
+	const describesItself = (slide: IdlessFuizConfig['slides'][number]) =>
+		'FreeText' in slide || 'Brainstorm' in slide;
 </script>
+
+{#snippet ctaLabel(text: string, busy: boolean)}
+	<div class="cta-label" aria-busy={busy}>
+		{#if busy}
+			<span class="spinner"><LoadingCircle borderWidth={3} /></span>
+		{/if}
+		{text}
+	</div>
+{/snippet}
 
 {#snippet licenseName(name: string)}
 	{@const url = licenseUrl(name)}
@@ -193,14 +227,19 @@
 		<div id="start-pane">
 			<div class="hero">
 				<div class="image-container">
-					{#if fuiz.thumbnail}
-						<img src={fuiz.thumbnail} alt={fuiz.thumbnail_alt} use:fitTransparent />
+					{#if fuiz.thumbnail && fuiz.thumbnail !== brokenCover}
+						<img
+							src={fuiz.thumbnail}
+							alt={fuiz.thumbnail_alt ?? ''}
+							use:fitTransparent
+							use:whenBroken={() => (brokenCover = fuiz.thumbnail ?? undefined)}
+						/>
 					{:else}
-						<MediaFallback />
+						<div class="stand-in" aria-hidden="true"><MediaFallback /></div>
 					{/if}
 				</div>
 				<div class="info">
-					<h1 class="title" dir="auto">{fuiz.title}</h1>
+					<h1 class="title" dir="auto" lang={fuiz.language}>{fuiz.title}</h1>
 					<ul class="meta">
 						<li title={m.author()}>
 							{#if fuiz.generated}
@@ -226,7 +265,9 @@
 							{/each}
 						</ul>
 					{/if}
-					{#await data.details then { sources }}
+					{#await data.details}
+						{@render pills(fuiz.license ?? undefined)}
+					{:then { sources, license }}
 						{@const basedOn = basedOnOf(sources)}
 						{#if basedOn.length}
 							<div class="based-on">
@@ -254,24 +295,20 @@
 								{/if}
 							</div>
 						{/if}
-					{/await}
-					{#await data.details}
-						{@render pills(fuiz.license ?? undefined)}
-					{:then { license }}
 						{@render pills(license)}
 					{:catch}
 						{@render pills(fuiz.license ?? undefined)}
 					{/await}
 				</div>
 				<div class="actions">
-					<FancyButton onclick={() => copyThen('edit')} disabled={copying}>
-						<div class="cta-label">{m.import_fuiz()}</div>
+					<FancyButton onclick={() => copyThen('edit')} disabled={copying !== undefined}>
+						{@render ctaLabel(m.import_fuiz(), copying === 'edit')}
 					</FancyButton>
-					<FancyButton onclick={() => copyThen('host')} disabled={copying} palette={1}>
-						<div class="cta-label">{m.host()}</div>
+					<FancyButton onclick={() => copyThen('host')} disabled={copying !== undefined} palette={1}>
+						{@render ctaLabel(m.host(), copying === 'host')}
 					</FancyButton>
-					{#if copyFailed}
-						<p class="copy-failed" role="alert">{m.quiz_not_saved()}</p>
+					{#if copyProblem}
+						<p class="copy-failed" role="alert">{copyProblem}</p>
 					{/if}
 				</div>
 			</div>
@@ -303,22 +340,30 @@
 			{:then { config, sources }}
 				{@const basedOn = basedOnOf(sources)}
 				{@const imageCredits = sources.filter((source) => isImageCredit(source.url))}
-				<div class="slides-grid">
+				<div class="slides-grid" role="list">
 					{#each config.slides as slide, index (index)}
 						{@const title = getTitle(slide)}
 						{@const media = getMedia(slide)}
-						<Card padding="0" class="slide-card">
-							<div class="slide-title">
-								<TextBar text={title} />
-							</div>
-							<div class="slide-media">
-								{#if media}
-									{@const info = getImageInfo(media)}
-									{#if info}
-										<img class="media-img" src={info.src} alt={info.alt} loading="lazy" />
+						<Card
+							padding="0"
+							class="slide-card"
+							role="listitem"
+							lang={describesItself(slide) ? undefined : fuiz.language}
+						>
+							{#if title}
+								<h3 class="slide-title" dir="auto" lang={fuiz.language}>{title}</h3>
+							{/if}
+							<!-- A pin question shows its picture itself, with the correct area on it -->
+							{#if !('Pin' in slide)}
+								<div class="slide-media">
+									{#if media}
+										{@const info = getImageInfo(media)}
+										{#if info}
+											<img class="media-img" src={info.src} alt={info.alt} loading="lazy" />
+										{/if}
 									{/if}
-								{/if}
-							</div>
+								</div>
+							{/if}
 
 							<AnswersPreview {slide} {showAnswers} />
 						</Card>
@@ -352,7 +397,12 @@
 					</section>
 				{/if}
 			{:catch}
-				<p class="load-failed">{m.cannot_connect()}</p>
+				<div class="load-failed">
+					<p role="alert">{m.cannot_connect()}</p>
+					<button type="button" class="retry" disabled={retrying} onclick={retry}>
+						{m.retry()}
+					</button>
+				</div>
 			{/await}
 		</div>
 	</div>
@@ -386,6 +436,11 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	}
+
+	.stand-in {
+		width: 100%;
+		height: 100%;
 	}
 
 	.info {
@@ -707,7 +762,18 @@
 	.reveal-toggle:where(:hover, :focus-visible) {
 		background: var(--hover);
 		opacity: 1;
-		outline: none;
+	}
+
+	.reveal-toggle:focus-visible,
+	.crumbs a:focus-visible,
+	.retry:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 1px;
+	}
+
+	/* back points the other way where text runs right to left */
+	.crumbs a:dir(rtl) :global(svg) {
+		transform: scaleX(-1);
 	}
 
 	.crumbs a {
@@ -729,7 +795,6 @@
 	.crumbs a:where(:hover, :focus-visible) {
 		background: var(--hover);
 		opacity: 1;
-		outline: none;
 	}
 
 	.questions-heading {
@@ -775,8 +840,30 @@
 
 	.load-failed {
 		margin: 2em 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.8em;
 		text-align: center;
-		opacity: 0.7;
+	}
+
+	.load-failed p {
+		margin: 0;
+	}
+
+	.retry {
+		font: inherit;
+		font-family: var(--alternative-font);
+		background: var(--surface);
+		color: inherit;
+		border: 1px solid var(--outline);
+		border-radius: 0.5em;
+		padding: 0.45em 1.4em;
+		cursor: pointer;
+	}
+
+	.retry:hover {
+		border-color: var(--primary);
 	}
 
 	/* Without a single picture in the quiz, nothing needs the height. */
@@ -797,8 +884,21 @@
 	}
 
 	.slide-title {
-		font-size: 0.7em;
 		flex-shrink: 0;
+		margin: 0;
+		padding: 0.22em 0.33em;
+		font-size: 1.26em;
+		font-weight: 500;
+		line-height: 1.5;
+		text-align: center;
+		text-wrap: balance;
+		overflow-wrap: anywhere;
+	}
+
+	@media (max-width: 600px) {
+		.slide-title {
+			font-size: 1.05em;
+		}
 	}
 
 	.slide-media {
@@ -812,13 +912,23 @@
 
 	.media-img {
 		max-width: 100%;
-		max-height: 100%;
+		/* a tall picture doesn't push its answers off the screen */
+		max-height: 14em;
 		width: auto;
 		height: auto;
 		border-radius: 0.4em;
 	}
 
+	.spinner {
+		width: 1em;
+		height: 1em;
+	}
+
 	.cta-label {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5em;
 		font-family: var(--alternative-font);
 	}
 

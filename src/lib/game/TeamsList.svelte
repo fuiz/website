@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { backOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { scale } from 'svelte/transition';
+	import * as m from '$lib/paraglide/messages.js';
 	import type { TeamRoster } from '$lib/question-types/host/types';
 
 	let {
@@ -18,12 +20,18 @@
 
 <div class="teams" class:compact>
 	{#each teams as team (team.name)}
-		<div class="team" transition:scale={{ duration: 300, easing: backOut }}>
-			<div class="name" dir="auto">{team.name}</div>
+		<div class="team" transition:scale={{ duration: prefersReducedMotion.current ? 0 : 300, easing: backOut }}>
+			<h2 class="name"><bdi>{team.name}</bdi></h2>
 			{#if team.members.length > 0}
 				<div class="members">
 					{#each team.members as member (member.name)}
-						<span class="member" class:offline={!member.connected}><bdi>{member.name}</bdi></span>
+						<span
+							class="member"
+							class:offline={!member.connected}
+							title={member.connected ? undefined : m.member_offline()}
+						>
+							<bdi>{member.name}</bdi>
+						</span>
 					{/each}
 				</div>
 			{/if}
@@ -54,8 +62,10 @@
 	}
 
 	.name {
+		margin: 0 0 0.3em;
+		font-size: 1em;
 		font-weight: bold;
-		margin-bottom: 0.3em;
+		overflow-wrap: anywhere;
 	}
 
 	.compact .name {
@@ -87,7 +97,7 @@
 	/* Struck through rather than only faded, so a missing player reads as absent
 	   on a projector and without relying on colour. */
 	.member.offline {
-		opacity: 0.5;
+		opacity: 0.7;
 		text-decoration: line-through;
 	}
 </style>

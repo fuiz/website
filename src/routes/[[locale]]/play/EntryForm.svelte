@@ -13,6 +13,7 @@
 		action,
 		sending,
 		errorMessage = '',
+		focus = false,
 		onsubmit,
 		children
 	}: {
@@ -21,10 +22,27 @@
 		action: string;
 		sending: boolean;
 		errorMessage?: string;
+		/** Whether to start in the field, on a screen that follows another by itself. */
+		focus?: boolean;
 		onsubmit: () => void;
 		/** The field. */
 		children: Snippet;
 	} = $props();
+
+	let form = $state<HTMLFormElement>();
+
+	// The field is switched off while it sends, which drops the focus and a phone's
+	// keyboard. Give both back when there is something to correct.
+	// svelte-ignore state_referenced_locally
+	let ready = !focus;
+	$effect(() => {
+		if (sending) {
+			ready = false;
+		} else if (!ready) {
+			ready = true;
+			form?.querySelector('input')?.focus();
+		}
+	});
 </script>
 
 <NiceBackground>
@@ -34,6 +52,7 @@
 		</header>
 		<main>
 		<form
+			bind:this={form}
 			onsubmit={(event) => {
 				event.preventDefault();
 				onsubmit();
@@ -116,5 +135,23 @@
 		height: 0.8em;
 		aspect-ratio: 1;
 		margin: 0 5px;
+	}
+
+	/* A phone on its side with its keyboard up has room for little else than the field and
+	   the button. */
+	@media (max-height: 17em) {
+		header {
+			display: none;
+		}
+
+		form {
+			gap: 0.4em;
+			padding-block: 0.4em;
+		}
+
+		h1 {
+			margin: 0;
+			font-size: 1.1em;
+		}
 	}
 </style>

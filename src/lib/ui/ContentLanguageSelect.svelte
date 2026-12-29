@@ -2,6 +2,7 @@
 	import {
 		CONTENT_LANGUAGES,
 		localizedLanguageName,
+		matchesLanguage,
 		nativeLanguageName
 	} from '$lib/contentLanguages';
 	import * as m from '$lib/paraglide/messages.js';
@@ -31,16 +32,9 @@
 	);
 
 	let filtered = $derived.by(() => {
-		const q = query.toLowerCase().trim();
-		const matches = q
-			? entries.filter(
-					(l) =>
-						l.en.toLowerCase().includes(q) ||
-						l.native.toLowerCase().includes(q) ||
-						l.code.toLowerCase().includes(q)
-				)
-			: entries;
-		return [...matches].sort((a, b) => a.en.localeCompare(b.en));
+		return entries
+			.filter((l) => matchesLanguage(query, l.code, getLocale()))
+			.sort((a, b) => a.en.localeCompare(b.en, getLocale()));
 	});
 
 	function pick(code: string) {
@@ -52,7 +46,7 @@
 
 <SelectTrigger
 	value={nativeLanguageName(value)}
-	ariaLabel={m.language()}
+	ariaLabel={`${m.language()}: ${nativeLanguageName(value)}`}
 	popovertarget={id}
 	anchorName={id}
 >
@@ -70,6 +64,9 @@
 	ontoggle={(e) => {
 		if ((e as ToggleEvent).newState === 'open') {
 			searchInput?.focus();
+			popoverEl?.querySelector('.current')?.scrollIntoView({ block: 'nearest' });
+		} else {
+			query = '';
 		}
 	}}
 >
@@ -78,16 +75,27 @@
 		<input
 			bind:this={searchInput}
 			type="text"
-			placeholder={m.language()}
+			placeholder={m.search()}
+			aria-label={m.search()}
 			bind:value={query}
 			autocomplete="off"
+			onkeydown={(e) => {
+				if (e.key !== 'Enter') return;
+				// Enter picks the language found rather than submitting the form this is in
+				e.preventDefault();
+				if (query.trim() && filtered.length) pick(filtered[0].code);
+			}}
 		/>
 	</div>
 	<ul>
 		{#each filtered as { code, en, native } (code)}
 			<li>
-				<button type="button" class:current={value === code} onclick={() => pick(code)}>
-					<span class="native">{native}</span>
+				<button
+					type="button"
+					class:current={value === code}
+					aria-current={value === code ? 'true' : undefined}
+				 onclick={() => pick(code)}>
+					<span class="native" lang={code}>{native}</span>
 					{#if en.toLowerCase() !== native.toLowerCase()}
 						<span class="english">{en}</span>
 					{/if}
@@ -112,7 +120,9 @@
 		color: inherit;
 		inset: unset;
 		position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
-		min-width: 18em;
+		min-width: min(18em, 100vw - 1em);
+		max-width: calc(100vw - 1em);
+		box-sizing: border-box;
 		box-shadow:
 			0 1px 3px color-mix(in srgb, var(--shadow-color) 12%, transparent),
 			0 8px 24px color-mix(in srgb, var(--shadow-color) 24%, transparent);
@@ -181,7 +191,6 @@
 		padding: 0.3em 0.5em;
 		line-height: 1.4;
 		cursor: pointer;
-		white-space: nowrap;
 		transition:
 			background 100ms cubic-bezier(0.2, 0, 0, 1),
 			border-color 100ms cubic-bezier(0.2, 0, 0, 1);

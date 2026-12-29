@@ -28,6 +28,7 @@ import {
 	updateReportLocal
 } from './local';
 import { type RemoteSync, type RemoteSyncProvider, retrieveRemoteSync } from './remoteStorage';
+import { deletedHere } from './utils';
 
 export type LocalDatabase = IDBDatabase;
 export type CreationId = number;
@@ -247,6 +248,11 @@ async function collectFuiz(fuiz: InternalFuiz, database: LocalDatabase): Promise
 	};
 }
 
+/** Just what is on this device, without asking the network whether there is a backup. */
+export async function loadLocalOnly(): Promise<Database> {
+	return { local: await loadLocalDatabase(), availableProviders: [] };
+}
+
 export async function loadDatabase(): Promise<Database> {
 	const local = await loadLocalDatabase();
 
@@ -274,26 +280,34 @@ export async function syncRemote(database: Database): Promise<void> {
 	await database.remote?.sync(database.local, await getAllCreationsLocal(database.local));
 }
 
+/** The picture a quiz is shown by. Only that one is read, as a quiz can hold a lot of them. */
+async function firstMedia(fuiz: InternalFuiz, database: LocalDatabase): Promise<Media | undefined> {
+	for (const slide of fuiz.config.slides) {
+		const media = await collectMedia(getMedia(slide), database);
+		if (media) return media;
+	}
+	return undefined;
+}
+
 export async function getLocalCreations(database: Database): Promise<Creation[]> {
 	const internals = await getAllCreationsLocal(database.local);
 
 	return await Promise.all(
 		internals.map(async ([id, f]) => {
-			const value = await collectFuiz(f, database.local);
 			return {
 				id,
-				uniqueId: value.uniqueId,
-				lastEdited: value.lastEdited,
-				title: value.config.title,
-				slidesCount: value.config.slides.length,
-				media: value.config.slides.reduce<Media | undefined>((p, c) => p || getMedia(c), undefined)
+				uniqueId: f.uniqueId,
+				lastEdited: f.lastEdited,
+				title: f.config.title,
+				slidesCount: f.config.slides.length,
+				media: await firstMedia(f, database.local)
 			};
 		})
 	);
 }
 
 export async function getAllCreations(database: Database): Promise<Creation[]> {
-	await syncRemote(database);
+	await backUp(() => syncRemote(database));
 	return await getLocalCreations(database);
 }
 
@@ -308,10 +322,11 @@ export async function getCreation(
 }
 
 export async function deleteCreation(id: CreationId, database: Database): Promise<void> {
-	const uniqueId = (await getCreation(id, database))?.uniqueId;
+	const uniqueId = (await getCreationLocal(id, database.local))?.uniqueId;
 	if (!uniqueId) return;
 	await deleteCreationLocal(id, database.local);
-	await database.remote?.delete(uniqueId);
+	deletedHere.add(uniqueId);
+	await backUp(async () => database.remote?.delete(uniqueId));
 }
 
 export async function addCreation(newSlide: ExportedFuiz, database: Database): Promise<CreationId> {
@@ -361,7 +376,7 @@ export async function getLocalReports(database: Database): Promise<[ReportId, In
 }
 
 export async function getAllReports(database: Database): Promise<[ReportId, InternalReport][]> {
-	await syncRemoteReports(database);
+	await backUp(() => syncRemoteReports(database));
 	return await getLocalReports(database);
 }
 
@@ -420,5 +435,6 @@ export async function deleteReport(id: ReportId, database: Database): Promise<vo
 	const uniqueId = (await getReportLocal(id, database.local))?.uniqueId;
 	if (!uniqueId) return;
 	await deleteReportLocal(id, database.local);
-	await database.remote?.deleteReport(uniqueId);
+	deletedHere.add(uniqueId);
+	await backUp(async () => database.remote?.deleteReport(uniqueId));
 }

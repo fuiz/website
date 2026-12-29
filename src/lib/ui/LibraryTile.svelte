@@ -2,6 +2,7 @@
 	import { localizedLanguageName } from '$lib/contentLanguages';
 	import { fitTransparent } from '$lib/media/fitTransparent';
 	import MediaFallback from '$lib/media/MediaFallback.svelte';
+	import { whenBroken } from '$lib/media/whenBroken';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
 	import Community from '~icons/material-symbols/diversity-1';
@@ -13,7 +14,8 @@
 		slidesCount,
 		community,
 		details,
-		language
+		language,
+		contentLanguage
 	}: {
 		title: string;
 		image: { src: string; alt: string } | undefined;
@@ -24,15 +26,34 @@
 		details?: string;
 		/** Shown when the listing mixes languages */
 		language?: string;
+		/** What the title is written in, for screen readers to say it right */
+		contentLanguage?: string;
 	} = $props();
+
+	/** The picture that couldn't be loaded, which gets the stand-in */
+	let broken = $state<string>();
 </script>
 
 <div class="tile">
+	<!-- The title comes first, so a screen reader starts with it; the picture is moved above it -->
+	<div class="info" {title}>
+		<div class="title" dir="auto" lang={contentLanguage} data-transition="title">{title}</div>
+		<div class="meta">
+			{#if details}<span>{details}</span>{/if}
+			{#if language}<span>{localizedLanguageName(language, getLocale())}</span>{/if}
+		</div>
+	</div>
 	<div class="media" data-transition="cover">
-		{#if image}
-			<img src={image.src} alt={image.alt} loading="lazy" use:fitTransparent />
+		{#if image && image.src !== broken}
+			<img
+				src={image.src}
+				alt={image.alt}
+				loading="lazy"
+				use:fitTransparent
+				use:whenBroken={() => (broken = image.src)}
+			/>
 		{:else}
-			<MediaFallback />
+			<div class="stand-in" aria-hidden="true"><MediaFallback /></div>
 		{/if}
 		{#if community}
 			<span class="community" title={m.community_fuiz_desc()}>
@@ -41,13 +62,6 @@
 			</span>
 		{/if}
 		<span class="count">{m.slides_count({ count: slidesCount })}</span>
-	</div>
-	<div class="info" {title}>
-		<div class="title" dir="auto" data-transition="title">{title}</div>
-		<div class="meta">
-			{#if details}<span>{details}</span>{/if}
-			{#if language}<span>{localizedLanguageName(language, getLocale())}</span>{/if}
-		</div>
 	</div>
 </div>
 
@@ -59,10 +73,16 @@
 	}
 
 	.media {
+		order: -1;
 		position: relative;
 		aspect-ratio: 16 / 10;
 		display: flex;
 		overflow: hidden;
+	}
+
+	.stand-in {
+		width: 100%;
+		height: 100%;
 	}
 
 	img {
@@ -123,6 +143,12 @@
 		font-size: 0.85em;
 		opacity: 0.7;
 		min-height: 1.3em;
+	}
+
+	.meta > * {
+		min-width: 0;
+		overflow-wrap: anywhere;
+		hyphens: auto;
 	}
 
 	/* After rather than before, so a wrapped line never starts with it */

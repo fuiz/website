@@ -25,7 +25,7 @@
 		maxEntries: number;
 		timeLeft: number | null;
 		timeStarted: number | null;
-		answeredCount: number;
+		answeredCount: number | undefined;
 		media: Media | undefined;
 		onlock?: (locked: boolean) => void;
 		onnext?: () => void;

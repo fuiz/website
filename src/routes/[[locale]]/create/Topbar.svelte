@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { limits } from '$lib/clientOnly';
+	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import Logo from '$lib/media/Logo.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
@@ -42,6 +43,16 @@
 	} = $props();
 
 	let outcome = $state<CopyOutcome>();
+	/** Whether the quiz is on its way up, which takes a moment with pictures */
+	let sharing = $state(false);
+
+	async function share() {
+		if (sharing) return;
+		sharing = true;
+		const copied = await onshare();
+		sharing = false;
+		outcome?.show(copied);
+	}
 	let shareWrapper = $state<HTMLDivElement>();
 	let problemList = $state<HTMLDivElement>();
 </script>
@@ -93,13 +104,13 @@
 			</IconButton>
 		{/if}
 		{#if showShare}
-			<div bind:this={shareWrapper}>
-				<IconButton
-					alt={m.share()}
-					padding="0.4em"
-					onclick={async () => outcome?.show(await onshare())}
-				>
-					<Share height="1.1em" />
+			<div bind:this={shareWrapper} aria-busy={sharing}>
+				<IconButton alt={m.share()} padding="0.4em" onclick={share}>
+					{#if sharing}
+						<span class="spinner"><LoadingCircle borderWidth={2} /></span>
+					{:else}
+						<Share height="1.1em" />
+					{/if}
 				</IconButton>
 				<CopyOutcome bind:this={outcome} source={shareWrapper} below />
 			</div>
@@ -183,6 +194,15 @@
 		gap: 0.15em;
 		flex-shrink: 0;
 		margin-inline-end: -0.4em;
+	}
+
+	/* As large as the icon it stands in for */
+	.spinner {
+		display: flex;
+		box-sizing: border-box;
+		width: 1.2em;
+		height: 1.1em;
+		padding: 0.05em 0.1em;
 	}
 
 	.host-wrap {

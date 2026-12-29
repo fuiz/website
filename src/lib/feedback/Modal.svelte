@@ -4,12 +4,15 @@
 	let {
 		children,
 		width = 'min(35ch, calc(100vw - 2em))',
+		labelledby = undefined,
 		onclose
 	}: {
 		children: Snippet;
 		/** CSS width for the dialog. Wide content (a picker grid, say) can ask
 		 *  for more room than the default single-column reading width. */
 		width?: string;
+		/** Id of the heading that names it */
+		labelledby?: string;
 		onclose?: () => void;
 	} = $props();
 
@@ -22,9 +25,37 @@
 	export function close() {
 		dialogElement?.close();
 	}
+
+	/** Whether the press being made started beside the dialog */
+	let beside = false;
+
+	function isBeside({ clientX, clientY }: MouseEvent) {
+		const box = dialogElement?.getBoundingClientRect();
+		if (!box || !dialogElement?.open) return false;
+		return clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom;
+	}
+
+	function onpointerdown(event: PointerEvent) {
+		beside = event.target === dialogElement && isBeside(event);
+	}
+
+	/** Pressing beside the dialog closes it, also where `closedby` isn't known, as in Safari. */
+	function onclick(event: MouseEvent) {
+		if ('closedBy' in HTMLDialogElement.prototype) return;
+		if (beside && event.target === dialogElement && isBeside(event)) close();
+	}
 </script>
 
-<dialog bind:this={dialogElement} closedby="any" style:--modal-width={width} {onclose}>
+<svelte:window {onpointerdown} />
+
+<dialog
+	bind:this={dialogElement}
+	closedby="any"
+	style:--modal-width={width}
+	aria-labelledby={labelledby}
+	{onclose}
+	{onclick}
+>
 	{@render children()}
 </dialog>
 

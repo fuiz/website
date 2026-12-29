@@ -78,6 +78,7 @@
 		flex-direction: row;
 		flex-wrap: wrap;
 		align-items: baseline;
+		align-content: center;
 		justify-content: center;
 		gap: 0.3em 0.6em;
 	}

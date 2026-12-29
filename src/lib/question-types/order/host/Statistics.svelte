@@ -31,7 +31,15 @@
 	} = $props();
 </script>
 
-<StatisticsLayout bind:bindableGameInfo {gameInfo} {questionText} {media} {onnext} {onlock}>
+<StatisticsLayout
+	bind:bindableGameInfo
+	{gameInfo}
+	{questionText}
+	{media}
+	{onnext}
+	{onlock}
+	responses={{ count: results[0] + results[1] }}
+>
 	<VerticalSplit>
 		{#snippet top()}
 			<div class="score-row">

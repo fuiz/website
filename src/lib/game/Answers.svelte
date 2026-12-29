@@ -119,6 +119,7 @@
 	/* In a team, a player reads only some of the answers and knows the rest by their symbols.
 	   A symbol fits a tile of any size, so they share the screen and never run past it. */
 	#inner.mixed {
+		--fit-min: 0.6em;
 		height: 100%;
 		min-height: 0;
 		grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -18,7 +18,7 @@
 <ConfirmationDialog
 	bind:this={exitDialog}
 	title={m.end_fuiz()}
-	message=""
+	message={m.end_fuiz_detail()}
 	confirmText={m.end()}
 	onConfirm={() => goto(resolve(localizeHref('/create')))}
 />

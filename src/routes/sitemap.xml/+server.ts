@@ -15,22 +15,20 @@ const excludedRoutes = Object.entries(
 	.map((route) => new RegExp(`^${route.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
 
 export const GET: RequestHandler = async ({ url }) => {
-	const text = await (
-		await sitemap.response({
-			origin: url.origin,
-			locales: {
-				default: 'en',
-				alternates: ['ar', 'az', 'de', 'es', 'eu', 'fr', 'it', 'id', 'nl', 'pl', 'pt-br', 'zh-cn']
-			},
-			excludeRoutePatterns: [
-				// Every route param other than the locale
-				/\/\[(?!\[locale\]\])/,
-				...excludedRoutes
-			]
-		})
-	).text();
+	const response = await sitemap.response({
+		origin: url.origin,
+		locales: {
+			default: 'en',
+			alternates: ['ar', 'az', 'de', 'es', 'eu', 'fr', 'it', 'id', 'nl', 'pl', 'pt-br', 'zh-cn']
+		},
+		excludeRoutePatterns: [
+			// Every route param other than the locale
+			/\/\[(?!\[locale\]\])/,
+			...excludedRoutes
+		]
+	});
 
-	return new Response(text.replaceAll('https://www', 'http://www'), {
+	return new Response(await response.text(), {
 		headers: {
 			'cache-control': 'max-age=0, s-maxage=3600',
 			'content-type': 'text/xml'

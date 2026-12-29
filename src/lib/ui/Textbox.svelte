@@ -4,6 +4,7 @@
 	let {
 		value = $bindable(),
 		placeholder,
+		label = undefined,
 		centered = true,
 		lightText = false,
 		padding = '5px',
@@ -11,6 +12,8 @@
 	}: {
 		value: string;
 		placeholder: string;
+		/** Its name for screen readers, to tell it from others with the same placeholder */
+		label?: string;
 		/** Otherwise it starts on the same side as the page around it. */
 		centered?: boolean;
 		lightText?: boolean;
@@ -41,6 +44,7 @@
 	style:--pad={padding}
 	style:--placeholder-color={placeholderColor}
 	{placeholder}
+	aria-label={label}
 	rows="1"
 	maxlength={maxLength}
 ></textarea>

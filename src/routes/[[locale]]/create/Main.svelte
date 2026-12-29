@@ -46,6 +46,8 @@
 	const SHOWN_IN_PLACE: LintIssue[] = [
 		'empty_range',
 		'correct_out_of_range',
+		'correct_between_stops',
+		'too_many_stops',
 		'no_media',
 		'no_target'
 	];

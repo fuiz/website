@@ -93,7 +93,8 @@
 	}
 
 	.next {
-		font-size: 1.2em;
+		/* Where a long question makes the text smaller, the button stays as it was. */
+		font-size: calc(1.2em / var(--fit, 1));
 		font-family: var(--alternative-font);
 		margin-inline-start: 0.6em;
 	}
@@ -111,8 +112,13 @@
 			font-size: 1.5em;
 		}
 
+		/* A single long word fits beside the button. */
+		.text.heading {
+			font-size: min(1.5em, 7.5cqw);
+		}
+
 		.next {
-			font-size: 1em;
+			font-size: calc(1em / var(--fit, 1));
 		}
 	}
 </style>

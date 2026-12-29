@@ -3,11 +3,15 @@
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import Anchor from '$lib/navigation/Anchor.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import { getLocale } from '$lib/paraglide/runtime';
 </script>
 
 <PageHead title={`${m.terms_of_service()} | Fuiz`} canonicalPath="/terms" />
 
 <TypicalPage>
+	{#if getLocale() !== 'en'}
+		<p class="note">{m.english_only()}</p>
+	{/if}
 	<!-- Only in English, whatever the language of the page. -->
 	<article lang="en" dir="ltr">
 		<h1>Terms of Service</h1>
@@ -21,7 +25,7 @@
 			you agree to be bound by these Terms.
 		</p>
 
-		<h2>1. Description of Service</h2>
+		<h2 id="section-1">1. Description of Service</h2>
 		<p>
 			Fuiz is a free, open-source platform for creating and hosting live quizzes. The service
 			includes a web application for creating quiz content, a real-time game server for hosting
@@ -29,14 +33,14 @@
 			optional cloud backup.
 		</p>
 
-		<h2>2. Eligibility</h2>
+		<h2 id="section-2">2. Eligibility</h2>
 		<p>
 			There are no age restrictions for participating in quizzes as a player. Features that require
 			third-party authentication (publishing quizzes, Google Drive backup) are subject to the age
 			requirements of those third-party services (GitLab, Google).
 		</p>
 
-		<h2>3. User Conduct</h2>
+		<h2 id="section-3">3. User Conduct</h2>
 		<p>When using Fuiz, you agree not to:</p>
 		<ul>
 			<li>
@@ -59,7 +63,7 @@
 			standards may be rejected.
 		</p>
 
-		<h2>4. User-Generated Content</h2>
+		<h2 id="section-4">4. User-Generated Content</h2>
 		<p>
 			You retain ownership of any quiz content you create. By publishing a quiz to the public
 			library, you grant Fuiz a non-exclusive, worldwide, royalty-free license to host, display,
@@ -72,7 +76,7 @@
 			Terms or is otherwise inappropriate.
 		</p>
 
-		<h2>5. Third-Party Services</h2>
+		<h2 id="section-5">5. Third-Party Services</h2>
 		<p>
 			Certain features integrate with third-party services. Your use of these integrations is also
 			subject to the respective third party's terms:
@@ -93,7 +97,7 @@
 			</li>
 		</ul>
 
-		<h2>6. Open Source</h2>
+		<h2 id="section-6">6. Open Source</h2>
 		<p>
 			Fuiz is open-source software licensed under the
 			<Anchor href="https://www.gnu.org/licenses/agpl-3.0.en.html"
@@ -103,14 +107,14 @@
 			hosted service at fuiz.org and do not limit the rights granted to you under the AGPL.
 		</p>
 
-		<h2>7. Self-Hosting</h2>
+		<h2 id="section-7">7. Self-Hosting</h2>
 		<p>
 			Fuiz may be self-hosted under the terms of the AGPL license. Self-hosted instances are
 			operated independently, and Beyond Expiry is not responsible for the operation, data
 			handling, or policies of any self-hosted instance.
 		</p>
 
-		<h2>8. Availability and Modifications</h2>
+		<h2 id="section-8">8. Availability and Modifications</h2>
 		<p>
 			We strive to keep Fuiz available and functioning, but we do not guarantee uninterrupted or
 			error-free operation. We reserve the right to modify, suspend, or discontinue any part of
@@ -118,7 +122,7 @@
 			time, with changes posted on this page.
 		</p>
 
-		<h2>9. Disclaimer of Warranties</h2>
+		<h2 id="section-9">9. Disclaimer of Warranties</h2>
 		<p>
 			Fuiz is provided "as is" and "as available" without warranties of any kind, whether express
 			or implied, including but not limited to implied warranties of merchantability, fitness for a
@@ -126,7 +130,7 @@
 			requirements, be uninterrupted, secure, or error-free.
 		</p>
 
-		<h2>10. Limitation of Liability</h2>
+		<h2 id="section-10">10. Limitation of Liability</h2>
 		<p>
 			To the fullest extent permitted by applicable law, Beyond Expiry and its contributors shall
 			not be liable for any indirect, incidental, special, consequential, or punitive damages, or
@@ -134,20 +138,20 @@
 			of the theory of liability.
 		</p>
 
-		<h2>11. Termination</h2>
+		<h2 id="section-11">11. Termination</h2>
 		<p>
 			We reserve the right to restrict or terminate access to the service for any user who violates
 			these Terms. Since Fuiz does not require accounts for most functionality, termination
 			primarily applies to library publishing privileges and access to authenticated features.
 		</p>
 
-		<h2>12. Governing Law</h2>
+		<h2 id="section-12">12. Governing Law</h2>
 		<p>
 			These Terms shall be governed by and construed in accordance with applicable law, without
 			regard to conflict of law principles.
 		</p>
 
-		<h2>13. Contact</h2>
+		<h2 id="section-13">13. Contact</h2>
 		<p>
 			If you have any questions about these Terms, contact us at
 			<Anchor href="mailto:info@fuiz.org">info@fuiz.org</Anchor>.
@@ -156,6 +160,14 @@
 </TypicalPage>
 
 <style>
+	.note {
+		max-width: 45em;
+		box-sizing: border-box;
+		margin: 1em auto 0;
+		padding: 0 1em;
+		color: var(--on-surface-variant);
+	}
+
 	article {
 		max-width: 45em;
 		margin: 0 auto;
@@ -166,11 +178,13 @@
 	h1 {
 		font-family: var(--alternative-font);
 		margin-bottom: 0.25em;
+		line-height: 1.2;
 	}
 
 	h2 {
 		margin-top: 1.5em;
 		font-family: var(--alternative-font);
+		line-height: 1.25;
 	}
 
 	ul {

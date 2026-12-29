@@ -33,21 +33,33 @@
 		onduplicate: () => void;
 		onselect: () => void;
 	} = $props();
+
+	/** Tab stops at the open question only, and the arrow keys go through the others. */
+	let tabindex = $derived(selected ? 0 : -1);
 </script>
 
 <div class="row">
 	<div class="meta">
-		<div>{index + 1}</div>
+		<div aria-hidden="true">{index + 1}</div>
 		<div class="actions">
-			<IconButton onclick={ondelete} alt={m.delete_confirm()}>
+			<IconButton onclick={ondelete} {tabindex} alt={m.delete_confirm()}>
 				<DeleteOutline height="1em" />
 			</IconButton>
-			<IconButton onclick={onduplicate} disabled={full} alt={m.duplicate()}>
+			<IconButton onclick={onduplicate} {tabindex} disabled={full} alt={m.duplicate()}>
 				<ContentCopyOutline height="1em" />
 			</IconButton>
 		</div>
 	</div>
-	<button class="thumb" class:selected onclick={onselect}>
+	<button
+		type="button"
+		class="thumb"
+		class:selected
+		aria-current={selected ? 'true' : undefined}
+		aria-keyshortcuts="Delete Alt+ArrowUp Alt+ArrowDown"
+		{tabindex}
+		onclick={onselect}
+	>
+		<span class="sr-only">{m.question_number({ number: index + 1 })}</span>
 		{#if 'MultipleChoice' in slide}
 			<McqThumbnail slide={slide.MultipleChoice} />
 		{:else if 'Order' in slide}
@@ -96,6 +108,7 @@
 	}
 
 	.thumb {
+		position: relative;
 		flex: 1;
 		aspect-ratio: 4 / 3;
 		padding: 0;
@@ -109,12 +122,26 @@
 		cursor: pointer;
 	}
 
-	.thumb:where(:hover, :focus-visible) {
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.thumb:where(:hover) {
 		outline: 3px solid var(--outline);
 	}
 
 	.thumb.selected {
 		outline: 3px solid var(--primary);
+	}
+
+	/* The open one is outlined already, so the keyboard's ring goes around that */
+	.thumb:focus-visible {
+		outline: 3px solid var(--on-surface);
 	}
 
 	@media only screen and (max-width: 900px) {

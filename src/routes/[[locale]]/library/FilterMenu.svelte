@@ -5,14 +5,19 @@
 	/** A filter button above the library results that opens its options below it */
 	let {
 		id,
+		name,
 		label,
 		active = false,
+		onclose,
 		children
 	}: {
 		id: string;
+		/** What the filter is about, for screen readers: the label can be just the picked value */
+		name: string;
 		label: string;
 		/** The filter narrows the results */
 		active?: boolean;
+		onclose?: () => void;
 		children: Snippet;
 	} = $props();
 </script>
@@ -22,13 +27,24 @@
 	class="pill"
 	class:active
 	popovertarget={id}
+	aria-label={label.startsWith(name) ? undefined : `${name}: ${label}`}
 	style:anchor-name="--{id}"
 >
 	<span class="label">{label}</span>
 	<ExpandMore height="1.1em" width="1.1em" />
 </button>
 
-<div {id} popover="auto" class="menu" style:position-anchor="--{id}">
+<div
+	{id}
+	popover="auto"
+	class="menu"
+	style:position-anchor="--{id}"
+	role="group"
+	aria-label={name}
+	ontoggle={(event) => {
+		if (event.newState === 'closed') onclose?.();
+	}}
+>
 	{@render children()}
 </div>
 

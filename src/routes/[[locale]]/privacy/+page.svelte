@@ -3,11 +3,15 @@
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import Anchor from '$lib/navigation/Anchor.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import { getLocale } from '$lib/paraglide/runtime';
 </script>
 
 <PageHead title={`${m.privacy_policy()} | Fuiz`} canonicalPath="/privacy" />
 
 <TypicalPage>
+	{#if getLocale() !== 'en'}
+		<p class="note">{m.english_only()}</p>
+	{/if}
 	<!-- Only in English, whatever the language of the page. -->
 	<article lang="en" dir="ltr">
 		<h1>Privacy Policy</h1>
@@ -20,9 +24,9 @@
 			data we collect, how we use it, and your rights regarding that data.
 		</p>
 
-		<h2>1. Data We Collect</h2>
+		<h2 id="section-1">1. Data We Collect</h2>
 
-		<h3>1.1 Game Sessions</h3>
+		<h3 id="section-1.1">1.1 Game Sessions</h3>
 		<p>
 			When you host or play a quiz, we process player nicknames, answers, and scores in real time
 			over WebSocket connections. Game state (including the quiz content, nicknames, answers, and
@@ -33,15 +37,15 @@
 			game session data.
 		</p>
 
-		<h3>1.2 Quiz Content</h3>
+		<h3 id="section-1.2">1.2 Quiz Content</h3>
 		<p>
 			Quizzes you create are stored locally in your browser using IndexedDB. We do not
 			permanently store this data on our servers. Your quiz content is transmitted to our game
-			server only when you start hosting a session (see Section 1.1), or when you choose to
+			server only when you start hosting a session (see <Anchor href="#section-1.1">Section 1.1</Anchor>), or when you choose to
 			publish it to the public library or back it up to Google Drive.
 		</p>
 
-		<h3>1.3 Authentication</h3>
+		<h3 id="section-1.3">1.3 Authentication</h3>
 		<p>
 			If you choose to use optional features that require authentication, we process the following:
 		</p>
@@ -62,7 +66,7 @@
 			out removes all authentication data from your browser.
 		</p>
 
-		<h3>1.4 Cookies</h3>
+		<h3 id="section-1.4">1.4 Cookies</h3>
 		<p>We use cookies strictly for functionality. These include:</p>
 		<ul>
 			<li>
@@ -79,14 +83,14 @@
 			tracking scripts.
 		</p>
 
-		<h3>1.5 Local Storage</h3>
+		<h3 id="section-1.5">1.5 Local Storage</h3>
 		<p>
 			We use your browser's local storage to save game session identifiers, allowing you to
 			reconnect to an active game if your connection drops. This data is stored entirely on your
 			device and is not transmitted to our servers.
 		</p>
 
-		<h3>1.6 Published Quizzes</h3>
+		<h3 id="section-1.6">1.6 Published Quizzes</h3>
 		<p>
 			Publishing a quiz to the public library is performed through GitLab on your behalf: we fork
 			the
@@ -106,7 +110,7 @@
 				before submitting.
 			</li>
 			<li>The metadata you select on the form: language, subjects, and grades.</li>
-			<li>Keywords automatically generated from your slide titles (see Section 1.8).</li>
+			<li>Keywords automatically generated from your slide titles (see <Anchor href="#section-1.8">Section 1.8</Anchor>).</li>
 		</ul>
 		<p>
 			Once a submission is merged into the library, the quiz and its metadata are also synced into
@@ -114,14 +118,14 @@
 			aggregate play and view counts per quiz.
 		</p>
 
-		<h3>1.7 Images</h3>
+		<h3 id="section-1.7">1.7 Images</h3>
 		<p>
 			Images uploaded for use in quizzes are processed by our image service for format conversion
 			and caching. Uploaded images are stored for up to 24 hours and are not associated with any
 			user identity.
 		</p>
 
-		<h3>1.8 AI-Assisted Tagging</h3>
+		<h3 id="section-1.8">1.8 AI-Assisted Tagging</h3>
 		<p>
 			When you publish a quiz, we use an AI service (Cloudflare Workers AI on our hosted service,
 			or an OpenAI-compatible API if configured on a self-hosted instance) to generate search
@@ -130,7 +134,7 @@
 			alongside the quiz in the public library.
 		</p>
 
-		<h2>2. Data We Do Not Collect</h2>
+		<h2 id="section-2">2. Data We Do Not Collect</h2>
 		<ul>
 			<li>IP addresses</li>
 			<li>Device fingerprints or identifiers</li>
@@ -140,7 +144,7 @@
 			<li>Payment or financial information</li>
 		</ul>
 
-		<h2>3. Infrastructure</h2>
+		<h2 id="section-3">3. Infrastructure</h2>
 		<p>
 			Fuiz is hosted on <Anchor href="https://www.cloudflare.com/">Cloudflare</Anchor> infrastructure
 			(Workers, Durable Objects, D1, R2, KV, and Workers AI). Cloudflare may process connection metadata
@@ -153,7 +157,7 @@
 			subject to this policy.
 		</p>
 
-		<h2>4. Data Retention</h2>
+		<h2 id="section-4">4. Data Retention</h2>
 		<ul>
 			<li>
 				<strong>Game session data</strong>: Deleted automatically within one hour after the game
@@ -176,7 +180,7 @@
 			</li>
 		</ul>
 
-		<h2>5. Your Rights</h2>
+		<h2 id="section-5">5. Your Rights</h2>
 		<p>You can at any time:</p>
 		<ul>
 			<li>Log out of GitLab or Google Drive to remove authentication cookies.</li>
@@ -187,21 +191,21 @@
 			</li>
 		</ul>
 
-		<h2>6. Children's Privacy</h2>
+		<h2 id="section-6">6. Children's Privacy</h2>
 		<p>
 			Fuiz does not knowingly collect personal information from children. Since we do not require
 			accounts or collect identifying information during gameplay, children can participate in
 			quizzes without providing personal data.
 		</p>
 
-		<h2>7. Changes to This Policy</h2>
+		<h2 id="section-7">7. Changes to This Policy</h2>
 		<p>
 			We may update this policy from time to time. Changes will be posted on this page with an
 			updated date. Continued use of Fuiz after changes constitutes acceptance of the revised
 			policy.
 		</p>
 
-		<h2>8. Contact</h2>
+		<h2 id="section-8">8. Contact</h2>
 		<p>
 			If you have any questions about this privacy policy, contact us at
 			<Anchor href="mailto:info@fuiz.org">info@fuiz.org</Anchor>.
@@ -210,6 +214,14 @@
 </TypicalPage>
 
 <style>
+	.note {
+		max-width: 45em;
+		box-sizing: border-box;
+		margin: 1em auto 0;
+		padding: 0 1em;
+		color: var(--on-surface-variant);
+	}
+
 	article {
 		max-width: 45em;
 		margin: 0 auto;
@@ -220,11 +232,13 @@
 	h1 {
 		font-family: var(--alternative-font);
 		margin-bottom: 0.25em;
+		line-height: 1.2;
 	}
 
 	h2 {
 		margin-top: 1.5em;
 		font-family: var(--alternative-font);
+		line-height: 1.25;
 	}
 
 	h3 {

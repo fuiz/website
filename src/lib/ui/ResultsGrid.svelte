@@ -77,12 +77,13 @@
 
 {#snippet heads()}
 	{#each questionTitles as title, index (index)}
-		<span class="head" title="{index + 1}. {title}">{numbered(index) ? index + 1 : ''}</span>
+		<span class="head" aria-hidden="true" title="{index + 1}. {title}">{numbered(index) ? index + 1 : ''}</span>
 	{/each}
 {/snippet}
 
 {#snippet results(row: PlayerRow)}
 	<span class="fraction" title={m.correct()}>
+		<span class="sr-only">{m.correct()}:</span>
 		{row.correctCount}/{scored.filter(Boolean).length}
 	</span>
 	<span class="total" title={m.points()}>{row.total.toLocaleString(getLocale())}</span>
@@ -251,6 +252,15 @@
 		font-size: 0.75em;
 		font-variant-numeric: tabular-nums;
 		text-align: end;
+		white-space: nowrap;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 		white-space: nowrap;
 	}
 

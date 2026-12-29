@@ -29,10 +29,12 @@
 	let heading = $state<HTMLElement>();
 
 	// The game's screen just gave way to this one; say so to a screen reader by
-	// moving there, and again on every step through the recap.
+	// moving there. Stepping on, the arrow keeps the focus for the next step, until it
+	// has nowhere left to go.
 	$effect(() => {
 		void entry.index;
-		heading?.focus();
+		const arrow = document.activeElement?.closest<HTMLButtonElement>('.nav button');
+		if (!arrow || arrow.disabled) heading?.focus();
 	});
 </script>
 
@@ -57,7 +59,7 @@
 		</IconButton>
 	</div>
 	<div class="body">
-		<h2 class="question" dir="auto" tabindex="-1" bind:this={heading}>{entry.question}</h2>
+		<h2 class="question" data-spoken dir="auto" tabindex="-1" bind:this={heading}>{entry.question}</h2>
 		<RecapCard
 			verdict={entry.verdict}
 			answer={entry.answer}

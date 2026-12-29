@@ -1,12 +1,9 @@
 import { json } from '@sveltejs/kit';
 import { LIBRARY_PAGE_SIZE as PAGE_SIZE } from '$lib/db/search';
-import { readLibraryQuery } from '$lib/libraryQuery';
+import { MAX_OFFSET, readLibraryQuery } from '$lib/libraryQuery';
 import { getLocale } from '$lib/paraglide/runtime';
 import { fixPublish } from '$lib/serverOnlyUtils';
 import type { RequestHandler } from './$types';
-
-/** Deep pages cost a scan of everything before them; past this, narrow the search */
-const MAX_OFFSET = 2400;
 
 /** A further page of library results, for the same query string as the library page */
 export const GET: RequestHandler = async ({ url, locals }) => {

@@ -15,7 +15,7 @@
 
 <ThumbnailLayout title={slide.title} media={slide.media} {warning}>
 	{#if slide.body}
-		<div class="body">{slide.body}</div>
+		<div class="body" dir="auto">{slide.body}</div>
 	{/if}
 </ThumbnailLayout>
 

@@ -32,3 +32,21 @@ describe('library query', () => {
 		expect(string('', 'pl')).toBe('');
 	});
 });
+
+describe('default language', () => {
+	const portuguese = ['de', 'en', 'pt'];
+	const query = (search: string) =>
+		readLibraryQuery(new URLSearchParams(search), 'pt-br', portuguese);
+
+	it('falls back to another variant of the site language', () => {
+		expect(query('').languages).toEqual(['pt']);
+		expect(query('lang=all').languages).toEqual([]);
+	});
+
+	it('leaves that variant out of the URL, and says when it is not wanted', () => {
+		expect(libraryQueryString(query(''), 'pt-br', portuguese)).toBe('');
+		expect(libraryQueryString({ ...query(''), languages: [] }, 'pt-br', portuguese)).toBe(
+			'?lang=all'
+		);
+	});
+});

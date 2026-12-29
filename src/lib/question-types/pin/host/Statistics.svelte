@@ -37,7 +37,9 @@
 >
 	<div class="content">
 		<div class="stats">
-			{#if results.correct_count !== null}
+			{#if results.total_count === 0}
+				<div class="none">{m.nobody_answered()}</div>
+			{:else if results.correct_count !== null}
 				<div class="stat">
 					<span class="value">{results.correct_count}/{results.total_count}</span>
 					<span class="caption">
@@ -82,6 +84,11 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
+	}
+
+	.none {
+		font-size: 1.4em;
+		opacity: 0.7;
 	}
 
 	.value {

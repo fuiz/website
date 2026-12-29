@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { SliderRange, SliderValueCount } from '$lib/types';
 	import Check from '~icons/custom/check';
+	import Add from '~icons/material-symbols/add';
+	import Remove from '~icons/material-symbols/remove';
 	import { formatSliderValue, snapSliderValue } from './sliderFormat';
 
 	/**
@@ -18,6 +21,7 @@
 		value = $bindable(undefined),
 		unit = undefined,
 		interactive = false,
+		fine = false,
 		fill = false,
 		distribution = [],
 		correct = undefined,
@@ -29,6 +33,8 @@
 		value?: number | undefined;
 		unit?: string | undefined;
 		interactive?: boolean;
+		/** Adds buttons for a single step either way, where a step is too small to drag. */
+		fine?: boolean;
 		/** Let the ticks grow into a tall container, for the results screen. */
 		fill?: boolean;
 		distribution?: SliderValueCount[];
@@ -90,6 +96,11 @@
 
 	let format = $derived((at: number) => formatSliderValue(at, range, unit));
 
+	/** Whether the ends of the range are too long to have the step buttons between them on a phone. */
+	let wideEnds = $derived(
+		[range.min, range.max].some((end) => end.toString().length + (unit?.length ?? 0) > 8)
+	);
+
 	// The bubble names the correct value once results are in, and whatever the
 	// player is currently on before that.
 	let bubbleIndex = $derived(targetIndex ?? pickedIndex);
@@ -112,14 +123,46 @@
 		// Ticks sit at the centres of their columns, so the ends of the range are
 		// half a column in from the edges.
 		const ratio = Math.max(0, Math.min(1, (fraction * tickCount - 0.5) / (tickCount - 1)));
-		const next = snapSliderValue(range.min + ratio * span, range);
+		set(range.min + ratio * span);
+	}
+
+	function set(to: number) {
+		const next = snapSliderValue(to, range);
 		if (next === value) return;
 		value = next;
 		onchange?.(next);
 	}
 
+	const HOLD_DELAY = 400;
+	const HOLD_INTERVAL = 60;
+
+	let holding: ReturnType<typeof setTimeout> | undefined;
+
+	function stopHolding() {
+		clearTimeout(holding);
+		holding = undefined;
+	}
+
+	/** Whether the button was held long enough to step by itself, so letting go adds no step. */
+	let repeated = false;
+
+	/** Steps on for as long as a button is held. */
+	function hold(event: PointerEvent, by: 1 | -1) {
+		if (event.button !== 0) return;
+		stopHolding();
+		repeated = false;
+		const repeat = () => {
+			repeated = true;
+			set((value ?? midpoint) + by * range.step);
+			holding = setTimeout(repeat, HOLD_INTERVAL);
+		};
+		holding = setTimeout(repeat, HOLD_DELAY);
+	}
+
+	onDestroy(stopHolding);
+
 	function grab(event: PointerEvent) {
-		if (!rail || event.button !== 0) return;
+		if (!rail || event.button !== 0 || !event.isPrimary) return;
 		rail.setPointerCapture(event.pointerId);
 		// So the arrow keys carry on from wherever the pointer left it.
 		control?.focus({ preventScroll: true });
@@ -130,6 +173,25 @@
 		if (rail?.hasPointerCapture(event.pointerId)) pick(event);
 	}
 </script>
+
+{#snippet stepButton(by: 1 | -1, label: string)}
+	<button
+		type="button"
+		title={label}
+		aria-label={label}
+		onpointerdown={(event) => hold(event, by)}
+		onpointerup={stopHolding}
+		onpointerleave={stopHolding}
+		onpointercancel={stopHolding}
+		oncontextmenu={(event) => event.preventDefault()}
+		onclick={(event) => {
+			// A press from the keyboard has no pointer, so nothing was held.
+			if (event.detail === 0 || !repeated) set((value ?? midpoint) + by * range.step);
+		}}
+	>
+		{#if by === 1}<Add height="1.4em" />{:else}<Remove height="1.4em" />{/if}
+	</button>
+{/snippet}
 
 <div class="track" class:has-results={hasResults} class:fill>
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -193,6 +255,7 @@
 				max={range.max}
 				step={range.step}
 				aria-label={m.slider_value()}
+				aria-valuetext={format(effectiveValue ?? midpoint)}
 				value={effectiveValue ?? midpoint}
 				oninput={(event) => {
 					const next = Number(event.currentTarget.value);
@@ -215,8 +278,14 @@
 		</div>
 	{/if}
 
-	<div class="ends">
+	<div class="ends" class:wide={wideEnds}>
 		<span>{format(range.min)}</span>
+		{#if interactive && fine}
+			<div class="steps">
+				{@render stepButton(-1, m.decrease())}
+				{@render stepButton(1, m.increase())}
+			</div>
+		{/if}
 		<span>{format(range.max)}</span>
 	</div>
 </div>
@@ -299,7 +368,7 @@
 
 	.ticks {
 		display: grid;
-		grid-template-columns: repeat(var(--n), 1fr);
+		grid-template-columns: repeat(var(--n), minmax(0, 1fr));
 		align-items: end;
 		height: 7em;
 		/* Headroom the bubble sits in. Bars measure against what's left, so the
@@ -323,9 +392,10 @@
 	/* A value nobody picked drops back to a dot, so an unused step recedes
 	   without leaving a hole in the scale. */
 	.has-results .tick.empty {
-		/* Fixed and square: a share of the column would stretch these into ovals. */
-		width: 0.34em;
-		height: 0.34em;
+		/* Round, and never wider than the column, which would push the bars aside on a phone. */
+		width: min(0.34em, 80%);
+		height: auto;
+		aspect-ratio: 1;
 		background: color-mix(in srgb, var(--on-surface) 22%, transparent);
 	}
 
@@ -436,9 +506,66 @@
 		gap: 1em;
 		font-family: var(--alternative-font);
 		font-weight: 700;
-		opacity: 0.7;
 		font-size: 0.9em;
 		margin-top: 0.3em;
+	}
+
+	.ends > span {
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
+		opacity: 0.7;
+	}
+
+	.ends.wide {
+		flex-wrap: wrap;
+		row-gap: 0;
+	}
+
+	.ends.wide > span {
+		flex: auto;
+	}
+
+	.wide .steps {
+		order: 1;
+		flex-basis: 100%;
+		justify-content: center;
+	}
+
+	.steps {
+		flex: none;
+		display: flex;
+		gap: 0.6em;
+		margin-top: 0.3em;
+	}
+
+	.steps button {
+		appearance: none;
+		display: grid;
+		place-items: center;
+		width: 2.8em;
+		height: 2.8em;
+		padding: 0;
+		border: 1px solid var(--outline);
+		border-radius: 0.7em;
+		background: var(--surface);
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+		/* Quick taps are steps, not a zoom, and a long press selects nothing. */
+		touch-action: manipulation;
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+
+	.steps button:hover {
+		background-image: linear-gradient(var(--hover), var(--hover));
+	}
+
+	.steps button:focus-visible {
+		outline: 3px solid var(--on-surface);
+		outline-offset: 2px;
 	}
 
 	.ends > :last-child {

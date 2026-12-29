@@ -25,7 +25,8 @@
 		questionText: string;
 		timeLeft: number | null;
 		timeStarted: number | null;
-		answeredCount: number;
+		/** Left out while it isn't known. */
+		answeredCount: number | undefined;
 		media: Media | undefined;
 		onlock?: (locked: boolean) => void;
 		onnext?: () => void;
@@ -39,7 +40,7 @@
 	{gameInfo}
 	{onlock}
 	{onnext}
-	responses={{ count: answeredCount }}
+	responses={answeredCount === undefined ? undefined : { count: answeredCount }}
 	scrolls
 >
 	<div class="fit" {@attach shrinkToFit()}>

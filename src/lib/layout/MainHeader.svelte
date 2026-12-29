@@ -20,7 +20,7 @@
 		<div>
 			<FancyAnchorButton href={resolve(localizeHref('/create'))}>
 				<div class="a">
-					<Palette height="1.2em" title={m.create()} />
+					<Palette height="1.2em" aria-hidden="true" />
 					<div>{m.create()}</div>
 				</div>
 			</FancyAnchorButton>
@@ -28,7 +28,7 @@
 		<div>
 			<FancyAnchorButton href={resolve(localizeHref('/play'))}>
 				<div class="a">
-					<StadiaController height="1.2em" title={m.play()} />
+					<StadiaController height="1.2em" aria-hidden="true" />
 					<div>{m.play()}</div>
 				</div>
 			</FancyAnchorButton>
@@ -37,7 +37,7 @@
 			<div>
 				<FancyAnchorButton href={resolve(localizeHref('/library'))}>
 					<div class="a">
-						<LibraryBooks height="1.2em" title={m.library()} />
+						<LibraryBooks height="1.2em" aria-hidden="true" />
 						<div>{m.library()}</div>
 					</div>
 				</FancyAnchorButton>
@@ -47,7 +47,7 @@
 			<div>
 				<FancyAnchorButton href="https://opencollective.com/beyond-expiry/projects/fuiz">
 					<div class="a">
-						<VolunteerActivism height="1.2em" title={m.donate()} />
+						<VolunteerActivism height="1.2em" aria-hidden="true" />
 						<div>{m.donate()}</div>
 					</div>
 				</FancyAnchorButton>
@@ -84,10 +84,13 @@
 		gap: 0.3em;
 	}
 
+	/* The buttons have room around them to be tapped; pulled out by it, so the icons and
+	   not their boxes line up with the edge of the page. */
 	.switchers {
 		display: flex;
 		align-items: center;
-		gap: 0.3em;
+		--icon-pad: 0.3em;
+		margin-inline-end: -0.4em;
 	}
 
 	/* On one line on a small laptop too, in any language. */
@@ -102,8 +105,8 @@
 	@media (max-width: 820px) {
 		.switchers {
 			position: absolute;
-			inset-block-start: 0.9em;
-			inset-inline-end: 0.8em;
+			inset-block-start: 0.6em;
+			inset-inline-end: 1em;
 		}
 
 		nav {

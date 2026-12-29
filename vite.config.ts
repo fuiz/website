@@ -16,8 +16,5 @@ export default defineConfig({
 			}
 		}),
 		paraglideVitePlugin(paraglideOptions)
-	],
-	ssr: {
-		noExternal: ['@thisux/sveltednd']
-	}
+	]
 });

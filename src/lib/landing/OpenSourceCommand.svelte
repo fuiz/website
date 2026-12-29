@@ -39,7 +39,9 @@
 	<div class="picture" aria-hidden="true" dir="ltr">
 		<div class="line" {@attach inView(onVisible, 0.6)}>
 			<span class="prompt">$</span>
-			<span>{COMMAND.slice(0, typed)}<span class="cursor"></span></span>
+			<span>
+				{COMMAND.slice(0, typed)}<span class="cursor"></span><span class="rest">{COMMAND.slice(typed)}</span>
+			</span>
 		</div>
 	</div>
 </section>
@@ -92,14 +94,18 @@
 	}
 
 	.cursor {
-		display: inline-block;
+		/* takes no room, so it never breaks the line it is on */
+		position: absolute;
 		width: 0.55em;
 		height: 1.1em;
-		/* takes no room, so it never wraps onto a line of its own */
-		margin-inline: 0.1em -0.65em;
-		vertical-align: -0.2em;
+		margin-inline-start: 0.1em;
 		background: var(--accent);
 		animation: blink 1s steps(1) infinite;
+	}
+
+	/* What is still to be typed holds its place, so the box doesn't grow a line half-way. */
+	.rest {
+		visibility: hidden;
 	}
 
 	@keyframes blink {

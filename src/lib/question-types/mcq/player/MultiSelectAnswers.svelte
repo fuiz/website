@@ -56,7 +56,7 @@
 									<Check height="1em" width="1em" />
 								{/if}
 							</div>
-							<div class="text"><FitText {text} metrics={fit} /></div>
+							<div class="text" dir="auto"><FitText {text} metrics={fit} /></div>
 							<div class="icon">
 								<symbol.icon title={symbol.label()} height="1em" width="1em" />
 							</div>
@@ -78,6 +78,7 @@
 		</div>
 	</div>
 	<div class="dock">
+		<div class="dock-content">
 		{#if count === 0}
 			<div class="hint" data-spoken in:fly={{ y: 8, duration: 150 }}>{m.select_all_that_apply()}</div>
 		{:else}
@@ -89,6 +90,7 @@
 				</div>
 			</div>
 		{/if}
+		</div>
 	</div>
 </div>
 
@@ -123,6 +125,8 @@
 		height: 100%;
 		min-height: 0;
 		grid-auto-rows: minmax(0, 1fr);
+		/* Nor can a tile grow with its text here, so long text gets smaller. */
+		--fit-min: 0.6em;
 	}
 
 	.grid-wrap:has(.mixed) {
@@ -236,8 +240,18 @@
 		margin-inline-start: 0;
 	}
 
+	/* In sight below answers that run past the screen, as sending is easily missed there. */
 	.dock {
 		flex: none;
+		position: sticky;
+		bottom: 0;
+		z-index: 1;
+	}
+
+	/* Covers what scrolls by under it. */
+	.dock-content {
+		background: var(--surface);
+		box-sizing: border-box;
 		padding: 0.2em;
 		min-height: 3.4em;
 		display: flex;
@@ -245,13 +259,30 @@
 		justify-content: center;
 	}
 
-	.icons .dock {
+	/* Where the browser can tell, only while something does. */
+	@supports (container-type: scroll-state) {
+		.dock {
+			container-type: scroll-state;
+		}
+
+		.dock-content {
+			background: none;
+		}
+
+		@container scroll-state(stuck: bottom) {
+			.dock-content {
+				background: var(--surface);
+			}
+		}
+	}
+
+	.icons .dock-content {
 		padding: 0 0.88em 0.6em;
 	}
 
 	.hint {
 		font-weight: 500;
-		opacity: 0.6;
+		opacity: 0.75;
 		padding: 0.6em;
 	}
 

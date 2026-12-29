@@ -6,6 +6,7 @@
 	import QuestionHeader from '$lib/question-types/host/QuestionHeader.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import type { Media } from '$lib/types';
+	import { shrinkToFit } from '$lib/ui/shrinkToFit';
 
 	// Unlike other types the image *is* the answer surface, so this doesn't use
 	// AnswersLayout: the board needs the whole body, not a media strip above it.
@@ -39,17 +40,31 @@
 	{onlock}
 	{onnext}
 	responses={{ count: answeredCount }}
+	scrolls
 >
-	<QuestionHeader {questionText} {timeLeft} {timeStarted} />
-	<div class="board">
-		<PinBoard {media} />
+	<div class="fit" {@attach shrinkToFit()}>
+		<QuestionHeader {questionText} {timeLeft} {timeStarted} {onnext} />
+		<div class="board">
+			<PinBoard {media} />
+		</div>
 	</div>
 </HostLayout>
 
 <style>
-	.board {
+	.fit {
 		flex: 1;
 		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		font-size: calc(1em * var(--fit, 1));
+	}
+
+	/* A long question gets smaller before the picture does. */
+	.board {
+		flex: 1 0 45cqh;
+		min-height: 0;
+		/* Until the picture is measured it's at its own size, which says nothing of the room. */
+		overflow: clip;
 		padding: 0.5em;
 		box-sizing: border-box;
 	}

@@ -1,8 +1,16 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { downloadFuiz, downloadFuizzes, loadFuizzes, shareAndCopyURL } from '$lib/clientOnly';
+	import {
+		downloadFuiz,
+		downloadFuizzes,
+		type ImportProblems,
+		loadFuizzes,
+		shareAndCopyURL
+	} from '$lib/clientOnly';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
+	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
@@ -13,10 +21,11 @@
 		deleteCreation,
 		generateUuid,
 		getCreation,
+		getLocalCreations,
 		type InternalReport,
 		type ReportId
 	} from '$lib/storage';
-	import { type Creation, getMedia, type Media } from '$lib/types';
+	import { type Creation, getMedia, type IdlessFullFuizConfig, type Media } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
@@ -24,6 +33,7 @@
 	import BackupOutline from '~icons/material-symbols/backup-outline';
 	import Close from '~icons/material-symbols/close';
 	import CloudDoneOutline from '~icons/material-symbols/cloud-done-outline';
+	import CloudOffOutline from '~icons/material-symbols/cloud-off-outline';
 	import CloudSyncOutline from '~icons/material-symbols/cloud-sync-outline';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
 	import Download from '~icons/material-symbols/download';
@@ -38,6 +48,8 @@
 		pendingCreations = $bindable(),
 		reports = [],
 		syncing = false,
+		syncFailed = false,
+		onsync,
 		db,
 		showShare
 	}: {
@@ -45,6 +57,8 @@
 		pendingCreations?: Creation[];
 		reports?: [ReportId, InternalReport][];
 		syncing?: boolean;
+		syncFailed?: boolean;
+		onsync: () => void;
 		db: Database;
 		showShare?: boolean;
 	} = $props();
@@ -59,9 +73,9 @@
 		}, new Map<string, number>())
 	);
 
-	function applyPending() {
-		if (!pendingCreations) return;
-		creations = pendingCreations;
+	async function applyPending() {
+		// Read again, as quizzes may have been added or deleted here since the sync
+		creations = await getLocalCreations(db);
 		pendingCreations = undefined;
 	}
 
@@ -112,45 +126,76 @@
 		making = false;
 	}
 
-	async function deleteSlide(id: number) {
-		await deleteCreation(id, db);
-		creations = creations.filter((c) => c.id !== id);
-		selected = selected.filter((s) => s !== id);
+	let grid = $state<HTMLElement>();
+	let heading = $state<HTMLElement>();
+
+	async function deleteQuizzes(ids: CreationId[]) {
+		const position = sortedCreations.findIndex((c) => ids.includes(c.id));
+		// A backup that can't be reached shouldn't keep them on screen
+		const done = Promise.all(ids.map((id) => deleteCreation(id, db)));
+		creations = creations.filter((c) => !ids.includes(c.id));
+		selectedIds = selectedIds.filter((s) => !ids.includes(s));
+		// The button that had the focus is gone; the quiz that took its place gets it
+		await tick();
+		const links = grid?.querySelectorAll<HTMLElement>('a.main') ?? [];
+		(links[Math.min(position, links.length - 1)] ?? heading)?.focus({ preventScroll: true });
+		try {
+			await done;
+		} catch (error) {
+			console.error('Failed to delete', error);
+			creations = await getLocalCreations(db);
+		}
 	}
 
 	let deleteDialog = $state<ConfirmationDialog>();
-	let selectedToDeletion = $state(0);
+	let toDelete = $state<{ id: CreationId; title: string }>({ id: 0, title: '' });
 
-	let selected = $state<CreationId[]>([]);
+	let selectedIds = $state<CreationId[]>([]);
+	/** Without any that are gone, as after a sync */
+	let selected = $derived(selectedIds.filter((id) => creations.some((c) => c.id === id)));
 	let selecting = $derived(selected.length > 0);
 
 	function toggle(id: CreationId) {
-		selected = selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id];
+		selectedIds = selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id];
 	}
 
 	let allSelected = $derived(creations.length > 0 && selected.length === creations.length);
 
 	function selectAll() {
-		selected = creations.map((c) => c.id);
+		selectedIds = creations.map((c) => c.id);
 	}
 
 	let bulkDeleteDialog = $state<ConfirmationDialog>();
 
-	async function deleteSelected() {
-		const ids = selected;
-		selected = [];
-		await Promise.all(ids.map((id) => deleteCreation(id, db)));
-		creations = creations.filter((c) => !ids.includes(c.id));
+	/** What the dialog is about, which stays put while it fades out. */
+	let idsToDelete = $state<CreationId[]>([]);
+
+	function onkeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || !selecting) return;
+		// that closes these first
+		if (document.querySelector('dialog[open], :popover-open')) return;
+		selectedIds = [];
 	}
 
 	/** One archive rather than a burst of downloads, which browsers throttle or drop. */
+	let downloading = false;
 	async function downloadSelected() {
+		if (downloading) return;
+		downloading = true;
+		try {
+			await downloadAll();
+		} finally {
+			downloading = false;
+		}
+	}
+
+	async function downloadAll() {
 		const creationsToExport = (await Promise.all(selected.map((id) => getCreation(id, db)))).filter(
 			isNotUndefined
 		);
 		if (creationsToExport.length === 0) return;
 		await downloadFuizzes(creationsToExport.map((c) => c.config));
-		selected = [];
+		selectedIds = [];
 	}
 
 	let logoutDialog = $state<ConfirmationDialog>();
@@ -196,55 +241,56 @@
 		if (files.length) loadFile(files);
 	}
 
-	/** Names of the files just opened that held no quiz. */
-	let failedFiles = $state<string[]>([]);
+	let problems = $state<ImportProblems>({ failed: [], withoutPictures: [] });
+	let importing = $state(false);
+	/** Titles of the quizzes just opened, for those who can't see them appear */
+	let imported = $state<string[]>([]);
+
+	const list = (names: string[]) =>
+		new Intl.ListFormat(getLocale()).format(names.map((name) => isolate(name)));
 
 	async function loadFile(files: File[]) {
-		const failed: string[] = [];
-		const opened = await Promise.all(
-			files.map(async (file) => {
-				try {
-					return await loadFuizzes(file, file.name);
-				} catch {
-					failed.push(file.name);
-					return [];
-				}
-			})
-		);
-		failedFiles = failed;
+		if (importing) return;
+		importing = true;
+		const found: ImportProblems = { failed: [], withoutPictures: [] };
+		const titles: string[] = [];
+		problems = { failed: [], withoutPictures: [] };
+		imported = [];
 		notSaved = false;
+		try {
+			const configs = (
+				await Promise.all(files.map((file) => loadFuizzes(file, file.name, found)))
+			).flat();
+			const now = Date.now();
+			// One after the other, each a moment older, so they are listed as they were given
+			for (const [index, config] of configs.entries()) {
+				await keep(config, now - index);
+				titles.push(config.title.trim() || m.untitled());
+			}
+		} catch (error) {
+			console.error('Failed to save the quiz', error);
+			notSaved = true;
+		} finally {
+			problems = found;
+			imported = titles;
+			importing = false;
+		}
+	}
 
-		await Promise.all(
-			opened.flat().map(async (config) => {
-				const fuiz = {
-					config,
-					uniqueId: generateUuid(),
-					versionId: 0,
-					lastEdited: Date.now()
-				};
-
-				let id: CreationId;
-				try {
-					id = await addCreation(fuiz, db);
-				} catch (error) {
-					console.error('Failed to save the quiz', error);
-					notSaved = true;
-					return;
-				}
-
-				creations = [
-					...creations,
-					{
-						id,
-						uniqueId: fuiz.uniqueId,
-						lastEdited: fuiz.lastEdited,
-						title: config.title,
-						slidesCount: config.slides.length,
-						media: config.slides.reduce<Media | undefined>((p, c) => p || getMedia(c), undefined)
-					}
-				];
-			})
-		);
+	async function keep(config: IdlessFullFuizConfig, lastEdited: number) {
+		const fuiz = { config, uniqueId: generateUuid(), versionId: 0, lastEdited };
+		const id = await addCreation(fuiz, db);
+		creations = [
+			...creations,
+			{
+				id,
+				uniqueId: fuiz.uniqueId,
+				lastEdited,
+				title: config.title,
+				slidesCount: config.slides.length,
+				media: config.slides.reduce<Media | undefined>((p, c) => p || getMedia(c), undefined)
+			}
+		];
 	}
 
 	async function onDownload(id: CreationId) {
@@ -264,6 +310,15 @@
 	}
 </script>
 
+<!-- The whole window, as a file let go of outside the page's box would open in its place -->
+<svelte:window
+	ondragenter={onDragEnter}
+	ondragleave={onDragLeave}
+	ondragover={onDragOver}
+	ondrop={onDrop}
+	{onkeydown}
+/>
+
 <TypicalPage>
 	<input
 		bind:this={fileInput}
@@ -278,11 +333,6 @@
 	<div
 		class="page"
 		class:dragging={dragDepth > 0}
-		ondragenter={onDragEnter}
-		ondragleave={onDragLeave}
-		ondragover={onDragOver}
-		ondrop={onDrop}
-		role="presentation"
 	>
 		<header class="hero">
 			<h1>{m.create_title()}</h1>
@@ -292,14 +342,14 @@
 		<!-- Stays mounted so the browser has two heights to interpolate between. -->
 		<div class="selbar-wrap" class:open={selecting} inert={!selecting}>
 			<div class="selbar">
-				<button class="clear" title={m.clear_selection()} onclick={() => (selected = [])}>
-					<Close height="1.1em" />
+				<button class="clear" title={m.clear_selection()} onclick={() => (selectedIds = [])}>
+					<Close height="1.1em" width="1.1em" />
 					<span>{m.clear_selection()}</span>
 				</button>
-				<span class="count">{m.selected_count({ count: selected.length })}</span>
+				<span class="count" role="status">{m.selected_count({ count: selected.length })}</span>
 				{#if !allSelected}
 					<button class="clear" title={m.select_all()} onclick={selectAll}>
-						<SelectAllIcon height="1.1em" />
+						<SelectAllIcon height="1.1em" width="1.1em" />
 						<span>{m.select_all()}</span>
 					</button>
 				{/if}
@@ -310,7 +360,10 @@
 					<IconButton
 						alt={m.delete_confirm()}
 						padding="0.35em"
-						onclick={() => bulkDeleteDialog?.open()}
+						onclick={() => {
+							idsToDelete = selected;
+							bulkDeleteDialog?.open();
+						}}
 					>
 						<DeleteOutline />
 					</IconButton>
@@ -320,7 +373,7 @@
 
 		<section class="recent">
 			<div class="recent-header">
-				<h2>{m.recent_fuizzes()}</h2>
+				<h2 tabindex="-1" bind:this={heading}>{m.recent_fuizzes()}</h2>
 				<div class="actions">
 					{#if reports.length}
 						<!-- Reports live on each quiz's own page; this catches the ones whose quiz was
@@ -339,8 +392,12 @@
 									<CloudSyncOutline />
 								</span>
 							{:else}
-								<IconButton alt={m.log_out()} onclick={() => logoutDialog?.open()}>
-									<CloudDoneOutline />
+								<IconButton
+									alt={syncFailed
+										? m.log_out()
+										: m.backed_up_to({ provider: provider.displayName })}
+									onclick={() => logoutDialog?.open()}>
+									{#if syncFailed}<CloudOffOutline />{:else}<CloudDoneOutline />{/if}
 								</IconButton>
 							{/if}
 						{:else}
@@ -353,8 +410,12 @@
 						{/if}
 					{/each}
 					<div class="action">
-						<QuietButton onclick={() => fileInput?.click()}>
-							<FolderOpenOutline height="1.2em" width="1.2em" />
+						<QuietButton onclick={() => fileInput?.click()} disabled={importing}>
+							{#if importing}
+								<span class="busy"><LoadingCircle borderWidth={2} /></span>
+							{:else}
+								<FolderOpenOutline height="1.2em" width="1.2em" />
+							{/if}
 							{m.open_file()}
 						</QuietButton>
 					</div>
@@ -371,15 +432,27 @@
 			{#if notSaved}
 				<p class="problem" role="alert">{m.quiz_not_saved()}</p>
 			{/if}
-			{#if failedFiles.length > 0}
+			{#if problems.failed.length > 0}
 				<p class="problem" role="alert">
-					{m.files_without_quiz({
-						files: new Intl.ListFormat(getLocale()).format(failedFiles.map(isolate))
-					})}
+					{m.files_without_quiz({ files: list(problems.failed) })}
 				</p>
 			{/if}
+			{#if problems.withoutPictures.length > 0}
+				<p class="problem" role="alert">
+					{m.files_missing_images({ files: list(problems.withoutPictures) })}
+				</p>
+			{/if}
+			{#if syncFailed && db.remote}
+				<p class="problem" role="alert">
+					{m.backup_failed({ provider: db.remote.displayName })}
+					<button class="retry" onclick={onsync}>{m.retry()}</button>
+				</p>
+			{/if}
+			<p class="sr-only" role="status">
+				{imported.length ? m.quizzes_imported({ titles: list(imported) }) : ''}
+			</p>
 			{#if sortedCreations.length}
-				<div class="grid">
+				<div class="grid" bind:this={grid}>
 					{#each sortedCreations as { id, uniqueId, title, lastEdited, slidesCount, media } (id)}
 						<GalleryCreation
 							{id}
@@ -393,7 +466,7 @@
 							ontoggle={() => toggle(id)}
 							reportCount={reportCounts.get(uniqueId) ?? 0}
 							ondelete={() => {
-								selectedToDeletion = id;
+								toDelete = { id, title: title.trim() || m.untitled() };
 								deleteDialog?.open();
 							}}
 							onplay={() => goto(resolve(localizeHref(`/quiz/${id}/host`)))}
@@ -416,19 +489,17 @@
 <ConfirmationDialog
 	bind:this={deleteDialog}
 	title={m.delete_forever()}
-	message={m.delete_quiz_message({
-		title: creations.find((creation) => creation.id === selectedToDeletion)?.title ?? ''
-	})}
+	message={m.delete_quiz_message({ title: isolate(toDelete.title) })}
 	confirmText={m.delete_confirm()}
-	onConfirm={() => deleteSlide(selectedToDeletion)}
+	onConfirm={() => deleteQuizzes([toDelete.id])}
 />
 
 <ConfirmationDialog
 	bind:this={bulkDeleteDialog}
 	title={m.delete_forever()}
-	message={m.delete_selected_message({ count: selected.length })}
+	message={m.delete_selected_message({ count: idsToDelete.length })}
 	confirmText={m.delete_confirm()}
-	onConfirm={deleteSelected}
+	onConfirm={() => deleteQuizzes(idsToDelete)}
 />
 
 <ConfirmationDialog
@@ -511,6 +582,10 @@
 		font-variant-numeric: tabular-nums;
 	}
 
+	.selbar .clear :global(svg) {
+		flex: none;
+	}
+
 	.selactions {
 		display: flex;
 		gap: 0.15em;
@@ -580,6 +655,38 @@
 		overflow-wrap: anywhere;
 	}
 
+	.retry {
+		padding: 0.1em 0.2em;
+		border: none;
+		border-radius: 0.3em;
+		background: none;
+		font: inherit;
+		font-weight: 700;
+		color: inherit;
+		text-decoration: underline;
+		cursor: pointer;
+	}
+
+	.retry:focus-visible {
+		outline: 2px solid currentColor;
+	}
+
+	.busy {
+		width: 1.2em;
+		height: 1.2em;
+		flex: none;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
 	.recent-header {
 		display: flex;
 		align-items: center;
@@ -602,14 +709,12 @@
 		font-weight: 700;
 		margin: 0;
 		opacity: 0.65;
+		outline: none;
 	}
-
-
-
-
 
 	.actions {
 		display: flex;
+		align-items: center;
 		gap: 0.4em;
 		flex-wrap: wrap;
 	}
@@ -659,8 +764,21 @@
 
 		.action {
 			order: 2;
-			flex: 1;
+			/* The longer label gets the wider button, so both stay on one line */
+			flex: 1 0 auto;
 			margin: 0;
+			white-space: nowrap;
+		}
+	}
+
+	/* The longest heading and link still share a line with the icon */
+	@media (max-width: 21em) {
+		.recent-header {
+			column-gap: 0.25em;
+		}
+
+		.recent-header h2 {
+			font-size: 0.9em;
 		}
 	}
 
@@ -683,7 +801,6 @@
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(18ch, 50% - 0.25em), 1fr));
-		grid-auto-rows: 1fr;
 		gap: 0.5em;
 	}
 

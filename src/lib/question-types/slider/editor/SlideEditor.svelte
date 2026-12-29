@@ -5,6 +5,8 @@
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
+	import { acceptedStops, lintSlider } from '$lib/question-types/lint';
+	import { lintIssueMessage } from '$lib/question-types/lintMessages';
 	import type { SliderSlide } from '$lib/types';
 	import NumberField from '$lib/ui/NumberField.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
@@ -19,10 +21,12 @@
 	// The preview only makes sense on a range that actually spans something.
 	let usableRange = $derived(slide.range.max > slide.range.min && slide.range.step > 0);
 
-	let stops = $derived(
-		usableRange ? Math.floor((slide.range.max - slide.range.min) / slide.range.step) + 1 : 0
+	let issue = $derived(lintSlider(slide));
+	let accepted = $derived(
+		(issue === undefined ? acceptedStops(slide) : undefined)?.map((stop) =>
+			formatSliderValue(stop, slide.range, slide.unit ?? undefined)
+		)
 	);
-	let tooManyStops = $derived(stops > limits.fuiz.slider.maxSteps);
 </script>
 
 <SlideEditorLayout>
@@ -85,26 +89,13 @@
 			/>
 		</div>
 
-		{#if !usableRange}
-			<p class="warn">{m.empty_range()}</p>
-		{:else if tooManyStops}
-			<p class="warn">{m.too_many_stops({ count: limits.fuiz.slider.maxSteps })}</p>
-		{:else if slide.correct < slide.range.min || slide.correct > slide.range.max}
-			<p class="warn">{m.correct_out_of_range()}</p>
-		{:else}
+		{#if issue}
+			<p class="warn" role="status">{lintIssueMessage(issue)}</p>
+		{:else if accepted}
 			<p class="hint">
-				{m.slider_accepts({
-					from: formatSliderValue(
-						slide.correct - slide.tolerance,
-						slide.range,
-						slide.unit ?? undefined
-					),
-					to: formatSliderValue(
-						slide.correct + slide.tolerance,
-						slide.range,
-						slide.unit ?? undefined
-					)
-				})}
+				{accepted[0] === accepted[1]
+					? m.slider_accepts_only({ value: accepted[0] })
+					: m.slider_accepts({ from: accepted[0], to: accepted[1] })}
 			</p>
 		{/if}
 	</div>
@@ -150,7 +141,7 @@
 	}
 
 	.warn {
-		color: var(--error, #b3261e);
+		color: var(--danger);
 		font-weight: 600;
 	}
 </style>

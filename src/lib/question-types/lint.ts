@@ -1,3 +1,4 @@
+import { limits } from '$lib/limits';
 import type {
 	GenericBrainstormSlide,
 	GenericFreeTextSlide,
@@ -22,6 +23,8 @@ export type LintIssue =
 	| 'no_media'
 	| 'no_target'
 	| 'correct_out_of_range'
+	| 'correct_between_stops'
+	| 'too_many_stops'
 	| 'empty_range'
 	| 'empty_slide'
 	| 'no_entries';
@@ -59,10 +62,25 @@ export function lintPoll<T>(slide: GenericPollSlide<T>): LintIssue | undefined {
 	return undefined;
 }
 
+/** The lowest and highest value a slider can stop on that count as right, if there are any */
+export function acceptedStops<T>(slide: GenericSliderSlide<T>): [number, number] | undefined {
+	const { min, max, step } = slide.range;
+	const tolerance = slide.tolerance ?? 0;
+	// Tenths don't add up exactly
+	const slack = 1e-9;
+	const last = Math.floor((max - min) / step + slack);
+	const from = Math.max(0, Math.ceil((slide.correct - tolerance - min) / step - slack));
+	const to = Math.min(last, Math.floor((slide.correct + tolerance - min) / step + slack));
+	return from <= to ? [min + from * step, min + to * step] : undefined;
+}
+
 export function lintSlider<T>(slide: GenericSliderSlide<T>): LintIssue | undefined {
 	const { min, max, step } = slide.range;
 	if (!(max > min) || !(step > 0)) return 'empty_range';
+	if (Math.floor((max - min) / step) + 1 > limits.fuiz.slider.maxSteps) return 'too_many_stops';
 	if (slide.correct < min || slide.correct > max) return 'correct_out_of_range';
+	// Nobody could ever be right
+	if (!acceptedStops(slide)) return 'correct_between_stops';
 	return undefined;
 }
 

@@ -327,6 +327,12 @@
 			--fit-advance: 0.8;
 		}
 
+		/* The winner's name gets as small as its block is narrow; the others stay below that. */
+		.place-2,
+		.place-3 {
+			--name: 1.1em;
+		}
+
 		.rest {
 			font-size: 0.8em;
 		}

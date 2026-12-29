@@ -147,6 +147,17 @@
 		font-variant-numeric: tabular-nums;
 	}
 
+	/* "Question 14" on one line */
+	@media (max-width: 21em) {
+		.metric {
+			padding-inline: 0.5em;
+		}
+
+		.metric-value {
+			font-size: 1em;
+		}
+	}
+
 	.hint {
 		text-transform: none;
 		letter-spacing: 0;

@@ -1,5 +1,6 @@
 import { addIds } from '$lib/clientOnly';
 import type { Presentation } from '$lib/presentation.svelte';
+import type { Media } from '$lib/types';
 import type {
 	AutoAdvanceStatus,
 	BrainstormIncomingMessage,
@@ -64,6 +65,39 @@ export interface QuestionMessageResult {
 	initialTimer?: number | null;
 }
 
+/** The slide index and total the room is on, which most mid-slide updates leave out. */
+function surroundings(context: QuestionMessageContext): { index: number; count: number } {
+	const state = context.currentState;
+	if (state && 'Slide' in state) return { index: state.index, count: state.count };
+	return { index: 0, count: 1 };
+}
+
+/**
+ * Where a slide is in the game, and what it asks. An update in the middle of a slide leaves
+ * all of that out, as it was said before. The state sent to a host who just connected says it
+ * again, and then the slide shown before, if any, may have been another one.
+ */
+function frame(
+	message: {
+		index?: number | null;
+		count?: number | null;
+		question?: string | null;
+		media?: Media | null;
+	},
+	context: QuestionMessageContext,
+	previous: { question?: string; media?: Media } | undefined
+): { index: number; count: number; question: string | undefined; media: Media | undefined } {
+	if (message.index != null) {
+		return {
+			index: message.index,
+			count: message.count ?? surroundings(context).count,
+			question: message.question ?? undefined,
+			media: message.media ?? undefined
+		};
+	}
+	return { ...surroundings(context), question: previous?.question, media: previous?.media };
+}
+
 /**
  * Handles incoming Game messages
  */
@@ -84,11 +118,13 @@ export function handleGameMessage(
 	if ('PlayerJoined' in game) {
 		// Append to the host-side roster. Falls back to a fresh single-item list
 		// if the event arrived before the initial WaitingScreen sync.
-		const previous = rosterOf(context.currentState);
+		// Someone whose connection dropped joins again under the name still listed.
+		const { PlayerJoined: joined } = game;
+		const others = rosterOf(context.currentState).filter((name) => name !== joined);
 		return {
 			newState: {
 				Game: {
-					WaitingScreen: [...previous, game.PlayerJoined]
+					WaitingScreen: [...others, joined]
 				}
 			}
 		};
@@ -204,14 +240,15 @@ export function handleMultipleChoiceMessage(
 		context.currentState && 'Slide' in context.currentState ? context.currentState : {};
 
 	if ('SlideAnnouncement' in mc) {
-		const { index, count, points_awarded, duration } = mc.SlideAnnouncement;
+		const { index, count, points_awarded, duration, answer_mode } = mc.SlideAnnouncement;
 		return {
 			newState: {
 				index,
 				count,
 				Slide: {
 					MultipleChoice: 'SlideAnnouncement',
-					points_awarded
+					points_awarded,
+					answer_mode
 				}
 			},
 			timer: duration ?? null,
@@ -237,22 +274,26 @@ export function handleMultipleChoiceMessage(
 	}
 
 	if ('AnswersAnnouncement' in mc) {
-		const { index, count, question, media, duration, answers, answered_count, answer_mode } =
-			mc.AnswersAnnouncement;
+		const { duration, answers, answered_count, answer_mode } = mc.AnswersAnnouncement;
+		const { index, count, question, media } = frame(
+			mc.AnswersAnnouncement,
+			context,
+			previous_state
+		);
 		return {
 			newState: {
-				index: index ?? previous_index,
-				count: count ?? previous_count,
+				index,
+				count,
 				Slide: {
 					MultipleChoice: 'AnswersAnnouncement',
-					question: question ?? previous_state?.question,
-					media: media ?? previous_state?.media,
+					question,
+					media,
 					answer_mode: answer_mode ?? previous_state?.answer_mode,
 					answers: answers.map((a) => {
 						if (a === 'Hidden') return undefined;
 						return a.Visible;
 					}),
-					answered_count: answered_count ?? undefined
+					answered_count: answered_count ?? 0
 				}
 			},
 			timer: duration ?? null,
@@ -274,15 +315,16 @@ export function handleMultipleChoiceMessage(
 	}
 
 	if ('AnswersResults' in mc) {
-		const { index, count, question, media, answers, results, answer_mode } = mc.AnswersResults;
+		const { answers, results, answer_mode } = mc.AnswersResults;
+		const { index, count, question, media } = frame(mc.AnswersResults, context, previous_state);
 		return {
 			newState: {
-				index: index ?? previous_index,
-				count: count ?? previous_count,
+				index,
+				count,
 				Slide: {
 					MultipleChoice: 'AnswersResults',
-					question: question ?? previous_state?.question,
-					media: media ?? previous_state?.media,
+					question,
+					media,
 					answer_mode: answer_mode ?? previous_state?.answer_mode,
 					answers,
 					results
@@ -337,7 +379,9 @@ export function handleTypeAnswerMessage(
 					TypeAnswer: 'QuestionAnnouncement',
 					question,
 					media: media ?? undefined,
-					accept_answers
+					accept_answers,
+					// A host who connects in the middle isn't told how many have answered so far.
+					answered_count: previous_state && (previous_state.answered_count ?? 0)
 				}
 			},
 			timer: duration ?? null,
@@ -351,22 +395,24 @@ export function handleTypeAnswerMessage(
 				...(context.currentState || { index: previous_index, count: previous_count }),
 				Slide: {
 					...previous_state,
-					TypeAnswer: previous_state?.TypeAnswer ?? 'QuestionAnnouncement'
+					TypeAnswer: previous_state?.TypeAnswer ?? 'QuestionAnnouncement',
+					answered_count: ta.AnswersCount
 				}
 			}
 		};
 	}
 
 	if ('AnswersResults' in ta) {
-		const { index, count, question, media, answers, results, case_sensitive } = ta.AnswersResults;
+		const { answers, results, case_sensitive } = ta.AnswersResults;
+		const { index, count, question, media } = frame(ta.AnswersResults, context, previous_state);
 		return {
 			newState: {
-				index: index ?? previous_index,
-				count: count ?? previous_count,
+				index,
+				count,
 				Slide: {
 					TypeAnswer: 'AnswersResults',
-					question: question ?? previous_state?.question,
-					media: media ?? previous_state?.media,
+					question,
+					media,
 					answers,
 					results,
 					case_sensitive
@@ -427,18 +473,23 @@ export function handleOrderMessage(
 	}
 
 	if ('AnswersAnnouncement' in order) {
-		const { index, count, question, media, answered_count, duration, answers, axis_labels } =
-			order.AnswersAnnouncement;
+		const { duration, answers, axis_labels } = order.AnswersAnnouncement;
+		const { index, count, question, media } = frame(
+			order.AnswersAnnouncement,
+			context,
+			previous_state
+		);
 		return {
 			newState: {
-				index: index ?? previous_index,
-				count: count ?? previous_count,
+				index,
+				count,
 				Slide: {
 					Order: 'AnswersAnnouncement',
-					question: question ?? previous_state?.question,
-					media: media ?? previous_state?.media,
+					question,
+					media,
 					answers,
-					answered_count: answered_count ?? previous_state?.answered_count,
+					// A host who connects in the middle isn't told how many have answered so far.
+					answered_count: order.AnswersAnnouncement.index == null ? 0 : undefined,
 					axis_labels: {
 						from: axis_labels.from ?? undefined,
 						to: axis_labels.to ?? undefined
@@ -450,16 +501,31 @@ export function handleOrderMessage(
 		};
 	}
 
-	if ('AnswersResults' in order) {
-		const { index, count, question, media, axis_labels, answers, results } = order.AnswersResults;
+	if ('AnswersCount' in order) {
 		return {
 			newState: {
-				index: index ?? previous_index,
-				count: count ?? previous_count,
+				index: previous_index,
+				count: previous_count,
+				Slide: {
+					...previous_state,
+					Order: previous_state?.Order ?? 'AnswersAnnouncement',
+					answered_count: order.AnswersCount
+				}
+			}
+		};
+	}
+
+	if ('AnswersResults' in order) {
+		const { axis_labels, answers, results } = order.AnswersResults;
+		const { index, count, question, media } = frame(order.AnswersResults, context, previous_state);
+		return {
+			newState: {
+				index,
+				count,
 				Slide: {
 					Order: 'AnswersResults',
-					question: question ?? previous_state?.question,
-					media: media ?? previous_state?.media,
+					question,
+					media,
 					answers,
 					results,
 					axis_labels: {
@@ -472,16 +538,6 @@ export function handleOrderMessage(
 	}
 
 	return {};
-}
-
-/**
- * The slide index and total the room is on, so a message that omits them (most
- * mid-slide updates do) can keep the header steady.
- */
-function surroundings(context: QuestionMessageContext): { index: number; count: number } {
-	const state = context.currentState;
-	if (state && 'Slide' in state) return { index: state.index, count: state.count };
-	return { index: 0, count: 1 };
 }
 
 /**
@@ -522,18 +578,19 @@ export function handleSliderMessage(
 	}
 
 	if ('AnswersAnnouncement' in slider) {
-		const { duration, range, unit } = slider.AnswersAnnouncement;
+		const { duration, range, unit, answered_count } = slider.AnswersAnnouncement;
+		const { index, count, question, media } = frame(slider.AnswersAnnouncement, context, previous);
 		return {
 			newState: {
-				index: previousIndex,
-				count: previousCount,
+				index,
+				count,
 				Slide: {
 					Slider: 'AnswersAnnouncement',
-					question: previous?.question,
-					media: previous?.media,
+					question,
+					media,
 					range,
 					unit: unit ?? undefined,
-					answered_count: 0
+					answered_count: answered_count ?? 0
 				}
 			},
 			timer: duration ?? null,
@@ -556,16 +613,16 @@ export function handleSliderMessage(
 	}
 
 	if ('AnswersResults' in slider) {
-		const { index, count, question, media, range, unit, correct, tolerance, results } =
-			slider.AnswersResults;
+		const { range, unit, correct, tolerance, results } = slider.AnswersResults;
+		const { index, count, question, media } = frame(slider.AnswersResults, context, previous);
 		return {
 			newState: {
-				index: index ?? previousIndex,
-				count: count ?? previousCount,
+				index,
+				count,
 				Slide: {
 					Slider: 'AnswersResults',
-					question: question ?? previous?.question,
-					media: media ?? previous?.media,
+					question,
+					media,
 					range,
 					unit: unit ?? undefined,
 					correct,
@@ -620,19 +677,20 @@ export function handleScaleMessage(
 	}
 
 	if ('AnswersAnnouncement' in scale) {
-		const { duration, points, labels, style } = scale.AnswersAnnouncement;
+		const { duration, points, labels, style, answered_count } = scale.AnswersAnnouncement;
+		const { index, count, question, media } = frame(scale.AnswersAnnouncement, context, previous);
 		return {
 			newState: {
-				index: previousIndex,
-				count: previousCount,
+				index,
+				count,
 				Slide: {
 					Scale: 'AnswersAnnouncement',
-					question: previous?.question,
-					media: previous?.media,
+					question,
+					media,
 					points,
 					labels,
 					style,
-					answered_count: 0
+					answered_count: answered_count ?? 0
 				}
 			},
 			timer: duration ?? null,
@@ -655,15 +713,16 @@ export function handleScaleMessage(
 	}
 
 	if ('AnswersResults' in scale) {
-		const { index, count, question, media, points, labels, style, results } = scale.AnswersResults;
+		const { points, labels, style, results } = scale.AnswersResults;
+		const { index, count, question, media } = frame(scale.AnswersResults, context, previous);
 		return {
 			newState: {
-				index: index ?? previousIndex,
-				count: count ?? previousCount,
+				index,
+				count,
 				Slide: {
 					Scale: 'AnswersResults',
-					question: question ?? previous?.question,
-					media: media ?? previous?.media,
+					question,
+					media,
 					points,
 					labels,
 					style,
@@ -712,17 +771,18 @@ export function handlePollMessage(
 	}
 
 	if ('AnswersAnnouncement' in poll) {
-		const { duration, answers } = poll.AnswersAnnouncement;
+		const { duration, answers, answered_count } = poll.AnswersAnnouncement;
+		const { index, count, question, media } = frame(poll.AnswersAnnouncement, context, previous);
 		return {
 			newState: {
-				index: previousIndex,
-				count: previousCount,
+				index,
+				count,
 				Slide: {
 					Poll: 'AnswersAnnouncement',
-					question: previous?.question,
-					media: previous?.media,
+					question,
+					media,
 					answers,
-					answered_count: 0
+					answered_count: answered_count ?? 0
 				}
 			},
 			timer: duration ?? null,
@@ -745,15 +805,16 @@ export function handlePollMessage(
 	}
 
 	if ('AnswersResults' in poll) {
-		const { index, count, question, media, answers, results } = poll.AnswersResults;
+		const { answers, results } = poll.AnswersResults;
+		const { index, count, question, media } = frame(poll.AnswersResults, context, previous);
 		return {
 			newState: {
-				index: index ?? previousIndex,
-				count: count ?? previousCount,
+				index,
+				count,
 				Slide: {
 					Poll: 'AnswersResults',
-					question: question ?? previous?.question,
-					media: media ?? previous?.media,
+					question,
+					media,
 					answers,
 					results
 				}
@@ -805,17 +866,18 @@ export function handlePinMessage(
 	}
 
 	if ('AnswersAnnouncement' in pin) {
-		const { duration, scored } = pin.AnswersAnnouncement;
+		const { duration, scored, answered_count } = pin.AnswersAnnouncement;
+		const { index, count, question, media } = frame(pin.AnswersAnnouncement, context, previous);
 		return {
 			newState: {
-				index: previousIndex,
-				count: previousCount,
+				index,
+				count,
 				Slide: {
 					Pin: 'AnswersAnnouncement',
-					question: previous?.question,
-					media: previous?.media,
+					question,
+					media,
 					scored,
-					answered_count: 0
+					answered_count: answered_count ?? 0
 				}
 			},
 			timer: duration ?? null,
@@ -838,15 +900,16 @@ export function handlePinMessage(
 	}
 
 	if ('AnswersResults' in pin) {
-		const { index, count, question, media, correct_area, results } = pin.AnswersResults;
+		const { correct_area, results } = pin.AnswersResults;
+		const { index, count, question, media } = frame(pin.AnswersResults, context, previous);
 		return {
 			newState: {
-				index: index ?? previousIndex,
-				count: count ?? previousCount,
+				index,
+				count,
 				Slide: {
 					Pin: 'AnswersResults',
-					question: question ?? previous?.question,
-					media: media ?? previous?.media,
+					question,
+					media,
 					correct_area: correct_area ?? undefined,
 					scored: correct_area != null,
 					results
@@ -901,19 +964,25 @@ export function handleFreeTextMessage(
 	}
 
 	if ('AnswersAnnouncement' in freeText) {
-		const { duration, mode, max_entries, max_entry_length } = freeText.AnswersAnnouncement;
+		const { duration, mode, max_entries, max_entry_length, answered_count } =
+			freeText.AnswersAnnouncement;
+		const { index, count, question, media } = frame(
+			freeText.AnswersAnnouncement,
+			context,
+			previous
+		);
 		return {
 			newState: {
-				index: previousIndex,
-				count: previousCount,
+				index,
+				count,
 				Slide: {
 					FreeText: 'AnswersAnnouncement',
-					question: previous?.question,
-					media: previous?.media,
+					question,
+					media,
 					mode,
 					max_entries,
 					max_entry_length,
-					answered_count: 0
+					answered_count: answered_count ?? 0
 				}
 			},
 			timer: duration ?? null,
@@ -936,15 +1005,16 @@ export function handleFreeTextMessage(
 	}
 
 	if ('AnswersResults' in freeText) {
-		const { index, count, question, media, mode, results } = freeText.AnswersResults;
+		const { mode, results } = freeText.AnswersResults;
+		const { index, count, question, media } = frame(freeText.AnswersResults, context, previous);
 		return {
 			newState: {
-				index: index ?? previousIndex,
-				count: count ?? previousCount,
+				index,
+				count,
 				Slide: {
 					FreeText: 'AnswersResults',
-					question: question ?? previous?.question,
-					media: media ?? previous?.media,
+					question,
+					media,
 					mode,
 					results
 				}
@@ -993,19 +1063,25 @@ export function handleBrainstormMessage(
 	}
 
 	if ('IdeasAnnouncement' in brainstorm) {
-		const { duration, max_ideas, max_idea_length } = brainstorm.IdeasAnnouncement;
+		const { duration, ideas, max_ideas, max_idea_length, answered_count } =
+			brainstorm.IdeasAnnouncement;
+		const { index, count, question, media } = frame(
+			brainstorm.IdeasAnnouncement,
+			context,
+			previous
+		);
 		return {
 			newState: {
-				index: previousIndex,
-				count: previousCount,
+				index,
+				count,
 				Slide: {
 					Brainstorm: 'IdeasAnnouncement',
-					question: previous?.question,
-					media: previous?.media,
-					ideas: [],
+					question,
+					media,
+					ideas: ideas ?? [],
 					max_ideas,
 					max_idea_length,
-					answered_count: 0
+					answered_count: answered_count ?? 0
 				}
 			},
 			timer: duration ?? null,
@@ -1029,18 +1105,23 @@ export function handleBrainstormMessage(
 	}
 
 	if ('VotingAnnouncement' in brainstorm) {
-		const { duration, ideas, max_votes } = brainstorm.VotingAnnouncement;
+		const { duration, ideas, max_votes, answered_count } = brainstorm.VotingAnnouncement;
+		const { index, count, question, media } = frame(
+			brainstorm.VotingAnnouncement,
+			context,
+			previous
+		);
 		return {
 			newState: {
-				index: previousIndex,
-				count: previousCount,
+				index,
+				count,
 				Slide: {
 					Brainstorm: 'VotingAnnouncement',
-					question: previous?.question,
-					media: previous?.media,
+					question,
+					media,
 					ideas,
 					max_votes,
-					answered_count: 0
+					answered_count: answered_count ?? 0
 				}
 			},
 			timer: duration ?? null,
@@ -1063,15 +1144,16 @@ export function handleBrainstormMessage(
 	}
 
 	if ('AnswersResults' in brainstorm) {
-		const { index, count, question, media, results } = brainstorm.AnswersResults;
+		const { results } = brainstorm.AnswersResults;
+		const { index, count, question, media } = frame(brainstorm.AnswersResults, context, previous);
 		return {
 			newState: {
-				index: index ?? previousIndex,
-				count: count ?? previousCount,
+				index,
+				count,
 				Slide: {
 					Brainstorm: 'AnswersResults',
-					question: question ?? previous?.question,
-					media: media ?? previous?.media,
+					question,
+					media,
 					ideas: previous?.ideas,
 					results
 				}

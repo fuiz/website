@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { env } from '$env/dynamic/public';
+	import { checkGame, readGameCode } from '$lib/game/connection';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime.js';
 	import Textfield from '$lib/ui/Textfield.svelte';
-	import { bring } from '$lib/util';
 	import EntryForm from './EntryForm.svelte';
 
 	let {
@@ -21,21 +20,16 @@
 	let sending = $state(false);
 	// svelte-ignore state_referenced_locally
 	let gameCode = $state(code ?? '');
-	// svelte-ignore state_referenced_locally
-	let errorMessage = $state(problem);
+	let errorMessage = $derived(problem);
 
 	async function submit() {
-		const entered = gameCode.trim().toUpperCase();
+		const entered = readGameCode(gameCode);
 		sending = true;
 
-		const res = await bring(env.PUBLIC_BACKEND_URL + '/alive/' + encodeURIComponent(entered), {
-			method: 'GET',
-			mode: 'cors'
-		});
-		// A server that is restarting or overloaded says nothing about the code
-		if (res === undefined || res.status >= 500 || res.status === 429) {
+		const status = entered === '' ? 'over' : await checkGame(entered);
+		if (status === 'unreachable') {
 			errorMessage = m.cannot_connect();
-		} else if ((await res.text()) === 'true') {
+		} else if (status === 'on') {
 			// Going to the page we are already on would do nothing.
 			if (entered === code) {
 				location.reload();

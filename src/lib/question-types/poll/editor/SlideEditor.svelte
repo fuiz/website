@@ -2,7 +2,14 @@
 	import { limits } from '$lib/clientOnly';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { type AnswerList, addAnswer, answerList } from '$lib/question-types/editor/answerList';
+	import {
+		type AnswerList,
+		addAnswer,
+		answerList,
+		moveItem,
+		removeAnswer
+	} from '$lib/question-types/editor/answerList';
+	import MoveButtons from '$lib/question-types/editor/MoveButtons.svelte';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import type { PollSlide } from '$lib/types';
 	import { newId } from '$lib/typing';
@@ -29,6 +36,7 @@
 		},
 		add: (text) => slide.answers.push({ content: { Text: text }, id: newId() }),
 		remove: (index) => slide.answers.splice(index, 1),
+		move: (from, to) => moveItem(slide.answers, from, to),
 		max: limits.fuiz.poll.maxAnswerCount
 	};
 </script>
@@ -51,10 +59,17 @@
 	<div class="answers" bind:this={answers} {@attach answerList(list)}>
 		{#each slide.answers as answer, index (answer.id)}
 			<div class="answer-row">
+				<MoveButtons
+					{index}
+					count={slide.answers.length}
+					text={answer.content.Text}
+					onmove={(to) => moveItem(slide.answers, index, to)}
+				/>
 				<FancyButton palette={index} active={false}>
 					<Textbox
 						bind:value={slide.answers[index].content.Text}
 						placeholder={m.answer_text()}
+						label={`${m.answer_text()} ${index + 1}`}
 						centered={false}
 						lightText
 						maxLength={limits.fuiz.maxAnswerTextLength}
@@ -62,9 +77,8 @@
 				</FancyButton>
 				<IconButton
 					alt={m.delete_answer()}
-					onclick={() => {
-						slide.answers = slide.answers.filter((a) => a.id !== answer.id);
-					}}
+					label={`${m.delete_answer()}: ${answer.content.Text || index + 1}`}
+					onclick={() => removeAnswer(answers, list, index)}
 				>
 					<DeleteOutline height="1.25em" />
 				</IconButton>

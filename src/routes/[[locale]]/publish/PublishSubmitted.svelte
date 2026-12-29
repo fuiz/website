@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
@@ -6,11 +7,20 @@
 	import CheckCircle from '~icons/material-symbols/check-circle-outline';
 
 	let { prUrl, title }: { prUrl: string; title: string } = $props();
+
+	let heading = $state<HTMLElement>();
+
+	// The form that was submitted is long, and this takes its place: up to where it can be read,
+	// and heard
+	onMount(() => {
+		window.scrollTo(0, 0);
+		heading?.focus({ preventScroll: true });
+	});
 </script>
 
 <div class="card">
 	<CheckCircle height="2.5em" width="2.5em" class="icon" />
-	<h1>{m.submitted_title()}</h1>
+	<h1 bind:this={heading} tabindex="-1">{m.submitted_title()}</h1>
 	<p class="quiz" dir="auto">{title}</p>
 	<p class="desc">{m.submitted_desc()}</p>
 	<div class="cta">
@@ -43,6 +53,7 @@
 		font-family: var(--alternative-font);
 		font-size: 1.6em;
 		line-height: 1.2;
+		outline: none;
 	}
 
 	.quiz {

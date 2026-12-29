@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { prepareImage } from '$lib/media/convertImage';
+	import { limits } from '$lib/limits';
+	import { prepareImage, readImage } from '$lib/media/convertImage';
 	import { fitTransparent } from '$lib/media/fitTransparent';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Base64Media } from '$lib/types';
@@ -39,12 +40,16 @@
 			formatError = m.image_format_unsupported({ format: prepared.unsupported });
 			return;
 		}
-		const reader = new FileReader();
-		reader.readAsDataURL(prepared.file);
-		reader.addEventListener('load', () => {
-			uploaded = { Image: { Base64: { data: reader.result?.toString() ?? '', alt } } };
-			cover = uploaded;
-		});
+		const data = await readImage(prepared.file);
+		if (data === undefined) {
+			formatError = m.not_an_image();
+			return;
+		}
+		// a quiz title can be longer than an image description may be
+		uploaded = {
+			Image: { Base64: { data, alt: alt.slice(0, limits.fuiz.maxImageAltLength) } }
+		};
+		cover = uploaded;
 	}
 </script>
 
@@ -68,7 +73,11 @@
 				type="file"
 				accept="image/png, image/jpeg, image/gif, image/webp, image/avif"
 				aria-label={m.upload_image()}
-				onchange={(e) => upload(e.currentTarget.files?.[0])}
+				onchange={(e) => {
+					upload(e.currentTarget.files?.[0]);
+					// so the same file can be picked again after a problem with it
+					e.currentTarget.value = '';
+				}}
 			/>
 			<AddPhotoAlternateOutline height="1.4em" width="1.4em" />
 		</label>

@@ -10,7 +10,7 @@
 
 {#if slide.body}
 	<div class="preview">
-		<span class="text">{slide.body}</span>
+		<span class="text" dir="auto">{slide.body}</span>
 	</div>
 {/if}
 
@@ -25,9 +25,11 @@
 	.text {
 		opacity: 0.75;
 		display: -webkit-box;
-		-webkit-line-clamp: 3;
-		line-clamp: 3;
+		-webkit-line-clamp: 8;
+		line-clamp: 8;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
+		overflow-wrap: anywhere;
+		white-space: pre-line;
 	}
 </style>

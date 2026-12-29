@@ -34,16 +34,23 @@
 		onnext?: () => void;
 	} = $props();
 
+	// The server lowers the case of what was typed before it compares, so a right answer is
+	// shown the way the host wrote it.
+	const asWritten = (text: string) =>
+		answers.find((answer) => matches(answer, text, caseSensitive)) ?? text;
+
 	let allAnswers = $derived(
 		toSorted(
-			results.concat(
-				answers
-					.filter(
-						(possibleAnswer) =>
-							!results.some(([givenText]) => matches(givenText, possibleAnswer, caseSensitive))
-					)
-					.map((wrongAnswer) => [wrongAnswer, 0])
-			),
+			results
+				.map(([text, count]): [string, number] => [asWritten(text), count])
+				.concat(
+					answers
+						.filter(
+							(possibleAnswer) =>
+								!results.some(([givenText]) => matches(givenText, possibleAnswer, caseSensitive))
+						)
+						.map((wrongAnswer) => [wrongAnswer, 0])
+				),
 			([, frequencyA], [, frequencyB]) => frequencyB - frequencyA
 		)
 	);
@@ -104,7 +111,7 @@
 		height: 100%;
 		display: flex;
 		flex-direction: column;
-		justify-content: center;
+		justify-content: safe center;
 	}
 
 	.answers-center {

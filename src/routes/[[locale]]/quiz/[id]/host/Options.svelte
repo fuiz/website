@@ -17,6 +17,7 @@
 		type GenericIdlessFuizConfig,
 		type GenericIdlessSlide,
 		getQuestionType,
+		type NameStyle,
 		type QuestionType
 	} from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
@@ -55,6 +56,13 @@
 	let errorMessage = $state('');
 
 	let options = $state(lastGameOptions());
+
+	// Kept as they change, not only on starting: a quiz with a problem sends the host off to
+	// the editor first.
+	$effect(() => rememberGameOptions(options));
+
+	/** The kind of random names to go back to when they're switched off and on again. */
+	let lastNameStyle: NameStyle = { Petname: 2 };
 
 	type StyleKey = 'Pet' | 'Roman';
 	const styleKinds: StyleKey[] = ['Pet', 'Roman'];
@@ -170,7 +178,6 @@
 					if (lintMessage) return;
 					errorMessage = '';
 					loading = true;
-					rememberGameOptions(options);
 					progress = undefined;
 					playIdlessConfig(
 						config,
@@ -203,17 +210,14 @@
 				{#if config.title}<p class="quiz"><bdi>{config.title}</bdi></p>{/if}
 
 				<div class="section">
-					<SectionLabel --section-label-padding="0 0.3em">{m.section_players()}</SectionLabel>
+					<SectionLabel as="h2" --section-label-padding="0 0.3em">{m.section_players()}</SectionLabel>
 					<Card gap="0.6em" padding="0.6em 0.7em">
 						<Switch
 							id="random"
 							checked={options.nameStyle !== null}
 							onchange={(checked) => {
-								if (checked) {
-									options.nameStyle = { Petname: 2 };
-								} else {
-									options.nameStyle = null;
-								}
+								if (options.nameStyle !== null) lastNameStyle = options.nameStyle;
+								options.nameStyle = checked ? lastNameStyle : null;
 							}}
 						>
 							<TheaterComedyOutline height="1.2em" width="1.2em" />
@@ -257,7 +261,7 @@
 				</div>
 
 				<div class="section">
-					<SectionLabel --section-label-padding="0 0.3em">{m.section_teams()}</SectionLabel>
+					<SectionLabel as="h2" --section-label-padding="0 0.3em">{m.section_teams()}</SectionLabel>
 					<Card gap="0.6em" padding="0.6em 0.7em">
 						<Switch id="teams" bind:checked={options.teams}>
 							<GroupsOutline height="1.2em" width="1.2em" />
@@ -277,7 +281,7 @@
 				</div>
 
 				<div class="section">
-					<SectionLabel --section-label-padding="0 0.3em">{m.section_display()}</SectionLabel>
+					<SectionLabel as="h2" --section-label-padding="0 0.3em">{m.section_display()}</SectionLabel>
 					<Card gap="0.6em" padding="0.6em 0.7em">
 						<Switch
 							id="players"
@@ -285,7 +289,10 @@
 							stuck={options.teams ? true : undefined}
 						>
 							<PhoneAndroidOutline height="1.2em" width="1.2em" />
-							{m.questions_on_players_devices()}
+							<span>
+								{m.questions_on_players_devices()}
+								{#if options.teams}<span class="why">{m.always_on_with_teams()}</span>{/if}
+							</span>
 						</Switch>
 						<Switch id="leaderboard" bind:checked={options.leaderboard}>
 							<LeaderboardOutline height="1.2em" width="1.2em" />
@@ -304,7 +311,7 @@
 				</div>
 
 				<div class="section">
-					<SectionLabel --section-label-padding="0 0.3em">{m.section_randomization()}</SectionLabel>
+					<SectionLabel as="h2" --section-label-padding="0 0.3em">{m.section_randomization()}</SectionLabel>
 					<Card gap="0.6em" padding="0.6em 0.7em">
 						<Switch id="shuffle_slides" bind:checked={options.shuffleSlides}>
 							<Shuffle height="1.2em" width="1.2em" />
@@ -371,6 +378,19 @@
 		margin: 0 auto;
 	}
 
+	.why {
+		display: block;
+		font-size: 0.8em;
+	}
+
+	/* The narrowest phones need the page's edges for the settings. */
+	@media (width <= 360px) {
+		form {
+			max-width: none;
+			padding-inline: 0.4em;
+		}
+	}
+
 	.quiz {
 		margin: -0.8em 0 0;
 		text-align: center;
@@ -411,7 +431,8 @@
 
 	.style-grid {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		/* One above the other where a long name wouldn't fit beside another. */
+		grid-template-columns: repeat(auto-fit, minmax(min(7.5em, 100%), 1fr));
 		gap: 0.5em;
 	}
 
@@ -419,11 +440,12 @@
 		font-family: var(--alternative-font);
 		font-weight: 800;
 		font-size: 1em;
+		overflow-wrap: anywhere;
 	}
 
 	.style-hint {
 		font-size: 0.75em;
-		opacity: 0.5;
+		color: var(--on-surface-variant);
 		font-style: italic;
 		margin-top: 0.15em;
 	}

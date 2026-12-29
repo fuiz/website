@@ -6,15 +6,27 @@
 >
 	<head>
 		<meta charset="utf-8" />
-		<link rel="icon" href="%sveltekit.assets%/favicon.svg" />
-		<meta name="viewport" content="width=device-width" />
+		<!-- Safari can't use the drawn one, so it takes the .ico -->
+		<link rel="icon" href="%sveltekit.assets%/favicon.ico" sizes="32x32" />
+		<link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The phone browser's own bars take the page's colour; a chosen theme replaces both -->
+		<meta name="theme-color" content="#fffbf5" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#23212a" media="(prefers-color-scheme: dark)" />
 		%sveltekit.head%
 		<meta property="og:type" content="website" />
 		<meta property="og:site_name" content="Fuiz" />
 		<meta name="twitter:card" content="summary_large_image" />
 		<script>
 			try {
-				document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') ?? '');
+				const theme = localStorage.getItem('theme');
+				document.documentElement.setAttribute('data-theme', theme ?? '');
+				if (theme === 'dark' || theme === 'light') {
+					for (const bar of document.querySelectorAll('meta[name="theme-color"]')) {
+						bar.setAttribute('content', theme === 'dark' ? '#23212a' : '#fffbf5');
+					}
+				}
 			} catch {
 				// Storage is blocked, so the page follows the device
 			}

@@ -20,6 +20,25 @@
 	} = $props();
 
 	let popoverEl = $state<HTMLDivElement>();
+
+	const choices = () => [...(popoverEl?.querySelectorAll('button') ?? [])];
+
+	/** Opens on the option chosen now, for the arrow keys to go on from. */
+	function ontoggle(event: ToggleEvent) {
+		if (event.newState !== 'open') return;
+		(choices()[options.indexOf(selected as T)] ?? choices()[0])?.focus({
+			preventScroll: true
+		});
+	}
+
+	function onkeydown(event: KeyboardEvent) {
+		const all = choices();
+		const at = all.indexOf(document.activeElement as HTMLButtonElement);
+		const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key];
+		if (to === undefined) return;
+		event.preventDefault();
+		all[Math.min(all.length - 1, Math.max(0, to))]?.focus();
+	}
 </script>
 
 <button class="trigger" type="button" popovertarget={id} style:anchor-name="--{id}">
@@ -31,8 +50,12 @@
 	</div>
 </button>
 
+<!-- Only listens to the options inside -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	bind:this={popoverEl}
+	{ontoggle}
+	{onkeydown}
 	{id}
 	popover="auto"
 	class="dropdown"
@@ -146,6 +169,11 @@
 
 	.opt:hover {
 		background: var(--hover);
+	}
+
+	.opt:focus-visible {
+		outline: 2px solid var(--on-surface);
+		outline-offset: -2px;
 	}
 
 	.opt.selected {

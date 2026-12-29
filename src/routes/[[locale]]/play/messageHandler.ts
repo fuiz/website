@@ -117,6 +117,16 @@ export function handleGameMessage(
 		};
 	}
 
+	if (game === 'NotAllowed') {
+		return {
+			newState: {
+				Error: m.game_ended()
+			},
+			shouldMarkFinished: true,
+			shouldCloseSocket: true
+		};
+	}
+
 	if ('CannotJoin' in game) {
 		return {
 			newState: {
@@ -268,7 +278,8 @@ export function handleGameMessage(
 					TeammatePicker: {
 						...current,
 						selected,
-						suggestions: []
+						suggestions: [],
+						notFound: false
 					}
 				}
 			}
@@ -283,7 +294,8 @@ export function handleGameMessage(
 				Game: {
 					TeammatePicker: {
 						...current,
-						suggestions: game.TeammateSuggestions.suggestions
+						suggestions: game.TeammateSuggestions.suggestions,
+						notFound: game.TeammateSuggestions.suggestions.length === 0
 					}
 				}
 			}
@@ -311,7 +323,9 @@ export function handleGameMessage(
 
 function pickerState(
 	state: State | undefined
-): { max_selection: number; selected: string[]; suggestions: string[] } | undefined {
+):
+	| { max_selection: number; selected: string[]; suggestions: string[]; notFound?: boolean }
+	| undefined {
 	if (state && 'Game' in state && 'TeammatePicker' in state.Game) {
 		return state.Game.TeammatePicker;
 	}

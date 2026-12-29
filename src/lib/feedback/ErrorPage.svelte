@@ -4,17 +4,21 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
+	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import GhostIcon from '~icons/custom/ghost';
 
 	let {
 		title,
 		detail = undefined,
-		action = undefined
+		action = undefined,
+		retry = false
 	}: {
 		title: string;
 		detail?: string | undefined;
 		/** Where to go from here, the home page unless something is closer. */
 		action?: { label: string; href: string } | undefined;
+		/** Offers to load the page again, for a problem that may have passed. */
+		retry?: boolean;
 	} = $props();
 
 	let way = $derived(action ?? { label: m.go_home(), href: resolve(localizeHref('/')) });
@@ -27,10 +31,19 @@
 		{#if detail}
 			<p>{detail}</p>
 		{/if}
-		<div class="action">
-			<FancyAnchorButton href={way.href}>
-				<div class="label">{way.label}</div>
-			</FancyAnchorButton>
+		<div class="actions">
+			{#if retry}
+				<div>
+					<FancyButton onclick={() => location.reload()}>
+						<div class="label strong">{m.retry()}</div>
+					</FancyButton>
+				</div>
+			{/if}
+			<div>
+				<FancyAnchorButton href={way.href} palette={retry ? 'tertiary' : undefined}>
+					<div class="label">{way.label}</div>
+				</FancyAnchorButton>
+			</div>
 		</div>
 	</div>
 </TypicalPage>
@@ -70,11 +83,20 @@
 		text-wrap: balance;
 	}
 
-	.action {
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.4em 0.6em;
 		margin-top: 0.7em;
 	}
 
 	.label {
 		padding: 0.1em 0.8em;
+	}
+
+	/* As bold as the link beside it */
+	.strong {
+		font-weight: bold;
 	}
 </style>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount, tick, untrack } from 'svelte';
-	import { beforeNavigate } from '$app/navigation';
+	import { beforeNavigate, replaceState } from '$app/navigation';
+	import { page } from '$app/state';
 	import { addIds, downloadFuiz, removeIds, shareAndCopyURL } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -43,6 +44,9 @@
 	/** Whether something here isn't stored yet */
 	let pending = false;
 
+	let retryTimer: ReturnType<typeof setTimeout> | undefined;
+	onDestroy(() => clearTimeout(retryTimer));
+
 	const updateStorage = debounce(async () => {
 		pending = false;
 		exportedFuiz = {
@@ -65,6 +69,9 @@
 			console.error('Failed to save the quiz', error);
 			unsaved = true;
 			pending = true;
+			// Room may have been made since
+			clearTimeout(retryTimer);
+			retryTimer = setTimeout(updateStorage, 10_000);
 		}
 	}, 500);
 
@@ -140,6 +147,12 @@
 
 	function onkeydown(event: KeyboardEvent) {
 		if (!(event.ctrlKey || event.metaKey) || event.altKey || event.defaultPrevented) return;
+		// The browser would offer to save the web page. Changes are stored on their own.
+		if (event.key.toLowerCase() === 's' && !event.shiftKey) {
+			event.preventDefault();
+			updateStorage.flush();
+			return;
+		}
 		// A field being typed in undoes its own typing, and a dialog has nothing to undo.
 		const typing = event.target instanceof Element && event.target.closest('input, textarea');
 		if (typing || document.querySelector('dialog[open]')) return;
@@ -187,6 +200,19 @@
 	beforeNavigate(updateStorage.flush);
 	onDestroy(updateStorage.flush);
 
+	/** Keeps the open question in the address, for coming back to it or loading the page again. */
+	$effect(() => {
+		const slide = String(selectedSlideIndex + 1);
+		untrack(() => {
+			const now = page.url.searchParams.get('slide') ?? '1';
+			if (now === slide || selectedSlideIndex < 0) return;
+			const url = new URL(page.url);
+			url.searchParams.set('slide', slide);
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- the page it is on
+			replaceState(url, page.state);
+		});
+	});
+
 	let problems = $derived(describeProblems(config));
 
 	let main = $state<Main>();
@@ -195,7 +221,14 @@
 	const onDownload = () => downloadFuiz(removeIds(plainCopy(config)));
 </script>
 
-<svelte:window onpagehide={updateStorage.flush} {onkeydown} />
+<svelte:window
+	onpagehide={updateStorage.flush}
+	onbeforeunload={(event) => {
+		// Leaving would lose what couldn't be stored
+		if (unsaved) event.preventDefault();
+	}}
+	{onkeydown}
+/>
 <svelte:document
 	onvisibilitychange={() => {
 		if (document.visibilityState === 'hidden') updateStorage.flush();

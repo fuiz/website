@@ -1,0 +1,44 @@
+import { type IdlessFuizConfig, questionTypes } from './types';
+
+type Loose = Record<string, unknown>;
+
+const isTable = (value: unknown): value is Loose =>
+	typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isText = (value: unknown) => isTable(value) && typeof value.Text === 'string';
+
+/** What every answer of these types has to look like. */
+const answerChecks: Record<string, (answer: unknown) => boolean> = {
+	MultipleChoice: (answer) => isTable(answer) && isText(answer.content),
+	// older files wrap them
+	Poll: (answer) => isText(answer) || (isTable(answer) && isText(answer.content)),
+	TypeAnswer: (answer) => typeof answer === 'string',
+	Order: (answer) => typeof answer === 'string'
+};
+
+function readSlide(slide: unknown): Loose {
+	const kind = isTable(slide) ? questionTypes.find((type) => type in slide) : undefined;
+	const body = kind && (slide as Loose)[kind];
+	if (!kind || !isTable(body) || typeof body.title !== 'string') throw new Error('not a slide');
+
+	const isAnswer = answerChecks[kind];
+	if (isAnswer && !(Array.isArray(body.answers) && body.answers.every(isAnswer))) {
+		throw new Error('answers missing or misshapen');
+	}
+	if (kind === 'Slider' && !isTable(body.range)) throw new Error('slider without a range');
+	// Labels are optional, but where they go isn't
+	if (kind === 'Order') return { [kind]: { ...body, axis_labels: body.axis_labels ?? {} } };
+	if (kind === 'Scale') return { [kind]: { ...body, labels: body.labels ?? {} } };
+	return { [kind]: body };
+}
+
+/**
+ * The fuiz a file held. Throws unless it is one, as any other TOML parses just as well, and
+ * one that is missing parts would only fail later, on the page that shows it.
+ */
+export function readFuiz(parsed: unknown): IdlessFuizConfig {
+	if (!isTable(parsed) || typeof parsed.title !== 'string' || !Array.isArray(parsed.slides)) {
+		throw new Error('not a fuiz');
+	}
+	return { title: parsed.title, slides: parsed.slides.map(readSlide) } as IdlessFuizConfig;
+}

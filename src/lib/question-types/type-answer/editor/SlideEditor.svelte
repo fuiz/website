@@ -2,7 +2,12 @@
 	import { limits } from '$lib/clientOnly';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { type AnswerList, addAnswer, answerList } from '$lib/question-types/editor/answerList';
+	import {
+		type AnswerList,
+		addAnswer,
+		answerList,
+		removeAnswer
+	} from '$lib/question-types/editor/answerList';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import type { TypeAnswer } from '$lib/types';
 	import { newId } from '$lib/typing';
@@ -46,7 +51,7 @@
 		/>
 	{/snippet}
 	<div class="answers" bind:this={answers} {@attach answerList(list)}>
-		{#each slide.answers as answer (answer.id)}
+		{#each slide.answers as answer, index (answer.id)}
 			<div class="answer-row">
 				<Textarea
 					bind:value={answer.text}
@@ -58,7 +63,8 @@
 				/>
 				<IconButton
 					alt={m.delete_answer()}
-					onclick={() => (slide.answers = slide.answers.filter((a) => a.id !== answer.id))}
+					label={`${m.delete_answer()}: ${answer.text || index + 1}`}
+					onclick={() => removeAnswer(answers, list, index)}
 				>
 					<DeleteOutline height="1.5em" />
 				</IconButton>
@@ -79,7 +85,8 @@
 	.answers {
 		display: flex;
 		flex-direction: column;
-		gap: 0.4em;
+		/* Room for the names on the fields' borders */
+		gap: 0.7em;
 		width: min(100%, 24em);
 		--field-weight: normal;
 	}

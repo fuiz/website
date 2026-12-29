@@ -59,6 +59,11 @@
 	// With nothing to earn there is no placing either, only everyone level at zero.
 	let hasPoints = $derived(config.slides.some((slide) => getPointsAwarded(slide) > 0));
 
+	// A game that keeps its scores to itself ranks nobody, which is no news to a player.
+	let hidesScores = $derived(
+		!score && (recap.length === 0 || recap.every((entry) => typeof entry.points !== 'number'))
+	);
+
 	// Everyone who ended on zero is level, so only points earn a place.
 	let place = $derived(score && score.points > 0 ? score.position : undefined);
 
@@ -86,7 +91,7 @@
 
 <TypicalPage>
 	<div id="summary">
-		{#if hasPoints && (!score || place !== undefined)}
+		{#if hasPoints && !hidesScores}
 		<Card
 			padding="0.7em 1em"
 			gap="0.7em"
@@ -101,21 +106,26 @@
 		>
 			{#if score && place !== undefined}
 				{#if place < 3}
-					<MilitaryTech height="1.7em" width="1.7em" />
+					<!-- What it is, the number says -->
+					<MilitaryTech aria-hidden="true" height="1.7em" width="1.7em" />
 				{/if}
-				<div class="placement-position">#{place + 1}</div>
-				<div class="placement-points">{score.points.toLocaleString(getLocale())} {m.points()}</div>
+				<div class="placement-position" data-spoken>#{place + 1}</div>
+				<div class="placement-points" data-spoken>{score.points.toLocaleString(getLocale())} {m.points()}</div>
+			{:else if score}
+				<div class="placement-zero" data-spoken>
+					{m.points_earned({ count: 0, shown: (0).toLocaleString(getLocale()) })}
+				</div>
 			{:else}
-				<div class="placement-not-ranked">{m.not_on_leaderboard()}</div>
+				<div class="placement-not-ranked" data-spoken>{m.not_on_leaderboard()}</div>
 			{/if}
 		</Card>
 		{/if}
 		{#if entries.length > 0}
-			<SectionLabel --section-label-padding="0 0.3em">
+			<SectionLabel as="h2" --section-label-padding="0 0.3em">
 				{m.your_answers()}
 				{#snippet trailing()}
 					{#if graded.length > 0}
-						<span class="score-line">
+						<span class="score-line" data-spoken>
 							{m.recap_score({ correct: correctCount, total: graded.length })}
 						</span>
 					{/if}
@@ -208,6 +218,10 @@
 		margin-inline-start: auto;
 	}
 
+	.placement-zero {
+		font-weight: 700;
+	}
+
 	.placement-not-ranked {
 		font-weight: 700;
 		opacity: 0.7;
@@ -240,5 +254,11 @@
 
 	.chosen :global(.recap-card) {
 		width: 100%;
+	}
+
+	/* One right answer is no list, so it lines up with the label above it. */
+	.chosen :global(.value > ul:has(> li:only-child)) {
+		padding: 0;
+		list-style: none;
 	}
 </style>

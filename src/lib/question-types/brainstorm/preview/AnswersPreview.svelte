@@ -35,5 +35,6 @@
 	.text {
 		opacity: 0.75;
 		text-align: center;
+		text-wrap: balance;
 	}
 </style>

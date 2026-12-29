@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getContext } from 'svelte';
+	import { getContext, onDestroy } from 'svelte';
 	import Modal from '$lib/feedback/Modal.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { HOST_TEAM_ROSTERS, type HostTeamRosters } from './types';
@@ -13,6 +13,7 @@
 	const REFRESH_MS = 4000;
 
 	export function open() {
+		clearInterval(refresh);
 		teamRosters?.request();
 		// Kept fresh while it is open. Whether a member is still connected is the
 		// one thing here with no event behind it — a player dropping mid-game
@@ -26,6 +27,9 @@
 		clearInterval(refresh);
 		refresh = undefined;
 	}
+
+	// The quiz can move on with the list open, and this screen goes without closing it.
+	onDestroy(onclose);
 
 	let teams = $derived(teamRosters?.list);
 </script>
@@ -55,6 +59,9 @@
 								title={member.connected ? m.member_online() : m.member_offline()}
 							>
 								<bdi>{member.name}</bdi>
+								{#if !member.connected}
+									<span class="for-screen-readers">({m.member_offline()})</span>
+								{/if}
 							</span>
 						{/each}
 					</div>
@@ -109,7 +116,7 @@
 
 	/* The reason the list exists: a team playing a member short. */
 	.team-count.short {
-		color: var(--error, #b3261e);
+		color: var(--danger);
 		opacity: 1;
 	}
 
@@ -131,10 +138,19 @@
 		overflow-wrap: anywhere;
 	}
 
+	.for-screen-readers {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
 	/* Struck through rather than merely faded, so it reads as absent on a
 	   projector and without relying on colour alone. */
 	.member.offline {
-		opacity: 0.55;
+		opacity: 0.7;
 		text-decoration: line-through;
 	}
 </style>

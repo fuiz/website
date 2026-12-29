@@ -15,11 +15,11 @@
 	.outer {
 		height: 100%;
 		display: flex;
-		aspect-ratio: 11 / 4;
+		/* The picture's own shape, so it is centred where its box is */
+		aspect-ratio: 268 / 108;
 	}
 
 	.inner {
-		margin-right: auto;
 		display: flex;
 		width: auto;
 		height: var(--h);

@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { backOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { scale } from 'svelte/transition';
 	import * as m from '$lib/paraglide/messages.js';
 
@@ -19,6 +21,48 @@
 		onkick?: (name: string) => void;
 	} = $props();
 
+	/** For how long after the names move a click may have been meant for another one. */
+	const MOVED_MS = 400;
+	/** How long a tapped name waits for the second tap that removes it. */
+	const ARMED_MS = 3000;
+
+	let movedAt = 0;
+	let enteredAt = 0;
+	/** The name tapped once. A finger can't point first, and taps names by mistake. */
+	let armed = $state<string>();
+
+	$effect.pre(() => {
+		void players;
+		movedAt = performance.now();
+	});
+
+	$effect(() => {
+		if (armed === undefined) return;
+		const timer = setTimeout(() => {
+			armed = undefined;
+		}, ARMED_MS);
+		return () => clearTimeout(timer);
+	});
+
+	async function kick(event: MouseEvent & { currentTarget: HTMLElement }, player: string) {
+		const kind = event instanceof PointerEvent ? event.pointerType : '';
+		if (kind === 'touch' && armed !== player) {
+			armed = player;
+			return;
+		}
+		// Someone joining can slide another name under a pointer about to click
+		const slidUnder = enteredAt >= movedAt && performance.now() - movedAt < MOVED_MS;
+		if (kind === 'mouse' && slidUnder) return;
+
+		const button = event.currentTarget;
+		const next = button.nextElementSibling ?? button.previousElementSibling;
+		const byKeyboard = button.matches(':focus-visible');
+		armed = undefined;
+		onkick?.(player);
+		await tick();
+		if (byKeyboard && next instanceof HTMLElement) next.focus();
+	}
+
 	const interactive = $derived(selectable || onkick !== undefined);
 </script>
 
@@ -28,12 +72,14 @@
 		class="player"
 		class:kickable={onkick !== undefined && !selectable}
 		class:selected
+		class:armed={armed === player}
 		disabled={!interactive}
 		title={onkick !== undefined && !selectable ? m.remove_player({ name: player }) : undefined}
 		aria-label={onkick !== undefined && !selectable
 			? m.remove_player({ name: player })
 			: undefined}
-		onclick={() => {
+		onpointerenter={() => (enteredAt = performance.now())}
+		onclick={(event) => {
 			if (selectable) {
 				if (!selected && players.filter(([, s]) => s).length >= (max ?? players.length)) {
 					return;
@@ -42,9 +88,9 @@
 				onchoose?.(players.filter(([, sel]) => sel).map(([name]) => name));
 				return;
 			}
-			onkick?.(player);
+			void kick(event, player);
 		}}
-		transition:scale={{ duration: 300, easing: backOut }}
+		transition:scale={{ duration: prefersReducedMotion.current ? 0 : 300, easing: backOut }}
 	>
 		<bdi>{player}</bdi>
 	</button>
@@ -82,9 +128,20 @@
 		background: var(--on-surface);
 		color: var(--surface);
 	}
-	.kickable:hover,
+	.kickable.armed,
 	.kickable:focus-visible {
 		background: color-mix(in srgb, var(--surface-container-high) 80%, red);
 		text-decoration: line-through;
+	}
+	/* A finger leaves the name it tapped looking pointed at. */
+	@media (hover: hover) {
+		.kickable:hover {
+			background: color-mix(in srgb, var(--surface-container-high) 80%, red);
+			text-decoration: line-through;
+		}
+	}
+	.player:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 2px;
 	}
 </style>

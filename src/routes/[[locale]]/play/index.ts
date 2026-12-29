@@ -34,6 +34,8 @@ type GameState =
 				max_selection: number;
 				selected: string[];
 				suggestions: string[];
+				/** Whether the last search matched nobody. */
+				notFound?: boolean;
 			};
 	  }
 	| {
@@ -271,6 +273,8 @@ export type GameIncomingMessage =
 	  }
 	| 'NameChoose'
 	| 'Kicked'
+	/** Someone who never joined has come to a game that is over. */
+	| 'NotAllowed'
 	| {
 			CannotJoin: JoinError;
 	  }

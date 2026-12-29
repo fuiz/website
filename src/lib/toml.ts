@@ -15,7 +15,8 @@ type Options = {
 const INDENT = '\t';
 
 function escapeString(value: string) {
-	return JSON.stringify(value).replace(/\x7f/g, '\\u007f');
+	// Half an emoji, left where a text was cut off, would make a file nothing can read
+	return JSON.stringify(value.toWellFormed()).replace(/\x7f/g, '\\u007f');
 }
 
 const BARE_KEY = /^[A-Za-z0-9_-]+$/;

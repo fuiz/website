@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { env } from '$env/dynamic/public';
+	import TextBar from '$lib/game/TextBar.svelte';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
 	import QuestionHeader from '$lib/question-types/host/QuestionHeader.svelte';
@@ -47,8 +48,12 @@
 	{onnext}
 	responses={answeredCount === undefined ? undefined : { count: answeredCount }}
 >
+	{#if !media && onnext && timeStarted === null}
+		<!-- The question is in the middle of the screen, and the button where it always is. -->
+		<div class="next"><TextBar {onnext} text="" showNext={true} /></div>
+	{/if}
 	<div class="content" class:alone={!media} {@attach shrinkToFit()}>
-		<QuestionHeader {questionText} {timeLeft} {timeStarted} {onnext} />
+		<QuestionHeader {questionText} {timeLeft} {timeStarted} onnext={media ? onnext : undefined} />
 		{#if timeStarted !== null && timeLeft === null}
 			<div class="progress" style:--duration="{timeStarted}ms">
 				<div class="progress-value"></div>
@@ -80,6 +85,10 @@
 	/* Nothing else is on screen yet, so the question takes the stage. */
 	.content.alone {
 		--size: 1.4em;
+	}
+
+	.next {
+		z-index: 1;
 	}
 
 	@keyframes question-reveal {

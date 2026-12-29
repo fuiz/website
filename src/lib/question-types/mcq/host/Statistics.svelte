@@ -1,10 +1,16 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import Answers from '$lib/game/Answers.svelte';
 	import Statistics from '$lib/game/Statistics.svelte';
 	import TimeLeft from '$lib/game/TimeLeft.svelte';
 	import VerticalSplit from '$lib/game/VerticalSplit.svelte';
 	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
+	import {
+		type BindableGameInfo,
+		HOST_RESPONSES,
+		type HostResponses,
+		type SharedGameInfo
+	} from '$lib/question-types/host/types';
 	import type { Media } from '$lib/types';
 
 	let {
@@ -28,6 +34,13 @@
 		onlock?: (locked: boolean) => void;
 		onnext?: () => void;
 	} = $props();
+
+	const hostResponses = getContext<HostResponses | undefined>(HOST_RESPONSES);
+
+	// Where players may pick several answers, the bars add up to more than the players.
+	let answeredCount = $derived(
+		hostResponses?.list?.length ?? answers.reduce((total, answer) => total + answer.count, 0)
+	);
 </script>
 
 <StatisticsLayout
@@ -37,7 +50,7 @@
 	{media}
 	{onnext}
 	{onlock}
-	responses={{ count: answers.reduce((total, answer) => total + answer.count, 0) }}
+	responses={{ count: answeredCount }}
 >
 	<VerticalSplit>
 		{#snippet top()}

@@ -13,7 +13,7 @@
 
 <div class="answers">
 	{#if slide.axis_labels.from}
-		<div class="axis-label">{slide.axis_labels.from}</div>
+		<div class="axis-label" dir="auto">{slide.axis_labels.from}</div>
 	{/if}
 	{#each slide.answers as answer, answerIndex (answerIndex)}
 		<div class={['bar', paletteClass(answerIndex)]}>
@@ -24,7 +24,7 @@
 		</div>
 	{/each}
 	{#if slide.axis_labels.to}
-		<div class="axis-label">{slide.axis_labels.to}</div>
+		<div class="axis-label" dir="auto">{slide.axis_labels.to}</div>
 	{/if}
 </div>
 
@@ -68,7 +68,8 @@
 	.axis-label {
 		text-align: center;
 		font-size: 0.85em;
-		opacity: 0.6;
+		opacity: 0.75;
 		font-style: italic;
+		overflow-wrap: anywhere;
 	}
 </style>

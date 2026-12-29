@@ -2,24 +2,20 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import PageHead from '$lib/layout/PageHead.svelte';
+	import { copyOnce } from '$lib/libraryCopies';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
-	import { addCreation, generateUuid, loadDatabase } from '$lib/storage';
 
 	let { data } = $props();
 
 	let failed = $state(false);
 
 	async function keep() {
-		const db = await loadDatabase();
-
-		const id = await addCreation(
-			{ lastEdited: Date.now(), uniqueId: generateUuid(), versionId: 0, config: data.fuiz },
-			db
-		);
+		const id = await copyOnce(`share_${page.params.id}`, async () => data.fuiz);
 
 		// In place of this page, or going back would land here and add the quiz again.
 		await goto(resolve(localizeHref(`/quiz/${id}/edit`)), { replaceState: true });

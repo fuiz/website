@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { flip } from 'svelte/animate';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { type DndEvent, dndzone } from 'svelte-dnd-action';
 	import { limits } from '$lib/clientOnly';
 	import * as m from '$lib/paraglide/messages.js';
@@ -64,8 +65,19 @@
 		return Math.min(max, Math.max(value, min));
 	}
 
-	export function show(index: number) {
-		return changeSelected(index);
+	/** Goes to a question, and to the top of it. */
+	export async function show(index: number) {
+		await changeSelected(index);
+		window.scrollTo({ top: 0 });
+	}
+
+	/** Whether the list is a strip below the question, as on a phone */
+	const isStrip = () => matchMedia('(max-width: 900px)').matches;
+
+	function focusSelected() {
+		document
+			.querySelector<HTMLElement>(`#slide_${selectedSlideIndex} .thumb, .empty button`)
+			?.focus({ preventScroll: true });
 	}
 
 	async function changeSelected(newValue: number) {
@@ -99,6 +111,25 @@
 		slides.splice(index, 1);
 		if (index <= selectedSlideIndex) await changeSelected(selectedSlideIndex - 1);
 		ondeleted();
+		await tick();
+		// The button pressed is gone, and with it the place the keyboard was at
+		focusSelected();
+	}
+
+	/** Said to those who can't see where a question went */
+	let moved = $state('');
+
+	async function move(from: number, to: number) {
+		if (to < 0 || to >= slides.length) return;
+		slides.splice(to, 0, ...slides.splice(from, 1));
+		await changeSelected(to);
+		moved = m.slide_index({ index: to + 1, total: slides.length });
+	}
+
+	async function undoDelete() {
+		onundo();
+		await changeSelected(selectedSlideIndex);
+		focusSelected();
 	}
 
 	/** Offers the kinds of question to add. */
@@ -125,10 +156,13 @@
 			: limits.fuiz.multipleChoice.maxAnswerCount;
 	}
 
-	/** Arrow keys go through the questions, and Delete removes the one they are on. */
+	/**
+	 * Arrow keys go through the questions, or move the one they are on with Alt. Delete
+	 * removes it.
+	 */
 	async function onkeydown(event: KeyboardEvent) {
 		const thumb = event.target instanceof Element && event.target.closest('.thumb');
-		if (!thumb || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+		if (!thumb || event.ctrlKey || event.metaKey || event.shiftKey) return;
 		const from = slides.findIndex((_, i) => thumb.closest(`#slide_${i}`));
 		if (from === -1) return;
 		const rtl = getComputedStyle(thumb).direction === 'rtl';
@@ -140,7 +174,12 @@
 			Home: 0,
 			End: slides.length - 1
 		};
-		if (event.key === 'Delete') {
+		if (event.altKey) {
+			const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+			if (!step) return;
+			event.preventDefault();
+			await move(from, from + step);
+		} else if (event.key === 'Delete') {
 			event.preventDefault();
 			await remove(from);
 		} else if (event.key in steps) {
@@ -148,14 +187,14 @@
 			await changeSelected(steps[event.key]);
 		} else return;
 		await tick();
-		document.querySelector<HTMLElement>(`#slide_${selectedSlideIndex} .thumb`)?.focus();
+		focusSelected();
 	}
 
 	async function addSlide({ create }: SlideTemplate) {
 		// `slides` is a deeply reactive prop, so pushing is enough; no
 		// `slides = slides` reassignment is needed to trigger an update.
 		slides.push(create(newId()));
-		await changeSelected(slides.length - 1);
+		await show(slides.length - 1);
 		// Ready to type the question. On a phone that would bring the keyboard up over it.
 		if (!matchMedia('(pointer: coarse)').matches) {
 			document.querySelector<HTMLElement>('#question_title')?.focus();
@@ -175,7 +214,17 @@
 		<div class="slides-wrap" bind:clientHeight={stripHeight} {onkeydown}>
 			<div
 				bind:this={section}
-				use:dndzone={{ items: slides, flipDurationMs: 100, dropTargetStyle: {}, delayTouchStart: true }}
+				use:dndzone={{
+					items: slides,
+					flipDurationMs: 100,
+					dropTargetStyle: {},
+					delayTouchStart: true,
+					// Its keys take two more stops for every question, and it speaks only English
+					autoAriaDisabled: true,
+					zoneTabIndex: -1,
+					zoneItemTabIndex: -1
+				}}
+				role="list"
 				class="slides"
 				onconsider={handleConsider}
 				onfinalize={handleFinalize}
@@ -184,25 +233,31 @@
 					<div
 						id="slide_{index}"
 						class="slide-wrap"
-						animate:flip={{ duration: 300 }}
+						role="listitem"
+						animate:flip={{ duration: prefersReducedMotion.current ? 0 : 300 }}
 					>
 						<Thumbnail
 							{slide}
 							{index}
 							selected={index === selectedSlideIndex}
 							onselect={() => {
-								changeSelected(index);
+								// The strip stays under the finger; beside the question it is always in view
+								if (isStrip()) changeSelected(index);
+								else show(index);
 								// The list keeps a press from doing so, which starts a drag there
-								document.querySelector<HTMLElement>(`#slide_${index} .thumb`)?.focus();
+								document
+									.querySelector<HTMLElement>(`#slide_${index} .thumb`)
+									?.focus({ preventScroll: true });
 							}}
 							ondelete={() => remove(index)}
 							full={slides.length >= limits.fuiz.maxSlidesCount}
-							onduplicate={() => {
+							onduplicate={async () => {
 								const sameSlide = plainCopy(slide);
 								sameSlide.id = newId();
 								slides.splice(index + 1, 0, sameSlide);
 								slides = slides;
-								changeSelected(index + 1);
+								await changeSelected(index + 1);
+								focusSelected();
 							}}
 						/>
 					</div>
@@ -212,9 +267,10 @@
 		<div class="notice" role="status">
 			{#if deleted}
 				<span>{m.question_deleted()}</span>
-				<button type="button" onclick={onundo}>{m.undo()}</button>
+				<button type="button" onclick={undoDelete}>{m.undo()}</button>
 			{/if}
 		</div>
+		<span class="sr-only" role="status">{moved}</span>
 		<div id="add-button">
 			<QuietButton
 				disabled={slides.length >= limits.fuiz.maxSlidesCount}
@@ -231,7 +287,7 @@
 	</div>
 	<div id="controls">
 		<div>
-			<IconButton alt={m.first_slide()} padding="0.2em" onclick={() => changeSelected(0)}
+			<IconButton alt={m.first_slide()} padding="0.2em" disabled={selectedSlideIndex <= 0} onclick={() => show(0)}
 				><FirstPage height="1.2em" /></IconButton
 			>
 		</div>
@@ -239,7 +295,8 @@
 			<IconButton
 				alt={m.prev_slide()}
 				padding="0.2em"
-				onclick={() => changeSelected(selectedSlideIndex - 1)}
+				disabled={selectedSlideIndex <= 0}
+				onclick={() => show(selectedSlideIndex - 1)}
 				><ChevronLeft height="1.2em" /></IconButton
 			>
 		</div>
@@ -252,7 +309,8 @@
 			<IconButton
 				alt={m.next_slide()}
 				padding="0.2em"
-				onclick={() => changeSelected(selectedSlideIndex + 1)}
+				disabled={selectedSlideIndex >= slides.length - 1}
+				onclick={() => show(selectedSlideIndex + 1)}
 				><ChevronRight height="1.2em" /></IconButton
 			>
 		</div>
@@ -260,7 +318,8 @@
 			<IconButton
 				alt={m.last_slide()}
 				padding="0.2em"
-				onclick={() => changeSelected(slides.length - 1)}><LastPage height="1.2em" /></IconButton
+				disabled={selectedSlideIndex >= slides.length - 1}
+				onclick={() => show(slides.length - 1)}><LastPage height="1.2em" /></IconButton
 			>
 		</div>
 	</div>
@@ -317,6 +376,15 @@
 		white-space: nowrap;
 		text-align: center;
 		font-weight: bold;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	.notice:not(:empty) {

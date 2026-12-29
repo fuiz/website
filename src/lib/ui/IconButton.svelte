@@ -4,6 +4,8 @@
 	let {
 		children,
 		alt,
+		label = undefined,
+		tabindex = undefined,
 		disabled = false,
 		padding = '0',
 		onclick,
@@ -14,6 +16,9 @@
 	}: {
 		children: Snippet;
 		alt: string;
+		/** Its name for screen readers, where `alt` alone doesn't say what it is about */
+		label?: string;
+		tabindex?: number;
 		disabled?: boolean;
 		padding?: string;
 		onclick?: () => void;
@@ -33,7 +38,9 @@
 	{onmouseover}
 	{onmouseenter}
 	{onfocus}
+	{tabindex}
 	title={alt}
+	aria-label={label}
 >
 	{@render children()}
 </button>

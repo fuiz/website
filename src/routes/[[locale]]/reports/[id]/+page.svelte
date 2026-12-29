@@ -16,6 +16,7 @@
 		findCreationByUniqueId,
 		getReport,
 		loadDatabase,
+		loadLocalOnly,
 		type ReportId
 	} from '$lib/storage';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
@@ -36,7 +37,7 @@
 	let deleteDialog = $state<ConfirmationDialog>();
 
 	async function load(id: ReportId) {
-		const database = await loadDatabase();
+		const database = await loadLocalOnly();
 		const report = await getReport(id, database);
 		if (!report) return undefined;
 		const origin = report.fuizUniqueId
@@ -51,13 +52,14 @@
 
 	async function remove() {
 		await deleteReport(id, await loadDatabase());
-		await goto(resolve(localizeHref('/reports')));
+		// so that going back doesn't lead to a report that is gone
+		await goto(resolve(localizeHref('/reports')), { replaceState: true });
 	}
 </script>
 
 <svelte:head>
-	<title>{pageTitle}</title>
-	<meta property="og:title" content={pageTitle} />
+	<title>{pageTitle.trim() || m.untitled()}</title>
+	<meta property="og:title" content={pageTitle.trim() || m.untitled()} />
 </svelte:head>
 
 {#snippet missing()}
@@ -85,7 +87,8 @@
 
 			<TypicalPage>
 				<div class="wrapper">
-					<ReportTitle {id} {report} />
+					<h1 class="sr-only">{pageTitle.trim() || m.untitled()}</h1>
+					<ReportTitle {id} {report} bind:title={pageTitle} />
 					<div class="when">
 						{m.played_on({ date: dateFormat.format(report.playedAt) })}
 						{#if report.gameCode}
@@ -104,7 +107,7 @@
 					<div class="actions">
 						<div class="action-container">
 							<FancyButton height="100%"
-								onclick={() => downloadResults(report)}
+								onclick={() => downloadResults({ ...report, title: pageTitle })}
 							>
 								<div class="action">
 									<Download height="1.1em" width="1.1em" />
@@ -115,7 +118,7 @@
 						{#if hasResponses(report)}
 							<div class="action-container">
 								<FancyButton height="100%"
-									onclick={() => downloadResponses(report)}
+									onclick={() => downloadResponses({ ...report, title: pageTitle })}
 								>
 									<div class="action">
 										<Download height="1.1em" width="1.1em" />
@@ -169,6 +172,20 @@
 		max-width: 70ch;
 		margin: 1em auto;
 		padding: 0 0.4em;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.notice :global(svg) {
+		flex: none;
 	}
 
 	.when {

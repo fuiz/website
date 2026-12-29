@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'bun:test';
+import { matchesLanguage } from '../src/lib/contentLanguages';
+
+describe('finding a language', () => {
+	it('goes by its own name, its name here, and its code', () => {
+		expect(matchesLanguage('deutsch', 'de', 'en')).toBe(true);
+		expect(matchesLanguage('Germ', 'de', 'en')).toBe(true);
+		expect(matchesLanguage('de', 'de', 'en')).toBe(true);
+		expect(matchesLanguage('french', 'de', 'en')).toBe(false);
+	});
+
+	it('does without accents, on either side', () => {
+		expect(matchesLanguage('francais', 'fr', 'en')).toBe(true);
+		expect(matchesLanguage('Français', 'fr', 'en')).toBe(true);
+		expect(matchesLanguage('espanol', 'es', 'en')).toBe(true);
+	});
+
+	it('finds everything with nothing typed', () => {
+		expect(matchesLanguage('  ', 'pl', 'en')).toBe(true);
+	});
+});

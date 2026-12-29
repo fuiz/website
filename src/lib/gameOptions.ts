@@ -72,6 +72,17 @@ export function lastGameOptions(): GameOptions {
 	}
 }
 
+const MUSIC_KEY = 'music';
+
+/** Whether the music was left on; a host who mutes it doesn't want it back with the next game. */
+export function musicWasOn(): boolean {
+	return remembered.get(MUSIC_KEY) !== 'off';
+}
+
+export function rememberMusic(on: boolean) {
+	remembered.set(MUSIC_KEY, on ? 'on' : 'off');
+}
+
 export function rememberGameOptions(options: GameOptions) {
 	remembered.set(KEY, JSON.stringify(options));
 }

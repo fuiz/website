@@ -45,7 +45,8 @@
 		hug?: boolean;
 		/** When set, dragging on the image draws a new target of this kind. */
 		tool?: PinTool | undefined;
-		onpick?: (point: PinPoint) => void;
+		/** `undefined` takes the pin away again, when a touch turns out to be a zoom. */
+		onpick?: (point: PinPoint | undefined) => void;
 		ondraw?: (shape: PinShape) => void;
 	} = $props();
 
@@ -108,6 +109,18 @@
 		if (image?.naturalWidth) {
 			natural = { width: image.naturalWidth, height: image.naturalHeight };
 		}
+	}
+
+	const RETRIES = 8;
+	let tries = 0;
+
+	/** A picture lost to a bad connection is asked for again: without it there is no answering. */
+	function retry(image: HTMLImageElement) {
+		if (tries++ >= RETRIES) return;
+		setTimeout(() => {
+			// biome-ignore lint/correctness/noSelfAssign: setting it again is what loads it again
+			if (image.isConnected) image.src = image.src;
+		}, 500 * tries);
 	}
 
 	/** `undefined` until both boxes are known; the image sizes itself until then. */
@@ -185,13 +198,39 @@
 			draft = tool === 'Polygon' ? { Polygon: { points: [point] } } : shapeBetween(point, point);
 			return;
 		}
-		if (interactive) {
-			const point = pointFrom(event.clientX, event.clientY);
-			if (point) onpick?.(point);
+		if (!interactive || event.button !== 0) return;
+		// A second finger is there to zoom in, so the first one wasn't placing the pin.
+		if (!event.isPrimary) {
+			undoPlacing();
+			return;
 		}
+		const point = pointFrom(event.clientX, event.clientY);
+		if (!point) return;
+		placing = { pointer: event.pointerId, before: myPin };
+		try {
+			(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+		} catch {
+			/* the pin is placed all the same */
+		}
+		onpick?.(point);
+	}
+
+	/** The pin under the finger, and where it was before, for a touch that becomes a zoom. */
+	let placing: { pointer: number; before: PinPoint | undefined } | undefined;
+
+	function undoPlacing() {
+		if (!placing) return;
+		const { before } = placing;
+		placing = undefined;
+		onpick?.(before);
 	}
 
 	function handlePointerMove(event: PointerEvent) {
+		if (placing?.pointer === event.pointerId) {
+			const point = pointFrom(event.clientX, event.clientY);
+			if (point) onpick?.(point);
+			return;
+		}
 		if (!drawing || !dragStart) return;
 		const point = pointFrom(event.clientX, event.clientY);
 		if (!point) return;
@@ -203,12 +242,18 @@
 	}
 
 	function handlePointerUp() {
+		placing = undefined;
 		if (!drawing || !dragStart) return;
 		dragStart = undefined;
 		const finished = draft;
 		draft = undefined;
 		// A tap rather than a drag leaves nothing worth keeping.
 		if (finished && !isEmpty(finished)) ondraw?.(finished);
+	}
+
+	function handlePointerCancel() {
+		undoPlacing();
+		handlePointerUp();
 	}
 
 	function isEmpty(candidate: PinShape): boolean {
@@ -269,12 +314,14 @@
 			class:drawing
 			class:measured={fitted !== undefined}
 			role={interactive ? 'application' : 'img'}
-			aria-label={interactive ? m.pin_place_hint() : info.alt}
+			aria-label={interactive
+				? [info.alt, m.pin_place_hint()].filter(Boolean).join('. ')
+				: info.alt}
 			tabindex={interactive ? 0 : undefined}
 			onpointerdown={handlePointerDown}
 			onpointermove={handlePointerMove}
 			onpointerup={handlePointerUp}
-			onpointercancel={handlePointerUp}
+			onpointercancel={handlePointerCancel}
 			onkeydown={handleKeydown}
 			style:width={fitted ? `${fitted.width}px` : undefined}
 			style:height={fitted ? `${fitted.height}px` : undefined}
@@ -285,6 +332,7 @@
 				alt={info.alt}
 				draggable="false"
 				onload={() => measure(imageEl)}
+				onerror={(event) => retry(event.currentTarget as HTMLImageElement)}
 			/>
 
 			{#if visibleShape}
@@ -358,8 +406,12 @@
 		max-width: 100%;
 		line-height: 0;
 		border-radius: 0.5em;
-		overflow: hidden;
 		touch-action: none;
+	}
+
+	/* Two fingers still zoom in, for a small spot on a phone. */
+	.frame.interactive {
+		touch-action: pinch-zoom;
 	}
 
 	/* Once both boxes are known the frame *is* the picture, at the size that
@@ -387,6 +439,8 @@
 		height: auto;
 		user-select: none;
 		-webkit-user-drag: none;
+		/* Rounded here, as rounding the frame would cut off pins near the top. */
+		border-radius: inherit;
 	}
 
 	/* Afterwards the frame is already the picture's shape, so filling it neither

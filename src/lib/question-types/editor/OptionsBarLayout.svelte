@@ -45,5 +45,10 @@
 		.options:has(> :global(:nth-child(10))) {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
+
+		/* An odd one out takes the whole last row, rather than leaving a hole beside it */
+		.options > :global(.trigger:nth-child(4n + 1):nth-last-child(2)) {
+			grid-column: 1 / -1;
+		}
 	}
 </style>

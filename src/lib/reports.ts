@@ -131,7 +131,8 @@ export function averageScore(report: ReportBody): number {
 
 /** The question the most players got wrong, or undefined when there's nothing to rank. */
 export function hardestQuestion(report: ReportBody): QuestionRow | undefined {
-	const rows = questionRows(report).filter((row) => row.scored);
+	// one everybody got right is not hard, however the rest went
+	const rows = questionRows(report).filter((row) => row.scored && row.accuracy < 1);
 	if (rows.length === 0) return undefined;
 	return toSorted(rows, (a, b) => a.accuracy - b.accuracy)[0];
 }

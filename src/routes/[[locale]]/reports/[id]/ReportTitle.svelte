@@ -6,21 +6,37 @@
 	import { debounce } from '$lib/util';
 	import Edit from '~icons/material-symbols/edit-outline';
 
-	let { id, report }: { id: ReportId; report: InternalReport } = $props();
+	let {
+		id,
+		report,
+		title = $bindable()
+	}: { id: ReportId; report: InternalReport; title: string } = $props();
 
-	// The stored record is tracked locally so each save builds on the version it produced;
+	// The stored record is tracked here so each save builds on the version it produced;
 	// the prop is only ever the starting point, so the initial read is deliberate.
-	let current = $state(untrack(() => report));
-	let title = $state(untrack(() => report.title));
+	let current = untrack(() => report);
+	const opened = loadDatabase();
+	// said where it is used; without this it would also count as unhandled
+	opened.catch(() => {});
+
+	/** One save at a time, or two would build on the same version. */
+	let saving: Promise<void> = Promise.resolve();
+
+	async function save() {
+		if (title === current.title) return;
+		try {
+			current = await updateReport(id, { ...current, title }, await opened);
+			failed = false;
+		} catch (error) {
+			console.error('Failed to rename report', error);
+			failed = true;
+		}
+	}
+
+	let failed = $state(false);
 
 	const persist = debounce(() => {
-		if (title === current.title) return;
-		loadDatabase()
-			.then((database) => updateReport(id, { ...current, title }, database))
-			.then((updated) => {
-				current = updated;
-			})
-			.catch((error) => console.error('Failed to rename report', error));
+		saving = saving.then(save);
 	}, 600);
 
 	$effect(() => {
@@ -33,6 +49,8 @@
 	onDestroy(persist.flush);
 </script>
 
+<svelte:window onpagehide={persist.flush} />
+
 <div class="title-row">
 	<Edit height="1em" width="1em" />
 	<Textbox
@@ -43,6 +61,9 @@
 		maxLength={100}
 	/>
 </div>
+{#if failed}
+	<p class="failed" role="alert">{m.save_report_failed()}</p>
+{/if}
 
 <style>
 	.title-row {
@@ -59,6 +80,12 @@
 		flex: none;
 		/* Centred on the title's first line. */
 		margin-top: 0.3em;
+	}
+
+	.failed {
+		margin: 0;
+		font-size: 0.8em;
+		color: var(--danger);
 	}
 
 	@media print {

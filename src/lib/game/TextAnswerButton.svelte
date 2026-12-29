@@ -29,10 +29,10 @@
 <div class="root" style:--opacity={opacity}>
 	<FancyButton type="button" {onclick} palette={index} height="100%">
 		<div class="row" data-spoken>
-			<div id="icon" class="icon">
+			<div class="icon">
 				<symbol.icon title={symbol.label()} height="1em" width="1em" />
 			</div>
-			<div id="text" class="text" dir="auto">
+			<div class="text" dir="auto">
 				{#if fit}
 					<FitText text={answerText} metrics={fit} />
 				{:else}
@@ -79,6 +79,8 @@
 		display: flex;
 		justify-content: center;
 		align-items: center;
+		/* The symbol keeps the other end off the edge. */
+		padding-inline-end: 0.3em;
 		word-break: break-word;
 		container-type: inline-size;
 	}

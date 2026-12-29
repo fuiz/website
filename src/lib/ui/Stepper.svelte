@@ -16,6 +16,8 @@
 		onchange?: (value: number) => void;
 	} = $props();
 
+	const id = $props.id();
+
 	function set(n: number) {
 		value = n;
 		onchange?.(n);
@@ -23,15 +25,15 @@
 </script>
 
 <div class="group">
-	<span class="label">{@render children?.()}</span>
-	<div class="stepper">
+	<span class="label" id="{id}-label">{@render children?.()}</span>
+	<div class="stepper" role="group" aria-labelledby="{id}-label">
 		<button
 			type="button"
 			disabled={value <= min}
 			aria-label={m.decrease()}
 			onclick={() => set(value - 1)}>−</button
 		>
-		<span class="value">{value}</span>
+		<span class="value" role="status">{value}</span>
 		<button
 			type="button"
 			disabled={value >= max}

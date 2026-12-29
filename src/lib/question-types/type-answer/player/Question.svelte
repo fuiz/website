@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { env } from '$env/dynamic/public';
+	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
 	import type { Media } from '$lib/types';
@@ -21,6 +22,8 @@
 		media: Media | undefined;
 		onanswer: (answer: string) => void;
 	} = $props();
+
+	let answer = $derived(value.trim());
 </script>
 
 <svelte:head>
@@ -33,16 +36,25 @@
 	{/if}
 </svelte:head>
 
-<AnswerStage {name} {score} {questionText} {media} onsubmit={() => onanswer(value)}>
+<AnswerStage
+	{name}
+	{score}
+	{questionText}
+	{media}
+	onsubmit={() => {
+		if (answer !== '') onanswer(answer);
+	}}
+>
 	<Textfield
 		id="answer"
 		placeholder={m.answer_text()}
-		required
-		showInvalid={false}
+		required={false}
 		disabled={false}
+		maxLength={limits.fuiz.maxAnswerTextLength}
+		literal
 		bind:value
 	/>
-	<FancyButton>
+	<FancyButton disabled={answer === ''}>
 		<div class="submit">{m.submit()}</div>
 	</FancyButton>
 </AnswerStage>
