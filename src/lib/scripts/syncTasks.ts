@@ -2,6 +2,7 @@
  * The units of work of a library sync, small enough for any one request:
  *
  *  - `fuiz`: sync the fuiz in one directory
+ *  - `fuizzes`: sync several fuizzes at one commit, reading their configs in one request
  *  - `list`: read one page of a directory in the repository, and queue what it holds that
  *    changed: fuizzes whose tree id differs from the one synced, and grouping directories
  *    to list in turn. A fuiz that only moved has its path updated on the spot.
@@ -20,7 +21,7 @@
 
 import type { BaseBlobStorage } from '$lib/blob/base';
 import type { BaseDatabase } from '$lib/db/base';
-import type { BaseGitClient } from '$lib/git/base';
+import { type BaseGitClient, MAX_TEXT_FILES, RateLimitError } from '$lib/git/base';
 import { fuizDirectories, fuizIdOf, isFuizId } from '$lib/libraryPaths';
 import { syncSingleFuiz } from './syncLibrary';
 
@@ -44,6 +45,14 @@ export type FuizTask = {
 	sync_id?: string;
 };
 
+export type FuizzesTask = {
+	kind: 'fuizzes';
+	/** The commit all of them are synced from */
+	commit_sha: string;
+	/** At most MAX_TEXT_FILES */
+	fuizzes: FuizTask[];
+};
+
 export type ListTask = {
 	kind: 'list';
 	/** The directory to list ('' for the repository root) */
@@ -64,7 +73,7 @@ export type SweepTask = {
 	sync_id: string;
 };
 
-export type SyncTask = FuizTask | ListTask | SweepTask;
+export type SyncTask = FuizTask | FuizzesTask | ListTask | SweepTask;
 
 export type SyncDeps = {
 	client: BaseGitClient;
@@ -139,15 +148,62 @@ export async function runTask(
 ): Promise<{ outcome: TaskOutcome; next: SyncTask[] }> {
 	if (task.kind === 'list') return { outcome: 'listed', next: await listPage(task, deps) };
 	if (task.kind === 'sweep') return { outcome: 'swept', next: await sweep(task, deps) };
-	const outcome = await syncSingleFuiz(task.path, deps.client, deps.bucket, deps.database, {
+	if (task.kind === 'fuizzes') return { outcome: 'synced', next: await syncFuizzes(task, deps) };
+	return { outcome: await syncFuiz(task, deps), next: [] };
+}
+
+const syncFuiz = (task: FuizTask, deps: SyncDeps, config?: string) =>
+	syncSingleFuiz(task.path, deps.client, deps.bucket, deps.database, {
 		commitSha: task.commit_sha ?? undefined,
 		commitDate: task.commit_date ? new Date(task.commit_date) : undefined,
 		treeSha: task.tree_sha ?? undefined,
 		force: task.force,
 		otherDirectories: task.same_id,
-		syncId: task.sync_id
+		syncId: task.sync_id,
+		config
 	});
-	return { outcome, next: [] };
+
+/** How many fuizzes of a `fuizzes` task sync at once */
+const FUIZZES_AT_ONCE = 5;
+
+/**
+ * Syncs the fuizzes of one task. One that fails is returned as a task of its own, so it is
+ * retried without the others. A rate limit fails the whole task, once the fuizzes under way
+ * are done: the retry skips the ones already synced.
+ */
+async function syncFuizzes(task: FuizzesTask, deps: SyncDeps): Promise<SyncTask[]> {
+	const configPath = (fuiz: FuizTask) => `${fuiz.path}/config.toml`;
+	let configs = new Map<string, string>();
+	try {
+		configs = await deps.client.getTextFiles(task.fuizzes.map(configPath), task.commit_sha);
+	} catch (err) {
+		if (err instanceof RateLimitError) throw err;
+		// each fuiz then reads its own
+		console.error('Failed to read configs together:', err);
+	}
+
+	const failed: FuizTask[] = [];
+	const waiting = [...task.fuizzes];
+	let rateLimit: RateLimitError | undefined;
+	const worker = async () => {
+		while (!rateLimit) {
+			const fuiz = waiting.shift();
+			if (!fuiz) return;
+			try {
+				await syncFuiz(fuiz, deps, configs.get(configPath(fuiz)));
+			} catch (err) {
+				if (err instanceof RateLimitError) {
+					rateLimit = err;
+				} else {
+					console.error(`Failed to sync ${fuiz.path}, retrying it on its own:`, err);
+					failed.push(fuiz);
+				}
+			}
+		}
+	};
+	await Promise.all(Array.from({ length: FUIZZES_AT_ONCE }, worker));
+	if (rateLimit) throw rateLimit;
+	return failed;
 }
 
 async function listPage(task: ListTask, { client, database }: SyncDeps): Promise<SyncTask[]> {
@@ -170,13 +226,14 @@ async function listPage(task: ListTask, { client, database }: SyncDeps): Promise
 	const ids = fuizzes.map((d) => fuizIdOf(d.path));
 	await database.markSeen(ids, task.sync_id);
 	const states = new Map((await database.getSyncStates(ids)).map((s) => [s.id, s]));
+	const changed: FuizTask[] = [];
 	for (const fuiz of fuizzes) {
 		const state = states.get(fuizIdOf(fuiz.path));
 		if (!task.force && state?.git_tree_sha === fuiz.sha) {
 			if (state.path !== fuiz.path) await database.updatePath(state.id, fuiz.path);
 			continue;
 		}
-		next.push({
+		changed.push({
 			kind: 'fuiz',
 			path: fuiz.path,
 			commit_sha: task.commit_sha,
@@ -184,6 +241,14 @@ async function listPage(task: ListTask, { client, database }: SyncDeps): Promise
 			tree_sha: fuiz.sha,
 			force: task.force,
 			sync_id: task.sync_id
+		});
+	}
+
+	for (let i = 0; i < changed.length; i += MAX_TEXT_FILES) {
+		next.push({
+			kind: 'fuizzes',
+			commit_sha: task.commit_sha,
+			fuizzes: changed.slice(i, i + MAX_TEXT_FILES)
 		});
 	}
 

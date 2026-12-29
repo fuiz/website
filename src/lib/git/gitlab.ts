@@ -22,8 +22,7 @@ async function fetchWithRetry(
 		const response = await fetch(url, init);
 		if (response.status !== 429) return response;
 		const retryAfter = Number(response.headers.get('retry-after'));
-		const delaySeconds =
-			Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 60) : 2 ** attempt;
+		const delaySeconds = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 2 ** attempt;
 		const limit = response.headers.get('ratelimit-name') ?? 'unnamed limit';
 		if (delaySeconds > maxWait || attempt >= attempts) {
 			throw new RateLimitError(delaySeconds, limit);
@@ -154,17 +153,6 @@ export class GitLabClient extends BaseGitClient {
 		path: string,
 		ref: string = 'main'
 	): Promise<Uint8Array<ArrayBuffer> | null> {
-		// A public repository serves files without the API, outside the bot's API rate limits.
-		// One try only: anything but the file itself falls back to the API.
-		const publicFile = await fetch(
-			`https://gitlab.com/${this.repoOwner}/${this.repoName}/-/raw/${encodeURIComponent(ref)}/${path.split('/').map(encodeURIComponent).join('/')}`,
-			{ redirect: 'manual', signal: AbortSignal.timeout(10_000) }
-		).catch(() => undefined);
-		if (publicFile && !publicFile.ok) {
-			console.warn(`GitLab raw ${publicFile.status}: ${path}`);
-		}
-		if (publicFile?.ok) return await publicFile.bytes();
-
 		const encodedPath = encodeURIComponent(path);
 		const response = await fetchWithRetry(
 			`${this.apiBase}/projects/${this.projectPath}/repository/files/${encodedPath}/raw?ref=${ref}`,
@@ -185,6 +173,55 @@ export class GitLabClient extends BaseGitClient {
 		}
 
 		return await response.bytes();
+	}
+
+	async getTextFiles(paths: string[], ref: string = 'main'): Promise<Map<string, string>> {
+		const response = await fetchWithRetry(
+			'https://gitlab.com/api/graphql',
+			{
+				method: 'POST',
+				headers: {
+					Authorization: `Bearer ${this.tokens.access_token}`,
+					'Content-Type': 'application/json'
+				},
+				body: JSON.stringify({
+					query: `query ($project: ID!, $ref: String!, $paths: [String!]!) {
+						project(fullPath: $project) {
+							repository { blobs(ref: $ref, paths: $paths) { nodes { path rawSize rawTextBlob } } }
+						}
+					}`,
+					variables: { project: `${this.repoOwner}/${this.repoName}`, ref, paths }
+				})
+			},
+			this.maxRateLimitWait
+		);
+		if (!response.ok) {
+			throw new Error(`Failed to get files: ${response.status} ${response.statusText}`);
+		}
+		const { data, errors } = (await response.json()) as {
+			data?: {
+				project: {
+					repository: {
+						blobs: {
+							nodes: { path: string; rawSize: string | number; rawTextBlob: string | null }[];
+						};
+					};
+				} | null;
+			};
+			errors?: { message: string }[];
+		};
+		if (!data?.project) {
+			throw new Error(`Failed to get files: ${errors?.[0]?.message ?? 'project not found'}`);
+		}
+		const size = (content: string) => new TextEncoder().encode(content).length;
+		const files = new Map<string, string>();
+		for (const { path, rawSize, rawTextBlob } of data.project.repository.blobs.nodes) {
+			// a size that differs means the text was cut short or isn't valid UTF-8
+			if (rawTextBlob !== null && size(rawTextBlob) === Number(rawSize)) {
+				files.set(path, rawTextBlob);
+			}
+		}
+		return files;
 	}
 
 	async getFileCommitInfo(

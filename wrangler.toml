@@ -46,14 +46,15 @@ binding = "PUBLISH_JOBS"
 id = "6f60c7ca01bb45ba84f5ccb5c16eb4b6"
 
 # Library sync tasks (src/lib/scripts/syncQueue.ts), consumed by worker/index.ts. One batch
-# at a time, so the sync stays within GitLab's rate limits.
+# at a time, its tasks together: up to 5 x 25 fuizzes, which stays within GitLab's rate limits
+# and the Worker's limit of 1,000 requests per run.
 [[queues.producers]]
 binding = "SYNC_QUEUE"
 queue = "fuiz-library-sync"
 
 [[queues.consumers]]
 queue = "fuiz-library-sync"
-max_batch_size = 10
+max_batch_size = 5
 max_batch_timeout = 5
 max_concurrency = 1
 max_retries = 8

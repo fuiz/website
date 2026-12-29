@@ -2,10 +2,9 @@
  * The Worker: the SvelteKit app (built by adapter-cloudflare into .svelte-kit/cloudflare),
  * plus the consumer of the library sync queue.
  *
- * Each queued sync task is handed to the app at POST /api/library/sync-task, one at a time,
- * so the sync runs with the same code, bindings and configuration as the rest of the site.
- * A task GitLab rate limited is retried, with the rest of its batch, after the pause GitLab
- * asks for; a failed one is retried with a growing delay, and after max_retries
+ * Each queued sync task is handed to the app at POST /api/library/sync-task, a batch
+ * at a time, so the sync runs with the same code, bindings and configuration as the rest of the site.
+ * A task GitLab rate limited is retried after the pause GitLab asks for; a failed one is retried with a growing delay, and after max_retries
  * (wrangler.toml) it moves to the dead-letter queue.
  *
  * A daily cron trigger starts a full sync, which picks up any push whose webhook was lost and
@@ -41,7 +40,7 @@ export default {
 	},
 
 	async queue(batch: MessageBatch<unknown>, env: Env, ctx: ExecutionContext): Promise<void> {
-		for (const message of batch.messages) {
+		const run = async (message: (typeof batch.messages)[number]): Promise<void> => {
 			const response: Response = await app.fetch(
 				new Request('https://sync.internal/api/library/sync-task', {
 					method: 'POST',
@@ -56,15 +55,22 @@ export default {
 			);
 			if (response.ok) {
 				message.ack();
-				continue;
+				return;
 			}
 			if (response.status === 429) {
 				const delaySeconds = Number(response.headers.get('Retry-After')) || 60;
-				batch.retryAll({ delaySeconds });
+				message.retry({ delaySeconds: Math.min(delaySeconds, 3600) });
 				return;
 			}
 			console.error(`Sync task failed: ${response.status} ${await response.text()}`);
 			message.retry({ delaySeconds: Math.min(30 * 2 ** (message.attempts - 1), 3600) });
-		}
+		};
+		// one that throws leaves the others alone; the queue retries it
+		const results = await Promise.allSettled(batch.messages.map(run));
+		results.forEach((result, i) => {
+			if (result.status === 'fulfilled') return;
+			console.error('Sync task threw:', result.reason);
+			batch.messages[i].retry({ delaySeconds: 60 });
+		});
 	}
 };

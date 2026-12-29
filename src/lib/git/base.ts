@@ -22,6 +22,9 @@ export class RateLimitError extends Error {
 /** A directory in the repository, with the hash of its contents (its Git tree id) */
 export type TreeEntry = { path: string; sha: string };
 
+/** Most files to ask getTextFiles for at once: GitLab's query cost limit allows about 50 */
+export const MAX_TEXT_FILES = 25;
+
 export abstract class BaseGitClient {
 	protected tokens: OAuthTokens;
 	protected repoOwner: string;
@@ -64,6 +67,15 @@ export abstract class BaseGitClient {
 	 * @returns File content or null if file not found (404)
 	 */
 	abstract getFileContent(path: string, ref?: string): Promise<Uint8Array<ArrayBuffer> | null>;
+
+	/**
+	 * Get several text files in one request
+	 * @param paths File paths relative to repo root, at most MAX_TEXT_FILES
+	 * @param ref Branch, tag, or commit SHA (defaults to default branch)
+	 * @returns The contents by path. A file that is missing, or that couldn't be read whole
+	 * this way, is left out: getFileContent tells which.
+	 */
+	abstract getTextFiles(paths: string[], ref?: string): Promise<Map<string, string>>;
 
 	/**
 	 * Get commit information for a file (SHA, first commit date, last commit date)

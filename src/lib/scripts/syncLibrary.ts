@@ -231,7 +231,8 @@ export async function syncSingleFuiz(
 		treeSha,
 		force = false,
 		otherDirectories = [],
-		syncId
+		syncId,
+		config
 	}: {
 		commitSha?: string;
 		commitDate?: Date;
@@ -241,6 +242,8 @@ export async function syncSingleFuiz(
 		otherDirectories?: string[];
 		/** The full sync this is part of, which then counts the fuiz as found */
 		syncId?: string;
+		/** The config at `commitSha`, when it was read already */
+		config?: string;
 	}
 ): Promise<'synced' | 'unchanged' | 'deleted'> {
 	const fuizId = fuizIdOf(directory);
@@ -251,13 +254,16 @@ export async function syncSingleFuiz(
 		return 'unchanged';
 	}
 	if (existing && commitDate && new Date(existing.updated_at) > commitDate) {
-		commitSha = commitDate = treeSha = undefined;
+		commitSha = commitDate = treeSha = config = undefined;
 	}
 
 	const configPath = `${directory}/config.toml`;
-	const configContentBytes = await client.getFileContent(configPath, commitSha);
+	if (config === undefined) {
+		const bytes = await client.getFileContent(configPath, commitSha);
+		if (bytes) config = new TextDecoder().decode(bytes);
+	}
 
-	if (!configContentBytes) {
+	if (config === undefined) {
 		// A fuiz moved to another directory is synced from there, keeping its statistics
 		const movedAway =
 			(existing?.path ?? existing?.id) !== directory ||
@@ -285,7 +291,7 @@ export async function syncSingleFuiz(
 	await processFuizConfig(
 		fuizId,
 		directory,
-		new TextDecoder().decode(configContentBytes),
+		config,
 		client,
 		bucket,
 		database,

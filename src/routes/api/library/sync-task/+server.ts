@@ -43,7 +43,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			);
 		}
 		console.error(
-			`Sync task failed (${task.kind} ${'path' in task ? task.path : task.sync_id}):`,
+			`Sync task failed (${task.kind} ${'path' in task ? task.path : 'sync_id' in task ? task.sync_id : task.fuizzes[0]?.path}):`,
 			err
 		);
 		return json({ error: String(err) }, { status: 500 });

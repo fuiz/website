@@ -6,9 +6,10 @@ import { join } from 'node:path';
 import { FilesystemBlobStorage } from '../src/lib/blob/filesystem';
 import { SQLiteDatabase } from '../src/lib/db/sqlite';
 import { type BaseGitClient, RateLimitError, type TreeEntry } from '../src/lib/git/base';
-import { drainSyncQueue } from '../src/lib/scripts/syncQueue';
+import { DatabaseSyncQueue, drainSyncQueue } from '../src/lib/scripts/syncQueue';
 import {
 	type FuizTask,
+	type FuizzesTask,
 	type ListTask,
 	MAX_PUSHED_FUIZZES,
 	pushTasks,
@@ -37,6 +38,8 @@ class FakeGit {
 	files: Record<string, string> = {};
 	/** Paths read, to check what a sync fetched */
 	reads: string[] = [];
+	/** Paths read together */
+	batches: string[][] = [];
 	/** Throws a rate limit on the next request when set */
 	rateLimit = false;
 	pageSize = 100;
@@ -57,6 +60,11 @@ class FakeGit {
 		this.limited();
 		this.reads.push(path);
 		return path in this.files ? new TextEncoder().encode(this.files[path]) : null;
+	}
+	async getTextFiles(paths: string[]) {
+		this.limited();
+		this.batches.push(paths);
+		return new Map(paths.filter((p) => p in this.files).map((p) => [p, this.files[p]]));
 	}
 	async getBranchHead() {
 		return { sha: 'head', date: new Date('2026-01-01') };
@@ -102,6 +110,12 @@ const fuiz = (path: string, fields: Partial<FuizTask> = {}): FuizTask => ({
 	...fields
 });
 
+const fuizzes = (...tasks: FuizTask[]): FuizzesTask => ({
+	kind: 'fuizzes',
+	commit_sha: 'head',
+	fuizzes: tasks
+});
+
 /** Syncs a fuiz into the library as it is in `git` */
 async function synced(path: string, tree: string) {
 	git.files[`${path}/config.toml`] = config(path);
@@ -126,7 +140,7 @@ describe('list tasks', () => {
 		// the last page of the listing also starts the sweep
 		const community = await runTask(list('community'), deps);
 		expect(community.next).toEqual([
-			fuiz(`community/${B}`, { tree_sha: 'tree-b', sync_id: 'sync-1' }),
+			fuizzes(fuiz(`community/${B}`, { tree_sha: 'tree-b', sync_id: 'sync-1' })),
 			{ kind: 'sweep', sync_id: 'sync-1' }
 		]);
 	});
@@ -153,7 +167,7 @@ describe('list tasks', () => {
 		expect(first.next[0]).toEqual(list('community', 2));
 		const second = await runTask(list('community', 2), deps);
 		expect(second.next).toEqual([
-			fuiz(`community/${B}`, { tree_sha: 'tree-b', sync_id: 'sync-1' }),
+			fuizzes(fuiz(`community/${B}`, { tree_sha: 'tree-b', sync_id: 'sync-1' })),
 			{ kind: 'sweep', sync_id: 'sync-1' }
 		]);
 	});
@@ -163,7 +177,7 @@ describe('list tasks', () => {
 		git.trees.community = [{ path: `community/${A}`, sha: 'tree-a' }];
 		const { next } = await runTask({ ...list('community'), force: true }, deps);
 		expect(next[0]).toEqual(
-			fuiz(`community/${A}`, { tree_sha: 'tree-a', force: true, sync_id: 'sync-1' })
+			fuizzes(fuiz(`community/${A}`, { tree_sha: 'tree-a', force: true, sync_id: 'sync-1' }))
 		);
 	});
 });
@@ -254,6 +268,92 @@ describe('fuiz tasks', () => {
 		const gone = await runTask(fuiz(`community/${C}`, { force: true }), deps);
 		expect(gone.outcome).toBe('deleted');
 		expect(await db.getExistingStats(C)).toBeNull();
+	});
+});
+
+describe('fuizzes tasks', () => {
+	const [a, b, c] = [A, B, C].map((id) => `generated/x/${id}`);
+	const three = () =>
+		fuizzes(fuiz(a, { tree_sha: 'ta' }), fuiz(b, { tree_sha: 'tb' }), fuiz(c, { tree_sha: 'tc' }));
+
+	beforeEach(() => {
+		for (const path of [a, b, c]) git.files[`${path}/config.toml`] = config(path);
+	});
+
+	it('reads the configs in one request', async () => {
+		expect((await runTask(three(), deps)).next).toEqual([]);
+		expect(git.batches).toHaveLength(1);
+		expect(git.reads).toEqual([]);
+		for (const id of [A, B, C]) expect((await db.getById(id))?.title).toBe(`generated/x/${id}`);
+	});
+
+	it('reads each config on its own when that fails, and deletes a fuiz that is gone', async () => {
+		await runTask(three(), deps);
+		delete git.files[`${b}/config.toml`];
+		git.getTextFiles = async () => {
+			throw new Error('query refused');
+		};
+		const again = three();
+		for (const task of again.fuizzes) task.force = true;
+		expect((await runTask(again, deps)).next).toEqual([]);
+		expect(git.reads.sort()).toEqual([a, b, c].map((p) => `${p}/config.toml`).sort());
+		expect(await db.getExistingStats(A)).not.toBeNull();
+		expect(await db.getExistingStats(B)).toBeNull();
+	});
+
+	it('returns a fuiz that fails as a task of its own', async () => {
+		git.files[`${b}/config.toml`] = 'not = = toml';
+		const { next } = await runTask(three(), deps);
+		expect(next).toEqual([fuiz(b, { tree_sha: 'tb' })]);
+		expect(await db.getExistingStats(C)).not.toBeNull();
+	});
+
+	it('passes on a rate limit, and skips the fuizzes already synced when retried', async () => {
+		await runTask(fuiz(a, { tree_sha: 'ta' }), deps);
+		git.rateLimit = true;
+		await expect(runTask(three(), deps)).rejects.toBeInstanceOf(RateLimitError);
+		git.rateLimit = false;
+		git.files[`${a}/config.toml`] = config('must not be read');
+		await runTask(three(), deps);
+		expect((await db.getById(A))?.title).toBe(a);
+		expect(await db.getExistingStats(C)).not.toBeNull();
+	});
+
+	it('does not use the config read when a newer version was synced already', async () => {
+		const newer = { commit_sha: 'fix', commit_date: '2026-01-02T00:00:00.000Z' };
+		git.files[`${a}/config.toml`] = config('Fixed');
+		await runTask(fuiz(a, { ...newer, force: true }), deps);
+		git.getTextFiles = async (paths) => new Map(paths.map((p) => [p, config('Old')]));
+		await runTask(fuizzes(fuiz(a, { tree_sha: 'ta' })), deps);
+		expect((await db.getById(A))?.title).toBe('Fixed');
+	});
+
+	it('waits in the sync table as single fuizzes', async () => {
+		await new DatabaseSyncQueue(db, deps.bucket, () => {}).send([three()]);
+		expect((await db.nextQueuedSyncs(10)).map((q) => q.path).sort()).toEqual([a, b, c].sort());
+	});
+});
+
+describe('images', () => {
+	const path = `generated/x/${A}`;
+	const withImage = (file: string) =>
+		config('Pictures').replace('[config]', `cover = { url = "${file}", alt = "A" }\n[config]`);
+	const readsOnSecondSync = async (file: string, contents: string) => {
+		git.files[`${path}/config.toml`] = withImage(file);
+		git.files[`${path}/${file}`] = contents;
+		await runTask(fuiz(path, { force: true }), deps);
+		expect(git.reads).toContain(`${path}/${file}`);
+		git.reads = [];
+		await runTask(fuiz(path, { force: true }), deps);
+		expect((await db.getById(A))?.thumbnail_file).toBe(file);
+		return git.reads.includes(`${path}/${file}`);
+	};
+
+	it('are kept when named by their contents, and read again otherwise', async () => {
+		const sha1 = new Bun.CryptoHasher('sha1').update('picture').digest('hex');
+		expect(await readsOnSecondSync(`${sha1}.webp`, 'picture')).toBe(false);
+		expect(await readsOnSecondSync(`${'0'.repeat(40)}.webp`, 'picture')).toBe(true);
+		expect(await readsOnSecondSync('photo.webp', 'picture')).toBe(true);
 	});
 });
 

@@ -27,6 +27,28 @@ export type StoredLibraryMedia = {
 export type FileSource = Pick<BaseGitClient, 'getFileContent'>;
 
 /**
+ * The copy of an image stored by an earlier sync, if its name proves it is still the right one:
+ * generated fuizzes name images by the SHA-1 of their contents. Others may have changed under
+ * the same name, and are read from Git again.
+ */
+async function storedImage(
+	bucket: BaseBlobStorage,
+	key: string,
+	file: string
+): Promise<Uint8Array<ArrayBuffer> | undefined> {
+	const name = file.split('.')[0];
+	if (!/^[0-9a-f]{40}$/.test(name)) return undefined;
+	const stored = await bucket.getBinary(key);
+	if (!stored) return undefined;
+	const bytes = new Uint8Array(
+		await new Response(stored.body as ReadableStream<Uint8Array<ArrayBuffer>>).arrayBuffer()
+	);
+	const hash = new Uint8Array(await crypto.subtle.digest('SHA-1', bytes));
+	const hex = Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('');
+	return hex === name ? bytes : undefined;
+}
+
+/**
  * Copy every image a fuiz references from Git into blob storage, and point the
  * slides at those copies. Images that can't be found or have an unknown type are
  * dropped from their slide.
@@ -56,12 +78,15 @@ export async function storeMediaFromGit(
 					console.error('Unsupported file extension for image:', file);
 					return undefined;
 				}
+				const key = libraryImageKey(fuizId, file);
+				const kept = await storedImage(bucket, key, file);
+				if (kept) return { bytes: kept, mimeType };
 				const bytes = await client.getFileContent(`${directory}/${file}`, ref);
 				if (bytes === null) {
 					console.error('Failed to download image from Git:', `${directory}/${file}`);
 					return undefined;
 				}
-				await bucket.putBinary(libraryImageKey(fuizId, file), bytes, mimeType);
+				await bucket.putBinary(key, bytes, mimeType);
 				return { bytes, mimeType };
 			})();
 			stored.set(file, pending);

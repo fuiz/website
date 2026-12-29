@@ -42,6 +42,12 @@ export class CloudflareSyncQueue implements SyncQueue {
 
 const sleep = (seconds: number) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 
+/** The fuizzes to sync, one by one: the `sync_queue` table has a row for each */
+const fuizTasks = (tasks: SyncTask[]): FuizTask[] =>
+	tasks.flatMap((t) => (t.kind === 'fuiz' ? [t] : t.kind === 'fuizzes' ? t.fuizzes : []));
+
+const isInline = (t: SyncTask) => t.kind === 'list' || t.kind === 'sweep';
+
 /**
  * Fuiz tasks wait in the `sync_queue` table. Listing and sweeping have no table of their own:
  * they run as soon as they are sent, in the background, waiting out rate limits, which suits a
@@ -59,9 +65,8 @@ export class DatabaseSyncQueue implements SyncQueue {
 	) {}
 
 	async send(tasks: SyncTask[]): Promise<void> {
-		const isFuiz = (t: SyncTask): t is FuizTask => t.kind === 'fuiz';
-		await this.database.enqueueSync(tasks.filter(isFuiz));
-		const others = tasks.filter((t) => !isFuiz(t));
+		await this.database.enqueueSync(fuizTasks(tasks));
+		const others = tasks.filter(isInline);
 		if (others.length) this.background(this.runInline(others));
 	}
 
@@ -73,8 +78,8 @@ export class DatabaseSyncQueue implements SyncQueue {
 			try {
 				const { next } = await runTask(task, deps);
 				pending.shift();
-				pending.push(...next.filter((t) => t.kind !== 'fuiz'));
-				await this.database.enqueueSync(next.filter((t): t is FuizTask => t.kind === 'fuiz'));
+				pending.push(...next.filter(isInline));
+				await this.database.enqueueSync(fuizTasks(next));
 			} catch (err) {
 				if (!(err instanceof RateLimitError)) throw err;
 				await sleep(err.retryAfterSeconds);
