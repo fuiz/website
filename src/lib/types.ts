@@ -627,7 +627,9 @@ export const subjects = [
 	'Computer Science',
 	'Culture and Traditions',
 	'English Language Arts',
+	'Film and TV',
 	'Finance',
+	'Games',
 	'General Knowledge',
 	'Geography',
 	'History',
@@ -639,6 +641,7 @@ export const subjects = [
 	'Seasonal',
 	'Social Emotional Learning',
 	'Social Studies',
+	'Sports',
 	'Trivia'
 ] as const;
 

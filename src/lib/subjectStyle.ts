@@ -11,12 +11,15 @@ import Groups from '~icons/material-symbols/groups';
 import HistoryEdu from '~icons/material-symbols/history-edu';
 import Lightbulb from '~icons/material-symbols/lightbulb';
 import MenuBook from '~icons/material-symbols/menu-book';
+import Movie from '~icons/material-symbols/movie';
 import MusicNote from '~icons/material-symbols/music-note';
 import Palette from '~icons/material-symbols/palette';
 import Payments from '~icons/material-symbols/payments';
 import Public from '~icons/material-symbols/public';
 import Quiz from '~icons/material-symbols/quiz';
 import Science from '~icons/material-symbols/science';
+import SportsEsports from '~icons/material-symbols/sports-esports';
+import SportsSoccer from '~icons/material-symbols/sports-soccer';
 import TheaterComedy from '~icons/material-symbols/theater-comedy';
 import Translate from '~icons/material-symbols/translate';
 import { subjects } from './types';
@@ -30,7 +33,9 @@ const ICONS: Record<Subject, Component> = {
 	'Computer Science': Computer,
 	'Culture and Traditions': TheaterComedy,
 	'English Language Arts': MenuBook,
+	'Film and TV': Movie,
 	Finance: Payments,
+	Games: SportsEsports,
 	'General Knowledge': Lightbulb,
 	Geography: Public,
 	History: HistoryEdu,
@@ -42,6 +47,7 @@ const ICONS: Record<Subject, Component> = {
 	Seasonal: Celebration,
 	'Social Emotional Learning': Diversity3,
 	'Social Studies': Groups,
+	Sports: SportsSoccer,
 	Trivia: Quiz
 };
 
@@ -54,7 +60,9 @@ const LABELS: Record<Subject, () => string> = {
 	'Computer Science': m.subject_computer_science,
 	'Culture and Traditions': m.subject_culture,
 	'English Language Arts': m.subject_english_arts,
+	'Film and TV': m.subject_film_tv,
 	Finance: m.subject_finance,
+	Games: m.subject_games,
 	'General Knowledge': m.subject_general_knowledge,
 	Geography: m.subject_geography,
 	History: m.subject_history,
@@ -66,6 +74,7 @@ const LABELS: Record<Subject, () => string> = {
 	Seasonal: m.subject_seasonal,
 	'Social Emotional Learning': m.subject_social_emotional,
 	'Social Studies': m.subject_social_studies,
+	Sports: m.subject_sports,
 	Trivia: m.subject_trivia
 };
 
