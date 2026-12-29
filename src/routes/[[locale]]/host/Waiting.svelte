@@ -32,6 +32,7 @@
 	import LockOpenRightOutline from '~icons/material-symbols/lock-open-right-outline';
 	import LockOutline from '~icons/material-symbols/lock-outline';
 	import PersonOutline from '~icons/material-symbols/person-outline';
+	import PlayArrow from '~icons/material-symbols/play-arrow';
 	import VolumeOffOutline from '~icons/material-symbols/volume-off-outline';
 	import VolumeUpOutline from '~icons/material-symbols/volume-up-outline';
 
@@ -490,12 +491,13 @@
 	<!-- The background sits behind the header too, so the waiting room reads as one surface. -->
 	<NiceBackground>
 		<div class={['lobby', stage, { open: open && more > 0 }]} bind:this={lobby}>
+			{#if stage !== 'empty'}<div class="code-back ticket" bind:this={codeBack}></div>{/if}
 			<h1 class="join-info" data-spoken data-appear data-keep={stage === 'empty' ? 'join-large' : 'join'}>
 				{m.join_at()}
-				<span class="join-url" dir="ltr">{#each joinUrl as part, i (i)}{#if i > 0}/<wbr />{/if}{part}{/each}</span>
+				<span class="join-url" dir="ltr">{#each joinUrl as part, i (i)}<span class="url-part">{part}{i < joinUrl.length - 1 ? '/' : ''}</span><wbr />{/each}</span>
 			</h1>
 			<div class="code-block">
-				<div class="code-back" bind:this={codeBack}></div>
+				{#if stage === 'empty'}<div class="code-back" bind:this={codeBack}></div>{/if}
 				<button
 					data-keep="code"
 					class="code-button"
@@ -505,7 +507,9 @@
 					data-spoken
 				>
 					<span class="code-label">{m.game_code()}</span>
-					<span class="code-value" aria-hidden="true">{code}</span>
+					<span class="code-value" aria-hidden="true">
+						{#each code as digit, i (i)}<span class="digit">{digit}</span>{/each}
+					</span>
 					<!-- Digit by digit, or it is read as one large number -->
 					<span class="for-screen-readers">{[...code].join(' ')}</span>
 				</button>
@@ -515,13 +519,17 @@
 					<div class="scan-code">{code}</div>
 				</QrCode>
 			</div>
-			<div class="start-button" data-next data-keep="start">
-				<FancyButton onclick={start} disabled={nextDisabled}>
-					<div class="start-label">{formsTeams ? m.make_teams() : m.start()}</div>
+			<div class="start-button" data-next data-appear data-keep={stage === 'empty' ? 'start-top' : 'start'}>
+				<FancyButton onclick={start} disabled={nextDisabled} height="100%">
+					<div class="start-label">
+						{#if formsTeams}<Groups3Outline />{:else}<PlayArrow />{/if}
+						<span>{formsTeams ? m.make_teams() : m.start()}</span>
+					</div>
 				</FancyButton>
 			</div>
 			<div class="controls">
-				<div class="player-count" data-keep="count">
+				<!-- They would cross the ticket on their way under it, so there they come up in place. -->
+				<div class="player-count" data-appear data-keep={stage === 'empty' ? 'count-top' : 'count'}>
 					{#if showingTeams}
 						<Groups3Outline title={m.team_rosters()} />
 					{:else}
@@ -535,13 +543,16 @@
 							</span>
 						{/key}
 					</span>
+					<span class="counted" aria-hidden="true">
+						{showingTeams ? m.teams_counted({ count }) : m.players_counted({ count })}
+					</span>
 					<span class="for-screen-readers" data-spoken>{spokenCount}</span>
 				</div>
 				<!-- Before anyone is in, the line under the code says so. -->
 				{#if bindableGameInfo.locked && stage !== 'empty'}
 					<div class="locked" data-spoken>{m.joining_locked()}</div>
 				{/if}
-				<div class="toggles" data-keep="toggles">
+				<div class="toggles" data-appear data-keep={stage === 'empty' ? 'toggles-top' : 'toggles'}>
 				<StatedIconButton
 					icons={[
 						{ component: LockOpenRightOutline, alt: m.lock_game() },
@@ -621,12 +632,15 @@
 		box-sizing: border-box;
 		display: grid;
 		/* The sides give way to the code block rather than push the screen wider. */
-		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-		gap: 0.4em 1em;
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		gap: 0.4em 0.8em;
 		padding: 0.6em 0.8em;
+		/* What is behind the way in stays above the page's own background. */
+		isolation: isolate;
 		/* What doesn't fit scrolls with the whole screen, like any page. */
 		overflow: hidden auto;
 		animation: appear var(--appear) var(--ease-out);
+		--ticket-corner: 0.84em;
 	}
 
 	@keyframes appear {
@@ -679,8 +693,37 @@
 	/* On a line of its own before it is broken. */
 	.join-url {
 		display: inline-block;
-		font-weight: bold;
+		font-family: var(--alternative-font);
+		font-weight: 800;
 		overflow-wrap: anywhere;
+	}
+
+	/* Broken between its parts before one of them is, as at the dash in pt-br. */
+	.url-part {
+		display: inline-block;
+		max-width: 100%;
+	}
+
+	/* With players in, the way in is one ticket across the top: the address, the code and the
+	   picture to scan. */
+	:where(.lobby:not(.empty)) .join-info {
+		padding-inline-start: 0.7em;
+		font-size: 1.55em;
+		line-height: 1.2;
+		color: var(--on-secondary);
+	}
+
+	:where(.lobby:not(.empty)) .join-url {
+		display: block;
+		font-size: 1.25em;
+		margin-top: 0.1em;
+		/* Written from the left, but in its place on the side the page starts from. */
+		text-align: match-parent;
+	}
+
+	.ticket {
+		grid-row: join-start / code-end;
+		grid-column: join-start / code-end;
 	}
 
 	.code-block {
@@ -689,22 +732,29 @@
 		align-self: center;
 		display: flex;
 		align-items: center;
-		padding: 0.5em;
-		padding-inline-start: 0.6em;
-		gap: 0.6em;
+		padding: 0.8em 0.8em 1.05em;
+		gap: 1.4em;
 		position: relative;
 		isolation: isolate;
 		/* Until the crowd, the header has room, and late arrivals still need
 		   to scan, so the QR code stays big. */
-		--qr-size: min(15em, 28vh, 25vw);
+		--qr-size: min(12.5em, 28vh, 25vw);
+	}
+
+	:where(.lobby:not(.empty)) .code-block {
+		justify-self: end;
 	}
 
 	.code-back {
+		z-index: -1;
+		border-radius: var(--ticket-corner);
+		background: var(--secondary);
+		box-shadow: inset 0 -0.25em 0 #363b5c;
+	}
+
+	.empty .code-back {
 		position: absolute;
 		inset: 0;
-		z-index: -1;
-		border-radius: 0.6em;
-		background: var(--surface-container);
 	}
 
 	/* Everything in the block is sized in its ems, the QR code included. */
@@ -720,18 +770,26 @@
 
 	.code-button {
 		font: inherit;
-		color: inherit;
+		color: var(--on-secondary);
 		appearance: none;
 		border: none;
 		background: none;
 		cursor: pointer;
 		text-align: start;
+		padding: 0;
+		border-radius: 0.4em;
+	}
+
+	.code-button:focus-visible {
+		outline: 3px solid var(--on-secondary);
+		outline-offset: 0.25em;
 	}
 
 	.code-label {
 		display: block;
-		font-size: 1.3em;
-		font-weight: bold;
+		margin-bottom: 0.2em;
+		font-size: 1.6em;
+		line-height: 1.2;
 	}
 
 	/* Under the enlarged QR code, for those who can't scan it. */
@@ -752,25 +810,87 @@
 		font-family: var(--alternative-font);
 	}
 
+	/* Each digit on a tile of its own, white in both themes like the picture beside it. */
 	.code-value {
-		display: block;
-		font-size: 4.5em;
-		line-height: 1em;
-		text-transform: uppercase;
+		display: flex;
+		/* The first digit comes first in every language. */
+		direction: ltr;
+		gap: 0.12em;
+		font-size: 3.7em;
+		line-height: 1;
 		font-weight: 800;
 		font-family: var(--alternative-font);
 	}
 
+	.digit {
+		display: grid;
+		place-items: center;
+		width: 0.95em;
+		height: 1.25em;
+		box-sizing: border-box;
+		padding-bottom: 0.08em;
+		border-radius: 0.16em;
+		background: #ffffff;
+		color: #241f31;
+		box-shadow: inset 0 -0.08em 0 #cbc7d4;
+	}
+
+	.empty .code-value {
+		font-size: 4.2em;
+	}
+
+	/* As tall as the ticket beside it: the one thing here for the host to press. */
 	.start-button {
 		grid-area: start;
 		justify-self: end;
-		align-self: center;
-		font-size: 1.5em;
+		align-self: stretch;
+		font-size: 1.2em;
+		/* The button sits a little below its own top, and its front level with the ticket's. */
+		margin-top: -0.15em;
+		/* No wider than its longest word asks for, as the address needs the room. */
+		width: min-content;
+		min-width: 8em;
 	}
 
 	.start-label {
-		padding: 0 1em;
+		height: 100%;
+		box-sizing: border-box;
+		padding: 0 0.6em;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.1em;
 		font-family: var(--alternative-font);
+		font-weight: 800;
+		font-size: 1.75em;
+		line-height: 1.15;
+		text-align: center;
+	}
+
+	.start-label > :global(svg) {
+		flex: none;
+		width: 2em;
+		height: 2em;
+	}
+
+	/* Before anyone is in there is nothing to start, and no ticket beside it. */
+	.empty .start-button {
+		align-self: center;
+		margin-top: 0;
+		width: auto;
+		min-width: 0;
+	}
+
+	.empty .start-label {
+		flex-direction: row;
+		font-size: 1.3em;
+	}
+
+	.empty .start-label > :global(svg) {
+		width: 1.2em;
+		height: 1.2em;
+		margin-inline-start: -0.2em;
 	}
 
 	.controls {
@@ -793,8 +913,13 @@
 		margin-inline-end: auto;
 		display: flex;
 		align-items: center;
-		gap: 0.2em;
+		gap: 0.25em;
+		font-size: 1.4em;
 		font-weight: bold;
+	}
+
+	.counted {
+		font-weight: normal;
 	}
 
 	.locked {
@@ -816,7 +941,7 @@
 	/* The more have come, the more how many is the news. */
 	.group .player-count,
 	.rosters .player-count {
-		font-size: 1.5em;
+		font-size: 1.6em;
 	}
 
 	.many .player-count {
@@ -952,9 +1077,9 @@
 	}
 
 	/* Between a phone and a wide screen, the code block with its QR code
-	   leaves too little room beside it for the way in and Start, so with
-	   players in, it takes a row of its own under them. */
-	@media (700px < width < 1200px), (480px <= width <= 700px) and (height <= 480px) {
+	   leaves too little room beside it for the way in, so with players in,
+	   it takes a row of its own under it, on the same ticket. */
+	@media (700px < width < 1000px), (480px <= width <= 700px) and (height <= 480px) {
 		.lobby.few,
 		.lobby.group,
 		.lobby.many,
@@ -963,17 +1088,46 @@
 			grid-template-rows: auto auto auto 1fr;
 			grid-template-areas:
 				'join start'
-				'code code'
+				'code start'
 				'controls controls'
 				'players players';
+			row-gap: 0;
+		}
+
+		:where(.lobby:not(.empty)) .join-info {
+			padding-top: 0.5em;
+		}
+
+		/* Starts where the address above it does. */
+		:where(.lobby:not(.empty)) .code-block {
+			justify-self: stretch;
+			justify-content: space-between;
+			padding-inline-start: 1.36em;
+			font-size: 0.8em;
+			--qr-size: min(10em, 28vh, 25vw);
+		}
+
+		:where(.lobby:not(.empty)) .controls {
+			margin-top: 0.4em;
+		}
+	}
+
+	/* A little narrower than it needs at full size, it is all a size down. */
+	@media (1000px <= width < 1200px) {
+		.lobby:not(.empty) .join-info {
+			font-size: 1.12em;
+		}
+
+		.lobby:not(.empty) .code-block {
+			font-size: 0.82em;
 		}
 	}
 
 	/* Once teams form, everyone is in: a small code fits beside the rest, and leaves the
 	   teams the row it took. */
-	@media (700px < width < 1200px) {
+	@media (700px < width < 1000px) {
 		.lobby.rosters {
-			grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+			grid-template-columns: minmax(0, 1fr) auto auto;
 			grid-template-rows: auto auto 1fr;
 			grid-template-areas:
 				'join code start'
@@ -987,11 +1141,11 @@
 	}
 
 	/* So does a phone held sideways, which has no height for that row at any time. */
-	@media (700px < width < 1200px) and (height <= 480px) {
+	@media (700px < width < 1000px) and (height <= 480px) {
 		.lobby.few,
 		.lobby.group,
 		.lobby.many {
-			grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+			grid-template-columns: minmax(0, 1fr) auto auto;
 			grid-template-rows: auto auto 1fr;
 			grid-template-areas:
 				'join code start'
@@ -1038,11 +1192,12 @@
 		}
 
 		.start-button {
-			font-size: 1.1em;
+			font-size: 1em;
 		}
 
 		.lobby:not(.empty) .code-block {
-			font-size: 0.6em;
+			font-size: 0.56em;
+			padding-inline-start: 1.9em;
 		}
 	}
 
@@ -1082,10 +1237,12 @@
 			grid-template-areas: 'controls' '.' 'join' 'code' 'start' 'players' '.';
 		}
 
-		.join-info,
 		.empty .join-info {
-			justify-self: center;
-			text-align: center;
+			font-size: min(1.4em, 7vw);
+		}
+
+		:where(.lobby:not(.empty)) .join-info {
+			padding: 0.5em 0.7em 0;
 			font-size: min(1.3em, 7vw);
 		}
 
@@ -1093,18 +1250,35 @@
 		.empty .code-block {
 			justify-self: stretch;
 			justify-content: space-between;
+			gap: 0.8em;
+			padding-inline: 0.9em;
 			font-size: 1em;
+			--qr-size: min(6em, 25vw);
+		}
+
+		.code-label {
+			font-size: 1.2em;
 		}
 
 		/* Empty, there is height to spare: the QR code goes above the code, as
 		   wide as the screen allows. */
 		.empty .code-block {
 			flex-direction: column-reverse;
+			justify-content: center;
+			text-align: center;
 			--qr-size: min(70vw, 32vh);
 		}
 
 		.code-value {
-			font-size: min(3em, 15vw);
+			font-size: min(2.6em, 10.5vw);
+		}
+
+		.empty .code-value {
+			font-size: min(3.4em, 15vw);
+		}
+
+		.empty .code-button {
+			text-align: center;
 		}
 
 		/* A short phone keeps the line at the bottom on the screen. */
@@ -1114,9 +1288,25 @@
 			}
 		}
 
-		.start-button {
+		.start-button,
+		.empty .start-button {
 			justify-self: stretch;
-			text-align: center;
+			margin-top: 0;
+			width: auto;
+		}
+
+		/* On a wide, low button the sign goes beside the word. */
+		.start-label,
+		.empty .start-label {
+			flex-direction: row;
+			padding-block: 0.15em;
+			font-size: 1.4em;
+		}
+
+		.start-label > :global(svg) {
+			width: 1.2em;
+			height: 1.2em;
+			margin-inline-start: -0.2em;
 		}
 
 		.players,

@@ -708,5 +708,29 @@
 		}
 	],
 	"wrong_pick_cancels": "Każdy błędny wybór znosi jeden poprawny",
-	"free_no_account": "Za darmo i nikt nie potrzebuje konta."
+	"free_no_account": "Za darmo i nikt nie potrzebuje konta.",
+	"players_counted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "gracz",
+				"countPlural=few": "graczy",
+				"countPlural=many": "graczy",
+				"countPlural=*": "gracza"
+			}
+		}
+	],
+	"teams_counted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "drużyna",
+				"countPlural=few": "drużyny",
+				"countPlural=many": "drużyn",
+				"countPlural=*": "drużyny"
+			}
+		}
+	]
 }

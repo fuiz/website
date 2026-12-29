@@ -790,5 +790,25 @@
 		}
 	],
 	"wrong_pick_cancels": "Each wrong pick cancels out a right one",
-	"free_no_account": "Free, and nobody needs an account."
+	"free_no_account": "Free, and nobody needs an account.",
+	"players_counted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "player",
+				"countPlural=*": "players"
+			}
+		}
+	],
+	"teams_counted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "team",
+				"countPlural=*": "teams"
+			}
+		}
+	]
 }

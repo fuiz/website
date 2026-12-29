@@ -761,5 +761,33 @@
 	"pin_arrow_keys": "تحرّك مفاتيح الأسهم دبوسك",
 	"votes_cast": "الأصوات",
 	"wrong_pick_cancels": "كل اختيار خاطئ يلغي اختيارًا صحيحًا",
-	"free_no_account": "مجاني، ولا يحتاج أحد إلى حساب."
+	"free_no_account": "مجاني، ولا يحتاج أحد إلى حساب.",
+	"players_counted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=zero": "لاعب",
+				"countPlural=one": "لاعب",
+				"countPlural=two": "لاعبان",
+				"countPlural=few": "لاعبين",
+				"countPlural=many": "لاعبًا",
+				"countPlural=*": "لاعب"
+			}
+		}
+	],
+	"teams_counted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=zero": "فريق",
+				"countPlural=one": "فريق",
+				"countPlural=two": "فريقان",
+				"countPlural=few": "فرق",
+				"countPlural=many": "فريقًا",
+				"countPlural=*": "فريق"
+			}
+		}
+	]
 }

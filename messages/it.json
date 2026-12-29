@@ -790,5 +790,25 @@
 		}
 	],
 	"wrong_pick_cancels": "Ogni scelta sbagliata ne annulla una giusta",
-	"free_no_account": "Gratis, e nessuno ha bisogno di un account."
+	"free_no_account": "Gratis, e nessuno ha bisogno di un account.",
+	"players_counted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "giocatore",
+				"countPlural=*": "giocatori"
+			}
+		}
+	],
+	"teams_counted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "squadra",
+				"countPlural=*": "squadre"
+			}
+		}
+	]
 }

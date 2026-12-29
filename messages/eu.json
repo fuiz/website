@@ -637,5 +637,25 @@
 	"pin_arrow_keys": "Gezi-teklek zure orratza mugitzen dute",
 	"votes_cast": "Boto",
 	"wrong_pick_cancels": "Aukera oker bakoitzak zuzen bat baliogabetzen du",
-	"free_no_account": "Doakoa, eta inork ez du konturik behar."
+	"free_no_account": "Doakoa, eta inork ez du konturik behar.",
+	"players_counted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "jokalari",
+				"countPlural=*": "jokalari"
+			}
+		}
+	],
+	"teams_counted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "talde",
+				"countPlural=*": "talde"
+			}
+		}
+	]
 }

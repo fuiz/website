@@ -628,5 +628,25 @@
 	"pin_arrow_keys": "Ox düymələri sancağınızı hərəkət etdirir",
 	"votes_cast": "Səs",
 	"wrong_pick_cancels": "Hər səhv seçim bir doğrunu silir",
-	"free_no_account": "Pulsuzdur, heç kimə hesab lazım deyil."
+	"free_no_account": "Pulsuzdur, heç kimə hesab lazım deyil.",
+	"players_counted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "oyunçu",
+				"countPlural=*": "oyunçu"
+			}
+		}
+	],
+	"teams_counted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "komanda",
+				"countPlural=*": "komanda"
+			}
+		}
+	]
 }

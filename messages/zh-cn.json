@@ -628,5 +628,23 @@
 	"pin_arrow_keys": "方向键移动你的图钉",
 	"votes_cast": "票",
 	"wrong_pick_cancels": "每选错一个会抵消一个正确选择",
-	"free_no_account": "免费使用，所有人都无需注册账户。"
+	"free_no_account": "免费使用，所有人都无需注册账户。",
+	"players_counted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=*": "名玩家"
+			}
+		}
+	],
+	"teams_counted": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=*": "支队伍"
+			}
+		}
+	]
 }
