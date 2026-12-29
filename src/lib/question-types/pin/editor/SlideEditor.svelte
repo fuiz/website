@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { limits } from '$lib/clientOnly';
 	import PinBoard from '$lib/game/PinBoard.svelte';
+	import { limits } from '$lib/limits';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
@@ -201,7 +201,7 @@
 				{/snippet}
 			</MediaChooser>
 		{:else}
-			<p class="warn">{m.no_media()}</p>
+			<p class="warn" data-problem tabindex="-1">{m.no_media()}</p>
 		{/if}
 
 		<div class="controls">
@@ -212,7 +212,7 @@
 			{#if !scored}
 				<p class="hint">{m.drop_pin_hint()}</p>
 			{:else if needsRedraw}
-				<p class="warn">{m.no_target()}</p>
+				<p class="warn" data-problem tabindex="-1">{m.no_target()}</p>
 			{:else}
 				<p class="hint">
 					{byKeyboard ? m.pin_keys_hint() : m.pin_draw_hint({ tool: TOOL_LABELS[tool]() })}
@@ -365,6 +365,8 @@
 	.board {
 		flex: 1;
 		min-width: 0;
+		/* The picture has a set width, which would hold the page open as the window narrows */
+		contain: inline-size;
 		border-radius: 0.5em;
 	}
 
@@ -387,6 +389,7 @@
 
 	.warn {
 		color: var(--danger);
+		outline: none;
 		font-weight: 600;
 	}
 </style>

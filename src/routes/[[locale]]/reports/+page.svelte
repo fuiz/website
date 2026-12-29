@@ -43,7 +43,19 @@
 		}
 	}
 	const loading = load();
+
+	/** One may have been deleted, renamed or saved in another tab in the meantime. */
+	async function catchUp() {
+		if (document.visibilityState !== 'visible' || reports === undefined || syncing) return;
+		try {
+			reports = await getLocalReports(await loadLocalOnly());
+		} catch (error) {
+			console.error('Failed to read the reports again', error);
+		}
+	}
 </script>
+
+<svelte:document onvisibilitychange={catchUp} />
 
 <PageHead title={`${m.reports()} | Fuiz`} />
 

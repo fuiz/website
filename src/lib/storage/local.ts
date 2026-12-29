@@ -11,8 +11,12 @@ import {
 	type ReportId,
 	strictifyMediaReference
 } from '.';
+import { type BackupState, type Mark, markOf } from './versions';
 
 type StoreName = 'creations' | 'images' | 'reports';
+
+/** `kept` is what the other version of it is called, when both were kept. */
+export type EditorMessage = 'save' | { version: number; kept?: string };
 
 /** What a request finds, or rejects when it fails. */
 function result<T>(request: IDBRequest<T>): Promise<T> {
@@ -85,6 +89,12 @@ async function remove(name: StoreName, key: number, database: LocalDatabase): Pr
 	transaction.objectStore(name).delete(key);
 	await finished(transaction);
 }
+
+/** The oldest quizzes have no version. */
+const strictifyVersion = ({ versionId = 0, lastEdited }: LooseInternalFuiz) => ({
+	versionId,
+	lastEdited
+});
 
 function strictifyInternalFuiz(internal: LooseInternalFuiz): InternalFuiz {
 	return {
@@ -257,8 +267,147 @@ export async function getCreationLocal(
 	return found.uniqueId === undefined ? await identify(id, database).catch(() => strict) : strict;
 }
 
+/**
+ * Where what is remembered about a quiz's backup is kept: with the images, which are only ever
+ * asked for by name. A store of its own would take a newer version of the database, and that
+ * can't be opened while another tab still has the older one open.
+ */
+const stateKey = (id: CreationId) => `backup/${id}`;
+
+/** A quiz and what is known about its backup, as they were at one and the same moment. */
+export async function getBackedUpLocal(
+	id: CreationId,
+	database: LocalDatabase
+): Promise<{ creation: InternalFuiz; state?: BackupState } | undefined> {
+	const transaction = database.transaction(['creations', 'images'], 'readonly');
+	const [found, state] = await Promise.all([
+		result<LooseInternalFuiz | undefined>(transaction.objectStore('creations').get(id)),
+		result<BackupState | undefined>(transaction.objectStore('images').get(stateKey(id)))
+	]);
+	// One whose id couldn't be stored gets another each time, and would be sent every time
+	if (found?.uniqueId === undefined) return undefined;
+	return { creation: strictifyInternalFuiz(found), state };
+}
+
+/** Remembers something about a quiz's backup, unless the quiz has been deleted. */
+export async function setBackupStateLocal(
+	id: CreationId,
+	state: BackupState,
+	database: LocalDatabase
+): Promise<void> {
+	const transaction = database.transaction(['creations', 'images'], 'readwrite');
+	const count = transaction.objectStore('creations').count(id);
+	count.addEventListener('success', () => {
+		if (count.result > 0) transaction.objectStore('images').put(state, stateKey(id));
+	});
+	await finished(transaction);
+}
+
+/** The `uniqueId` of each quiz by where it is, which never changes, so each is read once. */
+const knownIds = new WeakMap<LocalDatabase, Map<IDBValidKey, string | undefined>>();
+
+/** Calls `then` within the transaction if no quiz here goes by `uniqueId`. */
+function ifAbsent(
+	uniqueId: string,
+	transaction: IDBTransaction,
+	database: LocalDatabase,
+	then: () => void
+): void {
+	const known = knownIds.get(database) ?? new Map();
+	knownIds.set(database, known);
+	const creations = transaction.objectStore('creations');
+	const keys = creations.getAllKeys();
+	keys.addEventListener('success', () => {
+		const unread = keys.result.filter((key) => !known.has(key));
+		const decide = () => {
+			if (!keys.result.some((key) => known.get(key) === uniqueId)) then();
+		};
+		let left = unread.length;
+		if (left === 0) decide();
+		for (const key of unread) {
+			const request: IDBRequest<LooseInternalFuiz | undefined> = creations.get(key);
+			request.addEventListener('success', () => {
+				if (request.result?.uniqueId !== undefined) known.set(key, request.result.uniqueId);
+				if (--left === 0) decide();
+			});
+		}
+	});
+}
+
+/** Adds a quiz from the backup, unless it is here already, as another tab may have been first. */
+export async function addBackedUpLocal(
+	creation: InternalFuiz,
+	state: BackupState,
+	database: LocalDatabase
+): Promise<void> {
+	const transaction = database.transaction(['creations', 'images'], 'readwrite');
+	ifAbsent(creation.uniqueId, transaction, database, () => {
+		const added = transaction.objectStore('creations').put(creation);
+		added.addEventListener('success', () => {
+			transaction.objectStore('images').put(state, stateKey(Number(added.result)));
+		});
+	});
+	await finished(transaction);
+}
+
+/**
+ * Puts another version in a quiz's place, together with what is known about its backup and with
+ * a `copy` to keep beside it: all of it or none. Does nothing when the quiz is no longer the
+ * version called `mark`, so that nothing saved in the meantime is lost.
+ */
+export async function settleLocal(
+	id: CreationId,
+	mark: Mark,
+	{
+		creation,
+		state,
+		copy,
+		copyOver
+	}: {
+		creation: InternalFuiz;
+		state?: BackupState;
+		copy?: InternalFuiz;
+		/** An earlier copy that the new one takes the place of, if it is still the same */
+		copyOver?: { id: CreationId; mark: Mark };
+	},
+	database: LocalDatabase
+): Promise<{ done: boolean; copyId?: CreationId }> {
+	const transaction = database.transaction(['creations', 'images'], 'readwrite');
+	const creations = transaction.objectStore('creations');
+	const request: IDBRequest<LooseInternalFuiz | undefined> = creations.get(id);
+	let done = false;
+	let added: IDBRequest<IDBValidKey> | undefined;
+	request.addEventListener('success', () => {
+		if (!request.result || markOf(strictifyVersion(request.result)) !== mark) return;
+		creations.put(creation, id);
+		if (state) transaction.objectStore('images').put(state, stateKey(id));
+		done = true;
+		if (!copy) return;
+		if (!copyOver) {
+			ifAbsent(copy.uniqueId, transaction, database, () => {
+				added = creations.put(copy);
+			});
+			return;
+		}
+		const earlier: IDBRequest<LooseInternalFuiz | undefined> = creations.get(copyOver.id);
+		earlier.addEventListener('success', () => {
+			const { result } = earlier;
+			if (result && markOf(strictifyVersion(result)) === copyOver.mark) {
+				added = creations.put(copy, copyOver.id);
+			} else {
+				added = creations.put({ ...copy, uniqueId: generateUuid() });
+			}
+		});
+	});
+	await finished(transaction);
+	return { done, copyId: added && Number(added.result) };
+}
+
 export async function deleteCreationLocal(id: CreationId, database: LocalDatabase): Promise<void> {
-	await remove('creations', id, database);
+	const transaction = database.transaction(['creations', 'images'], 'readwrite');
+	transaction.objectStore('creations').delete(id);
+	transaction.objectStore('images').delete(stateKey(id));
+	await finished(transaction);
 }
 
 export async function addCreationLocal(
@@ -279,17 +428,12 @@ export async function updateCreationLocal(
 }
 
 /**
- * Takes over a newer version from the backup, and says so to an editor that has the quiz open,
- * which would otherwise save its older one over it. The name is the one the editor listens to.
+ * Tells the editors that have a quiz open about it: that another version took its place, or to
+ * save what is being typed. The name is the one they listen to.
  */
-export async function replaceOlderCreationLocal(
-	id: CreationId,
-	creation: InternalFuiz,
-	database: LocalDatabase
-): Promise<void> {
-	if (!(await replaceOlder('creations', creation, database, id))) return;
+export function tellEditors(id: CreationId, message: EditorMessage): void {
 	const editors = new BroadcastChannel(`fuiz-quiz-${id}`);
-	editors.postMessage(creation.versionId);
+	editors.postMessage(message);
 	editors.close();
 }
 

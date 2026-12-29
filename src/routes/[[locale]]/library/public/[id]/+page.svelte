@@ -853,7 +853,7 @@
 	.reveal-toggle:focus-visible,
 	.crumbs a:focus-visible,
 	.retry:focus-visible {
-		outline: 2px solid var(--primary);
+		outline: 2px solid var(--primary-ink);
 		outline-offset: 1px;
 	}
 
@@ -1035,5 +1035,34 @@
 		margin: 0 auto;
 		padding: 1em 0.6em 2em;
 		box-sizing: border-box;
+	}
+
+	@media print {
+		/* Nothing on paper can be tapped */
+		.crumbs,
+		.actions,
+		.reveal-toggle {
+			display: none;
+		}
+
+		/* Without its colours an answer is pale words in an empty box, and the tick is lost */
+		#page {
+			padding-block: 1em 0;
+			print-color-adjust: exact;
+		}
+
+		.slides-grid :global(.slide-card) {
+			min-height: 0;
+			break-inside: avoid;
+		}
+
+		.questions-heading,
+		.sources h2 {
+			break-after: avoid;
+		}
+
+		.credits li {
+			break-inside: avoid;
+		}
 	}
 </style>

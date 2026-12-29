@@ -57,7 +57,13 @@
 		max-width: 38ch;
 		font-size: 1.1em;
 		line-height: 1.4;
+		/* no word left alone on the last line */
+		text-wrap: pretty;
 		opacity: 0.8;
+	}
+
+	.center p {
+		text-wrap: balance;
 	}
 
 	.actions {

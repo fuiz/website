@@ -3,6 +3,7 @@
 	import { lintSlider } from '$lib/question-types/lint';
 	import { lintIssueMessage } from '$lib/question-types/lintMessages';
 	import type { SliderSlide } from '$lib/types';
+	import { writeNumber } from '$lib/typing';
 
 	let {
 		slide
@@ -23,8 +24,8 @@
 		<span class="mark" style:--x="{correctOffset}%"></span>
 	</div>
 	<div class="ends">
-		<span>{slide.range.min}</span>
-		<span>{slide.range.max}</span>
+		<span>{writeNumber(slide.range.min)}</span>
+		<span>{writeNumber(slide.range.max)}</span>
 	</div>
 </ThumbnailLayout>
 

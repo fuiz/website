@@ -23,7 +23,7 @@
 	} = $props();
 </script>
 
-<div class="bar" class:with-next={showNext}>
+<div class="bar" class:with-next={showNext} class:long={text.length > 80}>
 	<!-- The question can be in another language than the page, running the other way. -->
 	<div class="text" class:heading class:fit dir="auto" role={text ? 'heading' : undefined} aria-level={text ? 2 : undefined} data-spoken>
 		{#if fit}
@@ -100,6 +100,8 @@
 	}
 
 	.next-padding {
+		/* Chinese may break after any character */
+		white-space: nowrap;
 		padding: 0.2em 0.4em;
 	}
 
@@ -110,6 +112,20 @@
 
 		.text {
 			font-size: 1.5em;
+		}
+
+		/* A long question goes under the button, as it does under the timer, for the full width. */
+		.bar.with-next.long {
+			grid-template-columns: minmax(0, 1fr);
+			row-gap: calc(0.2em / var(--fit, 1));
+		}
+
+		.with-next.long > * {
+			grid-column: 1;
+		}
+
+		.with-next.long .next {
+			grid-row: 1;
 		}
 
 		/* A single long word fits beside the button. */

@@ -58,6 +58,7 @@
 		disabled={false}
 		maxLength={limits.fuiz.maxAnswerTextLength}
 		literal
+		enterkeyhint="send"
 		bind:value
 	/>
 	<FancyButton disabled={answer === ''}>

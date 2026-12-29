@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { dateFormatter } from '$lib/dates';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import { formatAccuracy, headcount, overallAccuracy } from '$lib/reports';
 	import type { InternalReport, ReportId } from '$lib/storage';
 	import Card from '$lib/ui/Card.svelte';
@@ -11,7 +12,7 @@
 
 	let { id, report }: { id: ReportId; report: InternalReport } = $props();
 
-	const dateFormat = new Intl.DateTimeFormat(getLocale(), {
+	const dateFormat = dateFormatter({
 		dateStyle: 'medium',
 		timeStyle: 'short'
 	});

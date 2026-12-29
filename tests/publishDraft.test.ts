@@ -27,25 +27,34 @@ beforeEach(() => {
 describe('publishDraft', () => {
 	it('keeps what was filled in, for that quiz alone', () => {
 		publishDraft(1).keepFields(fields);
-		publishDraft(1).keepCover('none');
+		publishDraft(1).keepCover(null, []);
 		expect(publishDraft(1).fields()).toEqual(fields);
-		expect(publishDraft(1).cover()).toBe('none');
+		expect(publishDraft(1).cover([])).toBeNull();
 		expect(publishDraft(2).fields()).toBeUndefined();
 	});
 
 	it('drops an earlier cover when the new one is too big to keep', () => {
 		const draft = publishDraft(1);
-		draft.keepCover(image('small'));
-		draft.keepCover(image('x'.repeat(2000)));
-		expect(draft.cover()).toBeUndefined();
+		draft.keepCover(image('small'), []);
+		expect(draft.cover([])).toEqual(image('small'));
+		draft.keepCover(image('x'.repeat(2000)), []);
+		expect(draft.cover([])).toBeUndefined();
+	});
+
+	it("remembers one of the quiz's own pictures however big, until it leaves the quiz", () => {
+		const draft = publishDraft(1);
+		const big = image('x'.repeat(2000));
+		draft.keepCover(big, [image('small'), big]);
+		expect(draft.cover([image('small'), big])).toBe(big);
+		expect(draft.cover([image('small')])).toBeUndefined();
 	});
 
 	it('forgets all of it', () => {
 		const draft = publishDraft(1);
 		draft.keepFields(fields);
-		draft.keepCover(image('small'));
+		draft.keepCover(image('small'), []);
 		draft.forget();
 		expect(draft.fields()).toBeUndefined();
-		expect(draft.cover()).toBeUndefined();
+		expect(draft.cover([])).toBeUndefined();
 	});
 });

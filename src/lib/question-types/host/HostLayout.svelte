@@ -1,7 +1,13 @@
 <script lang="ts">
+	import { getContext } from 'svelte';
 	import NiceBackground from '$lib/layout/NiceBackground.svelte';
 	import Topbar from './Topbar.svelte';
-	import type { BindableGameInfo, ResponseSummary, SharedGameInfo } from './types';
+	import {
+		type BindableGameInfo,
+		HOST_RESPONSES,
+		type ResponseSummary,
+		type SharedGameInfo
+	} from './types';
 
 	let {
 		bindableGameInfo = $bindable(),
@@ -28,6 +34,8 @@
 		children: import('svelte').Snippet;
 	} = $props();
 
+	const inGame = getContext(HOST_RESPONSES) !== undefined;
+
 	// What makes a slide long is below the screen, so scroll some of it into view.
 	function revealBelow(column: HTMLElement) {
 		if (!long) return;
@@ -49,7 +57,8 @@
 				{responses}
 				{extraControls}
 			/>
-			<div class="layout">
+			<!-- The home page shows a slide too, but that page has its own main part -->
+			<div class="layout" role={inGame ? 'main' : undefined}>
 				{@render children()}
 			</div>
 		</div>
@@ -75,7 +84,7 @@
 	/* The slide grows with the screen, so a projector shows larger text and not just
 	   more empty space. The top bar is mostly for the host and grows less. */
 	.layout {
-		font-size: clamp(1em, min(1.5625cqw, 2.78cqh), 2.4em);
+		font-size: clamp(1em, min(1.5625cqw, 2.78cqh), 4em);
 		flex: 1;
 		min-height: 0;
 		display: flex;

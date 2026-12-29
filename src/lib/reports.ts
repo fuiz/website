@@ -1,3 +1,4 @@
+import { formatPercent } from '$lib/percent';
 import type { ReportBody } from '$lib/storage';
 import { toSorted } from '$lib/util';
 
@@ -148,9 +149,9 @@ export function formatAccuracy(accuracy: number | undefined): string {
 	if (accuracy === undefined) return '—';
 	const rounded = Math.round(accuracy * 100);
 	// All or nothing is only said when it was
-	if (rounded === 100 && accuracy < 1) return '99%';
-	if (rounded === 0 && accuracy > 0) return '1%';
-	return `${rounded}%`;
+	if (rounded === 100 && accuracy < 1) return formatPercent(0.99);
+	if (rounded === 0 && accuracy > 0) return formatPercent(0.01);
+	return formatPercent(accuracy);
 }
 
 export function averageScore(report: ReportBody): number {
@@ -192,20 +193,32 @@ const plainSheet: ReportSheet = {
 /**
  * Spreadsheets run a cell that starts like a formula, and players choose their own names and
  * answers. An apostrophe in front keeps it text. An amount like `-5 °C` can't do anything,
- * so it stays as it is.
+ * so it stays as it is. The wide signs are what a Japanese keyboard writes.
  */
 function asText(value: string): string {
-	if (!/^[=+\-@\t\r]/.test(value)) return value;
+	if (!/^\s*[=+\-@＝＋－＠\t\r]/.test(value)) return value;
 	return /^[+-]?\d[\d.,]*\s*[\p{L}°%]*$/u.test(value) ? value : `'${value}`;
 }
 
-function escapeCsvField(value: string): string {
-	return /[",;\n\r]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+/**
+ * What a spreadsheet would show as something else: `1/2` as a day in January, `007` as `7`, and
+ * a long number rounded. Where decimals take a comma, `1.5` is a day in May.
+ */
+const MISREAD = {
+	',': /^(\d+([/:-]\d+)+|\d+(\.\d+){2,}|0\d+|\d{16,}|\d+(\.\d+)?[eE][+-]?\d+)$/,
+	';': /^(\d+([./:-]\d+)+|0\d+|\d{16,}|\d+(,\d+)?[eE][+-]?\d+)$/
+};
+
+function escapeCsvField(value: string, separator: ReportSheet['separator']): string {
+	// Only the digits and signs above can get here, so there is nothing in it to run
+	if (MISREAD[separator].test(value)) return `"=""${value}"""`;
+	const text = asText(value);
+	return /[",;\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-function toCsv(rows: string[][], separator: string): string {
+function toCsv(rows: string[][], separator: ReportSheet['separator']): string {
 	return rows
-		.map((row) => row.map((field) => escapeCsvField(asText(field))).join(separator))
+		.map((row) => row.map((field) => escapeCsvField(field, separator)).join(separator))
 		.join('\n');
 }
 

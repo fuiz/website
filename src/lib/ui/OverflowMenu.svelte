@@ -22,6 +22,9 @@
 
 	let popoverEl = $state<HTMLDivElement>();
 
+	/** Filled when first opened: a page of quizzes has one of these on each. */
+	let used = $state(false);
+
 	let ordered = $derived([...items.filter((i) => !i.danger), ...items.filter((i) => i.danger)]);
 	let firstDanger = $derived(ordered.findIndex((i) => i.danger));
 </script>
@@ -37,8 +40,17 @@
 	<MoreVert height="1.1em" width="1.1em" />
 </button>
 
-<div bind:this={popoverEl} {id} popover="auto" class="dropdown" style:position-anchor="--{id}">
-	{#each ordered as item, index (item.label)}
+<div
+	bind:this={popoverEl}
+	{id}
+	popover="auto"
+	class="dropdown"
+	style:position-anchor="--{id}"
+	onbeforetoggle={() => {
+		used = true;
+	}}
+>
+	{#each used ? ordered : [] as item, index (item.label)}
 		{#if index === firstDanger && index > 0}
 			<hr />
 		{/if}
@@ -90,7 +102,9 @@
 	.dropdown {
 		position: fixed;
 		position-area: bottom span-left;
-		position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+		/* On a narrow phone neither side of the button has room for it. */
+		position-try-fallbacks:
+			flip-block, flip-inline, flip-block flip-inline, bottom span-all, top span-all;
 		inset: unset;
 		margin: 0.3em 0;
 		padding: 0.5em;

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { celebration, streakRun } from '$lib/feedback/celebration';
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import History from '~icons/material-symbols/history';
 	import LocalFireDepartment from '~icons/material-symbols/local-fire-department-rounded';
 	import Lock from '~icons/material-symbols/lock-outline';
@@ -296,8 +296,8 @@
 			>
 				<LocalFireDepartment />
 				<span class="count">
-					<span class="old">{(streak.count - 1).toLocaleString(getLocale())}</span>
-					<span class="new">{streak.count.toLocaleString(getLocale())}</span>
+					<span class="old">{formatNumber(streak.count - 1)}</span>
+					<span class="new">{formatNumber(streak.count)}</span>
 				</span>
 			</span>
 		{/if}

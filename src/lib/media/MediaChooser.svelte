@@ -5,6 +5,7 @@
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Media } from '$lib/types';
+	import { composes } from '$lib/typing';
 	import { fitting } from '$lib/ui/oneLineField';
 	import AddPhotoAlternateOutline from '~icons/material-symbols/add-photo-alternate-outline';
 	import DeleteOutline from '~icons/material-symbols/delete-outline';
@@ -45,8 +46,9 @@
 		if (media || event.defaultPrevented || document.querySelector('dialog[open]')) return;
 		const { files, types } = event.clipboardData ?? {};
 		const picture = [...(files ?? [])].find(({ type }) => type.startsWith('image/'));
-		// text copied from Word or Excel brings a picture of itself along
-		if (!picture || types?.includes('text/plain')) return;
+		// Text copied from Word or Excel brings a picture of itself along. A picture copied as a
+		// file has text too, its name, but no formatting.
+		if (!picture || (types?.includes('text/plain') && types.includes('text/html'))) return;
 		event.preventDefault();
 		loadFile(picture);
 	}
@@ -232,8 +234,7 @@
 					aria-label={m.image_alt()}
 					onblur={commitEditAlt}
 					onkeydown={(e) => {
-						// Also accepts a word being composed, as in Chinese
-						if (e.isComposing) return;
+						if (composes(e)) return;
 						if (e.key === 'Enter') {
 							e.preventDefault();
 							leaveAlt(commitEditAlt);

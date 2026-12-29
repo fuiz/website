@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import VolunteerActivism from '~icons/material-symbols/volunteer-activism';
 	import { inView } from './inView';
 	import ShowcaseButton from './ShowcaseButton.svelte';
@@ -10,7 +10,7 @@
 	// outline that traces itself in when it comes into view, then fills with the
 	// faintest wash of the brand red. The zero is written in the page's own
 	// digits.
-	const zero = (0).toLocaleString(getLocale());
+	const zero = formatNumber(0);
 
 	// Zoomed in far enough, half of it is never on screen at once.
 	let shown = $state(false);

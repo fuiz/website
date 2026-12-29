@@ -81,6 +81,7 @@
 		max-width: 38ch;
 		font-size: 1.1em;
 		line-height: 1.4;
+		text-wrap: balance;
 		opacity: 0.8;
 	}
 

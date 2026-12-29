@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { limits } from '$lib/clientOnly';
+	import { limits } from '$lib/limits';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';

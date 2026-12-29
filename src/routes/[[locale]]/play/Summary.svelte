@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import type { RecapEntry } from '$lib/feedback/recap/context';
 	import RecapCard from '$lib/feedback/recap/RecapCard.svelte';
 	import RecapDot from '$lib/feedback/recap/RecapDot.svelte';
 	import { verdictLabel } from '$lib/feedback/recap/verdict';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import CorrectAnswers from '$lib/question-types/preview/CorrectAnswers.svelte';
 	import { type FuizConfig, getPointsAwarded, getTitle } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
@@ -72,6 +73,15 @@
 	// Open on the first miss, the slide most worth a second look. A skipped
 	// poll is not a miss.
 	let chosen = $state<number>();
+	let card = $state<HTMLElement>();
+
+	// After a long quiz the card can be below the screen, where a tap would seem to do nothing.
+	async function choose(index: number) {
+		chosen = index;
+		await tick();
+		card?.scrollIntoView({ block: 'nearest' });
+	}
+
 	let selected = $derived(
 		entries.find((entry) => entry.index === chosen) ??
 			entries.find(
@@ -110,10 +120,10 @@
 					<MilitaryTech aria-hidden="true" height="1.7em" width="1.7em" />
 				{/if}
 				<div class="placement-position" data-spoken>#{place + 1}</div>
-				<div class="placement-points" data-spoken>{score.points.toLocaleString(getLocale())} {m.points()}</div>
+				<div class="placement-points" data-spoken>{m.points_earned({ count: score.points, shown: formatNumber(score.points) })}</div>
 			{:else if score}
 				<div class="placement-zero" data-spoken>
-					{m.points_earned({ count: 0, shown: (0).toLocaleString(getLocale()) })}
+					{m.points_earned({ count: 0, shown: formatNumber(0) })}
 				</div>
 			{:else}
 				<div class="placement-not-ranked" data-spoken>{m.not_on_leaderboard()}</div>
@@ -138,12 +148,12 @@
 						number={entry.number}
 						label={`${m.question_number({ number: entry.number })}: ${verdictLabel(entry.verdict)}`}
 						selected={selected?.index === entry.index}
-						onclick={() => (chosen = entry.index)}
+						onclick={() => choose(entry.index)}
 					/>
 				{/each}
 			</div>
 			{#if selected}
-				<div class="chosen">
+				<div class="chosen" bind:this={card}>
 					{#snippet fullCorrectAnswer()}
 						{#if selectedSlide}
 							<CorrectAnswers slide={selectedSlide} />
@@ -231,7 +241,6 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(2.6em, 1fr));
 		gap: 0.45em;
-		padding: 0.2em;
 		--dot-size: 100%;
 		--dot-height: 2.6em;
 		--dot-radius: 0.5em;
@@ -247,6 +256,7 @@
 	}
 
 	.chosen {
+		scroll-margin-block: 0.5em;
 		display: flex;
 		flex-direction: column;
 		gap: 0.3em;

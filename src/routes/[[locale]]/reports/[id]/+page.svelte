@@ -2,13 +2,14 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { dateFormatter } from '$lib/dates';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import { downloadResponses, downloadResults } from '$lib/reportFiles';
 	import { hasResponses } from '$lib/reports';
 	import {
@@ -28,7 +29,7 @@
 
 	let id = $derived(parseInt(page.params.id ?? '', 10));
 
-	const dateFormat = new Intl.DateTimeFormat(getLocale(), {
+	const dateFormat = dateFormatter({
 		dateStyle: 'medium',
 		timeStyle: 'short'
 	});
@@ -258,6 +259,13 @@
 
 		.action-container:last-child:nth-child(odd) {
 			grid-column: 1 / -1;
+		}
+	}
+
+	/* "Herunterladen" next to its icon would touch the edge */
+	@media (max-width: 22em) {
+		.actions {
+			font-size: 0.75em;
 		}
 	}
 

@@ -55,6 +55,9 @@
 				? m.nobody_answered()
 				: `${m.average_guess()}: ${formatSliderValue(roundToStep(average, range), range, unit)}`}
 		</p>
+		{#if results.total_count === 0}
+			<div class="none" aria-hidden="true">{m.nobody_answered()}</div>
+		{/if}
 		<SliderTrack
 			{range}
 			{unit}
@@ -88,5 +91,12 @@
 		justify-content: center;
 		padding: 1em clamp(1em, 6vw, 5em) 1.5em;
 		font-size: 1.3em;
+	}
+
+	.none {
+		/* As large as on the other results */
+		font-size: calc(1.4em / 1.3);
+		text-align: center;
+		opacity: 0.7;
 	}
 </style>

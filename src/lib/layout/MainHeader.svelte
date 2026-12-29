@@ -142,4 +142,9 @@
 		gap: 0.2em;
 		padding: 0.2em;
 	}
+
+	/* A long word may use the padding, but not shrink the icon to a dot. */
+	.a :global(svg) {
+		flex-shrink: 0;
+	}
 </style>

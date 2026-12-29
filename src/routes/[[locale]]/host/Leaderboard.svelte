@@ -8,8 +8,8 @@
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
 	import { sharedPlaces } from '$lib/game/podium';
 	import TextBar from '$lib/game/TextBar.svelte';
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 
@@ -70,7 +70,7 @@
 			<ol class="for-screen-readers" aria-label={m.scores()}>
 				{#each open ? current : current.slice(0, rows) as [name, score], index (name)}
 					<li data-spoken={index < 3 ? '' : undefined}>
-						{score > 0 ? `${places[index] + 1}. ` : ''}{name}: {score.toLocaleString(getLocale())}
+						{score > 0 ? `${places[index] + 1}. ` : ''}{name}: {formatNumber(score)}
 					</li>
 				{/each}
 			</ol>

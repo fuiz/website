@@ -1,4 +1,4 @@
-import { getLocale } from '$lib/paraglide/runtime';
+import { formatNumber } from '$lib/numbers';
 import type { SliderRange } from '$lib/types';
 
 /** How many decimals a number is written with, leaving out the noise of floats. */
@@ -65,7 +65,7 @@ export function formatSliderValue(
 	// A tolerance or the right answer can be finer than the steps, and has to say so.
 	const digits = Math.max(decimalsFor(range), decimalsOf(value));
 	// Zeros are only told apart in groups from five digits on; a year stays in one piece.
-	const rounded = (Number(value.toFixed(digits)) + 0).toLocaleString(getLocale(), {
+	const rounded = formatNumber(Number(value.toFixed(digits)) + 0, {
 		minimumFractionDigits: digits,
 		maximumFractionDigits: digits,
 		useGrouping: Math.abs(value) >= 10_000,

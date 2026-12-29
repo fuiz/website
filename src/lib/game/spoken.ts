@@ -3,10 +3,13 @@
  * news on a screen is marked with `data-spoken`, and read from the page in order.
  */
 
+/** What a voice pauses at, which a percent sign or a closing bracket alone isn't. */
+const pause = /[.!?…:;,。．！？：；，、؟؛،]["'”’»)）\]]*$/;
+
 /** Ends a phrase, so the voice pauses after it. */
 function sentence(text: string): string {
 	const words = text.trim();
-	return words === '' || /[\p{P}]$/u.test(words) ? words : `${words}.`;
+	return words === '' || pause.test(words) ? words : `${words}.`;
 }
 
 /** The words in an element, with pictures by their descriptions. */
@@ -17,6 +20,7 @@ function wordsOf(node: Node): string {
 	if (element.getAttribute('aria-hidden') === 'true') return '';
 	const tag = element.tagName.toLowerCase();
 	if (tag === 'img') return element.getAttribute('alt') ?? '';
+	if (element.getAttribute('role') === 'img') return element.getAttribute('aria-label') ?? '';
 	if (tag === 'svg') return element.querySelector('title')?.textContent ?? '';
 	const words = Array.from(element.childNodes, wordsOf).join(' ');
 	// A list or a heading would otherwise run into what follows, as one long sentence
@@ -27,7 +31,7 @@ function wordsOf(node: Node): string {
 export function spokenParts(root: Element): string[] {
 	return Array.from(root.querySelectorAll('[data-spoken]'))
 		.filter((element) => !element.closest('[inert], dialog:not([open])'))
-		.map((element) => wordsOf(element).replace(/\s+/g, ' ').trim())
+		.map((element) => wordsOf(element).replace(/\s+/g, ' ').replaceAll(' :', ':').trim())
 		.filter((part) => part !== '');
 }
 

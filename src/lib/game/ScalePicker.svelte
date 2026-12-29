@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
+	import { formatPercent } from '$lib/percent';
 	import type { ScaleLabels, ScaleStyle } from '$lib/types';
 
 	/**
@@ -83,7 +84,9 @@
 	/** Counts read better as shares of the room than as raw tallies. */
 	function tally(count: number): string {
 		if (total === undefined || total <= 0) return String(count);
-		return `${Math.round((count / total) * 100)}%`;
+		const share = formatPercent(count / total);
+		// Eleven columns have no room for the space of "13 %"
+		return dense ? share.replace(/\s/g, '') : share;
 	}
 </script>
 
@@ -113,13 +116,16 @@
 						{@const count = counts[index] ?? 0}
 						<div class={['column', `palette-${paletteOf(point)}`]}>
 							<span class="column-bar" style:--h="{(count / maxCount) * 100}%"></span>
-							<span class="tally">{tally(count)}</span>
+							<span class="tally" class:whole={count === total}>
+								<span class="for-screen-readers">{nameOf(point)}:</span>
+								{tally(count)}
+							</span>
 						</div>
 					{/each}
 				</div>
 			{/if}
 
-			<div class="points">
+			<div class="points" aria-hidden={counts ? 'true' : undefined}>
 				{#each points as point, index (point)}
 					{@const voted = (counts?.[index] ?? 0) > 0}
 					{#if interactive}
@@ -182,6 +188,15 @@
 </div>
 
 <style>
+	.for-screen-readers {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
 	.scale {
 		--chip: 3.2em;
 		width: 100%;
@@ -354,6 +369,7 @@
 	   Sized to the column, not to its text: content-width pills would make "0%"
 	   narrower than "21%", so the stack would stop reading as one column. */
 	.tally {
+		position: relative;
 		width: 100%;
 		box-sizing: border-box;
 		text-align: center;
@@ -532,7 +548,8 @@
 			order: 1;
 			align-self: start;
 			text-align: start;
-			font-size: 0.8em;
+			/* However large the text is set, a word like "Extremely" stays whole. */
+			font-size: min(0.8em, 8cqw);
 		}
 
 		.has-ends:not(.has-counts) .end-high {
@@ -632,6 +649,11 @@
 		.dense.has-counts .tally {
 			font-size: min(0.55em, 42cqw);
 			padding: 0.05em 0;
+		}
+
+		/* "100%" is one figure longer */
+		.dense.has-counts .tally.whole {
+			font-size: min(0.55em, 34cqw);
 		}
 
 		.band {

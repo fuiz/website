@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { paletteClass } from '$lib/clientOnly';
+	import { formatNumber } from '$lib/numbers';
+	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
+	import { formatPercent } from '$lib/percent';
 	import { longestWord } from '$lib/ui/FitText.svelte';
 	import Check from '~icons/custom/check';
 
@@ -36,7 +38,7 @@
 
 	function percentage(count: number): string | undefined {
 		if (!total) return undefined;
-		return `${Math.round((count / total) * 100)}%`;
+		return formatPercent(count / total);
 	}
 </script>
 
@@ -60,7 +62,7 @@
 			</div>
 			<div class={['bar-row', paletteClass(bar.palette ?? index)]} class:faded={bar.correct === false}>
 				<div class="bar" style:--width="{(bar.count / Math.max(maxCount, 1)) * 100}%">
-					<span class="count">{bar.count}</span>
+					<span class="count">{formatNumber(bar.count)}</span>
 				</div>
 				{#if percentage(bar.count)}
 					<span class="pct">{percentage(bar.count)}</span>
@@ -78,7 +80,8 @@
 		grid-template-columns: fit-content(50%) minmax(0, 1fr);
 		align-items: center;
 		gap: 0.4em 0.6em;
-		width: min(46em, 92%);
+		/* Text made smaller to fit has more room beside it, not wider margins. */
+		width: min(46em / var(--fit, 1), 92%);
 		margin: 0 auto;
 		padding: 0.5em 0;
 		font-size: 1.35em;

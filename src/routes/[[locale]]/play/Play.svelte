@@ -3,7 +3,6 @@
 	import { browser } from '$app/environment';
 	import { env } from '$env/dynamic/public';
 	import Loading from '$lib/feedback/Loading.svelte';
-	import MultipleAnswersResult from '$lib/feedback/MultipleAnswersResult.svelte';
 	import Reconnecting from '$lib/feedback/Reconnecting.svelte';
 	import { type RecapEntry, setRecap } from '$lib/feedback/recap/context';
 	import Announcer from '$lib/game/Announcer.svelte';
@@ -17,35 +16,20 @@
 		SILENCE_MS
 	} from '$lib/game/connection';
 	import { keepAwake } from '$lib/game/keepAwake';
-	import PinBoard from '$lib/game/PinBoard.svelte';
 	import { formatSliderValue } from '$lib/game/sliderFormat';
 	import * as m from '$lib/paraglide/messages.js';
 	import { type Presentation, setPresentation } from '$lib/presentation.svelte';
-	import BrainstormIdeas from '$lib/question-types/brainstorm/player/Ideas.svelte';
-	import BrainstormVoting from '$lib/question-types/brainstorm/player/Voting.svelte';
-	import FreeTextAnswers from '$lib/question-types/free-text/player/Answers.svelte';
-	import InfoSlideContent from '$lib/question-types/info-slide/player/Content.svelte';
-	import Answers from '$lib/question-types/mcq/player/Answers.svelte';
 	import { isMcqAnswerCorrect } from '$lib/question-types/mcq/shared/correctness';
-	import OrderAnswers from '$lib/question-types/order/player/Answers.svelte';
-	import PinAnswers from '$lib/question-types/pin/player/Answers.svelte';
 	import { isPinOnTarget } from '$lib/question-types/pin/shared/correctness';
-	import PollAnswers from '$lib/question-types/poll/player/Answers.svelte';
-	import ScaleAnswers from '$lib/question-types/scale/player/Answers.svelte';
-	import SliderAnswers from '$lib/question-types/slider/player/Answers.svelte';
-	import TypeAnswerQuestion from '$lib/question-types/type-answer/player/Question.svelte';
 	import { isTypedAnswerCorrect } from '$lib/question-types/type-answer/shared';
 	import { remembered } from '$lib/remembered';
-	import { getPointsAwarded, type PinPoint } from '$lib/types';
+	import type { PinPoint } from '$lib/types';
 	import { isolate, zip } from '$lib/util';
 	import type { IncomingMessage, State } from '.';
-	import AwaitPodium from './AwaitPodium.svelte';
 	import ChooseName from './ChooseName.svelte';
-	import ChooseTeammates from './ChooseTeammates.svelte';
-	import FindTeam from './FindTeam.svelte';
 	import Join from './Join.svelte';
 	import { forgetSummary, readSummary, writeSummary } from './keptSummary';
-	import Leaderboard from './Leaderboard.svelte';
+	import { withoutLateAnswer } from './lateAnswer';
 	import {
 		handleBrainstormMessage,
 		handleFreeTextMessage,
@@ -67,13 +51,9 @@
 		withOwnAnswer,
 		writeOwnAnswer
 	} from './ownAnswer';
-	import Question from './Question.svelte';
-	import Recorded from './Recorded.svelte';
-	import Result from './Result.svelte';
-	import SlideAnnouncement from './SlideAnnouncement.svelte';
-	import Summary from './Summary.svelte';
-	import WaitingMobile from './WaitingMobile.svelte';
-	import WaitingOthers from './WaitingOthers.svelte';
+	import { endsOnPodium, hasPodium } from './podiumWait';
+	import { loadScreens, type Screens } from './screens';
+	import { wordDue } from './wordDue';
 
 	/** How long coming back to the game may take before the screen mentions it. */
 	const SLOW_MS = 1_500;
@@ -81,13 +61,35 @@
 	/** How long out of sight is enough for a phone to have cut the connection. */
 	const AWAY_MS = 5_000;
 
+	let { code }: { code: string } = $props();
+
 	let currentState = $state<State>();
+
+	/** The game's own screens, which come after the way in. */
+	let screens = $state.raw<Screens>();
+	// They would hold up the word from the server that asks for a name, so they come after it.
+	// A phone that has been in the game before needs them at once.
+	let screensWanted = $derived(
+		currentState !== undefined || (browser && remembered.get(code + '_play') !== undefined)
+	);
+	/** Whether the player is at a code or a name, which need none of them. */
+	let typing = $derived(
+		currentState !== undefined &&
+			('Error' in currentState || ('Game' in currentState && 'NameChoose' in currentState.Game))
+	);
+	$effect(() => {
+		if (!screensWanted) return;
+		return loadScreens(
+			(loaded) => {
+				screens = loaded;
+			},
+			() => !typing
+		);
+	});
 
 	let setName = $state<string>();
 
 	let points = $state<number>();
-
-	let { code }: { code: string } = $props();
 
 	setContext('gameCode', () => code);
 	setContext('slideIndex', () =>
@@ -96,26 +98,12 @@
 
 	let recapEntries = $state<RecapEntry[]>([]);
 
-	// The server says what each question is worth only as it comes up, so whether the game
-	// has points at all is known from the first one worth any.
-	let hasPoints = $state(false);
-	// A game that keeps its scores to itself leaves the points out of the recap.
-	let hidesScores = $derived(
-		recapEntries.length > 0 && recapEntries.every((entry) => typeof entry.points !== 'number')
+	// Whether the game keeps score, and shows it, is known from the first question that was
+	// marked: a game that keeps its scores to itself leaves the points out of the recap.
+	// Until then there is nothing to show but a zero.
+	setContext('hasPoints', () =>
+		recapEntries.some((entry) => entry.graded && typeof entry.points === 'number')
 	);
-	setContext(
-		'hasPoints',
-		() =>
-			!hidesScores &&
-			(hasPoints ||
-				recapEntries.some((entry) => entry.graded) ||
-				(currentState !== undefined && 'score' in currentState && currentState.score > 0))
-	);
-	$effect(() => {
-		if (!currentState || !('Slide' in currentState)) return;
-		const slide = currentState.Slide;
-		if ('points_awarded' in slide && (slide.points_awarded ?? 0) > 0) hasPoints = true;
-	});
 
 	let recapViewing = $state<number>();
 
@@ -202,24 +190,8 @@
 
 	let sendEvent = $state<(data: string) => void>(() => {});
 
-	// Whether the summary has to wait for a podium, which the host's screen shows
-	// ahead of its own when the quiz ends on a slide without scores, like a poll.
+	/** Whether the summary has to wait for the podium on the host's screen. */
 	let podiumFirst = $state(false);
-
-	function endsOnPodium(next: State): boolean {
-		if (!('Game' in next && 'Summary' in next.Game)) return false;
-		if (currentState === undefined || !('Slide' in currentState)) return false;
-		if ('Score' in currentState.Slide) return false;
-		const { score, config } = next.Game.Summary;
-		return hasPodium(score) && config.slides.some((slide) => getPointsAwarded(slide) > 0);
-	}
-
-	/** Nobody gets a podium for nothing, which a leader without points gives away. */
-	function hasPodium(
-		score: { points: number; position?: number } | undefined
-	): score is { points: number; position: number } {
-		return score?.position !== undefined && (score.position > 0 || score.points > 0);
-	}
 
 	/** Adopts a handler's new state, if it produced one. */
 	function apply(result: { newState?: State }) {
@@ -259,9 +231,14 @@
 		writeOwnAnswer(answer);
 	}
 
-	/** Lets go of an answer that may have been lost with the connection, so it is asked again. */
+	/** The last answer as it went to the server. */
+	let sentAnswer: string | undefined;
+
+	/** Whether that one may have been lost with the connection. */
+	let unsure = false;
+
 	function doubtAnswer() {
-		if (kept !== undefined && !arrived(kept, Date.now())) keep(undefined);
+		unsure = kept !== undefined && !arrived(kept, Date.now());
 	}
 
 	$effect(() => {
@@ -298,7 +275,6 @@
 	function startAfresh() {
 		setName = undefined;
 		currentState = undefined;
-		hasPoints = false;
 		points = undefined;
 		leaderboardName = '';
 		teammates = [];
@@ -307,6 +283,9 @@
 		showAnswers = false;
 		podiumFirst = false;
 		everHeard = false;
+		wantedName = undefined;
+		sentAnswer = undefined;
+		unsure = false;
 	}
 
 	/**
@@ -338,6 +317,8 @@
 			dropped();
 		}, PATIENCE_MS);
 
+		/** Whether the server has said who this player is. */
+		let named = false;
 		/** Whether the server has said what to show. */
 		let settled = false;
 		let silence: ReturnType<typeof setTimeout> | undefined;
@@ -364,11 +345,25 @@
 			}
 		}
 
-		startOver = () => {
+		function startAgain() {
 			if (intentionallyClosed || handled || finished) return;
 			socket.close();
 			dropped();
-		};
+		}
+		startOver = startAgain;
+
+		// A line can die without a word, and an answer gets no reply to miss: this phone would
+		// wait on the same question for the rest of the game.
+		let overdue: ReturnType<typeof setTimeout> | undefined;
+		function expectWord(message: IncomingMessage) {
+			clearTimeout(overdue);
+			const due = wordDue(message);
+			if (due === undefined) return;
+			const waiting = screen;
+			overdue = setTimeout(() => {
+				if (screen === waiting) startAgain();
+			}, due + SILENCE_MS);
+		}
 
 		// Coming back is mostly too quick to mention.
 		const slow = setTimeout(() => {
@@ -380,9 +375,9 @@
 			let newMessage: IncomingMessage = JSON.parse(event.data);
 			heard = true;
 			everHeard = true;
-			silence ??= setTimeout(() => {
-				if (!settled) explainSilence();
-			}, SILENCE_MS);
+			// Counted from the last word, as a long game's recap may take a slow phone a while.
+			clearTimeout(silence);
+			if (!settled) silence = setTimeout(explainSilence, SILENCE_MS);
 			const shown = currentState;
 			const known = stale ? undefined : currentState;
 
@@ -393,6 +388,9 @@
 			} = known && 'Slide' in known ? known : {};
 
 			if ('Game' in newMessage) {
+				if ('NameError' in Object(newMessage.Game) || 'NameAssign' in Object(newMessage.Game)) {
+					wantedName = undefined;
+				}
 				const result = handleGameMessage(newMessage.Game, {
 					code,
 					currentState: known,
@@ -402,9 +400,14 @@
 					previousScore
 				});
 
-				if (result.newState !== undefined) {
+				if ('NameAssign' in Object(newMessage.Game)) named = true;
+				// Someone coming back is told their team ahead of their name, and only then what
+				// is on: a question, more often than the teams.
+				const early = 'FindTeam' in Object(newMessage.Game) && !named;
+
+				if (result.newState !== undefined && !early) {
 					// Coming back to a game that is over, the podium has been and gone.
-					podiumFirst = known !== undefined && endsOnPodium(result.newState);
+					podiumFirst = endsOnPodium(known, result.newState);
 					currentState = result.newState;
 				}
 				if (result.newWatcherId !== undefined) {
@@ -441,6 +444,8 @@
 				}
 				if (result.shouldMarkFinished) {
 					finished = true;
+					// Back in under a new name, the question can be answered again.
+					if (newMessage.Game === 'Kicked') keep(undefined);
 				}
 				if (result.shouldCloseSocket) {
 					socket.close();
@@ -547,18 +552,35 @@
 					forgetSummary(code);
 				}
 				settled = true;
+				clearTimeout(silence);
 				// Nothing can be answered before the screen is the game's own again.
 				reconnecting = false;
 				if ('Game' in currentState && 'NameChoose' in currentState.Game) {
 					// New to this game, whatever an earlier one with the same code left behind
 					keep(undefined);
+					const sent =
+						shown && 'Game' in shown && 'NameChoose' in shown.Game && shown.Game.NameChoose.sending;
+					if (known === undefined && wantedName !== undefined) {
+						// The name got lost with the last connection.
+						requestName(wantedName, true);
+					} else if (known === undefined && sent) {
+						currentState = { Game: { NameChoose: { sending: false, error: m.cannot_connect() } } };
+					}
 				} else if (
 					'Slide' in currentState &&
 					!(known && 'Slide' in known && known.index === currentState.index)
 				) {
+					const asked = owesAnswer(currentState);
 					currentState = withOwnAnswer(code, currentState, kept, Date.now());
+					if (unsure && asked && !owesAnswer(currentState) && kept && sentAnswer) {
+						keep({ ...kept, at: Date.now() });
+						sendEvent(sentAnswer);
+					}
+					unsure = false;
 				}
+				currentState = withoutLateAnswer(currentState);
 			}
+			expectWord(newMessage);
 		});
 
 		let intentionallyClosed = false;
@@ -576,6 +598,7 @@
 		async function dropped() {
 			clearTimeout(patience);
 			clearTimeout(slow);
+			clearTimeout(overdue);
 			if (intentionallyClosed || handled || finished) return;
 			handled = true;
 
@@ -642,6 +665,7 @@
 			clearTimeout(patience);
 			clearTimeout(silence);
 			clearTimeout(slow);
+			clearTimeout(overdue);
 			socket.close();
 		};
 	}
@@ -673,11 +697,14 @@
 		};
 		document.addEventListener('visibilitychange', hide);
 		const stop = onReturn(() => {
+			const away = hiddenAt !== undefined;
 			const glance = hiddenAt !== undefined && Date.now() - hiddenAt < AWAY_MS;
 			hiddenAt = undefined;
 			if (glance || over || reconnecting || currentState === undefined) return;
+			// An answer from before the phone was put away went out over a good connection.
+			if (away) unsure = false;
+			else doubtAnswer();
 			disconnect();
-			doubtAnswer();
 			connectServer(gameCode, 1);
 		});
 		return () => {
@@ -695,7 +722,12 @@
 		if (!over) return keepAwake();
 	});
 
-	function requestName(name: string) {
+	/** The name asked for, until the server has said something about it. */
+	let wantedName: string | undefined;
+
+	/** `again` when the first request got no reply. A second one that doesn't is given up. */
+	function requestName(name: string, again = false) {
+		wantedName = again ? undefined : name;
 		const asking: State = {
 			Game: {
 				NameChoose: {
@@ -715,6 +747,11 @@
 		}, SILENCE_MS);
 	}
 
+	function submit(answer: Record<string, unknown>) {
+		sentAnswer = JSON.stringify({ Player: answer });
+		sendEvent(sentAnswer);
+	}
+
 	function sendAnswer(index: number) {
 		if (currentState && 'Slide' in currentState && 'MultipleChoice' in currentState.Slide) {
 			currentState = {
@@ -726,7 +763,7 @@
 			};
 		}
 
-		sendEvent(JSON.stringify({ Player: { IndexAnswer: index } }));
+		submit({ IndexAnswer: index });
 	}
 
 	function sendIndexArrayAnswer(indices: number[]) {
@@ -742,7 +779,7 @@
 			};
 		}
 
-		sendEvent(JSON.stringify({ Player: { IndexArrayAnswer: uniqueIndices } }));
+		submit({ IndexArrayAnswer: uniqueIndices });
 	}
 
 	function sendStringAnswer(text: string) {
@@ -756,7 +793,7 @@
 			};
 		}
 
-		sendEvent(JSON.stringify({ Player: { StringAnswer: text } }));
+		submit({ StringAnswer: text });
 	}
 
 	function sendStringArrayAnswer(texts: string[]) {
@@ -770,7 +807,7 @@
 			};
 		}
 
-		sendEvent(JSON.stringify({ Player: { StringArrayAnswer: texts } }));
+		submit({ StringArrayAnswer: texts });
 	}
 
 	function sendNumberAnswer(value: number) {
@@ -788,7 +825,7 @@
 			};
 		}
 
-		sendEvent(JSON.stringify({ Player: { NumberAnswer: value } }));
+		submit({ NumberAnswer: value });
 	}
 
 	function sendPointAnswer(point: PinPoint) {
@@ -802,7 +839,7 @@
 			};
 		}
 
-		sendEvent(JSON.stringify({ Player: { PointAnswer: point } }));
+		submit({ PointAnswer: point });
 	}
 
 	function sendPollAnswer(index: number) {
@@ -816,7 +853,7 @@
 			};
 		}
 
-		sendEvent(JSON.stringify({ Player: { IndexAnswer: index } }));
+		submit({ IndexAnswer: index });
 	}
 
 	function sendFreeTextAnswer(entries: string[]) {
@@ -830,7 +867,7 @@
 			};
 		}
 
-		sendEvent(JSON.stringify({ Player: { StringArrayAnswer: entries } }));
+		submit({ StringArrayAnswer: entries });
 	}
 
 	function sendBrainstormIdeas(ideas: string[]) {
@@ -844,7 +881,7 @@
 			};
 		}
 
-		sendEvent(JSON.stringify({ Player: { StringArrayAnswer: ideas } }));
+		submit({ StringArrayAnswer: ideas });
 	}
 
 	function sendBrainstormVotes(indices: number[]) {
@@ -858,7 +895,7 @@
 			};
 		}
 
-		sendEvent(JSON.stringify({ Player: { IndexArrayAnswer: indices } }));
+		submit({ IndexArrayAnswer: indices });
 	}
 
 	function sendSearchTeammate(query: string) {
@@ -886,12 +923,15 @@
 {:else if 'Error' in currentState}
 	<!-- Whatever went wrong, the way back is a code: another one, or this one again. -->
 	<Join {code} problem={currentState.Error} />
+{:else if 'Game' in currentState && 'NameChoose' in currentState.Game}
+	{@const { sending, error: errorMessage } = currentState.Game.NameChoose}
+	<ChooseName setName={requestName} {sending} {errorMessage} />
+{:else if screens === undefined}
+	<Loading />
 {:else if 'Game' in currentState}
+	{@const { AwaitPodium, ChooseTeammates, FindTeam, Summary, WaitingMobile } = screens}
 	{@const game = currentState.Game}
-	{#if 'NameChoose' in game}
-		{@const { sending, error: errorMessage } = game.NameChoose}
-		<ChooseName setName={requestName} {sending} {errorMessage} />
-	{:else if 'WaitingScreen' in game}
+	{#if 'WaitingScreen' in game}
 		<WaitingMobile {name} />
 	{:else if 'Summary' in game}
 		{@const { score, points, config } = game.Summary}
@@ -920,6 +960,28 @@
 		/>
 	{/if}
 {:else if 'Slide' in currentState}
+	{@const {
+		MultipleAnswersResult,
+		PinBoard,
+		BrainstormIdeas,
+		BrainstormVoting,
+		FreeTextAnswers,
+		InfoSlideContent,
+		Answers,
+		OrderAnswers,
+		PinAnswers,
+		PollAnswers,
+		ScaleAnswers,
+		SliderAnswers,
+		TypeAnswerQuestion,
+		AwaitPodium,
+		Leaderboard,
+		Question,
+		Recorded,
+		Result,
+		SlideAnnouncement,
+		WaitingOthers
+	} = screens}
 	{@const { Slide: slide, index, count, score } = currentState}
 	{#if 'MultipleChoice' in slide}
 		{@const { MultipleChoice: kind, question, answers, media, results, answered, answer_mode } = slide}
@@ -944,7 +1006,7 @@
 				<WaitingOthers {name} {score} />
 			{/if}
 		{:else if kind === 'AnswersResults'}
-				{#if answer_mode === 'MultipleAnswers'}
+				{#if answer_mode === 'MultipleAnswers' && answered !== undefined}
 					<MultipleAnswersResult
 						{name}
 						{score}
@@ -965,7 +1027,7 @@
 						{#snippet correctAnswer()}
 							{#each answers ?? [] as answer, i (i)}
 								{#if results?.[i]?.correct}
-									<div>{answer?.Text}</div>
+									<p>{answer?.Text}</p>
 								{/if}
 							{/each}
 						{/snippet}
@@ -1024,7 +1086,7 @@
 				{answered}
 				{#snippet correctAnswer()}
 					{#each answers ?? [] as answer, i (i)}
-						<div>{answer}</div>
+						<p>{answer}</p>
 					{/each}
 				{/snippet}
 			</Result>
@@ -1326,7 +1388,7 @@
 				{score}
 				questionText={question || ''}
 				answered={contributed !== undefined || answered !== undefined}
-				answer={(contributed ?? answered?.map((picked) => ideas?.[picked] ?? ''))
+				answer={(contributed ?? (ideas && answered?.map((picked) => ideas[picked] ?? '')))
 					?.map(isolate)
 					.join(' · ')}
 			/>

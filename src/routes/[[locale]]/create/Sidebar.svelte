@@ -3,7 +3,7 @@
 	import { flip } from 'svelte/animate';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { type DndEvent, dndzone } from 'svelte-dnd-action';
-	import { limits } from '$lib/clientOnly';
+	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import { trueFalsePairs } from '$lib/question-types/trueFalse';
 	import type { Slide } from '$lib/types';
@@ -62,6 +62,17 @@
 	let section = $state<HTMLElement>();
 	let stripHeight = $state(0);
 
+	let nav = $state<HTMLElement>();
+	let navHeight = $state(0);
+	let scrollY = $state(0);
+	/** How much of the bar above is in view, which the list leaves room for */
+	let barInView = $state(0);
+	$effect(() => {
+		// The bar can wrap to another line, which leaves the list less height
+		void [scrollY, navHeight];
+		barInView = Math.max(0, nav?.getBoundingClientRect().top ?? 0);
+	});
+
 	function clamp(min: number, value: number, max: number): number {
 		return Math.min(max, Math.max(value, min));
 	}
@@ -81,8 +92,11 @@
 			?.focus({ preventScroll: true });
 	}
 
-	/** Brings the open question into view in the list. */
-	export const reveal = () => changeSelected(selectedSlideIndex);
+	/** Brings the open question into view in the list, and with `focus` the keyboard to it. */
+	export async function reveal(focus = false) {
+		await changeSelected(selectedSlideIndex);
+		if (focus) focusSelected();
+	}
 
 	async function changeSelected(newValue: number) {
 		if (!section) return;
@@ -220,11 +234,16 @@
 	}
 </script>
 
+<svelte:window bind:scrollY />
+
 <nav
+	bind:this={nav}
+	bind:clientHeight={navHeight}
 	id="sidebar"
 	class:bare={slides.length === 0}
 	aria-label={m.questions_title()}
 	style:--strip="{stripHeight}px"
+	style:--bar="{barInView}px"
 >
 	<div class="sidebar-body">
 		<!-- Only listens to the questions inside -->
@@ -360,10 +379,10 @@
 		align-items: stretch;
 		justify-content: space-between;
 		box-sizing: border-box;
-		/* Stays beside a slide longer than the window. 5em is the bar above. */
+		/* Stays beside a slide longer than the window */
 		position: sticky;
 		top: 0;
-		max-height: calc(100dvh - 5em);
+		max-height: calc(100dvh - var(--bar));
 	}
 
 	.slides-wrap {
@@ -387,6 +406,11 @@
 		height: fit-content;
 	}
 
+	/* The one being dragged has the focus, and its ring is on what is in it */
+	:global(#dnd-action-dragged-el) {
+		outline: none;
+	}
+
 	.counter {
 		height: 1.2em;
 		min-width: 3em;
@@ -394,6 +418,7 @@
 		white-space: nowrap;
 		text-align: center;
 		font-weight: bold;
+		line-height: 1.2;
 	}
 
 	.sr-only {

@@ -4,8 +4,8 @@
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
 	import { NAME_DELAY, type Placed, podiumReveal, type Standings } from '$lib/game/podium';
 	import TextBar from '$lib/game/TextBar.svelte';
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
 	import FitText, { fitMetrics } from '$lib/ui/FitText.svelte';
@@ -55,7 +55,7 @@
 		return () => clearTimeout(timer);
 	});
 
-	const points = (score: number) => score.toLocaleString(getLocale());
+	const points = (score: number) => formatNumber(score);
 </script>
 
 {#snippet chips(places: Placed[])}

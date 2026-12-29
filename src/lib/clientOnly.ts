@@ -2,10 +2,12 @@ import type JSZip from 'jszip';
 import { parse } from 'smol-toml';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
+import { updated } from '$app/state';
 import { env } from '$env/dynamic/public';
 import { stringifyToml, urlifyBase64 } from '$lib';
 import { findBeside, imageType, isOwnFile, safeFileName } from '$lib/fileNames';
 import { readFuiz } from '$lib/fuizFile';
+import { addIds, removeIds } from '$lib/ids';
 import { limits, MAX_SHARED_BYTES } from '$lib/limits';
 import { prepareImage, readImage, shrinkImage } from '$lib/media/convertImage';
 import * as m from '$lib/paraglide/messages.js';
@@ -16,24 +18,28 @@ import {
 	type CorkboardMedia,
 	type FuizConfig,
 	type FuizOptions,
-	type GenericFuizConfig,
-	type GenericIdlessFuizConfig,
-	type GenericIdlessSlide,
-	type GenericSlide,
 	getBody,
-	getQuestionType,
 	type IdlessFuizConfig,
 	type IdlessFullFuizConfig,
-	mapIdlessSlidesMedia,
-	type QuestionType
+	mapIdlessSlidesMedia
 } from './types';
 import { fitBytes } from './typing';
 import { bring } from './util';
+import { wholeQuiz } from './wholeQuiz';
 
 /** The zip library, loaded only when a fuiz is exported or imported: most pages never need it */
-const loadJSZip = async () => (await import('jszip')).default;
+async function loadJSZip() {
+	try {
+		return (await import('jszip')).default;
+	} catch (error) {
+		// On a page from before an update of the site the file is gone for good, so only a
+		// new page can get it. Quizzes are stored as they are edited, so nothing is lost.
+		if (await updated.check().catch(() => false)) location.reload();
+		throw error;
+	}
+}
 
-export { limits };
+export { addIds, limits, removeIds };
 
 export function downloadBlob(blobs: BlobPart[], name: string, options?: FilePropertyBag) {
 	const file = new File(blobs, name, options);
@@ -175,17 +181,14 @@ async function openFuizzes(
 		return [await loadZip(archive, name, problems)];
 	}
 
-	return (
-		await Promise.all(
-			entries.map(async (entry) =>
-				loadFuizzes(
-					new Blob([await entry.async('arraybuffer')]),
-					entry.name.slice(entry.name.lastIndexOf('/') + 1),
-					problems
-				)
-			)
-		)
-	).flat();
+	// One after the other, as each takes several times its size in memory while it opens
+	const opened: IdlessFullFuizConfig[] = [];
+	for (const entry of entries) {
+		const inside = new Blob([await entry.async('arraybuffer')]);
+		const insideName = entry.name.slice(entry.name.lastIndexOf('/') + 1);
+		opened.push(...(await loadFuizzes(inside, insideName, problems)));
+	}
+	return opened;
 }
 
 async function loadZip(
@@ -369,115 +372,6 @@ export async function shareAndCopyURL(
 }
 
 /**
- * Rebuilds a slide from just its body, dropping the editor-only ids that hang
- * off the slide and its answers. Used for the slide types whose answers carry
- * no ids of their own.
- */
-function bodyOnly<T>(slide: GenericIdlessSlide<T> | GenericSlide<T>): GenericIdlessSlide<T> {
-	const kind = getQuestionType(slide);
-	return { [kind]: (slide as Record<QuestionType, unknown>)[kind] } as GenericIdlessSlide<T>;
-}
-
-export function removeIds<T>(config: GenericFuizConfig<T>): GenericIdlessFuizConfig<T> {
-	return {
-		title: config.title,
-		slides: config.slides.map((slide) => {
-			switch (true) {
-				case 'MultipleChoice' in slide:
-					return {
-						MultipleChoice: {
-							...slide.MultipleChoice,
-							answers: slide.MultipleChoice.answers.map(({ content, correct }) => ({
-								content,
-								correct
-							}))
-						}
-					};
-				case 'Poll' in slide:
-					return {
-						Poll: {
-							...slide.Poll,
-							answers: slide.Poll.answers.map(({ content }) => content)
-						}
-					};
-				case 'TypeAnswer' in slide:
-					return {
-						TypeAnswer: {
-							...slide.TypeAnswer,
-							answers: slide.TypeAnswer.answers.map(({ text }) => text)
-						}
-					};
-				case 'Order' in slide:
-					return {
-						Order: {
-							...slide.Order,
-							answers: slide.Order.answers.map(({ text }) => text)
-						}
-					};
-				default:
-					// Slider, scale, pin, free text, brainstorm and info slides
-					// have no id-bearing answers to strip.
-					return bodyOnly(slide);
-			}
-		})
-	};
-}
-
-export function addIds<T>(config: GenericIdlessFuizConfig<T>): GenericFuizConfig<T> {
-	return {
-		title: config.title,
-		slides: config.slides.map((slide, id) => {
-			switch (true) {
-				case 'MultipleChoice' in slide:
-					return {
-						MultipleChoice: {
-							...slide.MultipleChoice,
-							answers: slide.MultipleChoice.answers.map(({ content, correct }, id) => ({
-								content,
-								correct,
-								id
-							}))
-						},
-						id
-					};
-				case 'Poll' in slide:
-					return {
-						Poll: {
-							...slide.Poll,
-							answers: slide.Poll.answers.map((content, id) => ({ content, id }))
-						},
-						id
-					};
-				case 'TypeAnswer' in slide:
-					return {
-						TypeAnswer: {
-							...slide.TypeAnswer,
-							answers: slide.TypeAnswer.answers.map((text, id) => ({
-								text,
-								id
-							}))
-						},
-						id
-					};
-				case 'Order' in slide:
-					return {
-						Order: {
-							...slide.Order,
-							answers: slide.Order.answers.map((text, id) => ({
-								text,
-								id
-							}))
-						},
-						id
-					};
-				default:
-					return { ...bodyOnly(slide), id } as GenericSlide<T>;
-			}
-		})
-	};
-}
-
-/**
  * Which local creation a game was launched from. The backend is never told, so this is
  * stashed alongside the watcher id and read back when the game ends, and it's what lets a
  * saved report link to the quiz that produced it, and it survives a mid-game reload.
@@ -531,6 +425,8 @@ async function playJsonString(
 		// Codes come round again, and this one may have been another quiz's.
 		remembered.forget(game_id + '_fuiz');
 	}
+
+	wholeQuiz.keep(game_id, JSON.parse(config).config);
 
 	await goto(resolve(localizeHref('/host/' + game_id)));
 }
@@ -659,20 +555,3 @@ export async function playBackendReadyIdConfig(
 		return m.start_game_failed();
 	}
 }
-
-/**
- * Button palette. Numeric values are wrapped to the 8-slot answer-button palette;
- * named values ('secondary', 'tertiary', 'gitlab', 'ghost') target non-answer CTAs.
- * Token definitions live in `src/routes/+layout.svelte` under `.palette-*`.
- */
-const PALETTE_SIZE = 8;
-
-export type Palette = number | 'secondary' | 'tertiary' | 'gitlab' | 'slack' | 'ghost';
-
-export function paletteClass(palette: Palette | undefined): string | undefined {
-	if (palette === undefined) return undefined;
-	if (typeof palette === 'number') return `palette-${palette % PALETTE_SIZE}`;
-	return `palette-${palette}`;
-}
-
-export const medalColors = ['#C8A200', '#A0A0A0', '#B07D3B'] as const;

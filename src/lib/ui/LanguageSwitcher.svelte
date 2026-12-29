@@ -97,7 +97,7 @@
 	/* Both columns have to fit the narrowest phones. */
 	@media (max-width: 22em) {
 		ul {
-			font-size: 0.85em;
+			font-size: 0.8em;
 		}
 	}
 

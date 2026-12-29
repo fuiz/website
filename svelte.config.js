@@ -17,7 +17,11 @@ const config = {
 
 		paths: {
 			relative: false
-		}
+		},
+
+		// Every style of the first page comes with it instead of in some twenty files that a
+		// slow connection has to fetch before anything shows
+		inlineStyleThreshold: 100_000
 	}
 };
 

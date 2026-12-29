@@ -22,3 +22,11 @@ describe('news', () => {
 		expect(news(['Mars'], ['Mars'])).toBe('');
 	});
 });
+
+describe('news, with pauses', () => {
+	test('pauses after a percentage and a bracket', () => {
+		expect(news([], ['Spring 100%', 'Jupiter (planet)', 'Really? (yes!)'])).toBe(
+			'Spring 100%. Jupiter (planet). Really? (yes!)'
+		);
+	});
+});

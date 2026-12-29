@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { matchesLanguage, nativeLanguageName } from '../src/lib/contentLanguages';
+import {
+	localizedLanguageName,
+	matchesLanguage,
+	nativeLanguageName
+} from '../src/lib/contentLanguages';
 
 describe('finding a language', () => {
 	it('goes by its own name, its name here, and its code', () => {
@@ -25,5 +29,10 @@ describe('names of languages in themselves', () => {
 		expect(nativeLanguageName('id')).toBe('Bahasa Indonesia');
 		expect(nativeLanguageName('zh-cn')).toBe('简体中文');
 		expect(nativeLanguageName('zh-tw')).toBe('繁體中文');
+	});
+
+	it('tells the two kinds of Chinese apart in the site language too', () => {
+		expect(localizedLanguageName('zh-cn', 'en')).toBe('Simplified Chinese');
+		expect(localizedLanguageName('zh-tw', 'de')).toBe('Chinesisch (traditionell)');
 	});
 });

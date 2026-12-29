@@ -2,8 +2,8 @@
 	import { flushSync } from 'svelte';
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
 	import { sharedPlaces } from '$lib/game/podium';
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import { type PlayerRow, scoreLevel } from '$lib/reports';
 
 	let {
@@ -36,10 +36,10 @@
 	let column = $derived(room === undefined ? 1.25 : (stacked ? room : room - 13.5) / count);
 
 	// Numbers of two digits need some room; without it, only every fifth is written.
-	const numbered = (index: number) => column >= 0.75 || index === 0 || (index + 1) % 5 === 0;
+	const numbered = (index: number) => column >= 0.95 || index === 0 || (index + 1) % 5 === 0;
 
 	const outcomes = {
-		correct: (score: number) => `${score.toLocaleString(getLocale())} ${m.points()}`,
+		correct: (score: number) => m.points_earned({ count: score, shown: formatNumber(score) }),
 		wrong: () => m.wrong(),
 		unanswered: () => m.no_answer()
 	};
@@ -61,7 +61,7 @@
 />
 
 {#snippet who(row: PlayerRow, index: number)}
-	<span class="who">
+	<span class="who" role={stacked ? undefined : 'rowheader'}>
 		<span class="rank">{places[index] + 1}</span>
 		<span class="name" dir="auto" title={row.name}>{row.name}</span>
 	</span>
@@ -72,6 +72,7 @@
 		{@const score = row.scores.at(index) ?? 0}
 		<span
 			class="cell"
+			role={stacked ? 'img' : 'cell'}
 			class:unscored={!scored[index]}
 			class:wrong={scored[index] && row.outcomes[index] === 'wrong'}
 			data-level={scoreLevel(score, maxima.at(index) ?? 0)}
@@ -84,16 +85,21 @@
 
 {#snippet heads()}
 	{#each questionTitles as title, index (index)}
-		<span class="head" aria-hidden="true" title="{index + 1}. {title}">{numbered(index) ? index + 1 : ''}</span>
+		<span
+			class="head"
+			role={stacked ? undefined : 'columnheader'}
+			aria-label={stacked ? undefined : `${index + 1}. ${title}`}
+			title="{index + 1}. {title}">{numbered(index) ? index + 1 : ''}</span
+		>
 	{/each}
 {/snippet}
 
 {#snippet results(row: PlayerRow)}
-	<span class="fraction" title={m.correct()}>
+	<span class="fraction" role={stacked ? undefined : 'cell'} title={m.correct()}>
 		<span class="sr-only">{m.correct()}:</span>
 		{row.correctCount}/{scored.filter(Boolean).length}
 	</span>
-	<span class="total" title={m.points()}>{row.total.toLocaleString(getLocale())}</span>
+	<span class="total" role={stacked ? undefined : 'cell'} title={m.points()}>{formatNumber(row.total)}</span>
 {/snippet}
 
 <div
@@ -117,16 +123,20 @@
 			{/each}
 		</ol>
 	{:else}
-		<div class="grid">
-			<span class="corner"></span>
-			{@render heads()}
-			<span class="head"></span>
-			<span class="head"></span>
+		<div class="grid" role="table" aria-label={m.scores()}>
+			<div class="row" role="row">
+				<span role="columnheader" aria-label={m.section_players()}></span>
+				{@render heads()}
+				<span class="head" role="columnheader" aria-label={m.correct()}></span>
+				<span class="head" role="columnheader" aria-label={m.points()}></span>
+			</div>
 
 			{#each shown as row, index (row.name)}
-				{@render who(row, index)}
-				{@render cells(row)}
-				{@render results(row)}
+				<div class="row" role="row">
+					{@render who(row, index)}
+					{@render cells(row)}
+					{@render results(row)}
+				</div>
 			{/each}
 		</div>
 	{/if}
@@ -186,6 +196,11 @@
 		max-width: 100%;
 	}
 
+	/* Only there for screen readers, which read the grid as a table. */
+	.row {
+		display: contents;
+	}
+
 	/*
 	 * No opaque backdrop, so the page's own background shows through instead of a cream
 	 * patch sitting on it, and therefore no `position: sticky` either: pinning this column
@@ -202,7 +217,7 @@
 
 	.rank {
 		min-width: 1.5em;
-		opacity: 0.5;
+		opacity: 0.7;
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -226,7 +241,7 @@
 		justify-content: center;
 		white-space: nowrap;
 		min-width: 0;
-		opacity: 0.6;
+		opacity: 0.7;
 		font-variant-numeric: tabular-nums;
 	}
 

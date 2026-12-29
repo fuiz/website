@@ -67,7 +67,7 @@
 				{#if !viewing}
 					{@render belowTopbar?.()}
 				{/if}
-				<div class="body">
+				<main class="body">
 					{#if viewing}
 						<RecapView
 							entry={viewing}
@@ -83,7 +83,7 @@
 					{:else}
 						{@render children()}
 					{/if}
-				</div>
+				</main>
 			</div>
 		</NiceBackground>
 	</div>

@@ -61,11 +61,13 @@
 	// Found and chosen, so the field is free for the next name. A name nobody has stays,
 	// to be corrected.
 	// svelte-ignore state_referenced_locally
-	let count = selected.length;
+	let before = selected;
 	$effect(() => {
-		if (selected.length > count) query = '';
-		if (selected.length < count && byKeyboard) screen?.querySelector('input')?.focus();
-		count = selected.length;
+		if (selected === before) return;
+		// The same number for someone who was chosen already
+		if (selected.length >= before.length) query = '';
+		else if (byKeyboard) screen?.querySelector('input')?.focus();
+		before = selected;
 	});
 </script>
 
@@ -110,7 +112,7 @@
 						bind:value={query}
 					/>
 					<FancyButton type="submit" disabled={query.trim().length === 0}>
-						{m.search()}
+						<span class="action">{m.search()}</span>
 					</FancyButton>
 				</form>
 				{#if notFound && query.trim() === searched}
@@ -194,6 +196,10 @@
 		font-size: 1.2em;
 	}
 
+	.action {
+		font-family: var(--alternative-font);
+	}
+
 	.suggestions {
 		display: flex;
 		flex-direction: column;
@@ -221,7 +227,7 @@
 	}
 
 	.suggestion:focus-visible {
-		outline: 2px solid var(--primary);
+		outline: 2px solid var(--primary-ink);
 		outline-offset: 2px;
 	}
 

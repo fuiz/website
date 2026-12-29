@@ -41,7 +41,7 @@ describe('lintProblems', () => {
 		const lines = lintProblemMessages(
 			config([mcq([{ text: 'A', correct: true }]), mcq([{ text: 'A', correct: false }])])
 		);
-		expect(lines).toEqual(['Slide 2 (Multiple Choice): Missing a correct answer']);
+		expect(lines).toEqual(['Question 2 (Multiple Choice): Missing a correct answer']);
 		expect(lintProblemMessages(config([mcq([{ text: 'A', correct: true }])]))).toBeUndefined();
 		expect(lintProblemMessages(config([]))).toHaveLength(1);
 	});

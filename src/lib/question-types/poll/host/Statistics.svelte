@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ResultBars from '$lib/game/ResultBars.svelte';
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
@@ -48,8 +49,8 @@
 			<div class="none" data-spoken>{m.nobody_answered()}</div>
 		{:else}
 			<div class="total" data-spoken>
-				<span class="value">{results.total_count}</span>
-				<span class="caption">{m.votes()}</span>
+				<span class="value">{formatNumber(results.total_count)}</span>
+				<span class="caption">{m.votes_cast({ count: results.total_count })}</span>
 			</div>
 		{/if}
 		<ResultBars {bars} total={results.total_count} />

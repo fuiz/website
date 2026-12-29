@@ -311,8 +311,8 @@
 
 	/* a missing name still shows where the keyboard is: that is where it was just sent */
 	.text:focus {
-		outline: 1px solid var(--primary);
-		border-color: var(--primary);
+		outline: 1px solid var(--primary-ink);
+		border-color: var(--primary-ink);
 	}
 
 	.help {

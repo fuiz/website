@@ -46,6 +46,10 @@ describe('typed answers', () => {
 		expect(isTypedAnswerCorrect(undefined, ["Don't"], false)).toBe(false);
 	});
 
+	it('takes an accent typed after its letter', () => {
+		expect(isTypedAnswerCorrect('Cafe\u0301', ['Caf\u00e9'], true)).toBe(true);
+	});
+
 	it('counts both apostrophes as the one answer', () => {
 		expect(tally([["don't", 3]], ['Don\u2019t', "Don't"], false)).toEqual([
 			{ text: 'Don\u2019t', count: 3, correct: true }

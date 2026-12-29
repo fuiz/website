@@ -8,6 +8,8 @@ import {
 	shortcutLetter,
 	splitList,
 	splitQuestion,
+	typeable,
+	unquoteCells,
 	writeNumber
 } from '../src/lib/typing';
 
@@ -30,9 +32,21 @@ describe('splitList', () => {
 		expect(splitList('1. Paris\n2. Rome')).toEqual(['Paris', 'Rome']);
 	});
 
+	it('knows the marks of Word, and numbers in a column', () => {
+		for (const mark of ['\uF0B7', 'o', '§', '●']) {
+			expect(splitList(`${mark}\tParis\r\n${mark}\tRome`)).toEqual(['Paris', 'Rome']);
+			expect(splitList(`${mark}\tParis`)).toEqual(['Paris']);
+		}
+		expect(splitList('1.\tParis')).toEqual(['Paris']);
+		expect(splitList('1\tParis\n2\tRome')).toEqual(['Paris', 'Rome']);
+		expect(splitList('o Paris\no Rome')).toEqual(['o Paris', 'o Rome']);
+		expect(splitList('1\t2\t3')).toEqual(['1', '2', '3']);
+	});
+
 	it('leaves numbers that are part of the answers', () => {
 		expect(splitList('5. May\n9. May')).toEqual(['5. May', '9. May']);
 		expect(splitList('-5\n-3')).toEqual(['-5', '-3']);
+		expect(splitList('- 3')).toEqual(['- 3']);
 	});
 });
 
@@ -55,6 +69,20 @@ describe('splitQuestion', () => {
 	});
 	it('takes the cells of a row as answers', () => {
 		expect(splitList('Paris\tRome\t\tBerlin')).toEqual(['Paris', 'Rome', 'Berlin']);
+	});
+});
+
+describe('unquoteCells', () => {
+	it('takes the quotes a spreadsheet puts around a cell of two lines', () => {
+		expect(unquoteCells('"Two\nlines"\tParis\t"so called"')).toBe('Two lines\tParis\t"so called"');
+		expect(unquoteCells('"The ""big""\r\none"\r\n')).toBe('The "big" one\r\n');
+		expect(unquoteCells('"Hello"')).toBe('"Hello"');
+	});
+});
+
+describe('typeable', () => {
+	it('has only what can be typed', () => {
+		expect(typeable('New\u00a0York\u200b')).toBe('New York');
 	});
 });
 

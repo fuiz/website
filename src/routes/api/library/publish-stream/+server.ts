@@ -20,6 +20,7 @@ import {
 
 import { getAuthenticatedProvider, getTokens } from '../../git/gitUtil';
 import type { RequestHandler } from './$types';
+import { openMergeRequest, unlessDone } from './again';
 import type { PublishingState } from './types';
 
 async function extractKeywords(ai: BaseAI, config: IdlessFullFuizConfig): Promise<string[]> {
@@ -117,28 +118,29 @@ export const GET: RequestHandler = async ({ url, locals, cookies }) => {
 				const coverImage = cover ? urlifyImage(cover) : undefined;
 				if (coverImage) images.push(coverImage);
 
-				const tomlReadyConfig: ReferencingOnlineFuiz = {
+				const withoutKeywords: ReferencingOnlineFuiz = {
 					author: fuizConfig.author,
 					language: fuizConfig.language,
 					subjects: fuizConfig.subjects,
 					grades: fuizConfig.grades,
-					keywords,
 					...(cover && coverImage ? { cover: { url: coverImage.name, alt: cover.alt } } : {}),
 					...(fuizConfig.cover === null ? { cover: false } : {}),
 					config: urlifiedConfig
 				};
 
 				// Convert to TOML
-				const tomlContent = stringifyToml(tomlReadyConfig);
+				const tomlContent = stringifyToml({ ...withoutKeywords, keywords });
 
-				const fuizId = uuidv5(tomlContent, uuidv5.DNS);
+				// The keywords come out different every time, and trying again after a problem has to
+				// go on with the same submission rather than start another
+				const fuizId = uuidv5(stringifyToml(withoutKeywords), uuidv5.DNS);
 
 				// Create branch
 				send('progress', { state: 'creating-branch', message: 'Creating branch...' });
 				const branchName = `submission/${fuizId}`;
 				const defaultBranch = env.GIT_DEFAULT_BRANCH || 'main';
 
-				await client.createBranch(forkId, branchName, defaultBranch);
+				await unlessDone(() => client.createBranch(forkId, branchName, defaultBranch));
 
 				// Upload files
 				send('progress', { state: 'uploading', message: 'Uploading files...' });
@@ -165,11 +167,14 @@ export const GET: RequestHandler = async ({ url, locals, cookies }) => {
 					}))
 				];
 
-				await client.createMultipleFiles(
-					forkId,
-					filesToUpload,
-					branchName,
-					`Add fuiz: ${fuizConfig.config.title} (${filesToUpload.length} files)`
+				// One commit, so either all of them are there or none
+				await unlessDone(() =>
+					client.createMultipleFiles(
+						forkId,
+						filesToUpload,
+						branchName,
+						`Add fuiz: ${fuizConfig.config.title} (${filesToUpload.length} files)`
+					)
 				);
 
 				// Create PR
@@ -197,17 +202,24 @@ export const GET: RequestHandler = async ({ url, locals, cookies }) => {
 *This PR was automatically created by the Fuiz publishing system.*
 *Merge this PR to publish the fuiz to the public library.*`;
 
-				const pr = await client.createPullRequest({
-					sourceBranch: branchName,
-					targetBranch: defaultBranch,
-					sourceProjectId: forkId,
-					targetProjectId: upstreamId,
-					title: `[Submission] ${fuizConfig.config.title}`,
-					description: prBody
-				});
+				const prUrl = await client
+					.createPullRequest({
+						sourceBranch: branchName,
+						targetBranch: defaultBranch,
+						sourceProjectId: forkId,
+						targetProjectId: upstreamId,
+						title: `[Submission] ${fuizConfig.config.title}`,
+						description: prBody
+					})
+					.then((pr) => pr.url)
+					.catch((error) => {
+						const open = openMergeRequest(error);
+						if (open === undefined) throw error;
+						return `https://gitlab.com/${env.GIT_REPO_OWNER}/${env.GIT_REPO_NAME}/-/merge_requests/${open}`;
+					});
 
 				// Send success
-				send('complete', { pr_url: pr.url });
+				send('complete', { pr_url: prUrl });
 			} catch (err) {
 				console.error('Failed to publish:', err);
 				send('error', { message: String(err) });

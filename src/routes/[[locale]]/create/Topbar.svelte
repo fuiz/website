@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { limits, type ShareResult } from '$lib/clientOnly';
@@ -55,6 +55,11 @@
 		outcome?.show(copied);
 	}
 
+	// For browsers that don't show what a hovered button points to by themselves
+	onMount(() => {
+		import('interestfor');
+	});
+
 	let arrows = $state<HTMLElement>();
 
 	/** At the last step the button is of no more use, and the keyboard goes on to the other. */
@@ -75,8 +80,12 @@
 </script>
 
 <header class="topbar">
-	<!-- i18n-ignore -->
-	<a class="brand" href={resolve(localizeHref('/create'))} title="Fuiz">
+	<a
+		class="brand"
+		href={resolve(localizeHref('/create'))}
+		title={m.your_quizzes()}
+		aria-label={m.your_quizzes()}
+	>
 		<Logo height={36} />
 	</a>
 
@@ -183,7 +192,8 @@
 		display: flex;
 		align-items: center;
 		gap: 0.7em;
-		padding: 0.4em 0.7em;
+		/* In line with what is below at either side */
+		padding: 0.4em;
 		background: var(--surface-container-low);
 		z-index: 1;
 	}
@@ -274,7 +284,6 @@
 	/* 320px, where a scroll bar can take some of it too */
 	@media (max-width: 21em) {
 		.topbar {
-			padding-inline: 0.4em;
 			column-gap: 0.2em;
 		}
 

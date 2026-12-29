@@ -52,12 +52,12 @@
 			{#if results[0] + results[1] === 0}
 				<div class="none" data-spoken>{m.nobody_answered()}</div>
 			{:else}
-			<div class="score-row" data-spoken>
-				<div class="score">
+			<div class="score-row">
+				<div class="score" data-spoken>
 					{results[0]}
 					<Check height="1.25em" title={m.correct()} />
 				</div>
-				<div class="score">
+				<div class="score" data-spoken>
 					{results[1]}
 					<Close height="1.25em" title={m.wrong()} />
 				</div>
@@ -135,6 +135,8 @@
 		align-items: center;
 		padding: 0 0.5em;
 		flex-direction: column;
+		/* Its shape is only colours, which forced colors would drop. */
+		forced-color-adjust: none;
 	}
 
 	.arrow-body {

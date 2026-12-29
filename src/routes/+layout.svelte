@@ -1,5 +1,4 @@
 <script lang="ts">
-	import '@oddbird/popover-polyfill';
 	import '@fontsource/poppins/800.css';
 	import '@fontsource-variable/atkinson-hyperlegible-next';
 	import '@fontsource-variable/noto-sans';
@@ -8,7 +7,8 @@
 	// Fetched early so the text is already in its real font when it first appears.
 	import atkinsonLatin from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url';
 
-	import { onMount, type Snippet, untrack } from 'svelte';
+	import { type Snippet, untrack } from 'svelte';
+	import { browser } from '$app/environment';
 	import { navigating, page } from '$app/state';
 	import Loading from '$lib/feedback/Loading.svelte';
 
@@ -65,10 +65,8 @@
 		}
 	});
 
-	onMount(() => {
-		// load interestfor polyfill on the client
-		import('interestfor');
-	});
+	// Only for browsers from before 2024
+	if (browser && !('popover' in HTMLElement.prototype)) import('@oddbird/popover-polyfill');
 </script>
 
 <svelte:head>

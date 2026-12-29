@@ -1,5 +1,5 @@
 import type { Component } from 'svelte';
-import { limits } from '$lib/clientOnly';
+import { limits } from '$lib/limits';
 import * as m from '$lib/paraglide/messages.js';
 import type { Slide } from '$lib/types';
 import Brainstorm from '~icons/custom/slide-brainstorm';

@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import type { State } from '../src/routes/[[locale]]/host';
-import { answersSoFar, gameEnd } from '../src/routes/[[locale]]/host/answersSoFar';
+import { answersSoFar, gameEnd, gameResults } from '../src/routes/[[locale]]/host/answersSoFar';
 import {
 	handleBrainstormMessage,
+	handleGameMessage,
 	handleMultipleChoiceMessage,
 	handleOrderMessage,
 	handlePollMessage,
@@ -116,9 +117,14 @@ describe('answersSoFar', () => {
 		gameEnd.save('123', { playedAt: 5, savedId: 1 });
 		expect(answersSoFar.load('123')).toEqual({ 0: [{ name: 'Mia', answer: 'A' }], 2: [] });
 		expect(gameEnd.load('123')).toEqual({ playedAt: 5, savedId: 1 });
+		const results: State = { Error: 'stands in for the results' };
+		gameResults.save('123', results);
+		expect(gameResults.load('123')).toEqual(results);
+		expect(gameResults.load('456')).toBeUndefined();
 		answersSoFar.forget('123');
 		expect(answersSoFar.load('123')).toEqual({});
 		expect(gameEnd.load('123')).toBeUndefined();
+		expect(gameResults.load('123')).toBeUndefined();
 		expect(answersSoFar.load('456')).toEqual({ 1: [] });
 	});
 
@@ -147,5 +153,20 @@ describe('a host whose code has gone to another game', () => {
 		expect(isForPlayers({ Game: { WaitingScreen: [] } })).toBe(false);
 		expect(isForPlayers({ Game: { PlayerJoined: 'NameChoose' } })).toBe(false);
 		expect(isForPlayers({ Poll: { AnswersCount: 1 } })).toBe(false);
+	});
+});
+
+describe('a host who reloads with the teams up', () => {
+	it('knows at once that the names are of teams, not players', () => {
+		const result = handleGameMessage(
+			{ TeamDisplay: ['Quick Foxes'] },
+			{
+				code: '123',
+				currentState: undefined,
+				watcherId: undefined,
+				bindableGameInfo: { volumeOn: true, locked: false }
+			}
+		);
+		expect(result).toMatchObject({ newTeamMode: true, teamsFormed: true });
 	});
 });

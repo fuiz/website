@@ -162,9 +162,17 @@ export function nativeLanguageName(code: string): string {
 	}
 }
 
+/** As above, these two go by their script: "Simplified Chinese", not "Chinese (China)" */
+const SCRIPTS: Partial<Record<string, string>> = { 'zh-cn': 'zh-Hans', 'zh-tw': 'zh-Hant' };
+
 export function localizedLanguageName(code: string, uiLocale: string): string {
 	try {
-		return new Intl.DisplayNames([uiLocale], { type: 'language' }).of(code) ?? code;
+		const tag = SCRIPTS[code] ?? code;
+		const names = new Intl.DisplayNames([uiLocale], { type: 'language' });
+		const name = names.of(tag);
+		// Chrome has no names in Azerbaijani (it gives the code) or Basque (it gives English ones)
+		const speaksIt = names.resolvedOptions().locale.split('-')[0] === uiLocale.split('-')[0];
+		return name && name !== tag && speaksIt ? name : nativeLanguageName(code);
 	} catch {
 		return code;
 	}

@@ -79,20 +79,36 @@ const ARABIC_FORMS = [
 	['\u0622', '\u0627'],
 	['\u0671', '\u0627'],
 	['\u0649', '\u064A'],
-	['\u0629', '\u0647']
+	['\u0629', '\u0647'],
+	// The yeh and kaf of Persian and Urdu keyboards
+	['\u06CC', '\u064A'],
+	['\u06A9', '\u0643']
 ];
 const ARABIC_FOLDS = [...ARABIC_MARKS.map((mark) => [mark, '']), ...ARABIC_FORMS];
 
 const foldArabic = (text: string) =>
 	ARABIC_FOLDS.reduce((folded, [from, to]) => folded.replaceAll(from, to), text);
 
+/** The Arabic "the" is part of the word after it, which "history" leaves out of "the history" */
+const withoutArticle = (word: string) => word.replace(/^\u0627\u0644(?=.{3})/u, '');
+
+/** Every two letters next to each other: words of most lengths, where no spaces tell them apart */
+const letterPairs = (word: string): string[] => {
+	const letters = [...word];
+	return letters.length < 3 ? [word] : letters.slice(1).map((letter, i) => letters[i] + letter);
+};
+
 const foldedArabic = (column: string) =>
 	ARABIC_FOLDS.reduce((sql, [from, to]) => `replace(${sql}, '${from}', '${to}')`, column);
 
 /** One way of finding what was typed */
 export type Match = {
-	/** An FTS5 query, texts that all have to be somewhere in the title or keywords, or either */
-	by: { fts: string } | { inside: string[] } | { fts: string; arabic: string[] };
+	by:
+		| { fts: string }
+		/** Texts that all have to be somewhere in the title or keywords, or an FTS5 query instead */
+		| { inside: string[]; fts?: string; arabic?: boolean }
+		/** Texts of which at least half have to be there, those with the most of them first */
+		| { some: string[] };
 	/** Not quite what was typed */
 	close: boolean;
 };
@@ -112,22 +128,28 @@ export function searchMatches(term: string, subject?: string): Match[] {
 	const named = (query: string) =>
 		subject ? `(${query}) OR subjects : "${subject.replaceAll('"', '')}"` : query;
 	if (UNSPACED.test(term)) {
+		const pairs = [...new Set(lower.flatMap(letterPairs))].slice(0, 20);
 		return [
-			{ by: { inside: lower }, close: false },
-			{ by: { fts: named(typed) }, close: false }
+			{ by: { inside: lower, fts: named(typed) }, close: false },
+			...(pairs.length > 1 ? [{ by: { some: pairs }, close: true }] : [])
 		];
 	}
 
 	// The index splits words at their vowel marks, so there they are only found with them
 	const arabic = /\p{Script=Arabic}/u.test(term) ? lower.map(foldArabic).filter(Boolean) : [];
 
+	const bare = arabic.map(withoutArticle);
+
 	const stems = lower.map((word) => ftsWord(stem(word), [...word].length > 3));
 	const telling = stems.filter((_, i) => [...words[i]].length > 3);
 	return [
 		{
-			by: arabic.length ? { fts: named(typed), arabic } : { fts: named(typed) },
+			by: arabic.length
+				? { inside: arabic, fts: named(typed), arabic: true }
+				: { fts: named(typed) },
 			close: false
 		},
+		...(bare.join() !== arabic.join() ? [{ by: { inside: bare, arabic: true }, close: true }] : []),
 		...(lower.every((word) => [...word].length > 3)
 			? [{ by: { inside: lower }, close: true }]
 			: []),
@@ -168,25 +190,38 @@ export function buildSearchQuery(
 	offset: number
 ): { page: Statement; count: Statement } {
 	const { where, params } = filterConditions(filters);
-	const arabic = match && 'arabic' in match ? match.arabic : undefined;
-	const fts = match && 'fts' in match && !arabic ? match.fts : undefined;
-	/** Every text somewhere in what `sql` gives */
-	const inside = (sql: string, texts: string[]) => texts.map(() => `instr(${sql}, ?) > 0`);
-	const all = `lower(f.title || ' ' || coalesce(f.keywords, ''))`;
-	const inTitle = arabic && inside(foldedArabic('lower(f.title)'), arabic).join(' AND ');
+	const inside = match && 'inside' in match ? match : undefined;
+	const fts = match && 'fts' in match && !inside ? match.fts : undefined;
+	const text = (sql: string) => (inside?.arabic ? foldedArabic(`lower(${sql})`) : `lower(${sql})`);
+	const all = text(`f.title || ' ' || coalesce(f.keywords, '')`);
+	/** Every text somewhere in what `sql` gives; instr as D1 limits LIKE to short patterns */
+	const has = (sql: string, texts: string[]) =>
+		texts.map(() => `instr(${sql}, ?) > 0`).join(' AND ');
+	/** What puts the best matches first, and its parameters */
+	let best = '';
+	let bestParams: string[] = [];
 
-	if (arabic && match && 'fts' in match) {
-		where.push(
-			`(f.rowid IN (SELECT rowid FROM fuizzes_fts WHERE fuizzes_fts MATCH ?) OR (${inside(foldedArabic(all), arabic).join(' AND ')}))`
-		);
-		params.push(match.fts, ...arabic);
+	if (inside) {
+		const matches = has(all, inside.inside);
+		if (inside.fts === undefined) where.push(matches);
+		else {
+			where.push(
+				`(f.rowid IN (SELECT rowid FROM fuizzes_fts WHERE fuizzes_fts MATCH ?) OR (${matches}))`
+			);
+			params.push(inside.fts);
+		}
+		params.push(...inside.inside);
+		best = `(${has(text('f.title'), inside.inside)}) DESC, `;
+		bestParams = inside.inside;
+	} else if (match && 'some' in match) {
+		const found = `(${match.some.map(() => `(instr(${all}, ?) > 0)`).join(' + ')})`;
+		where.push(`${found} >= ?`);
+		params.push(...match.some, Math.ceil(match.some.length / 2));
+		best = `${found} DESC, `;
+		bestParams = match.some;
 	} else if (fts !== undefined) {
 		where.unshift('fuizzes_fts MATCH ?');
 		params.unshift(fts);
-	} else if (match && 'inside' in match) {
-		// instr rather than LIKE, which D1 limits to short patterns
-		where.push(...inside(all, match.inside));
-		params.push(...match.inside);
 	}
 
 	const from =
@@ -196,12 +231,12 @@ export function buildSearchQuery(
 	const order =
 		fts !== undefined
 			? `${RANK}, f.published_at DESC`
-			: `${inTitle ? `(${inTitle}) DESC, ` : ''}f.generated, f.published_at DESC, f.id`;
+			: `${best}f.generated, f.published_at DESC, f.id`;
 
 	return {
 		page: {
 			sql: `SELECT ${columns('f')} FROM ${from} ${filter} ORDER BY ${order} LIMIT ? OFFSET ?`,
-			params: [...params, ...(arabic ?? []), limit, offset]
+			params: [...params, ...bestParams, limit, offset]
 		},
 		count: { sql: `SELECT COUNT(*) AS n FROM ${from} ${filter}`, params }
 	};

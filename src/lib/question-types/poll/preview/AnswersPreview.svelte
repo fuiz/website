@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { paletteClass } from '$lib/clientOnly';
+	import { paletteClass } from '$lib/palette';
 	import type { IdlessPollSlide } from '$lib/types';
 
 	let {

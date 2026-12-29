@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { medalColors } from '$lib/clientOnly';
+	import { formatNumber } from '$lib/numbers';
+	import { medalColors } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
 	import Card from '$lib/ui/Card.svelte';
 	import WorkspacePremiumOutline from '~icons/material-symbols/workspace-premium-outline';
@@ -35,7 +35,7 @@
 	<div class="stack" class:final data-spoken>
 		{#if score === 0}
 			<!-- Everyone without points shares the bottom, so a medal would mean nothing. -->
-			<Card padding="0.5em 1em" class="none"><p>{final ? m.points_earned({ count: 0, shown: (0).toLocaleString(getLocale()) }) : m.no_points_yet()}</p></Card>
+			<Card padding="0.5em 1em" class="none"><p>{final ? m.points_earned({ count: 0, shown: formatNumber(0) }) : m.no_points_yet()}</p></Card>
 			{#if !final}
 				<div class="news"><p class="behind">{m.catch_up()}</p></div>
 			{/if}
@@ -76,7 +76,7 @@
 						<!-- The mark keeps the plus ahead of the number in Arabic -->
 						{m.points_earned({
 							count: earned,
-							shown: `\u200e+${earned.toLocaleString(getLocale())}`
+							shown: `\u200e+${formatNumber(earned)}`
 						})}
 					</p>
 				{/if}
@@ -87,7 +87,7 @@
 					<p class="behind">
 						{m.points_behind_place({
 							count: behind,
-							shown: behind.toLocaleString(getLocale()),
+							shown: formatNumber(behind),
 							place: next
 						})}
 					</p>

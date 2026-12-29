@@ -229,6 +229,29 @@ describe('spreadsheet safety', () => {
 		expect(nameCell('=HYPERLINK("x")')).toBe('"\'=HYPERLINK(""x"")"');
 	});
 
+	it('knows the wide signs and a space before one', () => {
+		expect(nameCell('＝1+1')).toBe("'＝1+1");
+		expect(nameCell(' =1+1')).toBe("' =1+1");
+	});
+
+	it('keeps what looks like a date or a number to shorten as it was typed', () => {
+		const cell = (answer: string, separator: ',' | ';') =>
+			responsesToCsv(
+				makeReport({ results: [['Amina', [0, 0]]], responses: [['Amina', [answer, '']]] }),
+				{ separator } as Parameters<typeof responsesToCsv>[1]
+			)
+				.split('\n')[1]
+				.split(separator)[1];
+		for (const typed of ['3/4', '1-2', '12:30', '007', '12345678901234567', '1e5', '1.2.2020']) {
+			expect(cell(typed, ',')).toBe(`"=""${typed}"""`);
+			expect(cell(typed, ';')).toBe(`"=""${typed}"""`);
+		}
+		expect(cell('1.5', ';')).toBe('"=""1.5"""');
+		for (const plain of ['1.5', '0', '0.5', '42', 'A/B', '3/4 cup']) {
+			expect(cell(plain, ',')).toBe(plain);
+		}
+	});
+
 	it('leaves amounts below zero as numbers', () => {
 		expect(nameCell('-5')).toBe('-5');
 		expect(nameCell('-5.5 °C')).toBe('-5.5 °C');

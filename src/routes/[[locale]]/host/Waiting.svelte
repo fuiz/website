@@ -154,8 +154,32 @@
 	// watch their names sort into teams.
 	let lobbyNames = $state(untrack(() => players));
 
+	/** In a crowd, how long the names stay where they are before the next ones join them: laying
+	 *  out a full wall anew for each of a whole school joining at once would freeze the screen. */
+	const STEADY_MS = 400;
+	let movedAt = Number.NEGATIVE_INFINITY;
+	/** Those in the game, while they wait to be shown. */
+	let waiting: string[] | undefined;
+
 	$effect.pre(() => {
-		if (!showingTeams) lobbyNames = players;
+		const show = (names: string[]) => {
+			waiting = undefined;
+			movedAt = performance.now();
+			lobbyNames = names;
+		};
+		if (showingTeams) {
+			if (waiting) show(waiting);
+			return;
+		}
+		const wait = players.length > GROUP ? movedAt + STEADY_MS - performance.now() : 0;
+		if (wait <= 0) {
+			show(players);
+			return;
+		}
+		const names = players;
+		waiting = names;
+		const timer = setTimeout(() => show(names), wait);
+		return () => clearTimeout(timer);
 	});
 
 	// Who is on which team comes in a reply just after the teams form. The
@@ -297,11 +321,16 @@
 	// A name leaving shrinks away where it stands, but would hold its place in
 	// the rows until it is gone, and the rest would then jump to close the gap.
 	// Lifted out of the rows at once, it shrinks on top while the rest glide
-	// together under it.
+	// together under it. Someone back before their name is gone gets it back in the rows.
 	function liftLeaving(node: HTMLElement) {
 		const here = new Set(shownPlayers);
 		for (const tag of node.querySelectorAll<HTMLElement>('[data-name]')) {
-			if (here.has(tag.dataset.name ?? '')) continue;
+			if (here.has(tag.dataset.name ?? '')) {
+				for (const lifted of ['position', 'left', 'top', 'width', 'margin']) {
+					tag.style.removeProperty(lifted);
+				}
+				continue;
+			}
 			const { offsetLeft, offsetTop, offsetWidth } = tag;
 			tag.style.position = 'absolute';
 			tag.style.left = `${offsetLeft}px`;
@@ -329,6 +358,9 @@
 	/** The height the button under a crowd takes, in ems. */
 	const BUTTON_ROOM = 3;
 
+	/** The size the names had when they last fitted, in twentieths. */
+	let fitted = 20;
+
 	// No one can scroll a projector. When the names outgrow the space under the
 	// header, which differs from screen to screen, they step down in size until
 	// they fit, as they join and as the screen resizes. A crowd's names stay big
@@ -339,6 +371,10 @@
 		const area = node.parentElement;
 		if (!area) return;
 		const crowd = stage === 'many';
+		// Even where all that are drawn fit, the button has to say that there are more.
+		const undrawn = shownPlayers.length < lobbyNames.length;
+		const roomAboveButton = () =>
+			area.clientHeight - BUTTON_ROOM * parseFloat(getComputedStyle(area).fontSize);
 		// Measured from the names' places on the page, which their animations
 		// don't move, unlike the scroll height a popping or gliding name stretches.
 		const fits = () => {
@@ -348,7 +384,8 @@
 					tag instanceof HTMLElement ? tag.offsetTop + tag.offsetHeight : 0
 				)
 			);
-			return bottom + parseFloat(getComputedStyle(node).paddingBottom) <= area.clientHeight + 1;
+			const room = undrawn ? roomAboveButton() : area.clientHeight;
+			return bottom + parseFloat(getComputedStyle(node).paddingBottom) <= room + 1;
 		};
 		const fit = () => {
 			// In steps of a twentieth, down to half size, or to the smallest text that can
@@ -356,22 +393,30 @@
 			node.style.setProperty('--fit', '1');
 			const readable = (SMALLEST_TEXT / parseFloat(getComputedStyle(node).fontSize)) * 20;
 			const smallest = Math.min(20, Math.max(crowd ? SMALLEST_IN_CROWD : 10, Math.ceil(readable)));
-			let whole = false;
-			for (let steps = 20; steps >= smallest && !whole; steps--) {
+			// From the size they had, as each size tried lays out every name again and one more
+			// or less seldom changes it
+			const fitsAt = (steps: number) => {
 				node.style.setProperty('--fit', String(steps / 20));
-				whole = fits();
+				return fits();
+			};
+			let steps = Math.max(smallest, fitted);
+			let whole = fitsAt(steps);
+			if (whole) {
+				while (steps < 20 && fitsAt(steps + 1)) steps++;
+			} else {
+				while (steps > smallest && !whole) whole = fitsAt(--steps);
 			}
-			if (crowd) fitRows(whole);
+			node.style.setProperty('--fit', String(steps / 20));
+			fitted = steps;
+			// Also once it is no longer a crowd, to show the names that waited behind the button
+			fitRows(whole || !crowd);
 		};
 		// Keeps the rows that fit above the button, and hides the rest.
 		const fitRows = (whole: boolean) => {
 			const tags = [...node.querySelectorAll<HTMLElement>('[data-name]')].filter(
 				(tag) => tag.style.position !== 'absolute'
 			);
-			const room =
-				whole || open
-					? Infinity
-					: area.clientHeight - BUTTON_ROOM * parseFloat(getComputedStyle(area).fontSize);
+			const room = whole || open ? Infinity : roomAboveButton();
 			let names = 0;
 			let height = 0;
 			for (const tag of tags) {
@@ -382,7 +427,7 @@
 				names++;
 				height = Math.max(height, bottom);
 			}
-			wall = whole ? undefined : { names: open ? 0 : names, height };
+			wall = whole && !undrawn ? undefined : { names: open ? 0 : names, height };
 		};
 		// Once the joining name is on the page, and any leaving one is out of
 		// the rows: fit, then glide to where the names end up. A resize only
@@ -394,7 +439,14 @@
 			fit();
 			glide(node);
 		});
-		const observer = new ResizeObserver(fit);
+		// It also reports the size the area starts with, which the names were just fitted to
+		let size = `${area.clientWidth} ${area.clientHeight}`;
+		const observer = new ResizeObserver(() => {
+			const now = `${area.clientWidth} ${area.clientHeight}`;
+			if (now === size) return;
+			size = now;
+			fit();
+		});
 		observer.observe(area);
 		return () => {
 			current = false;
@@ -416,7 +468,7 @@
 </script>
 
 <Audio audioUrl={bee3} volumeOn={bindableGameInfo.volumeOn} />
-<div class="container">
+<main class="container">
 	<!-- The background sits behind the header too, so the waiting room reads as one surface. -->
 	<NiceBackground>
 		<div class={['lobby', stage, { open: open && more > 0 }]}>
@@ -430,9 +482,12 @@
 					bind:this={copyButton}
 					onclick={async () => outcome?.show(await copyText(actualUrl))}
 					title={m.copy_clipboard()}
+					data-spoken
 				>
 					<span class="code-label">{m.game_code()}</span>
-					<span class="code-value">{code}</span>
+					<span class="code-value" aria-hidden="true">{code}</span>
+					<!-- Digit by digit, or it is read as one large number -->
+					<span class="for-screen-readers">{[...code].join(' ')}</span>
 				</button>
 				<CopyOutcome bind:this={outcome} source={copyButton} />
 				<QrCode url={actualUrl} smallSize="var(--qr-size)">
@@ -518,7 +573,7 @@
 			</div>
 		</div>
 	</NiceBackground>
-</div>
+</main>
 
 <style>
 	/* Grows with the screen, as the slides do. */
@@ -573,7 +628,8 @@
 		align-self: center;
 		justify-self: start;
 		margin: 0;
-		padding: 0.2em 0.4em;
+		/* Starts where the picture of the player count under it does. */
+		padding: 0.2em 0.1em;
 		font-size: 1.5em;
 		font-weight: inherit;
 		view-transition-name: lobby-join;
@@ -598,7 +654,8 @@
 		align-self: center;
 		display: flex;
 		align-items: center;
-		padding: 0.4em 0.6em;
+		padding: 0.5em;
+		padding-inline-start: 0.6em;
 		gap: 0.6em;
 		border-radius: 0.6em;
 		background: var(--surface-container);
@@ -637,7 +694,7 @@
 
 	/* Under the enlarged QR code, for those who can't scan it. */
 	.scan-url {
-		max-width: 76vmin;
+		max-width: min(88vw, 76vh);
 		margin: 0 auto 0.3em;
 		font-size: min(4vmin, 2.4rem);
 		line-height: 1.2;
@@ -680,6 +737,8 @@
 		display: flex;
 		gap: 0.1em;
 		--icon-pad: 0.25em;
+		/* The last picture, not the room round it, ends where the button above it does. */
+		margin-inline-end: -0.25em;
 		align-items: center;
 		view-transition-name: lobby-controls;
 	}
@@ -796,6 +855,8 @@
 	   there are too many for the room under the header. */
 	.rosters .players {
 		height: 100%;
+		/* As wide as what is above them. */
+		padding-inline: 0;
 		align-items: safe center;
 		font-size: calc(1.54em * var(--fit, 1));
 	}
@@ -970,6 +1031,15 @@
 		/* Room for a finger. */
 		.controls {
 			--icon-pad: 0.45em;
+			flex-wrap: wrap;
+		}
+
+		/* Beside the buttons it would be a tall column of single words. */
+		.locked {
+			order: 1;
+			flex-basis: 100%;
+			margin-inline-end: 0.25em;
+			text-align: center;
 		}
 
 		.lobby.few,

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import { theme } from '$lib/ui/theme.svelte';
 	import { inView } from './inView';
 	import ShowcaseText from './ShowcaseText.svelte';
@@ -13,7 +13,7 @@
 	// in no particular order, the way a lobby fills as players join.
 	let { count }: { count: number } = $props();
 
-	const formatted = $derived(count.toLocaleString(getLocale()));
+	const formatted = $derived(formatNumber(count));
 
 	const COLUMNS = 40;
 	const FILL_MS = 3200;

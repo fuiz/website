@@ -19,6 +19,7 @@ import {
 	deleteReportLocal,
 	getAllCreationsLocal,
 	getAllReportsLocal,
+	getBackedUpLocal,
 	getCreationLocal,
 	getReportLocal,
 	loadLocalDatabase,
@@ -26,10 +27,14 @@ import {
 	updateCreationLocal,
 	updateReportLocal
 } from './local';
+import { deleteThere, rememberDeleted, settleHere } from './quizSync';
 import { type RemoteSync, type RemoteSyncProvider, retrieveRemoteSync } from './remoteStorage';
 import { deletedHere, sending } from './utils';
+import type { Mark } from './versions';
 
 export { BackupSignedOut } from './interface';
+export { takeKept } from './keptBoth';
+export type { EditorMessage } from './local';
 
 export type LocalDatabase = IDBDatabase;
 export type CreationId = number;
@@ -79,9 +84,18 @@ export type Database = {
 	availableProviders: Array<{ provider: RemoteSyncProvider; authenticated: boolean }>;
 };
 
+/** What the backup goes by, which has to be saved again with the quiz it came with */
+type FromBackup = {
+	/** The version from the backup that last took the place of the one here */
+	from?: Mark;
+	/** For a copy kept of another quiz's version: which one, and the copy's own version then */
+	copyOf?: { version: string; versionId: number };
+};
+
 export type ExportedFuiz = {
 	config: IdlessFullFuizConfig;
-} & InternalFuizMetadata;
+} & InternalFuizMetadata &
+	FromBackup;
 
 type MediaReference = {
 	Image: {
@@ -101,7 +115,8 @@ export type MediaReferencedFuizConfig = GenericIdlessFuizConfig<MediaReference |
 
 export type LooseInternalFuiz = {
 	config: LooseMediaReferencedFuizConfig;
-} & LooseInternalFuizMetadata;
+} & LooseInternalFuizMetadata &
+	FromBackup;
 
 export type LooseInternalFuizMetadata = {
 	lastEdited: number;
@@ -111,7 +126,8 @@ export type LooseInternalFuizMetadata = {
 
 export type InternalFuiz = {
 	config: MediaReferencedFuizConfig;
-} & InternalFuizMetadata;
+} & InternalFuizMetadata &
+	FromBackup;
 
 export type InternalFuizMetadata = Modify<
 	LooseInternalFuizMetadata,
@@ -189,20 +205,17 @@ async function attempt(copy: () => Promise<void>): Promise<void> {
  * Copies something already saved on this device to the backup, if there is one. Nobody waits
  * for it, as the network can take long, and the next sync makes up for one that fails.
  */
-function backUp(
-	uniqueId: string,
-	{ remote }: Database,
-	send: (remote: RemoteSync) => Promise<void>
-): void {
-	if (remote) void attempt(() => sending(uniqueId, () => send(remote)));
+function backUp({ remote }: Database, send: (remote: RemoteSync) => Promise<void>): void {
+	if (remote) void attempt(() => send(remote));
 }
 
-/**
- * Copies the images a quiz refers to, which has to come after them. All of them each time, as
- * one saved here may never have arrived there; the backup remembers those that did.
- */
-async function sendImages(remote: RemoteSync, images: Map<string, Base64Media>): Promise<void> {
-	await Promise.all([...images].map(([hash, media]) => remote.createImage(hash, media)));
+/** The same for a report, of which one thing is sent at a time. */
+function backUpReport(
+	uniqueId: string,
+	database: Database,
+	send: (remote: RemoteSync) => Promise<void>
+): void {
+	backUp(database, (remote) => sending(uniqueId, () => send(remote)));
 }
 
 function coalesceMediaReference(
@@ -380,20 +393,19 @@ export async function getCreation(
 }
 
 export async function deleteCreation(id: CreationId, database: Database): Promise<void> {
-	const uniqueId = (await getCreationLocal(id, database.local))?.uniqueId;
-	if (!uniqueId) return;
+	const deleted = await getBackedUpLocal(id, database.local);
 	await deleteCreationLocal(id, database.local);
-	deletedHere.add(uniqueId);
-	backUp(uniqueId, database, (remote) => remote.delete(uniqueId));
+	if (!deleted) return;
+	rememberDeleted(deleted);
+	backUp(database, (remote) => deleteThere(deleted.creation.uniqueId, remote));
 }
 
 export async function addCreation(newSlide: ExportedFuiz, database: Database): Promise<CreationId> {
 	const { internal, images } = internalizeFuiz(newSlide);
 	const id = await addCreationLocal(internal, database.local, images);
-	backUp(newSlide.uniqueId, database, async (remote) => {
-		await sendImages(remote, images);
-		await remote.create(newSlide.uniqueId, internal);
-	});
+	backUp(database, (remote) =>
+		settleHere(id, newSlide.uniqueId, remote, database.local, { there: 'none', atHand: images })
+	);
 	return id;
 }
 
@@ -404,10 +416,19 @@ export async function updateCreation(
 ): Promise<void> {
 	const { internal, images } = internalizeFuiz(newSlide);
 	await updateCreationLocal(id, internal, database.local, images);
-	backUp(newSlide.uniqueId, database, async (remote) => {
-		await sendImages(remote, images);
-		await remote.update(newSlide.uniqueId, internal);
-	});
+	backUp(database, (remote) =>
+		settleHere(id, newSlide.uniqueId, remote, database.local, { editing: true, atHand: images })
+	);
+}
+
+/**
+ * Gets what was changed on another device since a quiz was last here, for an editor that was
+ * opened without a sync before it. The editor hears of it like of any other change.
+ */
+export function catchUpWithBackup({ uniqueId }: ExportedFuiz, id: CreationId, database: Database) {
+	backUp(database, (remote) =>
+		settleHere(id, uniqueId, remote, database.local, { there: 'unknown' })
+	);
 }
 
 /** Resolves a report's `fuizUniqueId` back to the local creation, when it still exists. */
@@ -467,7 +488,7 @@ export async function addReport(body: ReportBody, database: Database): Promise<R
 		lastEdited: Date.now()
 	});
 	const id = await addReportLocal(report, database.local);
-	backUp(report.uniqueId, database, (remote) => remote.createReport(report.uniqueId, report));
+	backUpReport(report.uniqueId, database, (remote) => remote.createReport(report.uniqueId, report));
 	return id;
 }
 
@@ -488,7 +509,9 @@ export async function updateReport(
 		lastEdited: Date.now()
 	});
 	await updateReportLocal(id, updated, database.local);
-	backUp(updated.uniqueId, database, (remote) => remote.updateReport(updated.uniqueId, updated));
+	backUpReport(updated.uniqueId, database, (remote) =>
+		remote.updateReport(updated.uniqueId, updated)
+	);
 	return updated;
 }
 
@@ -503,5 +526,5 @@ export async function deleteReport(id: ReportId, database: Database): Promise<vo
 		deletedHere.delete(uniqueId);
 		throw error;
 	}
-	backUp(uniqueId, database, (remote) => remote.deleteReport(uniqueId));
+	backUpReport(uniqueId, database, (remote) => remote.deleteReport(uniqueId));
 }

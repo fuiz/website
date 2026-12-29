@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { limits } from '$lib/clientOnly';
+	import { limits } from '$lib/limits';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
@@ -103,7 +103,8 @@
 		flex-direction: column;
 		gap: 0.5em;
 		margin: 0.5em 0;
-		max-width: 30ch;
+		/* As wide as the question above */
+		max-width: 32ch;
 		width: 100%;
 	}
 

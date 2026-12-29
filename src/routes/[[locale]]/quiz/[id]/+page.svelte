@@ -3,13 +3,14 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { addIds, downloadFuiz, shareAndCopyURL } from '$lib/clientOnly';
+	import { dateFormatter } from '$lib/dates';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import { lintProblemMessages } from '$lib/question-types/lintMessages';
 	import { formatAccuracy, headcount, outcomeTotals, overallAccuracy } from '$lib/reports';
 	import { deleteCreation, type InternalReport, loadLocalOnly } from '$lib/storage';
@@ -38,8 +39,8 @@
 
 	let id = $derived(parseInt(page.params.id ?? '', 10));
 
-	const dateFormat = new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' });
-	const timeFormat = new Intl.DateTimeFormat(getLocale(), {
+	const dateFormat = dateFormatter({ dateStyle: 'medium' });
+	const timeFormat = dateFormatter({
 		dateStyle: 'medium',
 		timeStyle: 'short'
 	});

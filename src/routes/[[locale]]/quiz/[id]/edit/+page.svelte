@@ -1,13 +1,15 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { page } from '$app/state';
-	import { addIds } from '$lib/clientOnly';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
+	import { addIds } from '$lib/ids';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
 		type CreationId,
+		catchUpWithBackup,
 		type Database,
 		type ExportedFuiz,
 		getCreation,
@@ -42,6 +44,8 @@
 		}
 		const config = addIds(exportedFuiz.config);
 		status = config ? { id, exportedFuiz, config, db } : 'failure';
+		await tick();
+		catchUpWithBackup(exportedFuiz, id, db);
 	}
 
 	$effect(() => {
@@ -52,7 +56,7 @@
 	});
 </script>
 
-<PageHead title={typeof status === 'string' ? undefined : status.config.title || undefined} />
+<PageHead title={typeof status === 'string' ? m.edit() : status.config.title || m.edit()} />
 
 {#if status === 'loading'}
 	<Loading />

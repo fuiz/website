@@ -2,7 +2,7 @@
 	import { getImageInfo } from '$lib/media/imageInfo';
 	import MediaFallback from '$lib/media/MediaFallback.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { isPinOnTarget } from '$lib/question-types/pin/shared/correctness';
+	import { isPinOnTarget, middleOf } from '$lib/question-types/pin/shared/correctness';
 	import type { Media, PinPoint, PinShape, PinTool } from '$lib/types';
 	import BrokenImageOutline from '~icons/material-symbols/broken-image-outline';
 	import LocationOn from '~icons/material-symbols/location-on';
@@ -223,17 +223,51 @@
 		}
 		const point = pointFrom(event.clientX, event.clientY);
 		if (!point) return;
-		placing = { pointer: event.pointerId, before: myPin };
+		placing = { pointer: event.pointerId, before: myPin, held: heldBy(event) };
 		try {
 			(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 		} catch {
 			/* the pin is placed all the same */
 		}
-		onpick?.(point);
+		if (!placing.held) onpick?.(point);
 	}
 
 	/** The pin under the finger, and where it was before, for a touch that becomes a zoom. */
-	let placing: { pointer: number; before: PinPoint | undefined } | undefined;
+	let placing:
+		| { pointer: number; before: PinPoint | undefined; held: Held | undefined }
+		| undefined;
+
+	/** Where a pin was taken by its head: how far its tip is from the finger, and where that was. */
+	type Held = { x: number; y: number; startX: number; startY: number; moved: boolean };
+
+	/** How far a finger strays, in pixels, without dragging anything. */
+	const STRAY = 6;
+
+	let mine = $state<HTMLElement>();
+
+	/**
+	 * A pin dragged by its head keeps its tip in sight, where a finger on the spot itself would
+	 * cover it. A tap there still moves the pin to the tap.
+	 */
+	function heldBy(event: PointerEvent): Held | undefined {
+		const head = mine?.getBoundingClientRect();
+		const box = frame?.getBoundingClientRect();
+		if (!head || !box || !myPin) return undefined;
+		const { clientX, clientY } = event;
+		const on =
+			clientX >= head.left &&
+			clientX <= head.right &&
+			clientY >= head.top &&
+			clientY <= head.bottom;
+		if (!on) return undefined;
+		return {
+			x: box.left + myPin.x * box.width - clientX,
+			y: box.top + myPin.y * box.height - clientY,
+			startX: clientX,
+			startY: clientY,
+			moved: false
+		};
+	}
 
 	function undoPlacing() {
 		if (!placing) return;
@@ -244,7 +278,13 @@
 
 	function handlePointerMove(event: PointerEvent) {
 		if (placing?.pointer === event.pointerId) {
-			const point = pointFrom(event.clientX, event.clientY);
+			const { held } = placing;
+			if (held && !held.moved) {
+				const far = Math.hypot(event.clientX - held.startX, event.clientY - held.startY);
+				if (far < STRAY) return;
+				held.moved = true;
+			}
+			const point = pointFrom(event.clientX + (held?.x ?? 0), event.clientY + (held?.y ?? 0));
 			if (point) onpick?.(point);
 			return;
 		}
@@ -258,7 +298,11 @@
 		}
 	}
 
-	function handlePointerUp() {
+	function handlePointerUp(event?: PointerEvent) {
+		if (event && placing?.held && !placing.held.moved && placing.pointer === event.pointerId) {
+			const point = pointFrom(event.clientX, event.clientY);
+			if (point) onpick?.(point);
+		}
 		placing = undefined;
 		if (!drawing || !dragStart) return;
 		dragStart = undefined;
@@ -314,6 +358,19 @@
 		showShape && shape !== undefined ? (pin: PinPoint) => isPinOnTarget(pin, shape) : undefined
 	);
 
+	const percent = ({ x, y }: PinPoint) => ({ x: Math.round(x * 100), y: Math.round(y * 100) });
+
+	/** The picture with what lies on it, for whoever can't see where that is. */
+	let description = $derived(
+		[
+			info?.alt,
+			myPin && m.pin_position(percent(myPin)),
+			showShape && shape && m.pin_area_position(percent(middleOf(shape)))
+		]
+			.filter(Boolean)
+			.join('. ')
+	);
+
 	let polygonPoints = $derived(
 		visibleShape && 'Polygon' in visibleShape
 			? visibleShape.Polygon.points.map((p) => `${p.x},${p.y}`).join(' ')
@@ -332,7 +389,9 @@
 			class:drawing
 			class:measured={fitted !== undefined}
 			role={placeable ? 'application' : 'img'}
-			aria-label={placeable ? [alt, m.pin_place_hint()].filter(Boolean).join('. ') : alt}
+			aria-label={placeable
+				? [alt, m.pin_place_hint(), m.pin_arrow_keys()].filter(Boolean).join('. ')
+				: description}
 			tabindex={placeable ? 0 : undefined}
 			onpointerdown={handlePointerDown}
 			onpointermove={handlePointerMove}
@@ -401,7 +460,7 @@
 			{/each}
 
 			{#if myPin && !broken}
-				<span class="mine" style:--x="{myPin.x * 100}%" style:--y="{myPin.y * 100}%">
+				<span bind:this={mine} class="mine" style:--x="{myPin.x * 100}%" style:--y="{myPin.y * 100}%">
 					<LocationOn height="1em" width="1em" title={m.your_pin()} />
 				</span>
 			{/if}
@@ -453,7 +512,7 @@
 	}
 
 	.frame.interactive:focus-visible {
-		outline: 3px solid var(--primary);
+		outline: 3px solid var(--primary-ink);
 		outline-offset: 2px;
 	}
 

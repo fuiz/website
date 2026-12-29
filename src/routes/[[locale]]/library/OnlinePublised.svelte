@@ -33,7 +33,7 @@
 		image={data.thumbnail ? { src: data.thumbnail, alt: data.thumbnail_alt ?? '' } : undefined}
 		slidesCount={data.slides_count}
 		community={showCommunity && !data.generated}
-		details={subject === null ? namedGrades(data.grades).join(', ') : subject && subjectLabel(subject)}
+		details={subject === null ? namedGrades(data.grades).join(' · ') : subject && subjectLabel(subject)}
 		language={showLanguage ? data.language : undefined}
 		contentLanguage={data.language}
 	/>

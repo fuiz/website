@@ -3,8 +3,8 @@
 
 	import { page } from '$app/state';
 	import { env } from '$env/dynamic/public';
-	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
+	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import Footer from '$lib/layout/Footer.svelte';
 	import Header from '$lib/layout/Header.svelte';
@@ -52,7 +52,7 @@
 		{#if creation}
 			<Publish {creation} {id} />
 		{:else}
-			<ErrorMessage errorMessage={m.missing_fuiz()} />
+			<MissingQuiz />
 		{/if}
 	{:catch}
 		<StorageBlocked />

@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { ShareResult } from '$lib/clientOnly';
+	import { dateFormatter } from '$lib/dates';
 	import { longPress } from '$lib/longPress';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale, localizeHref } from '$lib/paraglide/runtime.js';
+	import { localizeHref } from '$lib/paraglide/runtime.js';
 	import type { Media } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import CopyOutcome from '$lib/ui/CopyOutcome.svelte';
@@ -65,9 +66,9 @@
 	function dateToString(date: Date): string {
 		let currentDate = new Date();
 		if (currentDate.getFullYear() === date.getFullYear()) {
-			return date.toLocaleDateString(getLocale(), same_year);
+			return dateFormatter(same_year).format(date);
 		} else {
-			return date.toLocaleDateString(getLocale(), diff_year);
+			return dateFormatter(diff_year).format(date);
 		}
 	}
 
@@ -153,7 +154,7 @@
 				</span>
 			</a>
 			<div class="menu-slot" bind:this={menuWrap}>
-				<OverflowMenu id="quiz-menu-{id}" label={m.options()} {items} />
+				<OverflowMenu id="quiz-menu-{id}" label="{m.options()}: {title}" {items} />
 				<CopyOutcome bind:this={outcome} source={menuWrap} />
 			</div>
 		</div>
@@ -180,9 +181,10 @@
 		background-image: linear-gradient(var(--card-hover), var(--card-hover));
 	}
 
-	.entry:has(.main:focus-visible) {
-		outline: 2px solid var(--primary);
-		outline-offset: -2px;
+	/* Around the card as on any other: inside it, the picture would cover it */
+	:global(.card):has(> .entry > .main:focus-visible) {
+		outline: 2px solid var(--primary-ink);
+		outline-offset: 2px;
 	}
 
 	/*
@@ -225,6 +227,9 @@
 		line-clamp: 2;
 		overflow: hidden;
 		min-height: 1.6em;
+		/* Where the name runs against the page, its three dots reach a little past the line */
+		padding-inline-end: 0.25em;
+		margin-inline-end: -0.25em;
 	}
 
 	/* Clear of the menu, which the line below runs under. Around the name rather than on
@@ -265,6 +270,11 @@
 		font-size: 0.7em;
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
+	}
+
+	/* The chart has room around it in its own picture */
+	.report-chip > :global(svg) {
+		margin-inline-start: -0.1em;
 	}
 
 	.select {

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { Palette } from '$lib/clientOnly';
+	import type { Palette } from '$lib/palette';
 	import FancyAnchorButtonBase from './FancyAnchorButtonBase.svelte';
 
 	let {

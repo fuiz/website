@@ -3,6 +3,7 @@
 	import { backOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { scale } from 'svelte/transition';
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 
 	let {
@@ -101,7 +102,8 @@
 {#if players.length < exactCount}
 	<div class="player">
 		{m.more({
-			count: exactCount - players.length
+			count: exactCount - players.length,
+			shown: formatNumber(exactCount - players.length)
 		})}
 	</div>
 {/if}
@@ -144,7 +146,7 @@
 		}
 	}
 	.player:focus-visible {
-		outline: 2px solid var(--primary);
+		outline: 2px solid var(--primary-ink);
 		outline-offset: 2px;
 	}
 </style>

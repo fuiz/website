@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { addIds } from '$lib/clientOnly';
+	import { addIds } from '$lib/ids';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime.js';
@@ -50,10 +50,11 @@
 	let grades = $state<string[]>(kept?.grades ?? []);
 	let lang = $state<string>(kept?.language ?? getLocale());
 	let confirmed = $state<string[]>(kept?.confirmed ?? []);
+	let accountName = $state(kept?.accountName);
 
 	$effect(() => {
 		if (prUrl) draft.forget();
-		else draft.keepFields({ author, language: lang, subjects, grades, confirmed });
+		else draft.keepFields({ author, language: lang, subjects, grades, confirmed, accountName });
 	});
 
 	let loginUrl = $derived(
@@ -101,8 +102,10 @@
 			.then((res) => res.json())
 			.then((status) => {
 				gitAuthStatus = status;
-				if (status.authenticated && status.user && !author) {
-					author = status.user.name || status.user.username;
+				if (!status.authenticated || !status.user) return;
+				// The name of an account signed in before goes with it; a typed one stays
+				if (!author || author === accountName) {
+					author = accountName = status.user.name || status.user.username;
 				}
 			})
 			.catch((err) => {
@@ -123,10 +126,7 @@
 	});
 
 	/** The picked cover (null for none); until one is picked, the first slide image */
-	const keptCover = draft.cover();
-	let chosenCover = $state.raw<Base64Media | null | undefined>(
-		keptCover === 'none' ? null : keptCover
-	);
+	let chosenCover = $state.raw<Base64Media | null | undefined>(untrack(() => draft.cover(images)));
 	let cover = $derived(chosenCover === undefined ? images[0] : chosenCover);
 
 	/** What to tell the author about the server's reason for not starting. */
@@ -247,7 +247,7 @@
 				{images}
 				bind:cover={() => cover, (picked) => {
 					chosenCover = picked;
-					draft.keepCover(picked ?? 'none');
+					draft.keepCover(picked ?? null, images);
 				}}
 				blocked={lintMessage}
 				fix={fix ?? (signedOut ? { label: m.connect_gitlab(), href: loginUrl } : undefined)}
@@ -303,7 +303,7 @@
 	}
 
 	.crumbs a:focus-visible {
-		outline: 2px solid var(--primary);
+		outline: 2px solid var(--primary-ink);
 		outline-offset: 1px;
 	}
 

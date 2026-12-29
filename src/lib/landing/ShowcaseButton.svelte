@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Component } from 'svelte';
-	import type { Palette } from '$lib/clientOnly';
+	import type { Palette } from '$lib/palette';
 	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
 
 	/** A call to action under a landing-page scene: an icon and a label. */

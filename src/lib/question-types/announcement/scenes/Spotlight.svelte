@@ -86,7 +86,9 @@
 
 	.plank {
 		transform-origin: center bottom;
+		margin-inline: 1em;
 		padding: 0.5em 1em;
+		text-align: center;
 		border-radius: 0.55em;
 		background: var(--secondary);
 		color: var(--on-secondary);

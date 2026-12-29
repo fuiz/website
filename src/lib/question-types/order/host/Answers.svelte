@@ -89,6 +89,8 @@
 		align-items: center;
 		padding: 0 0.5em;
 		flex-direction: column;
+		/* Its shape is only colours, which forced colors would drop. */
+		forced-color-adjust: none;
 	}
 
 	.arrow-body {

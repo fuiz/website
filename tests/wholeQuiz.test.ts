@@ -1,0 +1,40 @@
+import { afterEach, describe, expect, it } from 'bun:test';
+import { wholeQuiz } from '../src/lib/wholeQuiz';
+
+const quiz = {
+	title: 'Space',
+	slides: [{ InfoSlide: { title: 'One' } }, { InfoSlide: { title: 'Two' } }]
+} as unknown as Parameters<typeof wholeQuiz.keep>[1];
+
+afterEach(() => Reflect.deleteProperty(globalThis, 'sessionStorage'));
+
+function store() {
+	const kept = new Map<string, string>();
+	Object.defineProperty(globalThis, 'sessionStorage', {
+		configurable: true,
+		value: {
+			getItem: (key: string) => kept.get(key) ?? null,
+			setItem: (key: string, value: string) => void kept.set(key, value)
+		}
+	});
+}
+
+describe('playing again after ending early', () => {
+	it('brings back the questions that were not reached', () => {
+		store();
+		wholeQuiz.keep('123456', quiz);
+		expect(wholeQuiz.of('123456', 1)).toEqual(quiz);
+	});
+
+	it('changes nothing for a quiz played to its end, or another game', () => {
+		store();
+		wholeQuiz.keep('123456', quiz);
+		expect(wholeQuiz.of('123456', 2)).toBeUndefined();
+		expect(wholeQuiz.of('654321', 1)).toBeUndefined();
+	});
+
+	it('does without where storage is blocked', () => {
+		wholeQuiz.keep('123456', quiz);
+		expect(wholeQuiz.of('123456', 1)).toBeUndefined();
+	});
+});

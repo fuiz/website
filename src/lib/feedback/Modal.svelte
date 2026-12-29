@@ -5,6 +5,7 @@
 		children,
 		width = 'min(35ch, calc(100vw - 2em))',
 		labelledby = undefined,
+		label = undefined,
 		onclose
 	}: {
 		children: Snippet;
@@ -13,6 +14,8 @@
 		width?: string;
 		/** Id of the heading that names it */
 		labelledby?: string;
+		/** Its name, where no heading says it */
+		label?: string;
 		onclose?: () => void;
 	} = $props();
 
@@ -53,6 +56,7 @@
 	closedby="any"
 	style:--modal-width={width}
 	aria-labelledby={labelledby}
+	aria-label={label}
 	{onclose}
 	{onclick}
 >

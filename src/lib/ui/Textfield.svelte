@@ -18,6 +18,7 @@
 		minLength = undefined,
 		showInvalid = true,
 		inputmode = undefined,
+		enterkeyhint = undefined,
 		literal = false
 	}: {
 		id: string;
@@ -36,6 +37,8 @@
 		minLength?: number;
 		showInvalid?: boolean;
 		inputmode?: 'text' | 'search' | 'none' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal';
+		/** What a phone's keyboard says on its Enter key. */
+		enterkeyhint?: 'send' | 'go' | 'search' | 'done' | 'next';
 		/** Takes what is typed as it is: the browser neither corrects nor underlines it. */
 		literal?: boolean;
 	} = $props();
@@ -58,6 +61,7 @@
 		maxlength={maxLength}
 		minlength={minLength}
 		{inputmode}
+		{enterkeyhint}
 		spellcheck={literal ? false : undefined}
 		autocapitalize={literal ? 'off' : undefined}
 		autocorrect={literal ? 'off' : undefined}
@@ -155,6 +159,6 @@
 
 	input:focus {
 		outline: none;
-		border-color: var(--primary);
+		border-color: var(--primary-ink);
 	}
 </style>

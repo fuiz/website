@@ -25,7 +25,10 @@
 <PageHead title={`${m.game_code_display({ code })} | Fuiz`} />
 
 {#if hosting}
-	<Host {code} />
+	<!-- "Play again" goes from one game to the next, which has nothing of the last one -->
+	{#key code}
+		<Host {code} />
+	{/key}
 {:else if mounted}
 	<ErrorPage
 		title={m.hosted_elsewhere()}

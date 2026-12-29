@@ -3,8 +3,8 @@
 	import Modal from '$lib/feedback/Modal.svelte';
 	import { rememberMusic } from '$lib/gameOptions';
 	import Fullscreen from '$lib/layout/Fullscreen.svelte';
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import DarkModeSwitcher from '$lib/ui/DarkModeSwitcher.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import LanguageSwitcher from '$lib/ui/LanguageSwitcher.svelte';
@@ -108,7 +108,7 @@
 	}
 </script>
 
-<div class="topbar">
+<header class="topbar">
 	<div class="start">
 		<ExitFuiz />
 		<div class="slide-index">
@@ -126,14 +126,14 @@
 	<div class="controls">
 		{#if responses}
 			{#if openable}
-				<button class="responses" onclick={openResponses} title={m.answered_count()} aria-label="{m.answered_count()}: {responses.count.toLocaleString(getLocale())}">
+				<button class="responses" onclick={openResponses} title={m.answered_count()} aria-label="{m.answered_count()}: {formatNumber(responses.count)}">
 					<GroupsOutline height="1em" />
-					<span>{responses.count.toLocaleString(getLocale())}</span>
+					<span>{formatNumber(responses.count)}</span>
 				</button>
 			{:else}
 				<div class="responses static" title={m.answered_count()}>
 					<GroupsOutline height="1em" />
-					<span>{responses.count.toLocaleString(getLocale())}</span>
+					<span>{formatNumber(responses.count)}</span>
 				</div>
 			{/if}
 		{/if}
@@ -148,7 +148,7 @@
 		{#if autoAdvance}
 			<SwitchTrack
 				bind:checked={autoAdvance.running}
-				label={autoAdvance.running ? m.auto_advance_on() : m.auto_advance_off()}
+				label={m.auto_advance()}
 				onIcon={PlayArrow}
 				offIcon={Pause}
 			/>
@@ -191,7 +191,7 @@
 		<!-- The whole page, not this one screen, which is gone at the next slide. -->
 		<Fullscreen />
 	</div>
-</div>
+</header>
 
 <TeamRosters bind:this={teamRostersModal} />
 
@@ -232,7 +232,7 @@
 	/* A pie behind "Skip" that fills in as the automatic advance approaches. */
 	.countdown {
 		position: absolute;
-		inset: -0.15em;
+		inset: calc(var(--icon-pad, 0em) - 0.15em);
 		z-index: -1;
 		pointer-events: none;
 		rotate: -90deg;
@@ -293,7 +293,7 @@
 		.topbar {
 			display: grid;
 			/* Larger on a projector, for the code, but less so than the slide. */
-			font-size: clamp(1em, min(1.17cqw, 2.08cqh), 2.4em);
+			font-size: clamp(1em, min(1.17cqw, 2.08cqh), 3em);
 			grid-template-columns: 1fr auto 1fr;
 		}
 
@@ -316,6 +316,8 @@
 			border-radius: 0;
 			box-shadow: none;
 			background: var(--surface-container-low);
+			/* In line with the timer below, border included */
+			padding-inline: calc(0.4em - 1px);
 		}
 	}
 
@@ -324,11 +326,15 @@
 		.topbar {
 			flex-wrap: nowrap;
 			font-size: min(1em, 1.95vw);
+			padding-inline: calc(0.5em - 1px);
 			gap: 6px;
 		}
 
 		.controls {
 			flex: none;
+			gap: 0.1em;
+			/* Room for a finger. */
+			--icon-pad: 0.2em;
 		}
 	}
 
@@ -370,7 +376,7 @@
 		gap: 0.25em;
 		/* Same height as the icon buttons beside it, so the bar keeps its height. */
 		box-sizing: border-box;
-		height: 24px;
+		height: max(24px, 1.2em);
 		padding: 0 0.5em;
 		border-radius: 0.4em;
 		/* Only visible in forced-colors mode, where the fill is dropped. */
@@ -396,7 +402,7 @@
 	}
 
 	button.responses:focus-visible {
-		outline: 2px solid var(--primary);
+		outline: 2px solid var(--primary-ink);
 		outline-offset: 2px;
 	}
 
@@ -404,6 +410,8 @@
 		font-family: var(--alternative-font);
 		margin: 0 0 0.7em;
 		font-size: 1.25em;
+		/* The room above it is the dialog's own, as at the sides */
+		text-box: trim-start cap alphabetic;
 	}
 
 	.responses-list {
@@ -446,6 +454,20 @@
 		padding: 0.2em;
 	}
 
+	/* With width to spare, the switch and its neighbours stand apart. */
+	@media (min-width: 1200px) {
+		.controls {
+			gap: 0.35em;
+		}
+	}
+
+	/* On a row of its own */
+	@media (max-width: 700px) {
+		.controls {
+			padding-inline: 0;
+		}
+	}
+
 	@media (max-width: 600px) {
 		/* No width for the name beside the answer. */
 		.player-row {
@@ -455,6 +477,7 @@
 
 		.topbar {
 			font-size: 1.25em;
+			padding-inline: calc(0.4em / 1.25 - 1px);
 		}
 
 		/* On one line with the exit button, whatever the digits. */
@@ -468,7 +491,9 @@
 		.controls {
 			/* A team game has two more of them, which only fit a size down. */
 			font-size: min(1em, 4.4vw);
-			gap: 0.1em;
+			gap: 0;
+			/* Room for a finger. */
+			--icon-pad: 0.3em;
 			max-width: 100%;
 			box-sizing: border-box;
 		}

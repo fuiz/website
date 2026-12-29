@@ -16,8 +16,8 @@
 	"always_open_desc": "Fuiz is licensed under the AGPLv3: you're free to run it, change it, and share your changes.",
 	"max_players": "Up to {count} Players",
 	"max_players_desc": "Room for a whole classroom, lecture hall, or event, all in one game.",
-	"create_title": "Create Your Own Fuiz",
-	"create_desc": "Create your own fuiz with beautiful images to play it with others",
+	"create_title": "Create Your Own Quiz",
+	"create_desc": "Create your own quiz with beautiful images and play it with others",
 	"missing_fuiz": "This quiz isn't on this device",
 	"untitled": "New Quiz",
 	"start_blank": "Create New",
@@ -60,12 +60,12 @@
 	"developer": "Developer",
 	"designer": "Designer",
 	"music": "Music",
-	"choose_local": "Choose from Local Fuizzes",
+	"choose_local": "Choose a Quiz from This Device",
 	"connection_closed": "Connection lost. Refresh to reconnect.",
 	"game_ended": "Quiz ended",
 	"code_not_exist": "No game has this code, or it has ended",
 	"scores": "Scores",
-	"more": "{count} more...",
+	"more": "{shown} more…",
 	"options": "Settings",
 	"randomized_names": "Random Names",
 	"questions_on_players_devices": "Show Questions on Devices",
@@ -151,13 +151,13 @@
 	"multiple_choice": "Multiple Choice",
 	"multiple_choice_desc": "Pick from a list of choices",
 	"time_before_answers": "Time Before Answers",
-	"publish_title": "Publish your Fuiz",
-	"publish_desc": "Share your created Fuiz with the rest of the world",
+	"publish_title": "Publish Your Quiz",
+	"publish_desc": "Share your quiz with the rest of the world",
 	"publishing_keywords": "Generating keywords",
-	"publishing_fork": "Forking repository",
-	"publishing_branch": "Creating branch",
+	"publishing_fork": "Copying the library",
+	"publishing_branch": "Preparing your submission",
 	"publishing_files": "Uploading files",
-	"publishing_merge_request": "Creating pull request",
+	"publishing_merge_request": "Sending your quiz for review",
 	"switch_dark": "Switch to Dark Mode",
 	"switch_light": "Switch to Light Mode",
 	"library": "Library",
@@ -276,7 +276,7 @@
 	"answer_mode": "Answer mode",
 	"show_answers": "Show answers",
 	"hide_answers": "Hide answers",
-	"no_language_matches": "No language matches \"{query}\"",
+	"no_language_matches": "No language matches “{query}”",
 	"decrease": "Decrease",
 	"increase": "Increase",
 	"select_all_that_apply": "Pick all that apply",
@@ -403,11 +403,20 @@
 	"pin_place_hint": "Tap the image to place your pin",
 	"pin_move_hint": "Tap again to move your pin",
 	"on_target": "On target",
-	"pins_dropped": "Pins dropped",
+	"pins_dropped": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Pin dropped",
+				"countPlural=*": "Pins dropped"
+			}
+		}
+	],
 	"pin_has_target": "Has a correct spot",
 	"drop_pin_hint": "Every pin counts — nothing is marked correct.",
-	"no_media": "This slide needs an image",
-	"no_target": "The target has no size",
+	"no_media": "This question needs an image",
+	"no_target": "Draw the correct area on the image",
 	"word_cloud_host_hint": "Players send up to {count} words",
 	"word_cloud_host_hint_one": "Players send one word",
 	"open_ended_host_hint": "Players write their answer",
@@ -490,12 +499,12 @@
 			"declarations": ["input count", "local countPlural = count: plural"],
 			"selectors": ["countPlural"],
 			"match": {
-				"countPlural=one": "Pick up to {count} favourite",
-				"countPlural=*": "Pick up to {count} favourites"
+				"countPlural=one": "Pick up to {count} favorite",
+				"countPlural=*": "Pick up to {count} favorites"
 			}
 		}
 	],
-	"brainstorm_results_hint": "The board, ranked by votes",
+	"brainstorm_results_hint": "The ideas, ranked by votes",
 	"brainstorm_summary": [
 		{
 			"declarations": [
@@ -543,7 +552,7 @@
 	"info_slide_note": "This slide asks nothing and scores nothing.",
 	"slide_duration": "On screen for",
 	"slide_heading": "Slide heading",
-	"slide_body": "Body",
+	"slide_body": "Text",
 	"slide_body_placeholder": "What do you want to tell everyone?",
 	"correct_area": "Correct area",
 	"tool_rectangle": "Rectangle",
@@ -552,16 +561,16 @@
 	"reset_area": "Reset the area",
 	"pin_draw_hint": "Drag on the image to draw the correct area with the {tool} tool.",
 	"loading_responses": "Loading responses…",
-	"empty_slide": "Add a heading, body or image",
+	"empty_slide": "Add a heading, text or image",
 	"no_entries": "Allow at least one entry",
-	"lint_on_slide": "Slide {number} ({type}): {problem}",
-	"go_to_slide": "Go to slide",
+	"lint_on_slide": "Question {number} ({type}): {problem}",
+	"go_to_slide": "Go to question",
 	"lint_no_answers": "Missing answers",
 	"lint_no_correct": "Missing a correct answer",
 	"lint_empty_answer": "Missing answer text",
 	"lint_duplicate_answers": "Duplicate answers",
 	"lint_no_media": "Missing image",
-	"lint_no_target": "Missing target area",
+	"lint_no_target": "Missing correct area",
 	"lint_out_of_range": "Correct value outside the range",
 	"lint_empty_range": "Maximum isn't above the minimum",
 	"lint_empty_slide": "Missing heading, text or image",
@@ -574,8 +583,6 @@
 	"member_offline": "Disconnected",
 	"team_connected_count": "{online} of {total} connected",
 	"auto_advance": "Auto-advance",
-	"auto_advance_on": "Auto-advance is on",
-	"auto_advance_off": "Auto-advance is off",
 	"load_more": "Load more",
 	"results_shown_of_total": "{shown} of {total}",
 	"sources": "Sources",
@@ -588,8 +595,8 @@
 			"declarations": ["input slides", "input author", "local slidesPlural = slides: plural"],
 			"selectors": ["slidesPlural"],
 			"match": {
-				"slidesPlural=one": "{slides} slide by {author}. Host it live for free on Fuiz.",
-				"slidesPlural=*": "{slides} slides by {author}. Host it live for free on Fuiz."
+				"slidesPlural=one": "{slides} question by {author}. Host it live for free on Fuiz.",
+				"slidesPlural=*": "{slides} questions by {author}. Host it live for free on Fuiz."
 			}
 		}
 	],
@@ -621,10 +628,10 @@
 	"grade_university": "University",
 	"grade_other": "Other",
 	"submitted_title": "Submitted for review",
-	"submitted_desc": "A maintainer will review it on GitLab. It appears in the library once it's merged.",
+	"submitted_desc": "A maintainer will review it on GitLab. It appears in the library once it's approved.",
 	"browse_library": "Browse the library",
 	"connect_gitlab_title": "Connect GitLab to publish",
-	"connect_gitlab_desc": "Library quizzes live in an open GitLab repository. Publishing opens a merge request there under your account. A free account works.",
+	"connect_gitlab_desc": "Library quizzes live in an open GitLab repository. When you publish, your quiz is sent there for review under your account. A free account works.",
 	"whats_your_name": "What's your name?",
 	"find_your_team": "Find your team!",
 	"your_teammates": "Your teammates",
@@ -643,9 +650,9 @@
 			}
 		}
 	],
-	"and_more_players": "and {count} more",
+	"and_more_players": "and {shown} more",
 	"publish_failed": "Couldn't publish your quiz. Try again.",
-	"publish_signed_out": "You're signed out of GitLab. Sign in again to publish. What you filled in is kept.",
+	"publish_signed_out": "You're logged out of GitLab. Log in again to publish. What you filled in is kept.",
 	"publish_unavailable": "Publishing isn't available right now. Try again later.",
 	"publish_bad_cover": "That cover image can't be used. Pick another one.",
 	"missing_fuiz_detail": "Quizzes are saved in the browser they were made in.",
@@ -731,7 +738,7 @@
 	"enlarge_qr_code": "Enlarge QR code",
 	"search_all_languages": "Search in all languages",
 	"library_quiz_missing": "This quiz isn't in the library",
-	"files_missing_images": "Some pictures weren't in {files}. Importing the downloaded .zip keeps them.",
+	"files_missing_images": "Some images weren't in {files}. Importing the downloaded .zip keeps them.",
 	"backed_up_to": "Backed up to {provider}. Log out",
 	"backup_failed": "Couldn't back up everything to {provider}. Your quizzes are still on this device.",
 	"quizzes_imported": "Imported {titles}",
@@ -752,10 +759,25 @@
 	"library_questions_missing": "This quiz's questions can't be found.",
 	"shared_quiz_desc": "Someone shared this quiz with you. Open the link to get your own copy.",
 	"making_link": "Making a link…",
-	"share_too_big": "This quiz has too many pictures for a link. Download it and send the file instead.",
+	"share_too_big": "This quiz has too many images for a link. Download it and send the file instead.",
 	"no_reports_found": "No reports found",
 	"hosting_in_other_tab": "You opened this quiz in another tab",
-	"publish_too_big": "This quiz has too many pictures to publish. Remove some and try again.",
+	"publish_too_big": "This quiz has too many images to publish. Remove some and try again.",
 	"make_teams": "Make teams",
-	"teammate_is_you": "That's you! Nobody else has a name like that"
+	"teammate_is_you": "That's you! Nobody else has a name like that",
+	"answers_alike": "“{first}” and “{second}” count as the same answer. One of them is enough.",
+	"other_version": "{title} (other version)",
+	"kept_both_versions": "Edited on two devices, so both versions were kept. The other one is called {titles}.",
+	"pin_area_position": "The correct area is around {x}% from the left and {y}% from the top",
+	"pin_arrow_keys": "The arrow keys move your pin",
+	"votes_cast": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Vote",
+				"countPlural=*": "Votes"
+			}
+		}
+	]
 }

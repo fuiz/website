@@ -4,7 +4,7 @@
 	import { backOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { scale } from 'svelte/transition';
-	import { limits } from '$lib/clientOnly';
+	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
 		type AnswerList,

@@ -26,7 +26,7 @@
 	class:removable
 	class:sm={size === 'sm'}
 	aria-label={ariaLabel}
-	aria-pressed={selected ? 'true' : 'false'}
+	aria-pressed={removable ? undefined : selected}
 	{onclick}
 >
 	<span class="touch"></span>
@@ -60,7 +60,9 @@
 		background: transparent;
 		border: none;
 		border-radius: 8px;
-		height: 2em;
+		/* Taller only where its text is wider than all of the room there is */
+		min-height: 2em;
+		max-width: 100%;
 		padding: 0;
 		cursor: pointer;
 		display: inline-flex;
@@ -158,6 +160,7 @@
 		display: inline-flex;
 		align-items: center;
 		width: 0;
+		flex-shrink: 0;
 		overflow: hidden;
 		transition:
 			width 200ms cubic-bezier(0.2, 0, 0, 1),
@@ -180,7 +183,8 @@
 
 	.label {
 		color: var(--on-surface-variant);
-		white-space: nowrap;
+		padding-block: 0.2em;
+		text-align: start;
 		transition: color 100ms cubic-bezier(0.2, 0, 0, 1);
 	}
 

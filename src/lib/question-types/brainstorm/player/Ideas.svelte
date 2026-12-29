@@ -60,9 +60,10 @@
 
 <style>
 	.hint {
-		margin: 0;
+		/* The field's name stands out above it. */
+		margin: 0 0 0.35em;
 		text-align: center;
-		font-size: 0.9em;
+		font-size: 0.85em;
 		opacity: 0.75;
 	}
 

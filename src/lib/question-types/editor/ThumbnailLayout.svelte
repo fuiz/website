@@ -37,7 +37,8 @@
 			{/if}
 		{/snippet}
 		{#snippet bottom()}
-			{@render children?.()}
+			<!-- A picture of the answers: the name of the kind of question says as much -->
+			<div class="answers" aria-hidden="true">{@render children?.()}</div>
 		{/snippet}
 	</VerticalSplit>
 </div>
@@ -95,6 +96,11 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
+	}
+
+	/* adds no box of its own */
+	.answers {
+		display: contents;
 	}
 
 	.media {

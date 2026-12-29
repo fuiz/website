@@ -123,7 +123,8 @@
 	.modal-img {
 		display: block;
 		margin: auto;
-		height: 72vmin;
+		/* As wide as an upright phone, which has the height for what is under it. */
+		height: min(92vw, 72vh);
 		width: auto;
 		aspect-ratio: 1;
 		image-rendering: pixelated;

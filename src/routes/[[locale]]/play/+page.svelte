@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
 	import { page } from '$app/state';
 	import { env } from '$env/dynamic/public';
@@ -8,6 +9,7 @@
 	import Join from './Join.svelte';
 	import { readSummary } from './keptSummary';
 	import Play from './Play.svelte';
+	import { loadScreens } from './screens';
 
 	// A link that lost its code asks for one, like the page without.
 	let code = $derived(readGameCode(page.url.searchParams.get('code') ?? ''));
@@ -17,6 +19,15 @@
 	let lastCode = $state('');
 	$effect(() => {
 		if (code !== '') lastCode = code;
+	});
+
+	// While the code is being typed there is time to fetch the rest.
+	onMount(() => {
+		if (code !== '') return;
+		return loadScreens(
+			() => {},
+			() => false
+		);
 	});
 
 	// Known only once playing: a link with a code in it is still an invitation to join.

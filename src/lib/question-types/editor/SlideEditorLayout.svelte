@@ -2,8 +2,8 @@
 	import { getContext, type Snippet } from 'svelte';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { splitQuestion } from '$lib/typing';
-	import { LEFT_OUT, pasteAnswers } from './answerList';
+	import { composes, copiedText, splitQuestion } from '$lib/typing';
+	import { LEFT_OUT, pasteAnswers, pasteInstead } from './answerList';
 	import { PROBLEM, type Problem } from './problem';
 
 	let {
@@ -30,8 +30,14 @@
 		if (!editor || !(field instanceof HTMLTextAreaElement)) return;
 		const { value, selectionStart, selectionEnd } = field;
 		if (value.slice(0, selectionStart) + value.slice(selectionEnd)) return;
-		const copied = splitQuestion(event.clipboardData?.getData('text/plain') ?? '');
-		if (!copied || !pasteAnswers(editor, copied.answers)) return;
+		const text = copiedText(event.clipboardData);
+		const copied = splitQuestion(text);
+		if (!copied || !pasteAnswers(editor, copied.answers)) {
+			// Word brings the number of a question along, with a tab
+			const plain = text.replace(/^\s*\(?\d{1,3}[.)]\t\s*/, '');
+			if (plain !== event.clipboardData?.getData('text/plain')) pasteInstead(event, plain);
+			return;
+		}
 		event.preventDefault();
 		field.value = field.maxLength < 0 ? copied.title : copied.title.slice(0, field.maxLength);
 		field.dispatchEvent(new Event('input', { bubbles: true }));
@@ -39,7 +45,7 @@
 
 	/** From the question on to its first answer. */
 	function onkeydown(event: KeyboardEvent) {
-		if (event.key !== 'Enter' || event.isComposing || event.ctrlKey || event.metaKey) return;
+		if (event.key !== 'Enter' || composes(event) || event.ctrlKey || event.metaKey) return;
 		event.preventDefault();
 		const fields = ['textarea', 'input:not([type=checkbox])'].map((field) =>
 			editor?.querySelector<HTMLElement>(`:scope > :not(.header) ${field}`)
@@ -65,12 +71,12 @@
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div class="title-cell" {onkeydown} {onpaste}>{@render title?.()}</div>
 		{#if problem?.inTitle}
-			<div data-problem><ErrorMessage errorMessage={problem.text} /></div>
+			<div data-problem tabindex="-1"><ErrorMessage errorMessage={problem.text} /></div>
 		{/if}
 		<div class="media-cell">{@render media?.()}</div>
 	</div>
 	{#if problem && !problem.inTitle}
-		<div class="problem" data-problem><ErrorMessage errorMessage={problem.text} /></div>
+		<div class="problem" data-problem tabindex="-1"><ErrorMessage errorMessage={problem.text} /></div>
 	{/if}
 	{@render children?.()}
 	<p class="room" role="status">
@@ -87,6 +93,10 @@
 		padding: 0.6em 0.4em 0.4em;
 		align-items: center;
 		justify-content: space-between;
+	}
+
+	[data-problem]:focus {
+		outline: none;
 	}
 
 	/* In the room above the answers, so that nothing moves as it comes and goes */

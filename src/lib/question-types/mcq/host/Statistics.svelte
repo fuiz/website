@@ -4,6 +4,7 @@
 	import Statistics from '$lib/game/Statistics.svelte';
 	import TimeLeft from '$lib/game/TimeLeft.svelte';
 	import VerticalSplit from '$lib/game/VerticalSplit.svelte';
+	import * as m from '$lib/paraglide/messages.js';
 	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
 	import {
 		type BindableGameInfo,
@@ -63,6 +64,9 @@
 			{#if timeLeft !== undefined && timeStarted !== undefined}
 				<TimeLeft {timeLeft} {timeStarted} />
 			{/if}
+			{#if players === 0}
+				<div class="none" data-spoken>{m.nobody_answered()}</div>
+			{/if}
 			<Statistics
 				statistics={answers.map(({ count, correct }) => {
 					return { count, correct };
@@ -71,13 +75,23 @@
 		{/snippet}
 		{#snippet bottom()}
 			<div class="answers-large">
-				<Answers {answers} />
+				<Answers
+					answers={players === 0
+						? answers.map(({ text, correct }) => ({ text, correct }))
+						: answers}
+				/>
 			</div>
 		{/snippet}
 	</VerticalSplit>
 </StatisticsLayout>
 
 <style>
+	.none {
+		padding: 0.4em;
+		font-size: 1.4em;
+		opacity: 0.7;
+	}
+
 	.answers-large {
 		font-size: 1.5em;
 	}

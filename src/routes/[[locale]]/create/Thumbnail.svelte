@@ -8,6 +8,7 @@
 	import PinThumbnail from '$lib/question-types/pin/editor/Thumbnail.svelte';
 	import PollThumbnail from '$lib/question-types/poll/editor/Thumbnail.svelte';
 	import ScaleThumbnail from '$lib/question-types/scale/editor/Thumbnail.svelte';
+	import { slideTypeLabel } from '$lib/question-types/slideLabel';
 	import SliderThumbnail from '$lib/question-types/slider/editor/Thumbnail.svelte';
 	import TypeAnswerThumbnail from '$lib/question-types/type-answer/editor/Thumbnail.svelte';
 	import type { Slide } from '$lib/types';
@@ -34,6 +35,8 @@
 		onselect: () => void;
 	} = $props();
 
+	let name = $derived(m.question_number({ number: index + 1 }));
+
 	/** Tab stops at the open question only, and the arrow keys go through the others. */
 	let tabindex = $derived(selected ? 0 : -1);
 </script>
@@ -42,10 +45,21 @@
 	<div class="meta">
 		<div aria-hidden="true">{index + 1}</div>
 		<div class="actions">
-			<IconButton onclick={ondelete} {tabindex} alt={m.delete_confirm()}>
+			<IconButton
+				onclick={ondelete}
+				{tabindex}
+				alt={m.delete_confirm()}
+				label="{m.delete_confirm()}: {name}"
+			>
 				<DeleteOutline height="1em" />
 			</IconButton>
-			<IconButton onclick={onduplicate} {tabindex} disabled={full} alt={m.duplicate()}>
+			<IconButton
+				onclick={onduplicate}
+				{tabindex}
+				disabled={full}
+				alt={m.duplicate()}
+				label="{m.duplicate()}: {name}"
+			>
 				<ContentCopyOutline height="1em" />
 			</IconButton>
 		</div>
@@ -59,7 +73,7 @@
 		{tabindex}
 		onclick={onselect}
 	>
-		<span class="sr-only">{m.question_number({ number: index + 1 })}</span>
+		<span class="sr-only">{name}, {slideTypeLabel(slide)}.</span>
 		{#if 'MultipleChoice' in slide}
 			<McqThumbnail slide={slide.MultipleChoice} />
 		{:else if 'Order' in slide}

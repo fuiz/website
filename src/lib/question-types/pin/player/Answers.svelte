@@ -55,7 +55,9 @@
 	.stack {
 		height: 100%;
 		display: grid;
-		grid-template-rows: auto minmax(0, 1fr) auto;
+		/* With the text set very large the picture keeps a size to aim at, and the rest scrolls. */
+		grid-template-rows: auto minmax(30dvh, 1fr) auto;
+		overflow-y: auto;
 		container-type: size;
 		--text-bar-height: 25cqh;
 	}
@@ -107,6 +109,7 @@
 	@media (max-height: 30rem) and (min-width: 40rem) {
 		.stack {
 			grid-template: 1fr auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr);
+			column-gap: 1em;
 			--text-bar-width: 48cqw;
 			--text-bar-height: 50cqh;
 		}
@@ -124,6 +127,9 @@
 		.actions {
 			grid-column: 2;
 			grid-row: 3;
+			/* As the controls of every other question are. */
+			font-size: 1.07em;
+			padding-block: 0.5em;
 		}
 	}
 </style>

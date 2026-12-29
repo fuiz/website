@@ -72,7 +72,7 @@
 	}
 
 	button:focus-visible {
-		outline: 2px solid var(--primary);
+		outline: 2px solid var(--icon-ring, var(--primary-ink));
 		outline-offset: 2px;
 	}
 </style>

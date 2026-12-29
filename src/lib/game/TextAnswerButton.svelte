@@ -11,12 +11,15 @@
 		index,
 		answerText,
 		correct,
+		count = undefined,
 		fit = undefined,
 		onclick
 	}: {
 		index: number;
 		answerText: string;
 		correct: boolean | undefined;
+		/** How many chose it, for screen readers: the chart says so to everyone else. */
+		count?: number | undefined;
 		fit?: FitMetrics;
 		/** Left out on the big screen, where the answers are only shown. */
 		onclick?: (() => void) | undefined;
@@ -53,16 +56,27 @@
 					<Check height="1em" title={m.correct()} />
 				</div>
 			{/if}
+			{#if count !== undefined}<span class="for-screen-readers">: {count}</span>{/if}
 		</div>
 	</FancyButton>
 </div>
 
 <style>
+	.for-screen-readers {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
 	.root {
 		opacity: var(--opacity);
 	}
 
 	.row {
+		position: relative;
 		height: 100%;
 		width: 100%;
 		display: flex;
@@ -81,6 +95,7 @@
 		justify-content: center;
 		align-items: center;
 		text-align: center;
+		text-wrap: balance;
 		/* The symbol keeps the other end off the edge. */
 		padding-inline-end: 0.3em;
 		word-break: break-word;

@@ -30,11 +30,9 @@ function setup(onLocal: Item[], onRemote: Item[]) {
 		createRemote: async (_, id, value) => void remote.set(id, value),
 		updateRemote: async (_, id, value) => void remote.set(id, value),
 		deleteRemote: async (_, id) => void remote.delete(id),
-		compose: (metadata, { text }) => ({ ...metadata, text }),
-		mediaReferences: () => []
+		compose: (metadata, { text }) => ({ ...metadata, text })
 	};
-	const sync = () =>
-		reconcile({} as never, {} as never, [...remote.values()], async () => true, [...local], entity);
+	const sync = () => reconcile({} as never, {} as never, [...remote.values()], [...local], entity);
 	return { local, remote, writes, entity, sync };
 }
 

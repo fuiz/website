@@ -13,7 +13,7 @@ export class CloudflareAI extends BaseAI {
 		this.ai = ai;
 	}
 
-	async generateKeywords(systemPrompt: string, userContent: string): Promise<string | null> {
+	protected async ask(systemPrompt: string, userContent: string): Promise<string | null> {
 		const response = await this.ai.run('@cf/openai/gpt-oss-20b', {
 			instructions: systemPrompt,
 			input: userContent,

@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { dateFormatter } from '$lib/dates';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale, localizeHref } from '$lib/paraglide/runtime.js';
+	import { localizeHref } from '$lib/paraglide/runtime.js';
 	import type { Creation } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import { toSorted } from '$lib/util';
@@ -27,9 +28,8 @@
 
 	function dateToString(date: Date): string {
 		const now = new Date();
-		return date.toLocaleDateString(
-			getLocale(),
-			now.getFullYear() === date.getFullYear() ? sameYear : diffYear
+		return dateFormatter(now.getFullYear() === date.getFullYear() ? sameYear : diffYear).format(
+			date
 		);
 	}
 </script>

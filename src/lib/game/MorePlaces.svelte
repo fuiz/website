@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import ExpandLess from '~icons/material-symbols/expand-less';
 	import ExpandMore from '~icons/material-symbols/expand-more';
@@ -19,7 +20,7 @@
 		{m.close()}
 		<ExpandLess height="1.2em" width="1.2em" aria-hidden="true" />
 	{:else}
-		{m.and_more_players({ count })}
+		{m.and_more_players({ count, shown: formatNumber(count) })}
 		<ExpandMore height="1.2em" width="1.2em" aria-hidden="true" />
 	{/if}
 </button>

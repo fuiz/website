@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import {
@@ -57,7 +58,7 @@
 	<div class="metric">
 		<span class="metric-label"><Scoreboard height="1em" width="1em" />{m.average_score()}</span>
 		<span class="metric-value">
-			{anyScored ? averageScore(report).toLocaleString(getLocale()) : '—'}
+			{anyScored ? formatNumber(averageScore(report)) : '—'}
 		</span>
 	</div>
 	<div class="metric">
@@ -103,9 +104,9 @@
 		{#if anyScored}<span class="hint">{m.sorted_by_hardest()}</span>{/if}
 	{/snippet}
 </SectionLabel>
-<div class="questions">
+<ul class="questions">
 	{#each ordered as question (question.index)}
-		<div class="question">
+		<li class="question">
 			<span class="q-num">{question.index + 1}</span>
 			<span class="q-title" dir="auto">{question.title}</span>
 			{#if question.scored}
@@ -120,9 +121,9 @@
 			{:else}
 				<span class="q-unscored">{m.points_none()}</span>
 			{/if}
-		</div>
+		</li>
 	{/each}
-</div>
+</ul>
 
 <style>
 	.metrics {
@@ -176,7 +177,7 @@
 	}
 
 	/* "Question 14" on one line */
-	@media (max-width: 21em) {
+	@media (max-width: 23em) {
 		.metric {
 			padding-inline: 0.5em;
 		}
@@ -193,6 +194,9 @@
 	}
 
 	.questions {
+		list-style: none;
+		margin: 0;
+		padding: 0;
 		display: flex;
 		flex-direction: column;
 		gap: 0.5em;
@@ -207,7 +211,7 @@
 
 	.q-num {
 		min-width: 1.5em;
-		opacity: 0.5;
+		opacity: 0.7;
 		font-variant-numeric: tabular-nums;
 	}
 

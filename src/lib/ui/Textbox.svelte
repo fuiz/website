@@ -31,8 +31,11 @@
 	let editableElement = $state<HTMLTextAreaElement>();
 
 	$effect(() => {
+		void value;
 		// `field-sizing` in the styles does this wherever it exists.
 		if (!editableElement || CSS.supports('field-sizing', 'content')) return;
+		// A scroll bar would take some of the width while it is measured
+		editableElement.style.overflow = 'hidden';
 		editableElement.style.height = '0';
 		editableElement.style.height = (editableElement.scrollHeight + 4).toString() + 'px';
 	});

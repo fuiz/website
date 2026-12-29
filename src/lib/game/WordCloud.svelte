@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { paletteClass } from '$lib/clientOnly';
+	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { FreeTextEntry } from '$lib/types';
 	import { longestWord } from '$lib/ui/FitText.svelte';
@@ -108,7 +108,7 @@
 
 	.more {
 		text-align: center;
-		font-size: max(0.9em, 12px);
+		font-size: calc(1.2em / var(--fit, 1));
 		opacity: 0.6;
 		padding-bottom: 0.5em;
 	}

@@ -1,6 +1,7 @@
 import { type Cookies, error } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import type { InternalFuizMetadataStrings } from '$lib/storage';
+import { markOf } from '$lib/storage/versions';
 import { toSorted } from '$lib/util';
 
 export interface OAuthTokens {
@@ -196,6 +197,18 @@ class Drive {
 		return data.files as T[] | undefined;
 	}
 
+	/** The properties a file has right now, which a search can be behind on. */
+	async properties<T extends FileProperties>(file: File): Promise<{ properties?: T } | undefined> {
+		const response = await this.apiFetch(`/${encodeURIComponent(file.id)}?fields=properties`);
+
+		if (response.status === 404) return undefined;
+		if (!response.ok) {
+			throw new Error(`Failed to look up file: ${response.status} ${response.statusText}`);
+		}
+
+		return await response.json();
+	}
+
 	async content(file: File): Promise<string> {
 		const response = await this.apiFetch(`/${encodeURIComponent(file.id)}?alt=media`);
 
@@ -293,21 +306,63 @@ export function getDrive(cookies: Cookies) {
 	return new Drive(getToken(cookies), cookies);
 }
 
+type Properties = InternalFuizMetadataStrings | undefined;
+
 /**
- * The files called `name`, newest version first. There can be more than one, as Drive lets two
- * tabs or devices each create it, and then the listing goes by the newest too.
+ * The versions of the file called `name`, newest first. There can be more than one, as Drive lets
+ * two tabs or devices each create it, and then the listing goes by the newest too.
  */
-export async function getFilesIdFromName(
+export async function getVersionsFromName(
 	service: Drive,
 	name: string
-): Promise<File[] | undefined> {
-	const files = await service.file<{ id: string; properties: { versionId: string } }>(
+): Promise<{ id: string; properties: Properties }[]> {
+	const files = await service.file<{ id: string; properties: InternalFuizMetadataStrings }>(
 		['id', 'properties'],
 		{ name }
 	);
-	const version = (file: { properties?: { versionId: string } }) =>
-		Number(file.properties?.versionId ?? 0);
-	return files && toSorted(files, (a, b) => version(b) - version(a)).map(({ id }) => ({ id }));
+	const version = (file: { properties: Properties }) => Number(file.properties?.versionId ?? 0);
+	return toSorted(files ?? [], (a, b) => version(b) - version(a));
+}
+
+export async function getFilesIdFromName(service: Drive, name: string): Promise<File[]> {
+	return (await getVersionsFromName(service, name)).map(({ id }) => ({ id }));
+}
+
+const markOfProperties = (properties: Properties) =>
+	markOf({
+		versionId: Number(properties?.versionId ?? 0),
+		lastEdited: Number(properties?.lastEdited ?? 0)
+	});
+
+/** Refuses when a file is no longer the version it is meant to be, as somebody else was first. */
+export async function requireVersion(
+	service: Drive,
+	file: File,
+	mark: string | null
+): Promise<void> {
+	// Not asked for by an older version of this site
+	if (mark === null) return;
+	const now = await service.properties<InternalFuizMetadataStrings>(file);
+	if (!now) error(404, 'File not found');
+	if (markOfProperties(now.properties) !== mark) error(412, 'Changed in the meantime');
+}
+
+/** What is in a file and the version that is, though it may be replaced while it is read. */
+export async function readVersion(
+	service: Drive,
+	file: File & { properties: Properties }
+): Promise<{ content: string; properties: Properties }> {
+	let { properties } = file;
+	for (let attempt = 0; attempt < 4; attempt++) {
+		const content = await service.content(file);
+		const now = await service.properties<InternalFuizMetadataStrings>(file);
+		if (!now) error(404, 'File not found');
+		if (markOfProperties(now.properties) === markOfProperties(properties)) {
+			return { content, properties };
+		}
+		properties = now.properties;
+	}
+	error(503, 'Kept changing while it was read');
 }
 
 /**

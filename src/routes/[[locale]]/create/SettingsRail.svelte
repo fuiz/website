@@ -55,7 +55,7 @@
 
 <style>
 	aside {
-		width: 11em;
+		width: 12em;
 		flex-shrink: 0;
 		box-sizing: border-box;
 		background: var(--surface-container-low);
@@ -105,7 +105,7 @@
 	}
 
 	.share {
-		padding: 0.4em;
+		padding: calc(0.4em / 0.85);
 		font-size: 0.85em;
 		line-height: 1.25;
 	}
@@ -124,6 +124,7 @@
 	   with nothing to do can go. */
 	@media only screen and (max-width: 36em) {
 		.type {
+			padding: calc(0.4em / 0.9) calc(0.4em / 0.9) 0;
 			font-size: 0.9em;
 		}
 

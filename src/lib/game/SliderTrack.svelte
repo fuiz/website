@@ -53,9 +53,10 @@
 
 	/**
 	 * Ticks are capped so a 0-10000 range doesn't try to draw ten thousand of
-	 * them; past the cap each tick stands for a bucket of values.
+	 * them; past the cap each tick stands for a bucket of values. An odd number, so the
+	 * middle of the range, where players start, has a tick right in the middle.
 	 */
-	const MAX_TICKS = 44;
+	const MAX_TICKS = 45;
 
 	/** The highest value there is to pick: from 1 to 100 in steps of 25, that is 76. */
 	let last = $derived.by(() => {
@@ -216,7 +217,7 @@
 	</button>
 {/snippet}
 
-<div class="track" class:has-results={hasResults} class:fill style:--n={tickCount}>
+<div class="track" class:has-results={hasResults} class:fill class:bare={!showBubble && !hasResults} style:--n={tickCount}>
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<!-- The input inside is the accessible control; this only handles pointers. -->
 	<div
@@ -333,6 +334,7 @@
 		width: 100%;
 		display: flex;
 		flex-direction: column;
+		container: track / inline-size;
 	}
 
 	/* How far along the scale a mark is, from the left whichever way the page runs. */
@@ -376,6 +378,11 @@
 	.bubble.correct {
 		background: var(--correct);
 		color: var(--palette-light);
+	}
+
+	/* The tick has room around it in its own picture */
+	.bubble.correct > :global(svg) {
+		margin-inline-start: -0.2em;
 	}
 
 	.bubble.on-top {
@@ -445,6 +452,12 @@
 		   tallest can never grow up into its own label. */
 		padding-top: 2.6em;
 		box-sizing: border-box;
+	}
+
+	/* Just the scale has no label to leave room for, and the picture above can use it. */
+	.track.bare:not(.fill) .ticks {
+		height: auto;
+		padding-top: 0;
 	}
 
 	.tick {
@@ -622,6 +635,24 @@
 		order: 1;
 		flex-basis: 100%;
 		justify-content: center;
+	}
+
+	/* Nor is there room between them with the text set very large. */
+	@container track (max-width: 12em) {
+		.ends:has(.steps) {
+			flex-wrap: wrap;
+			row-gap: 0;
+		}
+
+		.ends:has(.steps) > span {
+			flex: auto;
+		}
+
+		.ends .steps {
+			order: 1;
+			flex-basis: 100%;
+			justify-content: center;
+		}
 	}
 
 	.steps {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { expoOut } from 'svelte/easing';
 	import { Tween } from 'svelte/motion';
-	import { getLocale } from '$lib/paraglide/runtime';
+	import { formatNumber } from '$lib/numbers';
 
 	let {
 		value,
@@ -18,4 +18,4 @@
 	});
 </script>
 
-<div>{Math.round(shown.current).toLocaleString(getLocale())}</div>
+<div>{formatNumber(Math.round(shown.current))}</div>

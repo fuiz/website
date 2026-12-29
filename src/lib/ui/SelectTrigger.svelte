@@ -29,7 +29,6 @@
 	{onclick}
 	{popovertarget}
 	aria-label={ariaLabel}
-	aria-haspopup="listbox"
 >
 	{#if leading}
 		<span class="leading">{@render leading()}</span>

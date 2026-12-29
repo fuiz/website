@@ -1,13 +1,45 @@
-import { getLocale } from './paraglide/runtime.js';
+import { numberLocale } from './numbers';
 
 /** Text for a field of one line: pasted lines follow each other with a space between. */
 export function oneLine(text: string): string {
 	return text.replace(/\s*[\r\n]+\s*$/, '').replace(/[^\S\r\n]*[\r\n]+\s*/g, ' ');
 }
 
-/** Marks that start the lines of a list, like `•` or `-`. */
-const bullet = /^[-•*–·▪◦]\s+/;
-const numbering = /^\(?(\p{L}|\d{1,2})(?:[.)]\s+|\)(?=\S))/u;
+/**
+ * Marks that start the lines of a list, like `•` or `-`. Word draws many of its own with letters
+ * of a symbol font, and puts a tab behind each.
+ */
+const bullet = /^(?:[-•*–·▪◦●○■□‣⁃➢✓✔❖\uF000-\uF0FF]\s+|[o§ü]\t\s*)/;
+/** The numbers may also be in a column of their own, as in a spreadsheet. */
+const numbering = /^\(?(\p{L}|\d{1,2})(?:[.)]\s+|\)(?=\S)|\t\s*)/u;
+
+/**
+ * The text of a copied piece. A spreadsheet puts a cell of more than one line in quotes, and
+ * doubles those in it, which are none of the author's.
+ */
+export function copiedText(data: DataTransfer | null): string {
+	const text = data?.getData('text/plain') ?? '';
+	if (!/<table|data-sheets/i.test(data?.getData('text/html') ?? '')) return text;
+	return unquoteCells(text);
+}
+
+export function unquoteCells(text: string): string {
+	return text.replace(
+		/(^|\t|\n)"((?:[^"]|"")*)"(?=\t|\r?\n|$)/g,
+		(whole, before: string, cell: string) =>
+			/[\r\n\t]/.test(cell) ? before + oneLine(cell).replaceAll('""', '"') : whole
+	);
+}
+
+/**
+ * A text players have to type themselves, with only what a keyboard has: text from Word or a web
+ * page can have spaces that are other ones, or take up no room, and would never be matched.
+ */
+export function typeable(text: string): string {
+	return text
+		.replace(/[\u00A0\u2000-\u200A\u202F]/g, ' ')
+		.replace(/[\u00AD\u200B\u200E\u200F\u2060\uFEFF]/g, '');
+}
 
 /**
  * The entries of a list copied from somewhere else, one to a line. Numbering goes only when it
@@ -15,7 +47,13 @@ const numbering = /^\(?(\p{L}|\d{1,2})(?:[.)]\s+|\)(?=\S))/u;
  */
 export function splitList(text: string): string[] {
 	const rows = text.split(/[\r\n]+/).filter((row) => row.trim());
-	// A row of a spreadsheet has a tab between its cells
+	// A row of a spreadsheet has a tab between its cells, and an item of a list after its mark
+	// ("- 3" is a number)
+	const item =
+		rows.length === 1 &&
+		!/^\s*[-–] +\d/.test(rows[0]) &&
+		(bullet.test(rows[0].trim()) || /^\s*\S{1,3}[.)]\t/.test(rows[0]));
+	if (item) return [rows[0].trim().replace(bullet, '').replace(numbering, '')];
 	const lines = (rows.length === 1 ? rows[0].split('\t') : rows)
 		.map((line) => line.trim())
 		.filter((line) => line.length > 0);
@@ -74,7 +112,7 @@ export function fitBytes(text: string, max: number, end = text.length): string {
 }
 
 function decimalMark(): string {
-	const parts = new Intl.NumberFormat(getLocale()).formatToParts(1.5);
+	const parts = new Intl.NumberFormat(numberLocale()).formatToParts(1.5);
 	return parts.find(({ type }) => type === 'decimal')?.value ?? '.';
 }
 
@@ -114,6 +152,14 @@ export function writeNumber(value: number, decimal = decimalMark()): string {
 export function shortcutLetter({ key, code }: { key: string; code: string }): string {
 	if (/^[a-z]$/i.test(key)) return key.toLowerCase();
 	return key.length === 1 ? (/^Key([A-Z])$/.exec(code)?.[1].toLowerCase() ?? '') : '';
+}
+
+/**
+ * Whether a key is part of composing a word, as in Chinese, where Enter accepts the word and
+ * Escape drops it. Safari has ended the composing by then, and only the old key code still tells.
+ */
+export function composes(event: KeyboardEvent): boolean {
+	return event.isComposing || event.keyCode === 229;
 }
 
 let lastId = 0;

@@ -43,13 +43,16 @@
 	export async function showProblem(slide: number) {
 		await sidebar?.show(slide);
 		await tick();
+		const problem = document.querySelector<HTMLElement>('[data-problem]');
 		// On a phone it can be further down than the screen reaches
-		document.querySelector('[data-problem]')?.scrollIntoView({ block: 'nearest' });
+		problem?.scrollIntoView({ block: 'nearest' });
+		// Read out, and the keyboard goes on from there
+		problem?.focus({ preventScroll: true });
 	}
 
-	/** Brings the open question into view in the list. */
-	export function reveal() {
-		sidebar?.reveal();
+	/** Brings the open question into view in the list, and with `focus` the keyboard to it. */
+	export async function reveal(focus = false) {
+		await sidebar?.reveal(focus);
 	}
 
 	/** Offers the kinds of question to add. */
@@ -140,6 +143,8 @@
 
 	.editor-main {
 		flex: 1;
+		/* Narrower with the window, whatever width its picture has now */
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
 		background: var(--surface);

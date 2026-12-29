@@ -1,4 +1,5 @@
 import { limits } from '$lib/limits';
+import { formatNumber } from '$lib/numbers';
 import * as m from '$lib/paraglide/messages.js';
 import type { GenericFuizConfig } from '$lib/types';
 import { type LintIssue, lintProblems } from './lint';
@@ -24,7 +25,9 @@ export function lintIssueMessage(issue: LintIssue | undefined): string | undefin
 		case 'correct_between_stops':
 			return m.correct_between_stops();
 		case 'too_many_stops':
-			return m.too_many_stops({ count: limits.fuiz.slider.maxSteps });
+			return m.too_many_stops({
+				count: formatNumber(limits.fuiz.slider.maxSteps)
+			});
 		case 'empty_range':
 			return m.empty_range();
 		case 'empty_slide':

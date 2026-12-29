@@ -68,9 +68,11 @@
 							<Check height="1em" title={m.correct()} />
 						{/if}
 						<bdi>{text}</bdi>
+						<!-- The number is on the bar beside it, for those who see it -->
+						{#if total > 0}<span class="for-screen-readers">: {count}</span>{/if}
 					</div>
 					<div class="bar-row palette-0" class:faded={!correct}>
-						<div class="track">
+						<div class="track" aria-hidden="true">
 							<div class="bar" style:--width="{(count / maxCount) * 100}%">
 								<span class="bar-count">{count}</span>
 							</div>
@@ -105,7 +107,7 @@
 		align-items: center;
 		gap: 0.5em;
 		font-size: 1.6em;
-		width: min(40em, 90vw);
+		width: min(40em / var(--fit, 1), 90vw);
 	}
 
 	/* With no bars to compare, what is left goes in the middle. */
@@ -117,7 +119,7 @@
 	.more {
 		padding-bottom: 0.5em;
 		text-align: center;
-		font-size: 1.2em;
+		font-size: calc(1.2em / var(--fit, 1));
 		opacity: 0.7;
 	}
 
@@ -129,6 +131,7 @@
 	}
 
 	.label {
+		position: relative;
 		text-align: end;
 		font-family: var(--alternative-font);
 		/* The longest word stays whole in its half. */
@@ -136,6 +139,15 @@
 		text-wrap: balance;
 		line-height: 1.25;
 		overflow-wrap: anywhere;
+	}
+
+	.for-screen-readers {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	.label :global(svg) {

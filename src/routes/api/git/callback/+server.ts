@@ -5,6 +5,7 @@
 
 import { error } from '@sveltejs/kit';
 import type { GitProvider } from '$lib/git/types';
+import { afterDeclining } from '../declined';
 import { exchangeCodeForTokens, storeTokens } from '../gitUtil';
 import type { RequestHandler } from './$types';
 
@@ -12,6 +13,15 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 	const code = url.searchParams.get('code');
 	const state = url.searchParams.get('state');
 	const errorParam = url.searchParams.get('error');
+
+	// They chose not to after all, so back to what they were doing
+	if (errorParam === 'access_denied') {
+		const location = afterDeclining(cookies.get('git_oauth_return') || '/');
+		cookies.delete('git_oauth_state', { path: '/' });
+		cookies.delete('git_oauth_provider', { path: '/' });
+		cookies.delete('git_oauth_return', { path: '/' });
+		return new Response(null, { status: 302, headers: { Location: location } });
+	}
 
 	// Handle OAuth errors
 	if (errorParam) {

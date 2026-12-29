@@ -2,6 +2,9 @@ import { env } from '$env/dynamic/private';
 import { env as publicEnv } from '$env/dynamic/public';
 import type { LayoutServerLoad } from './$types';
 
+/** Once there, the library stays: without this, every page of the site waits for the database. */
+let libraryExists = false;
+
 export const load = (async ({ locals }) => {
 	const selfHosted = publicEnv.PUBLIC_SELF_HOSTED === 'true';
 	let showLibrary = false;
@@ -9,7 +12,8 @@ export const load = (async ({ locals }) => {
 	// Check if database and blob storage are configured
 	if (locals.database && locals.blobStorage) {
 		try {
-			showLibrary = await locals.database.tableExists();
+			libraryExists ||= await locals.database.tableExists();
+			showLibrary = libraryExists;
 		} catch {
 			showLibrary = false;
 		}

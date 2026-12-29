@@ -87,18 +87,30 @@ export function arrived(kept: OwnAnswer, now: number): boolean {
 
 const KEY = 'own_answer';
 
+/**
+ * The other games this browser has open keep their own, in their tabs. A tab closed by mistake
+ * and opened again has nothing but the last one given in any of them.
+ */
+const stores = [() => sessionStorage, () => localStorage];
+
 export function readOwnAnswer(): OwnAnswer | undefined {
 	try {
-		return JSON.parse(sessionStorage.getItem(KEY) ?? 'null') ?? undefined;
+		for (const store of stores) {
+			const kept = JSON.parse(store().getItem(KEY) ?? 'null');
+			if (kept) return kept;
+		}
 	} catch {
-		return undefined;
+		// Storage is blocked, so nothing was kept
 	}
+	return undefined;
 }
 
 export function writeOwnAnswer(answer: OwnAnswer | undefined) {
 	try {
-		if (answer === undefined) sessionStorage.removeItem(KEY);
-		else sessionStorage.setItem(KEY, JSON.stringify(answer));
+		for (const store of stores) {
+			if (answer === undefined) store().removeItem(KEY);
+			else store().setItem(KEY, JSON.stringify(answer));
+		}
 	} catch {
 		// Storage is blocked or full; the game goes on without
 	}

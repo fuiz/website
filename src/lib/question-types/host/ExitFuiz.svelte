@@ -44,4 +44,9 @@
 		border: none;
 		border-radius: 100px;
 	}
+
+	/* The logo has room around it in its own picture */
+	.exit-fuiz > :global(svg) {
+		margin-inline-start: -0.15em;
+	}
 </style>

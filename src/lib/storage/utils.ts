@@ -1,24 +1,7 @@
-import { type Base64Media, getMedia } from '../types';
 import { isNotUndefined } from '../util';
-import type {
-	InternalFuiz,
-	InternalFuizMetadata,
-	InternalReport,
-	LocalDatabase,
-	MediaReferencedFuizConfig,
-	ReportBody
-} from '.';
+import type { InternalFuizMetadata, InternalReport, LocalDatabase, ReportBody } from '.';
 import type { RemoteSync } from './interface';
-import {
-	addCreationLocal,
-	addReportLocal,
-	getCreationLocal,
-	getReportLocal,
-	replaceOlderCreationLocal,
-	replaceOlderReportLocal,
-	retrieveMediaFromLocal,
-	updateLocalImagesDatabase
-} from './local';
+import { addReportLocal, getReportLocal, replaceOlderReportLocal } from './local';
 import { inOrder, inTurns } from './turns';
 
 /**
@@ -56,10 +39,14 @@ export async function listBoth(
 	};
 }
 
-/**
- * Everything `reconcile` needs to know about one kind of synced record. Creations carry
- * media and live in the `creations` store; reports carry none and live in `reports`.
- */
+/** Runs all of them. One that fails doesn't stop the others, but isn't kept quiet either. */
+export async function runAll(tasks: (() => Promise<void>)[]): Promise<void> {
+	const outcomes = await Promise.allSettled(tasks.map((task) => task()));
+	const failure = outcomes.find((outcome) => outcome.status === 'rejected');
+	if (failure) throw failure.reason;
+}
+
+/** Everything `reconcile` needs to know about one kind of synced record. */
 export type SyncEntity<TInternal extends InternalFuizMetadata, TBody> = {
 	getLocal(key: number, database: LocalDatabase): Promise<TInternal | undefined>;
 	addLocal(value: TInternal, database: LocalDatabase): Promise<number>;
@@ -70,33 +57,6 @@ export type SyncEntity<TInternal extends InternalFuizMetadata, TBody> = {
 	updateRemote(remote: RemoteSync, uniqueId: string, value: TInternal): Promise<void>;
 	deleteRemote(remote: RemoteSync, uniqueId: string): Promise<void>;
 	compose(metadata: InternalFuizMetadata, body: TBody): TInternal;
-	mediaReferences(value: TInternal): { hash: string; alt?: string }[];
-};
-
-export const creationEntity: SyncEntity<InternalFuiz, MediaReferencedFuizConfig> = {
-	getLocal: getCreationLocal,
-	addLocal: addCreationLocal,
-	updateLocal: replaceOlderCreationLocal,
-	getRemote: (remote, uniqueId) => remote.get(uniqueId),
-	createRemote: (remote, uniqueId, value) => remote.create(uniqueId, value),
-	updateRemote: (remote, uniqueId, value) => remote.update(uniqueId, value),
-	deleteRemote: (remote, uniqueId) => remote.delete(uniqueId),
-	compose: (metadata, config) => ({ ...metadata, config }),
-	mediaReferences: (internal) =>
-		internal.config.slides
-			.map((slide) => {
-				const mediaReference = getMedia(slide);
-				if (!mediaReference) return undefined;
-				if (typeof mediaReference === 'string') return { hash: mediaReference };
-				if ('HashReference' in mediaReference.Image) {
-					return {
-						hash: mediaReference.Image.HashReference.hash,
-						alt: mediaReference.Image.HashReference.alt
-					};
-				}
-				return undefined;
-			})
-			.filter(isNotUndefined)
 };
 
 export const reportEntity: SyncEntity<InternalReport, ReportBody> = {
@@ -107,15 +67,17 @@ export const reportEntity: SyncEntity<InternalReport, ReportBody> = {
 	createRemote: (remote, uniqueId, value) => remote.createReport(uniqueId, value),
 	updateRemote: (remote, uniqueId, value) => remote.updateReport(uniqueId, value),
 	deleteRemote: (remote, uniqueId) => remote.deleteReport(uniqueId),
-	compose: (metadata, body) => ({ ...body, ...metadata }),
-	mediaReferences: () => []
+	compose: (metadata, body) => ({ ...body, ...metadata })
 };
 
+/**
+ * Brings both sides to the highest version of each record. That is enough for reports, of which
+ * only the name can change; for quizzes, see `syncQuizzes`.
+ */
 export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
 	remoteDatabase: RemoteSync,
 	localDatabase: LocalDatabase,
 	onRemote: InternalFuizMetadata[],
-	hashOnRemote: (hash: string) => Promise<boolean>,
 	onLocal: [number, InternalFuizMetadata][],
 	entity: SyncEntity<TInternal, TBody>
 ) {
@@ -169,56 +131,7 @@ export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
 		return remote && remote.versionId < c.versionId;
 	});
 
-	async function updateLocalImages(internal: TInternal) {
-		const references = (
-			await Promise.all(
-				entity.mediaReferences(internal).map(async ({ hash }) => {
-					if (await retrieveMediaFromLocal(hash, localDatabase)) return undefined;
-					const media = await remoteDatabase.getImage(hash);
-					if (!media) return undefined;
-					return [hash, media] satisfies [string, Base64Media];
-				})
-			)
-		).filter(isNotUndefined);
-		await Promise.all(
-			references.map(async ([hash, media]) => {
-				await updateLocalImagesDatabase(media, hash, localDatabase);
-			})
-		);
-	}
-
-	async function images(internal: TInternal): Promise<[string, Base64Media][]> {
-		return (
-			await Promise.all(
-				entity.mediaReferences(internal).map(async ({ hash, alt }) => {
-					const media = await retrieveMediaFromLocal(hash, localDatabase, alt);
-					if (!media) return undefined;
-					return [hash, media] satisfies [string, Base64Media];
-				})
-			)
-		).filter(isNotUndefined);
-	}
-
-	const filterNotExists = async (images: [string, Base64Media][]) => {
-		return (
-			await Promise.all(
-				images.map(
-					async ([hash, media]) =>
-						[hash, media, !(await hashOnRemote(hash))] satisfies [string, Base64Media, boolean]
-				)
-			)
-		).filter(([, , exists]) => exists);
-	};
-
-	const pushImages = async (internal: TInternal) => {
-		await Promise.all(
-			(await filterNotExists(await images(internal))).map(
-				async ([hash, media]) => await remoteDatabase.createImage(hash, media)
-			)
-		);
-	};
-
-	// A few at a time: each holds its pictures in memory, and Google turns away a crowd
+	// A few at a time, as Google turns away a crowd
 	const turn = inTurns(4);
 	const about = (uniqueId: string, task: () => Promise<void>) => () => sending(uniqueId, task);
 	const tasks: (() => Promise<void>)[] = [
@@ -230,25 +143,16 @@ export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
 				const body = await entity.getRemote(remoteDatabase, c.uniqueId);
 				if (!body) return;
 
-				const internal = entity.compose(c, body);
-
-				await updateLocalImages(internal);
-				await entity.addLocal(internal, localDatabase);
+				await entity.addLocal(entity.compose(c, body), localDatabase);
 			})
 		),
 		...onlyInExisting.map(([key, { uniqueId }]) =>
 			about(uniqueId, async () => {
-				const here = async () => {
-					const existing = await entity.getLocal(key, localDatabase);
-					// One whose id couldn't be stored gets another each time, and would be sent every time
-					return existing?.uniqueId === uniqueId ? existing : undefined;
-				};
+				const here = () => entity.getLocal(key, localDatabase);
 				const existing = await here();
 				if (!existing) return;
-				await pushImages(existing);
-				// It may have been deleted while it was on its way, also by another tab
-				if (!(await here())) return;
 				await entity.createRemote(remoteDatabase, uniqueId, existing);
+				// It may have been deleted while it was on its way, also by another tab
 				if (!(await here())) await entity.deleteRemote(remoteDatabase, uniqueId);
 			})
 		),
@@ -257,23 +161,16 @@ export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
 				const body = await entity.getRemote(remoteDatabase, c.uniqueId);
 				if (!body) return;
 
-				const internal = entity.compose(c, body);
-
-				await updateLocalImages(internal);
-				await entity.updateLocal(localKey, internal, localDatabase);
+				await entity.updateLocal(localKey, entity.compose(c, body), localDatabase);
 			})
 		),
 		...localNewer.map(([key, { uniqueId }]) =>
 			about(uniqueId, async () => {
 				const existing = await entity.getLocal(key, localDatabase);
 				if (!existing) return;
-				await pushImages(existing);
 				await entity.updateRemote(remoteDatabase, uniqueId, existing);
 			})
 		)
 	];
-	const outcomes = await Promise.allSettled(tasks.map(turn));
-	// One that fails doesn't stop the others, but isn't kept quiet either
-	const failure = outcomes.find((outcome) => outcome.status === 'rejected');
-	if (failure) throw failure.reason;
+	await runAll(tasks.map((task) => () => turn(task)));
 }

@@ -190,7 +190,7 @@
 				<div class="arrow-body"></div>
 				<div class="arrow-head"></div>
 			</div>
-			<ol class="list" class:long class:dragging={drag !== undefined} bind:this={list}>
+			<ol role="list" class="list" class:long class:dragging={drag !== undefined} bind:this={list}>
 				{#each items as item, index (item.id)}
 					{@const symbol = symbolFor(look.symbols, item.id)}
 					<li
@@ -247,6 +247,7 @@
 
 <style>
 	.content {
+		container-type: inline-size;
 		position: relative;
 		display: flex;
 		flex-direction: column;
@@ -280,6 +281,8 @@
 		display: flex;
 		align-items: center;
 		flex-direction: column;
+		/* Its shape is only colours, which forced colors would drop. */
+		forced-color-adjust: none;
 	}
 
 	.arrow-body {
@@ -375,6 +378,13 @@
 	.moves {
 		display: flex;
 		--icon-pad: 0.3em;
+	}
+
+	/* With the text set very large, the arrows leave the words no room beside them. */
+	@container (max-width: 12em) {
+		.moves {
+			flex-direction: column;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

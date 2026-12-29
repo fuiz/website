@@ -59,6 +59,21 @@ export function isPinOnTarget(pin: PinPoint | undefined, shape: PinShape | undef
 	return insidePolygon(shape.Polygon.points, pin);
 }
 
+/** The middle of a shape, to say in words where it is. */
+export function middleOf(shape: PinShape): PinPoint {
+	if ('Rectangle' in shape) {
+		const { x, y, width, height } = shape.Rectangle;
+		return { x: x + width / 2, y: y + height / 2 };
+	}
+	if ('Ellipse' in shape) return shape.Ellipse.center;
+	const xs = shape.Polygon.points.map(({ x }) => x);
+	const ys = shape.Polygon.points.map(({ y }) => y);
+	return {
+		x: (Math.min(...xs) + Math.max(...xs)) / 2,
+		y: (Math.min(...ys) + Math.max(...ys)) / 2
+	};
+}
+
 /** True when the shape encloses no area, so nothing could ever be correct. */
 export function isDegenerateShape(shape: PinShape | undefined | null): boolean {
 	if (!shape) return true;

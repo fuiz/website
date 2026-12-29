@@ -8,7 +8,16 @@ export type PublishDraft = {
 	grades: string[];
 	/** The guidelines ticked off */
 	confirmed: string[];
+	/** The name taken from the account that was signed in, rather than typed */
+	accountName?: string;
 };
+
+/** One of the quiz's own pictures is only noted: it is in the quiz, as long as it stays there */
+type KeptCover = 'none' | { uploaded: Base64Media } | { fromQuiz: string };
+
+/** Tells pictures apart without keeping all of one */
+const mark = ({ Image: { Base64: image } }: Base64Media) =>
+	`${image.data.length} ${image.data.slice(-64)}`;
 
 const read = <T>(key: string): T | undefined => {
 	try {
@@ -41,9 +50,20 @@ export function publishDraft(id: number) {
 	return {
 		fields: () => read<PublishDraft>(fields),
 		keepFields: (draft: PublishDraft) => write(fields, draft),
-		/** `none` for a quiz published without a picture, undefined when none was picked */
-		cover: () => read<Base64Media | 'none'>(cover),
-		keepCover: (picked: Base64Media | 'none') => write(cover, picked),
+		/** null for a quiz published without a picture, undefined when none was picked */
+		cover(images: Base64Media[]): Base64Media | null | undefined {
+			const kept = read<KeptCover>(cover);
+			if (kept === 'none') return null;
+			if (!kept) return undefined;
+			if ('fromQuiz' in kept) return images.find((image) => mark(image) === kept.fromQuiz);
+			return kept.uploaded;
+		},
+		keepCover(picked: Base64Media | null, images: Base64Media[]) {
+			const fromQuiz = picked && images.some((image) => mark(image) === mark(picked));
+			const kept: KeptCover =
+				picked === null ? 'none' : fromQuiz ? { fromQuiz: mark(picked) } : { uploaded: picked };
+			write(cover, kept);
+		},
 		forget() {
 			try {
 				sessionStorage.removeItem(fields);

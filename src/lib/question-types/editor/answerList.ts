@@ -1,7 +1,7 @@
 import { tick } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { limits } from '$lib/limits';
-import { fitBytes, splitList } from '$lib/typing';
+import { composes, copiedText, fitBytes, splitList } from '$lib/typing';
 
 export type AnswerList = {
 	/** The answers as they are now */
@@ -43,6 +43,11 @@ async function fill(list: HTMLElement, answers: AnswerList, lines: string[], at 
 	fields(list).at(-1)?.focus();
 	if (left > 0)
 		list.dispatchEvent(new CustomEvent(LEFT_OUT, { bubbles: true, detail: answers.max }));
+}
+
+/** Pastes another text than the one copied, in a way that can be undone. */
+export function pasteInstead(event: ClipboardEvent, text: string) {
+	if (document.execCommand('insertText', false, text)) event.preventDefault();
 }
 
 /** Fills in the answers of the question in `editor`, if it has any and none are written yet. */
@@ -106,8 +111,7 @@ export function answerList(answers: AnswerList): Attachment<HTMLElement> {
 				field.setSelectionRange(caret, caret);
 				return;
 			}
-			// Enter also accepts a word being composed, as in Chinese
-			if (event.key !== 'Enter' || event.isComposing || event.ctrlKey || event.metaKey) return;
+			if (event.key !== 'Enter' || composes(event) || event.ctrlKey || event.metaKey) return;
 			const index = indexOf(event.target);
 			if (index === -1) return;
 			event.preventDefault();
@@ -151,8 +155,13 @@ export function answerList(answers: AnswerList): Attachment<HTMLElement> {
 			// Over an answer that is selected whole it goes too
 			const { value, selectionStart, selectionEnd } = field;
 			if (value.slice(0, selectionStart) + value.slice(selectionEnd)) return;
-			const lines = splitList(event.clipboardData?.getData('text/plain') ?? '');
-			if (lines.length < 2) return;
+			const text = event.clipboardData?.getData('text/plain') ?? '';
+			const lines = splitList(copiedText(event.clipboardData));
+			if (lines.length < 2) {
+				// One without its mark, or its quotes
+				if (lines.length === 1 && lines[0] !== text.trim()) pasteInstead(event, lines[0]);
+				return;
+			}
 			event.preventDefault();
 			answers.set(index, '');
 			await fill(list, answers, lines, index);

@@ -64,6 +64,7 @@
 						required={false}
 						disabled={false}
 						{maxLength}
+						enterkeyhint="send"
 						bind:value={entries[index]}
 					/>
 				{/if}

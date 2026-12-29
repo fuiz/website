@@ -10,6 +10,8 @@ export type GalleryStatus = {
 	syncFailed?: boolean;
 	/** Whether that was for being logged out of it */
 	signedOut?: boolean;
+	/** What the other versions are called of quizzes that were edited on two devices */
+	kept?: string[];
 	db: Database;
 };
 

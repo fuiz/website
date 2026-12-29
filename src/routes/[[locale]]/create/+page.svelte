@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { env } from '$env/dynamic/public';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
@@ -12,7 +13,8 @@
 		loadDatabase,
 		loadLocalOnly,
 		syncRemote,
-		syncRemoteReports
+		syncRemoteReports,
+		takeKept
 	} from '$lib/storage';
 	import { glideTiles } from '$lib/tileTransition';
 	import type { Creation } from '$lib/types';
@@ -24,6 +26,12 @@
 	glideTiles('/[[locale]]/create', '/[[locale]]/quiz/[id]');
 
 	let status = $state<'loading' | 'blocked' | GalleryStatus>(galleryCache.status ?? 'loading');
+
+	/** A sync goes on when this page is left, but what it has to say waits for somebody to read it */
+	let left = false;
+	onDestroy(() => {
+		left = true;
+	});
 
 	let pendingSync: { cancelled: boolean } | undefined;
 
@@ -57,9 +65,13 @@
 			if (flag.cancelled || !isGallery(status)) return;
 			const fresh = await getLocalCreations(db, status.creations);
 			if (flag.cancelled || !isGallery(status)) return;
-			if (status.creations.length === 0) {
-				// nothing on screen that new ones could push around
+			const kept = left ? [] : takeKept();
+			if (kept.length > 0) status.kept = [...(status.kept ?? []), ...kept];
+			if (status.creations.length === 0 || kept.length > 0) {
+				// Nothing on screen that new ones could push around, or a line that does so anyway
+				// and speaks of one that has to be there
 				status.creations = fresh;
+				status.pendingCreations = undefined;
 			} else if (!creationsEqual(status.creations, fresh)) {
 				status.pendingCreations = fresh;
 			}
@@ -122,6 +134,7 @@
 		} else {
 			status = { creations, reports, syncing: false, db: local };
 		}
+		status.kept = takeKept();
 		galleryCache.status = status;
 		addPictures(local).catch((error) => console.error('Failed to read the pictures', error));
 
@@ -183,6 +196,7 @@
 		syncing={status.syncing}
 		syncFailed={status.syncFailed}
 		signedOut={status.signedOut}
+		kept={status.kept}
 		onsync={loadGallery}
 		db={status.db}
 		showShare={data.showShare}

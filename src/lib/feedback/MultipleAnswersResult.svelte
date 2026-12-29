@@ -24,7 +24,7 @@
 		questionText: string;
 		answers: (TextOrMedia | undefined)[];
 		results: AnswerResult[];
-		answered: number | number[] | undefined;
+		answered: number | number[];
 	} = $props();
 
 	const recap = getRecap();
@@ -53,18 +53,10 @@
 		avoided: m.result_tag_avoided()
 	};
 
-	const timedOut = $derived(answered === undefined);
-
 	// A wrong pick takes away what a right one earns, so picking as many of each scores
 	// nothing. The recap calls that incorrect, and so does this.
 	const verdict: RecapVerdict = $derived(
-		timedOut
-			? 'Unanswered'
-			: review.isPerfect
-				? 'Correct'
-				: review.foundCount > review.wrongCount
-					? 'Partial'
-					: 'Incorrect'
+		review.isPerfect ? 'Correct' : review.foundCount > review.wrongCount ? 'Partial' : 'Incorrect'
 	);
 </script>
 
@@ -76,9 +68,7 @@
 					? 'correct'
 					: verdict === 'Partial'
 						? 'partial'
-						: timedOut
-							? 'time-up'
-							: 'wrong'}
+						: 'wrong'}
 				onColour={verdict === 'Correct'}
 				captionMaxWidth="16ch"
 				compact
@@ -87,8 +77,6 @@
 					{m.thats_correct()}
 				{:else if verdict === 'Partial'}
 					{m.partly_correct()}
-				{:else if timedOut}
-					{m.unanswered()}
 				{:else}
 					{m.try_again()}
 				{/if}
@@ -109,7 +97,7 @@
 				{/each}
 			</ul>
 			{#if recap?.inTeam}
-				<div class="question">{m.first_answer_counts()}</div>
+				<div class="question team">{m.first_answer_counts()}</div>
 			{/if}
 		</div>
 	</div>
@@ -159,6 +147,10 @@
 		color: var(--on-surface-variant);
 		text-align: center;
 		overflow-wrap: anywhere;
+	}
+
+	.team {
+		font-size: 0.75em;
 	}
 
 	.list {

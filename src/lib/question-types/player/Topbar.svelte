@@ -57,7 +57,7 @@
 	}
 </script>
 
-<div class="topbar">
+<header class="topbar">
 	<div class="name">
 		<bdi>{name}</bdi>
 	</div>
@@ -77,9 +77,9 @@
 	<IconButton alt={m.options()} onclick={() => modal?.open()} padding="0.35em">
 		<SettingsOutline height="1.25em" />
 	</IconButton>
-</div>
+</header>
 
-<Modal bind:this={modal}>
+<Modal bind:this={modal} label={m.options()}>
 	<div class="dialog-content">
 		{#if gameCode}
 			<div class="row">

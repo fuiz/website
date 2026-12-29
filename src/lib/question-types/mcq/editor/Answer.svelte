@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { limits } from '$lib/clientOnly';
+	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import MoveButtons from '$lib/question-types/editor/MoveButtons.svelte';
 	import type { TextOrMedia } from '$lib/types';
@@ -67,6 +67,8 @@
 		align-items: center;
 		padding: 0.15em 0.3em;
 		gap: 0.3em;
+		/* The answer has a colour, red for one, where a red ring wouldn't show. */
+		--icon-ring: currentColor;
 	}
 
 	.check-cell {

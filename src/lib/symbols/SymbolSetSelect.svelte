@@ -131,7 +131,7 @@
 		margin: 0.3em 0;
 		padding: 0.3em;
 		box-sizing: border-box;
-		max-width: 100vw;
+		max-width: calc(100vw - 1em);
 		background: var(--surface-container-high);
 		/* Only visible in forced-colors mode, where the fill is dropped. */
 		border: 1px solid transparent;
@@ -151,6 +151,16 @@
 
 	.popover:dir(rtl) {
 		position-area: bottom span-right;
+	}
+
+	/* Neither side of the button has room for it on a phone, so it goes as far to one side as
+	   it must, but not up to the edge of the screen. */
+	@media (max-width: 30em) {
+		.popover:popover-open {
+			position-area: bottom span-all;
+			position-try-fallbacks: flip-block;
+			inset-inline: 0.5em;
+		}
 	}
 
 	.popover::backdrop {

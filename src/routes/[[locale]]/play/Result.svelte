@@ -94,6 +94,8 @@
 	}
 
 	.quiet {
+		/* A picture takes its size from here. */
+		width: min(30em, 100%);
 		text-align: center;
 		overflow-wrap: anywhere;
 	}
@@ -122,8 +124,11 @@
 		}
 	}
 
+	/* Its numbers and all, in the middle under the label. */
 	.quiet :global(ol) {
-		margin: 0;
+		width: fit-content;
+		margin: 0 auto;
+		padding-inline-start: 1.4em;
 		text-align: start;
 	}
 </style>

@@ -1,4 +1,4 @@
-import { addIds } from '$lib/clientOnly';
+import { addIds } from '$lib/ids';
 import type { Presentation } from '$lib/presentation.svelte';
 import type { Media } from '$lib/types';
 import type {
@@ -173,6 +173,8 @@ export function handleGameMessage(
 	if ('TeamDisplay' in game) {
 		// The team screen reuses the lobby, listing teams where it lists players.
 		return {
+			// Said here too, as a host who reloads hears which mode it is only after this.
+			newTeamMode: true,
 			teamsFormed: true,
 			newState: {
 				Game: {

@@ -15,9 +15,9 @@
 	"always_open": "Sempre de código aberto",
 	"always_open_desc": "O Fuiz é licenciado sob a AGPLv3: você é livre para executá-lo, modificá-lo e compartilhar suas alterações.",
 	"max_players": "Até {count} jogadores",
-	"max_players_desc": "Espaço para uma turma inteira, um auditório ou um evento, tudo em um só jogo.",
-	"create_title": "Crie o seu próprio Fuiz",
-	"create_desc": "Crie o seu próprio fuiz com belas imagens para jogar com outras pessoas",
+	"max_players_desc": "Espaço para uma turma inteira, um auditório ou um evento, tudo em uma só partida.",
+	"create_title": "Crie o seu próprio quiz",
+	"create_desc": "Crie o seu próprio quiz com belas imagens e jogue com outras pessoas",
 	"missing_fuiz": "Este quiz não está neste dispositivo",
 	"untitled": "Novo quiz",
 	"start_blank": "Criar novo",
@@ -60,12 +60,12 @@
 	"developer": "Desenvolvedor",
 	"designer": "Design",
 	"music": "Música",
-	"choose_local": "Escolha entre os fuizzes locais",
+	"choose_local": "Escolha um quiz deste dispositivo",
 	"connection_closed": "Conexão perdida. Atualize a página para reconectar.",
 	"game_ended": "Quiz encerrado",
 	"code_not_exist": "Nenhuma partida tem este código, ou ela já terminou",
 	"scores": "Pontuações",
-	"more": "{count} a mais…",
+	"more": "mais {shown}…",
 	"options": "Configurações",
 	"randomized_names": "Nomes aleatórios",
 	"questions_on_players_devices": "Mostrar perguntas nos dispositivos dos jogadores",
@@ -151,13 +151,13 @@
 	"multiple_choice": "Múltipla escolha",
 	"multiple_choice_desc": "Escolha entre as alternativas",
 	"time_before_answers": "Tempo antes das respostas",
-	"publish_title": "Publique o seu Fuiz",
-	"publish_desc": "Compartilhe o seu Fuiz com o mundo todo",
+	"publish_title": "Publique o seu quiz",
+	"publish_desc": "Compartilhe o seu quiz com o mundo todo",
 	"publishing_keywords": "Gerando palavras-chave",
-	"publishing_fork": "Criando fork do repositório",
-	"publishing_branch": "Criando branch",
+	"publishing_fork": "Copiando a biblioteca",
+	"publishing_branch": "Preparando o envio",
 	"publishing_files": "Enviando arquivos",
-	"publishing_merge_request": "Criando merge request",
+	"publishing_merge_request": "Enviando o quiz para análise",
 	"switch_dark": "Alternar para modo escuro",
 	"switch_light": "Alternar para modo claro",
 	"library": "Biblioteca",
@@ -257,7 +257,7 @@
 	"refresh_creations": "Atualizar",
 	"choose_teammates": "Escolha seus colegas de equipe",
 	"choose_teammates_desc": "e peça para eles escolherem você!",
-	"type_teammate_name": "Digite o nome de um colega de equipe",
+	"type_teammate_name": "Nome de um colega",
 	"remove_teammate": "Remover {name}",
 	"medal": "medalha",
 	"move_down": "Mover para baixo",
@@ -276,7 +276,7 @@
 	"answer_mode": "Modo de resposta",
 	"show_answers": "Mostrar respostas",
 	"hide_answers": "Ocultar respostas",
-	"no_language_matches": "Nenhum idioma encontrado para \"{query}\"",
+	"no_language_matches": "Nenhum idioma encontrado para “{query}”",
 	"decrease": "Diminuir",
 	"increase": "Aumentar",
 	"select_all_that_apply": "Marque todas as opções que se aplicam",
@@ -412,10 +412,19 @@
 	"pin_place_hint": "Toque na imagem para colocar o seu marcador",
 	"pin_move_hint": "Toque novamente para mover o marcador",
 	"on_target": "No alvo",
-	"pins_dropped": "Marcadores colocados",
+	"pins_dropped": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Marcador colocado",
+				"countPlural=*": "Marcadores colocados"
+			}
+		}
+	],
 	"pin_has_target": "Tem um ponto correto",
 	"drop_pin_hint": "Todos os marcadores contam — nenhum é considerado correto.",
-	"no_media": "Este slide precisa de uma imagem",
+	"no_media": "Esta pergunta precisa de uma imagem",
 	"no_target": "Desenhe a área correta na imagem",
 	"word_cloud_host_hint": "Os jogadores enviam até {count} palavras",
 	"word_cloud_host_hint_one": "Os jogadores enviam uma palavra",
@@ -478,7 +487,7 @@
 	"open_ended_editor_hint": "Cada jogador escreve uma resposta, que depois aparece para todo o grupo.",
 	"entries_per_player": "Respostas por jogador",
 	"waiting_for_ideas": "Aguardando ideias…",
-	"brainstorm_prompt": "Sobre qual tema o grupo vai sugerir ideias?",
+	"brainstorm_prompt": "Ideias sobre qual tema?",
 	"brainstorm_idea_hint": [
 		{
 			"declarations": ["input count"],
@@ -499,7 +508,7 @@
 			}
 		}
 	],
-	"brainstorm_results_hint": "O quadro, ordenado por votos",
+	"brainstorm_results_hint": "As ideias, ordenadas por votos",
 	"brainstorm_summary": [
 		{
 			"declarations": ["input ideas", "input contributors", "input voters"],
@@ -550,9 +559,9 @@
 	"pin_draw_hint": "Arraste sobre a imagem para desenhar a área correta com a ferramenta {tool}.",
 	"loading_responses": "Carregando respostas…",
 	"empty_slide": "Adicione um título, texto ou imagem",
-	"no_entries": "Permita pelo menos um envio",
-	"lint_on_slide": "Slide {number} ({type}): {problem}",
-	"go_to_slide": "Ir para o slide",
+	"no_entries": "Permita pelo menos uma resposta",
+	"lint_on_slide": "Pergunta {number} ({type}): {problem}",
+	"go_to_slide": "Ir para a pergunta",
 	"lint_no_answers": "Faltam respostas",
 	"lint_no_correct": "Falta uma resposta correta",
 	"lint_empty_answer": "Falta o texto da resposta",
@@ -562,7 +571,7 @@
 	"lint_out_of_range": "O valor correto está fora do intervalo",
 	"lint_empty_range": "O máximo deve ser maior que o mínimo",
 	"lint_empty_slide": "Falta título, texto ou imagem",
-	"lint_no_entries": "O limite de envios é zero",
+	"lint_no_entries": "O limite de respostas é zero",
 	"team_rosters": "Equipes",
 	"view_teams": "Ver equipes",
 	"loading_teams": "Carregando equipes…",
@@ -571,8 +580,6 @@
 	"member_offline": "Offline",
 	"team_connected_count": "Conectados: {online} de {total}",
 	"auto_advance": "Avanço automático",
-	"auto_advance_on": "Avanço automático ativado",
-	"auto_advance_off": "Avanço automático desativado",
 	"load_more": "Carregar mais",
 	"results_shown_of_total": "{shown} de {total}",
 	"sources": "Fontes",
@@ -585,8 +592,8 @@
 			"declarations": ["input slides", "input author"],
 			"selectors": ["slides"],
 			"match": {
-				"slides=1": "{slides} slide de {author}. Inicie uma partida ao vivo de graça no Fuiz.",
-				"slides=*": "{slides} slides de {author}. Inicie uma partida ao vivo de graça no Fuiz."
+				"slides=1": "{slides} pergunta de {author}. Inicie uma partida ao vivo de graça no Fuiz.",
+				"slides=*": "{slides} perguntas de {author}. Inicie uma partida ao vivo de graça no Fuiz."
 			}
 		}
 	],
@@ -599,7 +606,7 @@
 	"cover_image": "Imagem de capa",
 	"back_to_editor": "Voltar ao editor",
 	"publish_to_library": "Publicar na biblioteca",
-	"publish_lede": "Assim que um mantenedor aprovar o seu quiz, qualquer pessoa poderá encontrá-lo, iniciar uma partida ou fazer uma cópia pela biblioteca.",
+	"publish_lede": "Assim que o seu quiz for aprovado, qualquer pessoa poderá encontrá-lo, iniciar uma partida ou fazer uma cópia pela biblioteca.",
 	"how_it_appears": "Como o quiz aparece na biblioteca",
 	"need_subject": "Escolha pelo menos um assunto",
 	"optional": "opcional",
@@ -618,10 +625,10 @@
 	"grade_university": "Ensino superior",
 	"grade_other": "Outro",
 	"submitted_title": "Enviado para análise",
-	"submitted_desc": "Um mantenedor vai analisar o seu quiz no GitLab. Ele aparecerá na biblioteca assim que for aprovado.",
+	"submitted_desc": "O seu quiz será analisado no GitLab. Ele aparecerá na biblioteca assim que for aprovado.",
 	"browse_library": "Explorar a biblioteca",
 	"connect_gitlab_title": "Conecte o GitLab para publicar",
-	"connect_gitlab_desc": "Os quizzes da biblioteca ficam em um repositório aberto no GitLab. Ao publicar, você abre um merge request na sua conta. Uma conta gratuita é suficiente.",
+	"connect_gitlab_desc": "Os quizzes da biblioteca ficam em um repositório aberto no GitLab. Ao publicar, o seu quiz é enviado para análise lá, com a sua conta. Uma conta gratuita é suficiente.",
 	"whats_your_name": "Qual é o seu nome?",
 	"find_your_team": "Encontre sua equipe!",
 	"your_teammates": "Sua equipe",
@@ -640,7 +647,7 @@
 			}
 		}
 	],
-	"and_more_players": "e mais {count}",
+	"and_more_players": "e mais {shown}",
 	"publish_failed": "Não foi possível publicar seu quiz. Tente novamente.",
 	"publish_signed_out": "Sua sessão do GitLab terminou. Entre novamente para publicar. O que você preencheu foi mantido.",
 	"publish_unavailable": "A publicação não está disponível no momento. Tente mais tarde.",
@@ -653,7 +660,7 @@
 	"go_home": "Ir para a página inicial",
 	"your_quizzes": "Seus quizzes",
 	"error_code": "Erro {code}",
-	"leave_game": "Sair do jogo?",
+	"leave_game": "Sair da partida?",
 	"delete_quiz_message": "“{title}” será excluído permanentemente.",
 	"no_points_yet": "Ainda sem pontos",
 	"no_limit": "Sem limite",
@@ -695,7 +702,7 @@
 	"quiz_not_saved": "Não foi possível salvar o quiz. Este navegador pode estar sem espaço.",
 	"storage_blocked": "Este navegador não abre os seus quizzes salvos",
 	"storage_blocked_detail": "Quizzes e relatórios são salvos no navegador. Uma janela anônima ou uma configuração de privacidade pode estar bloqueando isso.",
-	"start_game_failed": "Não foi possível iniciar o jogo. Tente novamente daqui a pouco.",
+	"start_game_failed": "Não foi possível iniciar a partida. Tente novamente daqui a pouco.",
 	"image_upload_failed": "Não foi possível enviar a imagem da pergunta {number}. Tente novamente ou use outra imagem.",
 	"time_to_answer": "Hora de responder",
 	"team": "Equipe",
@@ -754,5 +761,20 @@
 	"hosting_in_other_tab": "Você abriu este quiz em outra aba",
 	"publish_too_big": "Este quiz tem imagens demais para ser publicado. Remova algumas e tente novamente.",
 	"make_teams": "Formar equipes",
-	"teammate_is_you": "É você! Ninguém mais tem um nome assim"
+	"teammate_is_you": "É você! Ninguém mais tem um nome assim",
+	"answers_alike": "“{first}” e “{second}” contam como a mesma resposta. Basta uma.",
+	"other_version": "{title} (outra versão)",
+	"kept_both_versions": "Editado em dois dispositivos, então as duas versões foram mantidas. A outra se chama {titles}.",
+	"pin_area_position": "A área correta está a cerca de {x}% da esquerda e {y}% do topo",
+	"pin_arrow_keys": "As setas movem o seu marcador",
+	"votes_cast": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Voto",
+				"countPlural=*": "Votos"
+			}
+		}
+	]
 }

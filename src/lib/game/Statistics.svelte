@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { paletteClass } from '$lib/clientOnly';
+	import { paletteClass } from '$lib/palette';
 	import { getLook } from '$lib/presentation.svelte';
 	import { symbolFor } from '$lib/symbols';
 
@@ -9,7 +9,8 @@
 	let maximum = $derived(statistics.reduce((a, b) => (a > b.count ? a : b.count), 0));
 </script>
 
-<div class="stats">
+<!-- The answers below say these numbers too, in words -->
+<div class="stats" aria-hidden="true">
 	{#each statistics as { count, correct }, index (index)}
 		{@const symbol = symbolFor(look.symbols, index)}
 		<div

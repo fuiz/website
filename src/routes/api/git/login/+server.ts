@@ -5,6 +5,7 @@
 
 import { error } from '@sveltejs/kit';
 import type { GitProvider } from '$lib/git/types';
+import { ownPage } from '../../gdrive/driveUtil';
 import { generateState, getAuthUrl } from '../gitUtil';
 import type { RequestHandler } from './$types';
 
@@ -18,8 +19,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 	}
 
 	// Where to go after signing in: only a path on this site, never another site
-	const requested = url.searchParams.get('return') ?? '/';
-	const returnUrl = requested.startsWith('/') && !/^\/[\\/]/.test(requested) ? requested : '/';
+	const returnUrl = ownPage(url.searchParams.get('return'));
 
 	// Generate cryptographically secure random state for CSRF protection
 	const state = generateState();

@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale } from '$lib/paraglide/runtime';
 
 	// Points are almost always the site default (1000), so a number on every
 	// splash is noise. We only surface a pill when the value is actually notable,
@@ -20,7 +20,7 @@
 			kind: 'custom',
 			text: m.points_earned({
 				count: pointsAwarded,
-				shown: pointsAwarded.toLocaleString(getLocale())
+				shown: formatNumber(pointsAwarded)
 			})
 		};
 	});

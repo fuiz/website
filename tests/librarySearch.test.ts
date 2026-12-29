@@ -108,6 +108,21 @@ describe('library search', () => {
 		expect(await ids('地理')).toEqual([]);
 	});
 
+	it('finds a subject and authors along with titles written without spaces', async () => {
+		await db.upsertFuiz(fuiz('sci', { title: '植物', subjects: '["Science"]', language: 'zh-cn' }));
+		await db.upsertFuiz(fuiz('title', { title: '小学科学', language: 'zh-cn', generated: true }));
+		expect(await ids('科学', { named: 'Science' })).toEqual(['title', 'sci']);
+	});
+
+	it('finds something close to a phrase written without spaces', async () => {
+		await db.upsertFuiz(fuiz('planets', { title: '太阳系的行星', language: 'zh-cn' }));
+		await db.upsertFuiz(fuiz('animals', { title: '动物测验', language: 'zh-cn' }));
+		const page = await db.search('太阳系测验', {}, 24);
+		expect(page.results.map((r) => r.id)).toEqual(['planets']);
+		expect(page.close).toBe(true);
+		expect(await ids('恐龙时代')).toEqual([]);
+	});
+
 	it('takes ss and ß for the same', async () => {
 		await db.upsertFuiz(fuiz('ball', { title: 'Fußball', language: 'de' }));
 		expect(await ids('fussball')).toEqual(['ball']);
@@ -272,6 +287,15 @@ describe('Arabic', () => {
 
 	it('finds words typed with another form of a letter', async () => {
 		expect(await search('أسئلة إسلامية', 'اسئله')).toEqual(['ar']);
+	});
+
+	it('finds what a Persian keyboard types', async () => {
+		expect(await search('كيمياء', 'کیمیاء')).toEqual(['ar']);
+	});
+
+	it('comes close without the article', async () => {
+		expect(await search('تاريخ الجزائر', 'التاريخ')).toEqual(['ar']);
+		expect((await db.search('التاريخ', {}, 24)).close).toBe(true);
 	});
 
 	it('still finds authors and subjects, title matches first', async () => {

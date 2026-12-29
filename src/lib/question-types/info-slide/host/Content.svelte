@@ -169,6 +169,8 @@
 		}
 
 		.timer {
+			top: calc(0.2em / 1.1);
+			inset-inline-start: calc(0.4em / 1.1);
 			font-size: 1.1em;
 		}
 

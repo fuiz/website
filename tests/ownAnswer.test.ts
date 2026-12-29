@@ -1,6 +1,12 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 import type { State } from '../src/routes/[[locale]]/play';
-import { arrived, ownAnswer, withOwnAnswer } from '../src/routes/[[locale]]/play/ownAnswer';
+import {
+	arrived,
+	ownAnswer,
+	readOwnAnswer,
+	withOwnAnswer,
+	writeOwnAnswer
+} from '../src/routes/[[locale]]/play/ownAnswer';
 
 const slide = (Slide: object, index = 2) => ({ index, count: 5, score: 0, Slide }) as State;
 const answered = slide({ MultipleChoice: 'AnswersAnnouncement', answered: [0, 2] });
@@ -45,5 +51,45 @@ describe('own answers', () => {
 		expect(
 			ownAnswer('12345', slide({ Poll: 'AnswersAnnouncement' }), undefined, 0)
 		).toBeUndefined();
+	});
+});
+
+describe('where own answers are kept', () => {
+	const areas = ['sessionStorage', 'localStorage'] as const;
+
+	function install(name: (typeof areas)[number]) {
+		const stored = new Map<string, string>();
+		const value = {
+			getItem: (key: string) => stored.get(key) ?? null,
+			setItem: (key: string, text: string) => void stored.set(key, text),
+			removeItem: (key: string) => void stored.delete(key)
+		};
+		Object.defineProperty(globalThis, name, { configurable: true, value });
+	}
+
+	afterEach(() => {
+		for (const name of areas) Reflect.deleteProperty(globalThis, name);
+	});
+
+	test('a tab closed by mistake finds them in the next one', () => {
+		for (const name of areas) install(name);
+		writeOwnAnswer(kept);
+		install('sessionStorage');
+		expect(readOwnAnswer()).toEqual(kept);
+	});
+
+	test('a tab still open goes by its own', () => {
+		for (const name of areas) install(name);
+		if (kept === undefined) throw new Error('nothing kept');
+		writeOwnAnswer(kept);
+		localStorage.setItem('own_answer', JSON.stringify({ ...kept, code: '54321' }));
+		expect(readOwnAnswer()).toEqual(kept);
+		writeOwnAnswer(undefined);
+		expect(readOwnAnswer()).toBeUndefined();
+	});
+
+	test('nothing breaks where storage is blocked', () => {
+		writeOwnAnswer(kept);
+		expect(readOwnAnswer()).toBeUndefined();
 	});
 });

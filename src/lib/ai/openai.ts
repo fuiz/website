@@ -6,6 +6,19 @@
 
 import { BaseAI } from './base';
 
+/**
+ * Asked for a JSON object, which is what `json_object` stands for, models put the list in one,
+ * as in `{"keywords": [...]}`.
+ */
+export function listIn(content: string | undefined): string | undefined {
+	try {
+		const list = Object.values(JSON.parse(content ?? '')).find(Array.isArray);
+		return list ? JSON.stringify(list) : content;
+	} catch {
+		return content;
+	}
+}
+
 export class OpenAICompatibleAI extends BaseAI {
 	private baseUrl: string;
 	private apiKey: string | undefined;
@@ -18,7 +31,7 @@ export class OpenAICompatibleAI extends BaseAI {
 		this.model = model;
 	}
 
-	async generateKeywords(systemPrompt: string, userContent: string): Promise<string | null> {
+	protected async ask(systemPrompt: string, userContent: string): Promise<string | null> {
 		const headers: Record<string, string> = {
 			'Content-Type': 'application/json'
 		};
@@ -46,6 +59,6 @@ export class OpenAICompatibleAI extends BaseAI {
 		}
 
 		const data = await response.json();
-		return data.choices?.[0]?.message?.content || null;
+		return listIn(data.choices?.[0]?.message?.content) || null;
 	}
 }

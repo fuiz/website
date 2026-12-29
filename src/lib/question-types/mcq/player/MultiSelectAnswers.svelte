@@ -146,6 +146,11 @@
 		grid-column: 1 / -1;
 	}
 
+	/* Three share the screen evenly, so none looks like the one to pick. */
+	.grid:not(.icon-grid):has(> :global(:nth-child(3):last-child)) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
 	@container (width <= 40ch) {
 		.grid:not(.mixed) {
 			grid-template-columns: 1fr;
@@ -260,7 +265,8 @@
 		background: var(--surface);
 		box-sizing: border-box;
 		padding: 0.2em;
-		min-height: 3.4em;
+		/* As tall as the button, so the answers stay put when it comes. */
+		min-height: 3.7em;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -324,6 +330,8 @@
 	.bar-label {
 		text-align: center;
 		font-weight: 700;
+		/* The same height in every script. */
+		line-height: 1.26;
 		padding: 0.3em 0.6em;
 	}
 </style>

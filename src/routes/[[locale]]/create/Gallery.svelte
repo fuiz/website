@@ -13,8 +13,9 @@
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
+	import { listNames } from '$lib/listNames';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import {
 		addCreation,
 		type CreationId,
@@ -53,6 +54,7 @@
 		syncing = false,
 		syncFailed = false,
 		signedOut = false,
+		kept = [],
 		onsync,
 		db,
 		showShare
@@ -63,6 +65,7 @@
 		syncing?: boolean;
 		syncFailed?: boolean;
 		signedOut?: boolean;
+		kept?: string[];
 		onsync: () => void;
 		db: Database;
 		showShare?: boolean;
@@ -242,7 +245,14 @@
 			isNotUndefined
 		);
 		if (creationsToExport.length === 0) return;
-		await downloadFuizzes(creationsToExport.map((c) => c.config));
+		failure = undefined;
+		try {
+			await downloadFuizzes(creationsToExport.map((c) => c.config));
+		} catch (error) {
+			console.error('Failed to download', error);
+			failure = m.download_failed();
+			return;
+		}
 		await clearSelection();
 	}
 
@@ -294,10 +304,7 @@
 	/** Titles of the quizzes just opened, for those who can't see them appear */
 	let imported = $state<string[]>([]);
 
-	const list = (names: string[]) =>
-		new Intl.ListFormat(getLocale()).format(names.map((name) => isolate(name)));
-
-	/** Files given while earlier ones are still being opened */
+	/** Files still to open */
 	let nextFiles: File[] = [];
 
 	async function loadFile(files: File[]) {
@@ -315,14 +322,13 @@
 		// or they might not be among those shown
 		term = '';
 		try {
-			for (let batch = files; batch.length > 0; batch = nextFiles.splice(0)) {
-				const configs = (
-					await Promise.all(batch.map((file) => loadFuizzes(file, file.name, found)))
-				).flat();
-				const now = Date.now();
-				// One after the other, each a moment older, so they are listed as they were given
-				for (const [index, config] of configs.entries()) {
-					await keep(config, now - index);
+			nextFiles = files;
+			// Each a moment older than the one before, so they are listed as they were given
+			let lastEdited = Date.now();
+			// One after the other, as all at once could be more than the memory holds
+			for (let file = nextFiles.shift(); file; file = nextFiles.shift()) {
+				for (const config of await loadFuizzes(file, file.name, found)) {
+					await keep(config, lastEdited--);
 					titles.push(config.title.trim() || m.untitled());
 				}
 			}
@@ -516,12 +522,12 @@
 			{/if}
 			{#if problems.failed.length > 0}
 				<p class="problem" role="alert">
-					{m.files_without_quiz({ files: list(problems.failed) })}
+					{m.files_without_quiz({ files: listNames(problems.failed) })}
 				</p>
 			{/if}
 			{#if problems.withoutPictures.length > 0}
 				<p class="problem" role="alert">
-					{m.files_missing_images({ files: list(problems.withoutPictures) })}
+					{m.files_missing_images({ files: listNames(problems.withoutPictures) })}
 				</p>
 			{/if}
 			{#if syncFailed && db.remote}
@@ -537,8 +543,11 @@
 					{/if}
 				</p>
 			{/if}
+			<p class={kept.length ? 'said' : 'sr-only'} role="status">
+				{kept.length ? m.kept_both_versions({ titles: listNames(kept) }) : ''}
+			</p>
 			<p class="sr-only" role="status">
-				{imported.length ? m.quizzes_imported({ titles: list(imported) }) : ''}
+				{imported.length ? m.quizzes_imported({ titles: listNames(imported) }) : ''}
 			</p>
 			<p class="none" class:sr-only={shown.length > 0 || !creations.length} role="status">
 				{creations.length && !shown.length ? m.no_quizzes_found() : ''}
@@ -750,6 +759,14 @@
 		border-radius: 0.5em;
 		background: var(--surface-container);
 		color: var(--danger);
+		overflow-wrap: anywhere;
+	}
+
+	.said {
+		margin: 0;
+		padding: 0.6em 0.8em;
+		border-radius: 0.5em;
+		background: var(--surface-container);
 		overflow-wrap: anywhere;
 	}
 

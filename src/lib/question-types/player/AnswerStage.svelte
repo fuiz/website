@@ -119,7 +119,8 @@
 		position: sticky;
 		bottom: 0;
 		z-index: 1;
-		margin-inline: -1em;
+		/* The padding below is there to cover what scrolls by, not to set the button apart. */
+		margin: -0.2em -1em 0;
 	}
 
 	/* Covers what scrolls by under it. */

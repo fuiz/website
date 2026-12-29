@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { paletteClass } from '$lib/clientOnly';
+	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
 
 	export type Response = {

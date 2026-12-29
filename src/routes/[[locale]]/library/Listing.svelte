@@ -15,10 +15,12 @@
 		MAX_TERM_LENGTH,
 		searchTerm
 	} from '$lib/libraryQuery';
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import { subjectIcon, subjectLabel, subjectsByLabel } from '$lib/subjectStyle';
 	import type { PublishedFuiz } from '$lib/types';
+	import { composes } from '$lib/typing';
 	import Card from '$lib/ui/Card.svelte';
 	import Chip from '$lib/ui/Chip.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
@@ -85,10 +87,16 @@
 			term = fromUrl;
 		}
 	});
+	/** Halfway a word in Chinese or Japanese, where what is in the box isn't what is meant yet */
+	let composing = $state(false);
+	/** Korean is right from the first letter, and Android composes every word in any language. */
+	function compose({ data }: CompositionEvent) {
+		composing = !/Android/i.test(navigator.userAgent) && !/\p{Script=Hangul}/u.test(data);
+	}
 	const sendTerm = debounce(() => {
 		// Someone who types and then opens a fuiz right away isn't pulled back here
 		const leaving = navigating.to && navigating.to.url.pathname !== navigating.from?.url.pathname;
-		if (left || leaving || searchTerm(term) === sentTerm) return;
+		if (left || leaving || composing || searchTerm(term) === sentTerm) return;
 		navigate({}, true);
 	}, 400);
 	let left = false;
@@ -96,13 +104,13 @@
 		left = true;
 	});
 	$effect(() => {
-		if (searchTerm(term) !== sentTerm) untrack(sendTerm);
+		if (!composing && searchTerm(term) !== sentTerm) untrack(sendTerm);
 	});
 
 	// Loading from the first keystroke, while the search waits for a pause in typing, until
 	// the results for what is typed arrive
 	let loading = $derived(
-		searchTerm(term) !== query.term ||
+		(!composing && searchTerm(term) !== query.term) ||
 			(navigating.to !== null && navigating.to.url.pathname === navigating.from?.url.pathname)
 	);
 
@@ -197,8 +205,6 @@
 		grid?.querySelectorAll<HTMLElement>('a')[shown]?.focus({ preventScroll: true });
 	}
 
-	const formatCount = (n: number) => new Intl.NumberFormat(locale).format(n);
-
 	const toggle = <T>(list: T[], value: T) =>
 		list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 
@@ -243,8 +249,8 @@
 		if (loading || failed || rows?.length) return '';
 		if (!list.length) return m.no_quizzes_found();
 		const count = m.results_shown_of_total({
-			shown: formatCount(list.length),
-			total: formatCount(total)
+			shown: formatNumber(list.length),
+			total: formatNumber(total)
 		});
 		return close ? `${m.close_matches({ query: isolated(query.term) })} ${count}` : count;
 	});
@@ -270,7 +276,7 @@
 		href={hrefWith(row.subject ? { subjects: [row.subject] } : { community: true })}
 	>
 		<span class="see-all-arrow"><ChevronRight height="1.6em" width="1.6em" /></span>
-		<span class="see-all-label">{m.see_all({ count: formatCount(row.total) })}</span>
+		<span class="see-all-label">{m.see_all({ count: formatNumber(row.total) })}</span>
 		<span class="see-all-name">{row.subject ? subjectLabel(row.subject) : m.community()}</span>
 	</Card>
 {/snippet}
@@ -282,6 +288,8 @@
 		<form
 			class="search"
 			role="search"
+			oncompositionupdate={compose}
+			oncompositionend={() => (composing = false)}
 			onsubmit={(event) => {
 				event.preventDefault();
 				sendTerm.flush();
@@ -320,7 +328,8 @@
 								bind:value={langQuery}
 								autocomplete="off"
 								onkeydown={(event) => {
-									if (event.key !== 'Enter' || !langQuery.trim() || !filteredLanguages.length) return;
+									if (event.key !== 'Enter' || composes(event)) return;
+									if (!langQuery.trim() || !filteredLanguages.length) return;
 									const { code } = filteredLanguages[0];
 									if (!wanted.languages.includes(code)) {
 										navigate({ languages: [...wanted.languages, code] });
@@ -461,7 +470,7 @@
 				</div>
 			{/if}
 			<div class="results-heading">
-				{m.results_shown_of_total({ shown: formatCount(list.length), total: formatCount(total) })}
+				{m.results_shown_of_total({ shown: formatNumber(list.length), total: formatNumber(total) })}
 			</div>
 			<div class="grid" bind:this={grid}>
 				{#each list as fuiz (fuiz.storage_id)}
@@ -886,7 +895,7 @@
 	}
 
 	.load-more:focus-visible {
-		outline: 2px solid var(--primary);
+		outline: 2px solid var(--primary-ink);
 		outline-offset: 2px;
 	}
 
@@ -897,5 +906,27 @@
 
 	.load-more:disabled {
 		cursor: progress;
+	}
+
+	@media print {
+		/* Nothing on paper can be tapped */
+		.search,
+		.filterbar,
+		.more {
+			display: none;
+		}
+
+		/* The labels on the pictures are white on their own dark ground */
+		.results {
+			print-color-adjust: exact;
+		}
+
+		.results :global(.card) {
+			break-inside: avoid;
+		}
+
+		.row-section h2 {
+			break-after: avoid;
+		}
 	}
 </style>

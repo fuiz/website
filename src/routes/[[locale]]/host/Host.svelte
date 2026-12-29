@@ -58,7 +58,7 @@
 		resultsSlideIndex,
 		type State
 	} from '.';
-	import { type AnswersSoFar, answersSoFar } from './answersSoFar';
+	import { type AnswersSoFar, answersSoFar, gameResults } from './answersSoFar';
 	import Leaderboard from './Leaderboard.svelte';
 	import {
 		handleBrainstormMessage,
@@ -176,7 +176,9 @@
 		}
 		if (!('Game' in next && 'Summary' in next.Game)) return undefined;
 		if (currentState === undefined || !('Slide' in currentState)) return undefined;
-		if ('Leaderboard' in currentState.Slide) return undefined;
+		// Scores between two questions are no podium, when the quiz is ended on them.
+		const last = currentState.index + 1 === currentState.count;
+		if ('Leaderboard' in currentState.Slide && last) return undefined;
 
 		const { options, results } = next.Game.Summary;
 		const standings = finalStandings(results, lastStandings);
@@ -223,6 +225,9 @@
 	/** Whether the server has ever said anything: until then, there is no game to come back to. */
 	let joined = false;
 	let heardAt = 0;
+
+	/** Whether a game said to be over was already asked for its results. */
+	let askedResults = false;
 
 	/** A connection that worked for less than this doesn't count, or a server that
 	 *  hangs up on everyone would be called again and again without end. */
@@ -277,8 +282,9 @@
 				locked: false
 			};
 		} else {
-			// The last "Next" may never have arrived, so it can be pressed again.
+			// The last "Next" may never have arrived, so it can be pressed again, and so can "End".
 			lastSentScreen = null;
+			leave = undefined;
 		}
 
 		// Listen for messages
@@ -288,6 +294,7 @@
 			clearTimeout(patience);
 			patience = undefined;
 			joined = true;
+			askedResults = false;
 			heardAt = performance.now();
 			spokeAt = Math.min(spokeAt, heardAt);
 			reconnecting = false;
@@ -298,7 +305,7 @@
 				handled = true;
 				remembered.forget(code + '_host');
 				if (openGame.get() === code) openGame.forget();
-				currentState = { Error: m.game_ended() };
+				currentState = gameResults.load(code) ?? { Error: m.game_ended() };
 				socket.close();
 				return;
 			}
@@ -345,10 +352,12 @@
 				}
 				if (result.newTeamRosters !== undefined) {
 					teamRosters = result.newTeamRosters;
+					leaveWithoutResults();
 				}
 				if (result.shouldMarkFinished) {
 					finished = true;
 					if (openGame.get() === code) openGame.forget();
+					if (result.newState !== undefined) gameResults.save(code, result.newState);
 				}
 				if (result.shouldCloseSocket) {
 					socket.close();
@@ -414,14 +423,19 @@
 				if (intentionallyClosed) return;
 			} while (status === 'unreachable' && tried < attempts);
 
-			if (status === 'on' && tried < attempts) {
+			// The connection may have gone just as the quiz ended, and the server keeps the results.
+			const resultsWaiting = status === 'over' && joined && !askedResults;
+			if (resultsWaiting || (status === 'on' && tried < attempts)) {
+				askedResults = resultsWaiting;
 				connectServer(code, tried);
 				return;
 			}
 			reconnecting = false;
 			if (status === 'over') {
 				unreachable = false;
-				currentState = { Error: joined ? m.game_ended() : m.code_not_exist() };
+				currentState = gameResults.load(code) ?? {
+					Error: joined ? m.game_ended() : m.code_not_exist()
+				};
 			} else if (!quiet) {
 				currentState = { Error: joined ? m.connection_closed() : m.cannot_connect() };
 				unreachable = true;
@@ -585,13 +599,31 @@
 		sendEvent(JSON.stringify({ Host: 'RequestTeamRosters' }));
 	}
 
-	/** How long to wait for the results of a quiz ended early, which an older server never sends. */
+	/** How much longer than its other answers the results of a quiz ended early may take. */
 	const END_PATIENCE_MS = 2500;
 
+	/** Leaves the game, set while the results of a quiz ended early are awaited. */
+	let leave: (() => void) | undefined;
 	let leaving: ReturnType<typeof setTimeout> | undefined;
 	onMount(() => () => clearTimeout(leaving));
 
-	setContext<HostEnd>(HOST_END, (leave) => {
+	// An older server never sends the results. It is told from a slow connection by the answer
+	// to a question asked right after.
+	function leaveWithoutResults() {
+		if (!leave) return;
+		const go = leave;
+		leave = undefined;
+		leaving = setTimeout(() => {
+			if (currentScreen !== 'Summary') go();
+		}, END_PATIENCE_MS);
+	}
+
+	setContext<HostEnd>(HOST_END, (exit) => {
+		// The quiz is over already, and its results are behind the podium.
+		if (closingPodium) {
+			closingPodium = undefined;
+			return;
+		}
 		const sent = sendEvent(JSON.stringify({ Host: 'End' }));
 		// With no question finished there are no results either.
 		const finished =
@@ -601,13 +633,15 @@
 				'Leaderboard' in currentState.Slide ||
 				resultsSlideIndex(currentState) !== undefined);
 		if (!sent || !finished) {
-			leave();
+			// Nothing is left to come back to.
+			if (sent && openGame.get() === code) openGame.forget();
+			exit();
 			return;
 		}
 		clearTimeout(leaving);
-		leaving = setTimeout(() => {
-			if (currentScreen !== 'Summary') leave();
-		}, END_PATIENCE_MS);
+		leave = exit;
+		onrequestteamrosters();
+		expectReply();
 	});
 
 	setContext<HostTeamRosters>(HOST_TEAM_ROSTERS, {

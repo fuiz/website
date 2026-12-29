@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { limits } from '$lib/clientOnly';
+	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import OptionsBarLayout from '$lib/question-types/editor/OptionsBarLayout.svelte';
 	import { pointsMap, timeMap } from '$lib/question-types/editor/optionMaps';

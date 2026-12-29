@@ -1,22 +1,31 @@
 import { error } from '@sveltejs/kit';
 import type { InternalFuiz } from '$lib/storage';
-import { CREATION_MIME_TYPE, getDrive, getFilesIdFromName } from '../../driveUtil';
+import {
+	CREATION_MIME_TYPE,
+	getDrive,
+	getFilesIdFromName,
+	getVersionsFromName,
+	readVersion,
+	requireVersion
+} from '../../driveUtil';
 import type { RequestHandler } from './$types';
 
 // GET - Read a fuiz file
 export const GET: RequestHandler = async ({ params: { uuid }, cookies }) => {
 	const drive = getDrive(cookies);
-	const files = await getFilesIdFromName(drive, uuid);
+	const files = await getVersionsFromName(drive, uuid);
 
-	if (!files || files.length === 0) {
+	if (files.length === 0) {
 		error(404, 'File not found');
 	}
 
-	const content = await drive.content(files[0]);
+	const { content, properties } = await readVersion(drive, files[0]);
 
 	return new Response(content, {
 		headers: {
-			'Content-Type': 'application/json'
+			'Content-Type': 'application/json',
+			'X-Version-Id': String(Number(properties?.versionId ?? 0)),
+			'X-Last-Edited': String(Number(properties?.lastEdited ?? 0))
 		}
 	});
 };
@@ -58,14 +67,15 @@ export const POST: RequestHandler = async ({ params: { uuid }, cookies, request 
 };
 
 // PUT - Update an existing fuiz file
-export const PUT: RequestHandler = async ({ params: { uuid }, cookies, request }) => {
+export const PUT: RequestHandler = async ({ params: { uuid }, cookies, request, url }) => {
 	const drive = getDrive(cookies);
 	const internalFuiz: InternalFuiz = await request.json();
 
-	const existingFiles = await getFilesIdFromName(drive, uuid);
-	if (!existingFiles || existingFiles.length === 0) {
+	const [existing] = await getVersionsFromName(drive, uuid);
+	if (!existing) {
 		error(404, 'File not found');
 	}
+	await requireVersion(drive, existing, url.searchParams.get('replaces'));
 
 	const properties = {
 		lastEdited: String(internalFuiz.lastEdited ?? Date.now()),
@@ -75,7 +85,7 @@ export const PUT: RequestHandler = async ({ params: { uuid }, cookies, request }
 	try {
 		await drive.update(
 			{
-				...existingFiles[0],
+				id: existing.id,
 				properties
 			},
 			{
@@ -92,13 +102,14 @@ export const PUT: RequestHandler = async ({ params: { uuid }, cookies, request }
 };
 
 // DELETE - Delete a fuiz file
-export const DELETE: RequestHandler = async ({ params: { uuid }, cookies }) => {
+export const DELETE: RequestHandler = async ({ params: { uuid }, cookies, url }) => {
 	const drive = getDrive(cookies);
-	const files = await getFilesIdFromName(drive, uuid);
+	const files = await getVersionsFromName(drive, uuid);
 
-	if (!files || files.length === 0) {
+	if (files.length === 0) {
 		error(404, 'File not found');
 	}
+	await requireVersion(drive, files[0], url.searchParams.get('replaces'));
 
 	try {
 		for (const file of files) {

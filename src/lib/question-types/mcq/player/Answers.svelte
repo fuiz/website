@@ -115,6 +115,11 @@
 
 	/* On its side, a phone has room for the picture next to the answers, not above them. */
 	@media (max-height: 30rem) and (min-width: 40rem) {
+		/* Eight answers and the button to send them fit under a long question. */
+		.stack:has(:global(.dock)) {
+			--text-bar-height: 22cqh;
+		}
+
 		.stack.has-media {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

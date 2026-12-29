@@ -1,5 +1,5 @@
-import { addIds } from '$lib/clientOnly';
 import type { RecapEntry } from '$lib/feedback/recap/context';
+import { addIds } from '$lib/ids';
 import * as m from '$lib/paraglide/messages.js';
 import type { Presentation } from '$lib/presentation.svelte';
 import type {
@@ -270,7 +270,7 @@ export function handleGameMessage(
 		if (current === undefined) return {};
 		const name = game.TeammateSelected.name;
 		const selected = current.selected.includes(name)
-			? current.selected
+			? [...current.selected]
 			: [...current.selected, name];
 		return {
 			newState: {

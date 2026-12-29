@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale } from '$lib/paraglide/runtime';
 	import Card from '$lib/ui/Card.svelte';
 	import { isolate } from '$lib/util';
 	import type { RecapVerdict } from './context';
@@ -99,7 +99,7 @@
 		<div class={['footer', verdict.toLowerCase()]}>
 			<span class="verdict">{verdictLabel(verdict)}</span>
 			{#if shownPoints !== undefined}
-				<span class="points">{m.points_earned({ count: shownPoints, shown: shownPoints.toLocaleString(getLocale()) })}</span>
+				<span class="points">{m.points_earned({ count: shownPoints, shown: formatNumber(shownPoints) })}</span>
 			{/if}
 		</div>
 	{/if}
@@ -155,8 +155,12 @@
 		overflow-wrap: anywhere;
 	}
 
+	.value > :global(p) {
+		margin: 0;
+	}
+
 	/* Several accepted answers, one under the other. */
-	.value > :global(div + div) {
+	.value > :global(p + p) {
 		margin-block-start: 0.2em;
 	}
 

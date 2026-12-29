@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { type FuizOrigin, playBackendReadyIdConfig } from '$lib/clientOnly';
+	import { addIds, type FuizOrigin, playBackendReadyIdConfig } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -13,6 +13,7 @@
 	import Card from '$lib/ui/Card.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
+	import { wholeQuiz } from '$lib/wholeQuiz';
 	import CorrectMark from '~icons/custom/check';
 	import Bookmark from '~icons/material-symbols/bookmark-outline';
 	import Check from '~icons/material-symbols/check-circle-outline';
@@ -126,7 +127,9 @@
 
 	async function playAgain() {
 		restarting = true;
-		restartError = (await playBackendReadyIdConfig(config, options, origin)) ?? '';
+		const whole = code === undefined ? undefined : wholeQuiz.of(code, config.slides.length);
+		restartError =
+			(await playBackendReadyIdConfig(whole ? addIds(whole) : config, options, origin)) ?? '';
 		restarting = false;
 	}
 </script>
@@ -150,7 +153,7 @@
 					<div class="notice">
 						<Check class="ok-icon" height="1.1em" width="1.1em" />
 						<div>
-							<div class="title">{m.report_saved()}</div>
+							<div class="title" data-spoken>{m.report_saved()}</div>
 							<!-- The button that had the focus is gone. -->
 							<a
 								class="link"
@@ -166,7 +169,7 @@
 					<div class="notice unsaved">
 						<Warning class="warn-icon" height="1.1em" width="1.1em" />
 						<div>
-							<div class="title">{m.report_unsaved_title()}</div>
+							<div class="title" data-spoken>{m.report_unsaved_title()}</div>
 							<div class="detail" role={saveError ? 'alert' : undefined}>
 								{saveError || m.report_unsaved_detail()}
 							</div>
@@ -410,6 +413,11 @@
 		color: var(--surface);
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
+	}
+
+	/* The tick has room around it in its own picture */
+	.score:not(.neutral) > :global(svg) {
+		margin-inline-start: -0.15em;
 	}
 
 	/* A response count isn't a score, so it gets a light fill instead of the score's

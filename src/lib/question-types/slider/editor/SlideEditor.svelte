@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { limits } from '$lib/clientOnly';
 	import SliderTrack from '$lib/game/SliderTrack.svelte';
 	import { formatSliderValue } from '$lib/game/sliderFormat';
+	import { limits } from '$lib/limits';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
@@ -97,7 +97,7 @@
 		</div>
 
 		{#if issue}
-			<p class="warn" role="status">{lintIssueMessage(issue)}</p>
+			<p class="warn" role="status" data-problem tabindex="-1">{lintIssueMessage(issue)}</p>
 		{:else if accepted}
 			<p class="hint">
 				{accepted[0] === accepted[1]
@@ -149,6 +149,7 @@
 
 	.warn {
 		color: var(--danger);
+		outline: none;
 		font-weight: 600;
 	}
 </style>

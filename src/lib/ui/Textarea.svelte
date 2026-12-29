@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { composes } from '$lib/typing';
 	import { oneLineField } from './oneLineField';
 
 	let {
@@ -37,8 +38,7 @@
 	});
 
 	function onKeydown(event: KeyboardEvent) {
-		// Enter also accepts a word being composed, as in Chinese, which isn't sending it.
-		if (!submitOnEnter || event.key !== 'Enter' || event.isComposing) return;
+		if (!submitOnEnter || event.key !== 'Enter' || composes(event)) return;
 		event.preventDefault();
 		editableElement?.form?.requestSubmit();
 	}

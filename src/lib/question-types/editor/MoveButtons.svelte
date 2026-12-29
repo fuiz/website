@@ -35,10 +35,20 @@
 </script>
 
 <div class="moves" bind:this={buttons}>
-	<IconButton alt={m.move_up()} disabled={index === 0} onclick={() => move(index - 1)}>
+	<IconButton
+		alt={m.move_up()}
+		label="{m.move_up()}: {text || index + 1}"
+		disabled={index === 0}
+		onclick={() => move(index - 1)}
+	>
 		<ArrowUpward height="1.25em" />
 	</IconButton>
-	<IconButton alt={m.move_down()} disabled={index === count - 1} onclick={() => move(index + 1)}>
+	<IconButton
+		alt={m.move_down()}
+		label="{m.move_down()}: {text || index + 1}"
+		disabled={index === count - 1}
+		onclick={() => move(index + 1)}
+	>
 		<ArrowDownward height="1.25em" />
 	</IconButton>
 	<span class="sr-only" role="status">{moved}</span>

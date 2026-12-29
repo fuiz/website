@@ -56,7 +56,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.2em;
-		max-width: 16em;
+		max-width: min(16em, 100vw - 2.5em);
 		padding-block: 0.35em;
 		padding-inline: 0.8em 0.5em;
 		border: 1px solid var(--outline);
@@ -64,6 +64,10 @@
 		background: none;
 		cursor: pointer;
 		transition: background 100ms ease-out;
+	}
+
+	.pill > :global(svg) {
+		flex-shrink: 0;
 	}
 
 	.pill:where(:hover, :focus-visible) {
@@ -109,5 +113,15 @@
 
 	.menu:dir(rtl) {
 		position-area: bottom span-left;
+	}
+
+	/* Neither side of the button has room for it on a phone, so it goes as far to one side as
+	   it must, but not up to the edge of the screen. */
+	@media (max-width: 30em) {
+		.menu:popover-open {
+			position-area: bottom span-all;
+			position-try-fallbacks: flip-block;
+			inset-inline: 0.5em;
+		}
 	}
 </style>

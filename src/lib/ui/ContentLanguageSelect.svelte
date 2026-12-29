@@ -7,6 +7,7 @@
 	} from '$lib/contentLanguages';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
+	import { composes } from '$lib/typing';
 	import SelectTrigger from '$lib/ui/SelectTrigger.svelte';
 	import Language from '~icons/material-symbols/language';
 	import Search from '~icons/material-symbols/search';
@@ -80,7 +81,7 @@
 			bind:value={query}
 			autocomplete="off"
 			onkeydown={(e) => {
-				if (e.key !== 'Enter') return;
+				if (e.key !== 'Enter' || composes(e)) return;
 				// Enter picks the language found rather than submitting the form this is in
 				e.preventDefault();
 				if (query.trim() && filtered.length) pick(filtered[0].code);

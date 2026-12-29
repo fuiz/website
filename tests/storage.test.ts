@@ -10,55 +10,18 @@ import {
 	updateCreation
 } from '../src/lib/storage';
 import { GoogleDriveSync } from '../src/lib/storage/providers/googleDrive';
+import { deletedQuizzes } from '../src/lib/storage/quizSync';
 import { deletedHere } from '../src/lib/storage/utils';
+import { FakeGoogle } from './fakeGoogle';
 import { memoryDatabase } from './memoryIndexedDB';
 
-type Stored = { versionId: number; lastEdited: number; config: { title: string } };
-
-/** What the site's own API answers, with a Drive behind it that is kept in memory. */
-class FakeDrive {
-	quizzes = new Map<string, Stored>();
-	images = new Map<string, unknown>();
-	/** Called before each answer, to be slow, to fail, or to do something in the meantime */
-	before: (method: string, path: string) => Promise<Response | undefined> = async () => undefined;
-
-	answer = async (url: string, init?: RequestInit): Promise<Response> => {
-		const method = init?.method ?? 'GET';
-		const path = url.replace('/api/gdrive/', '');
-		const instead = await this.before(method, path);
-		if (instead) return instead;
-		const [kind, id] = path.split('/');
-		const files: Map<string, unknown> = kind === 'images' ? this.images : this.quizzes;
-		if (id === undefined) {
-			return Response.json(
-				[...this.quizzes].map(([uniqueId, { versionId, lastEdited }]) => ({
-					uniqueId,
-					versionId,
-					lastEdited
-				}))
-			);
-		}
-		if (method === 'POST') {
-			if (files.has(id)) return new Response(null, { status: 409 });
-			files.set(id, JSON.parse(init?.body as string));
-			return new Response(null, { status: 201 });
-		}
-		if (!files.has(id)) return new Response(null, { status: 404 });
-		if (method === 'PUT') files.set(id, JSON.parse(init?.body as string));
-		if (method === 'DELETE') files.delete(id);
-		if (method !== 'GET') return new Response(null, { status: 200 });
-		return Response.json(kind === 'images' ? files.get(id) : this.quizzes.get(id)?.config);
-	};
-}
-
-let drive: FakeDrive;
+let drive: FakeGoogle;
 let db: Database;
 let memory: ReturnType<typeof memoryDatabase>;
 
 beforeEach(() => {
-	drive = new FakeDrive();
-	spyOn(globalThis, 'fetch').mockImplementation(((url: string, init?: RequestInit) =>
-		drive.answer(url, init)) as never);
+	drive = new FakeGoogle();
+	drive.install();
 	spyOn(console, 'error').mockImplementation(() => {});
 	memory = memoryDatabase();
 	db = { local: memory.database, remote: new GoogleDriveSync(), availableProviders: [] };
@@ -66,6 +29,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	deletedHere.clear();
+	deletedQuizzes.clear();
 	spyOn(globalThis, 'fetch').mockRestore();
 	spyOn(console, 'error').mockRestore();
 });
@@ -96,11 +60,14 @@ const quiz = (uniqueId: string, title: string, versionId = 0, data?: string): Ex
 	}
 });
 
-const inDrive = ({ versionId, lastEdited, config }: ExportedFuiz): Stored => ({
-	versionId,
-	lastEdited,
-	config
-});
+/** Puts a quiz in the backup from another device. */
+const putInDrive = async ({ uniqueId, ...stored }: ExportedFuiz) => {
+	await fetch(`/api/gdrive/fuiz/${uniqueId}`, { method: 'POST', body: JSON.stringify(stored) });
+};
+
+/** The quizzes in the backup */
+const backedUp = () =>
+	drive.files.filter(({ mimeType }) => mimeType === 'application/json').map(({ name }) => name);
 
 /** The titles on this device, whatever order they are in. */
 const titles = async () => (await getLocalCreations(db)).map(({ title }) => title).sort();
@@ -117,7 +84,7 @@ describe('syncing', () => {
 			return undefined;
 		};
 		await syncRemote(db);
-		expect([...drive.quizzes.keys()]).toEqual(['new']);
+		expect(backedUp()).toEqual(['new']);
 		expect(await titles()).toEqual(['New']);
 	});
 
@@ -143,14 +110,14 @@ describe('syncing', () => {
 			return undefined;
 		};
 		await syncRemote(db);
-		expect(drive.quizzes.size).toBe(0);
+		expect(backedUp()).toEqual([]);
 	});
 
 	it('keeps what was saved here while a newer version was arriving, or deleted', async () => {
 		const a = await addCreation(quiz('a', 'Old', 1), otherTab());
 		const b = await addCreation(quiz('b', 'Old', 1), otherTab());
 		await addCreation(quiz('c', 'Old', 1), otherTab());
-		for (const id of ['a', 'b', 'c']) drive.quizzes.set(id, inDrive(quiz(id, 'Theirs', 2)));
+		for (const id of ['a', 'b', 'c']) await putInDrive(quiz(id, 'Theirs', 2));
 		drive.before = async (method, path) => {
 			if (method === 'GET' && path === 'fuiz/a') {
 				await updateCreation(a, quiz('a', 'Mine', 2), otherTab());
@@ -164,13 +131,13 @@ describe('syncing', () => {
 
 	it('tells an editor that has the quiz open about a newer version', async () => {
 		const id = await addCreation(quiz('a', 'Old', 1), otherTab());
-		drive.quizzes.set('a', inDrive(quiz('a', 'Theirs', 7)));
+		await putInDrive(quiz('a', 'Theirs', 7));
 		const editor = new BroadcastChannel(`fuiz-quiz-${id}`);
 		const told = new Promise((resolve) => {
-			editor.onmessage = ({ data }) => resolve(data);
+			editor.onmessage = ({ data }) => data !== 'save' && resolve(data);
 		});
 		await syncRemote(db);
-		expect(await told).toBe(7);
+		expect(await told).toEqual({ version: 7 });
 		editor.close();
 	});
 
@@ -182,7 +149,7 @@ describe('syncing', () => {
 		await settle();
 		await syncRemote(db);
 		expect(await titles()).toEqual(['Twice']);
-		expect([...drive.quizzes.keys()]).toEqual(['a']);
+		expect(backedUp()).toEqual(['a']);
 	});
 });
 
@@ -207,12 +174,12 @@ describe('backing up what is saved', () => {
 		await updateCreation(id, quiz('a', 'B', 1), db);
 		await updateCreation(id, quiz('a', 'C', 2), db);
 		await settle();
-		expect(drive.quizzes.get('a')).toMatchObject({ versionId: 2, config: { title: 'C' } });
+		expect(drive.quiz('a')).toMatchObject({ versionId: 2, config: { title: 'C' } });
 
 		const gone = await addCreation(quiz('gone', 'Gone'), db);
 		await deleteCreation(gone, db);
 		await settle();
-		expect([...drive.quizzes.keys()]).toEqual(['a']);
+		expect(backedUp()).toEqual(['a']);
 	});
 
 	it('sends a picture again that did not arrive before', async () => {
@@ -223,13 +190,13 @@ describe('backing up what is saved', () => {
 		await updateCreation(id, quiz('a', 'A', 1, 'data:,photo'), db);
 		await settle();
 		// The quiz isn't there without its picture either
-		expect(drive.quizzes.get('a')?.versionId).toBe(0);
+		expect(drive.quiz('a')?.versionId).toBe(0);
 
 		drive.before = async () => undefined;
 		await updateCreation(id, quiz('a', 'A', 2, 'data:,photo'), db);
 		await settle();
-		expect(drive.quizzes.get('a')?.versionId).toBe(2);
-		expect(drive.images.size).toBe(1);
+		expect(drive.quiz('a')?.versionId).toBe(2);
+		expect(drive.files.filter(({ mimeType }) => mimeType === 'text/plain')).toHaveLength(1);
 	});
 
 	it('asks for each picture once', async () => {
@@ -270,7 +237,7 @@ describe('quizzes from older versions', () => {
 		memory.disk.full = true;
 		expect(await titles()).toEqual(['A', 'Old']);
 		await syncRemote(db);
-		expect([...drive.quizzes.keys()]).toEqual(['a']);
+		expect(backedUp()).toEqual(['a']);
 	});
 });
 

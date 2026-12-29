@@ -46,6 +46,7 @@
 	<dialog
 		bind:this={dialogElement}
 		class="viewer"
+		aria-label={info.alt || m.enlarge_image()}
 		closedby="any"
 		onclick={(e) => {
 			if (e.target === dialogElement) dialogElement.close();

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { limits } from '$lib/clientOnly';
+	import { limits } from '$lib/limits';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
@@ -9,8 +9,9 @@
 		removeAnswer
 	} from '$lib/question-types/editor/answerList';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
+	import { answersAlike } from '$lib/question-types/type-answer/shared';
 	import type { TypeAnswer } from '$lib/types';
-	import { newId } from '$lib/typing';
+	import { newId, typeable } from '$lib/typing';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
@@ -28,12 +29,19 @@
 	const list: AnswerList = {
 		texts: () => slide.answers.map((answer) => answer.text),
 		set: (index, text) => {
-			slide.answers[index].text = text;
+			slide.answers[index].text = typeable(text);
 		},
-		add: (text) => slide.answers.push({ text, id: newId() }),
+		add: (text) => slide.answers.push({ text: typeable(text), id: newId() }),
 		remove: (index) => slide.answers.splice(index, 1),
 		max: limits.fuiz.typeAnswer.maxAnswerCount
 	};
+
+	let alike = $derived(
+		answersAlike(
+			slide.answers.map(({ text }) => text),
+			slide.case_sensitive
+		)
+	);
 </script>
 
 <SlideEditorLayout>
@@ -54,7 +62,7 @@
 		{#each slide.answers as answer, index (answer.id)}
 			<div class="answer-row">
 				<Textarea
-					bind:value={answer.text}
+					bind:value={() => answer.text, (text) => (answer.text = typeable(text ?? ''))}
 					placeholder={m.answer_text()}
 					id="answer-{answer.id}"
 					required={false}
@@ -78,6 +86,9 @@
 				{m.add_answer()}
 			</QuietButton>
 		{/if}
+		<p class="alike" role="status">
+			{#if alike}{m.answers_alike({ first: alike[0], second: alike[1] })}{/if}
+		</p>
 	</div>
 </SlideEditorLayout>
 
@@ -101,6 +112,18 @@
 			/* A long word breaks rather than widening the page. */
 			min-width: 0;
 		}
+	}
+
+	.alike {
+		margin: 0;
+		text-align: center;
+		font-size: 0.85em;
+		overflow-wrap: anywhere;
+		opacity: 0.75;
+	}
+
+	.alike:empty {
+		display: none;
 	}
 
 	/* More of the bin to hit with a finger than its drawing */

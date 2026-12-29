@@ -30,7 +30,7 @@
 <PlayerLayout {name} {score} pendingVerdict={verdict}>
 	<div class="screen">
 		<div class="group">
-			<FeedbackSign variant={answered ? 'recorded' : 'time-up'} captionMaxWidth="16ch">
+			<FeedbackSign variant={answered ? 'recorded' : 'time-up'} captionMaxWidth="16ch" compact>
 				{answered ? m.answer_recorded() : m.unanswered()}
 			</FeedbackSign>
 			{#if answered}

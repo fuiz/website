@@ -3,18 +3,25 @@
 	import EmptyAnswerButton from './EmptyAnswerButton.svelte';
 	import TextAnswerButton from './TextAnswerButton.svelte';
 
+	type Answer = {
+		text: string | undefined;
+		correct: boolean | undefined;
+		/** How many chose it, once that is known */
+		count?: number | undefined;
+	};
+
 	let {
 		answers,
 		fill = false,
 		onanswer
 	}: {
-		answers: { text: string | undefined; correct: boolean | undefined }[];
+		answers: Answer[];
 		/** Stretch equal-sized tiles over the available height and fit the text to them. */
 		fill?: boolean;
 		onanswer?: (index: number) => void;
 	} = $props();
 
-	type KnownAnswer = { index: number; text: string; correct: boolean | undefined };
+	type KnownAnswer = { index: number; text: string; correct: boolean | undefined; count?: number };
 	type UnknownAnswer = { index: number; correct: boolean | undefined };
 
 	/**
@@ -25,18 +32,19 @@
 	 * @param answers - The array of answer objects to filter.
 	 * @returns An object containing two arrays: one for answers with complete data (`knownAnswers`) and one for answers with incomplete data (`unknownAnswers`).
 	 */
-	function filterAnswers(answers: { text: string | undefined; correct: boolean | undefined }[]): {
+	function filterAnswers(answers: Answer[]): {
 		knownAnswers: KnownAnswer[];
 		unknownAnswers: UnknownAnswer[];
 	} {
 		let knownAnswers: KnownAnswer[] = [];
 		let unknownAnswers: UnknownAnswer[] = [];
-		answers.forEach(({ text, correct }, index) => {
+		answers.forEach(({ text, correct, count }, index) => {
 			if (text) {
 				knownAnswers.push({
 					index,
 					text,
-					correct
+					correct,
+					count
 				});
 			} else {
 				unknownAnswers.push({
@@ -64,6 +72,7 @@
 				index={answer.index}
 				answerText={answer.text}
 				correct={answer.correct}
+				count={answer.count}
 				{fit}
 				onclick={onanswer && (() => onanswer(answer.index))}
 			/>
@@ -104,6 +113,11 @@
 		height: auto;
 		min-height: 100%;
 		grid-auto-rows: minmax(2.5em, 1fr);
+	}
+
+	/* To choose from, three share the screen evenly, so none looks like the one to pick. */
+	#inner.fill:has(> :global(:nth-child(3):last-child)) {
+		grid-template-columns: 1fr;
 	}
 
 	@container (width <= 40ch) {

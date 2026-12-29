@@ -4,11 +4,19 @@
 	import { page } from '$app/state';
 	import { addIds, downloadFuiz, removeIds, shareAndCopyURL } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
+	import { listNames } from '$lib/listNames';
 	import * as m from '$lib/paraglide/messages.js';
 	import { describeProblems } from '$lib/question-types/lintMessages';
-	import { type Database, type ExportedFuiz, getCreation, updateCreation } from '$lib/storage';
+	import {
+		type Database,
+		type EditorMessage,
+		type ExportedFuiz,
+		getCreation,
+		takeKept,
+		updateCreation
+	} from '$lib/storage';
 	import type { Base64Media, GenericFuizConfig } from '$lib/types';
-	import { newId, shortcutLetter } from '$lib/typing';
+	import { composes, newId, shortcutLetter } from '$lib/typing';
 	import { debounce, plainCopy } from '$lib/util';
 	import { begin, record, redo, same, undo } from './history';
 	import Main from './Main.svelte';
@@ -65,7 +73,7 @@
 				db
 			);
 			unsaved = false;
-			tabs?.postMessage(exportedFuiz.versionId);
+			tabs?.postMessage({ version: exportedFuiz.versionId } satisfies EditorMessage);
 		} catch (error) {
 			console.error('Failed to save the quiz', error);
 			unsaved = true;
@@ -79,13 +87,27 @@
 	/** Whether the quiz as it is now came from storage, and so has nothing to save */
 	let adopted = false;
 
-	/** Takes over what another tab has stored since. What is being changed here goes first. */
+	/** What the other version is called when this quiz was also changed on another device */
+	let kept = $state<string[]>([]);
+
+	/**
+	 * Takes over what another tab has stored since, or what came from another device. What is being
+	 * changed here goes first; a version from another device is then kept as a quiz of its own.
+	 */
 	async function catchUp() {
+		kept = [...kept, ...takeKept(id)];
 		const stored = await getCreation(id, db);
-		if (!stored || stored.versionId <= exportedFuiz.versionId) return;
+		if (!stored) return;
+		const isNewer = stored.versionId > exportedFuiz.versionId;
+		if (!isNewer && stored.from === exportedFuiz.from) return;
 		if (pending) {
 			// Saved after theirs, so that they take over this one in turn
-			exportedFuiz.versionId = stored.versionId;
+			if (isNewer) exportedFuiz.versionId = stored.versionId;
+			return;
+		}
+		// Only its number changed, for the backup's sake
+		if (same(plainCopy(stored.config), removeIds(plainCopy(config)))) {
+			exportedFuiz = stored;
 			return;
 		}
 		adopted = true;
@@ -104,7 +126,10 @@
 
 	onMount(() => {
 		tabs = new BroadcastChannel(`fuiz-quiz-${id}`);
-		tabs.onmessage = catchUp;
+		tabs.onmessage = ({ data }: MessageEvent<EditorMessage>) => {
+			if (data === 'save') updateStorage.flush();
+			else catchUp();
+		};
 		return () => {
 			// What is saved on the way out is still told to the others
 			const last = tabs;
@@ -149,6 +174,12 @@
 	 */
 	async function step(go: () => void, follow = true) {
 		const focused = document.activeElement;
+		// In the list the keyboard goes along to the question shown
+		if (focused?.closest('#sidebar .slides')) {
+			go();
+			await main?.reveal(true);
+			return;
+		}
 		const kind = focused?.matches(writable) ? writable : 'button';
 		const all = () =>
 			[...(root?.querySelectorAll<HTMLElement>(`#title, .editor-main :is(${kind})`) ?? [])].filter(
@@ -192,6 +223,14 @@
 		written.setSelectionRange(written.value.length - same, written.value.length - same);
 	}
 
+	async function stepTo(step: () => Parameters<typeof show>[0]) {
+		const focused = document.activeElement !== document.body;
+		show(step());
+		await tick();
+		// What had the focus may be gone, like the button for a picture that is back
+		main?.reveal(focused && document.activeElement === document.body);
+	}
+
 	const history = {
 		get canUndo() {
 			return steps.past.length > 0;
@@ -201,13 +240,11 @@
 		},
 		undo() {
 			recordStep.flush();
-			if (history.canUndo) show(undo(steps));
-			main?.reveal();
+			if (history.canUndo) stepTo(() => undo(steps));
 		},
 		redo() {
 			recordStep.flush();
-			if (history.canRedo) show(redo(steps));
-			main?.reveal();
+			if (history.canRedo) stepTo(() => redo(steps));
 		}
 	};
 
@@ -220,7 +257,7 @@
 			updateStorage.flush();
 			return;
 		}
-		if (event.isComposing || document.querySelector('dialog[open]')) return;
+		if (composes(event) || document.querySelector('dialog[open]')) return;
 		if (event.key === 'Enter') {
 			event.preventDefault();
 			main?.add();
@@ -290,7 +327,17 @@
 	let root = $state<HTMLElement>();
 
 	const onShare = () => shareAndCopyURL(removeIds(plainCopy(config)));
-	const onDownload = () => downloadFuiz(removeIds(plainCopy(config)));
+
+	let downloadFailed = $state(false);
+	async function onDownload() {
+		downloadFailed = false;
+		try {
+			await downloadFuiz(removeIds(plainCopy(config)));
+		} catch (error) {
+			console.error('Failed to download', error);
+			downloadFailed = true;
+		}
+	}
 </script>
 
 <svelte:window
@@ -326,11 +373,14 @@
 		onproblem={(slide) => main?.showProblem(slide)}
 		{history}
 	/>
-	{#if unsaved}
-		<div class="unsaved" role="alert">
-			<ErrorMessage errorMessage={m.changes_not_saved()} />
+	{#if unsaved || downloadFailed}
+		<div class="problem" role="alert">
+			<ErrorMessage errorMessage={unsaved ? m.changes_not_saved() : m.download_failed()} />
 		</div>
 	{/if}
+	<p class="kept" class:empty={kept.length === 0} role="status">
+		{kept.length > 0 ? m.kept_both_versions({ titles: listNames(kept) }) : ''}
+	</p>
 	<Main bind:this={main} bind:config bind:selectedSlideIndex {deleted} {ondeleted} onundo={history.undo} />
 </div>
 
@@ -342,7 +392,19 @@
 		flex-direction: column;
 	}
 
-	.unsaved {
+	.kept {
+		margin: 0;
+		padding: 0.5em 0.7em;
+		font-size: 0.85em;
+		text-align: center;
+		overflow-wrap: anywhere;
+	}
+
+	.kept.empty {
+		padding: 0;
+	}
+
+	.problem {
 		position: sticky;
 		top: 0;
 		z-index: 1;

@@ -177,7 +177,7 @@
 	}
 </script>
 
-<PageHead title={quizTitle || undefined} />
+<PageHead title={quizTitle || m.options()} />
 
 {#await load(id)}
 	<Loading />
@@ -311,11 +311,9 @@
 							stuck={options.teams ? true : undefined}
 						>
 							<PhoneAndroidOutline height="1.2em" width="1.2em" />
-							<span>
-								{m.questions_on_players_devices()}
-								{#if options.teams}<span class="why">{m.always_on_with_teams()}</span>{/if}
-							</span>
+							{m.questions_on_players_devices()}
 						</Switch>
+						{#if options.teams}<p class="why">{m.always_on_with_teams()}</p>{/if}
 						<Switch id="leaderboard" bind:checked={options.leaderboard}>
 							<LeaderboardOutline height="1.2em" width="1.2em" />
 							{m.leaderboard()}
@@ -409,9 +407,12 @@
 		margin: 0 auto;
 	}
 
+	/* Under the words of the setting it is about, which is faded while this is not. */
 	.why {
-		display: block;
+		margin: -0.6em 0 0;
+		padding-inline-start: 2.125em;
 		font-size: 0.8em;
+		color: var(--on-surface-variant);
 	}
 
 	/* The narrowest phones need the page's edges for the settings. */

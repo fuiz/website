@@ -1,4 +1,4 @@
-import type { Palette } from '$lib/clientOnly';
+import type { Palette } from '$lib/palette';
 
 /** The answer colours, without the black that reads as no colour at all. */
 const TEAM_COLOURS = 7;

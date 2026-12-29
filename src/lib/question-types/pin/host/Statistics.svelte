@@ -1,5 +1,6 @@
 <script lang="ts">
 	import PinBoard from '$lib/game/PinBoard.svelte';
+	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
@@ -41,7 +42,7 @@
 				<div class="none" data-spoken>{m.nobody_answered()}</div>
 			{:else if results.correct_count !== null}
 				<div class="stat" data-spoken>
-					<span class="value">{results.correct_count}/{results.total_count}</span>
+					<span class="value">{formatNumber(results.correct_count)}/{formatNumber(results.total_count)}</span>
 					<span class="caption">
 						<Check height="0.9em" title={m.correct()} />
 						{m.on_target()}
@@ -49,8 +50,8 @@
 				</div>
 			{:else}
 				<div class="stat" data-spoken>
-					<span class="value">{results.total_count}</span>
-					<span class="caption">{m.pins_dropped()}</span>
+					<span class="value">{formatNumber(results.total_count)}</span>
+					<span class="caption">{m.pins_dropped({ count: results.total_count })}</span>
 				</div>
 			{/if}
 		</div>
