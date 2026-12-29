@@ -65,8 +65,8 @@
 	);
 </script>
 
-<div id="container">
-	<div id="inner" class={{ fill, mixed: fill && answersFiltered.unknownAnswers.length > 0 }}>
+<div class="container">
+	<div class={['inner', { fill, mixed: fill && answersFiltered.unknownAnswers.length > 0 }]}>
 		{#each answersFiltered.knownAnswers as answer (answer.index)}
 			<TextAnswerButton
 				index={answer.index}
@@ -87,12 +87,12 @@
 </div>
 
 <style>
-	#container {
+	.container {
 		container-type: inline-size;
 		height: 100%;
 	}
 
-	#inner {
+	.inner {
 		grid-template-columns: 1fr 1fr;
 		height: 100%;
 		display: grid;
@@ -103,39 +103,39 @@
 	}
 
 	/* An odd one out takes the whole row rather than leaving a hole beside it. */
-	#inner > :global(:last-child:nth-child(odd)) {
+	.inner > :global(:last-child:nth-child(odd)) {
 		grid-column: 1 / -1;
 	}
 
 	/* Rows share the height equally; when the longest answer needs more than its share,
 	   all rows grow to match and the grid runs past its box rather than squeezing it. */
-	#inner.fill {
+	.inner.fill {
 		height: auto;
 		min-height: 100%;
 		grid-auto-rows: minmax(2.5em, 1fr);
 	}
 
 	/* To choose from, three share the screen evenly, so none looks like the one to pick. */
-	#inner.fill:has(> :global(:nth-child(3):last-child)) {
+	.inner.fill:has(> :global(:nth-child(3):last-child)) {
 		grid-template-columns: 1fr;
 	}
 
 	@container (width <= 40ch) {
-		#inner:not(.mixed) {
+		.inner:not(.mixed) {
 			grid-template-columns: 1fr;
 		}
 	}
 
 	/* On its side with the text set large, a phone would show one answer at a time. */
 	@media (max-height: 20rem) and (min-width: 25rem) and (min-aspect-ratio: 3 / 2) {
-		#inner.fill:not(:has(> :global(:nth-child(3):last-child))) {
+		.inner.fill:not(:has(> :global(:nth-child(3):last-child))) {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 
 	/* In a team, a player reads only some of the answers and knows the rest by their symbols.
 	   A symbol fits a tile of any size, so they share the screen and never run past it. */
-	#inner.mixed {
+	.inner.mixed {
 		--fit-min: 0.6em;
 		height: 100%;
 		min-height: 0;

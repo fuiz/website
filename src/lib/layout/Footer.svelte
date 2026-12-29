@@ -5,10 +5,14 @@
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import DarkModeSwitcher from '$lib/ui/DarkModeSwitcher.svelte';
 	import LanguageSwitcher from '$lib/ui/LanguageSwitcher.svelte';
+	import Bubbles from '~icons/ui/bubbles';
 	import Diversity1 from '~icons/ui/community';
 	import Policy from '~icons/ui/privacy';
 	import Balance from '~icons/ui/scales';
 	import Description from '~icons/ui/sheet';
+
+	/** With where to talk to the others who use it, which the main page has */
+	let { community = false }: { community?: boolean } = $props();
 
 	// Leaving these would lose a game, its results or a filled-in form.
 	let newTab = $derived(/\/(host|play|publish)(\/|$)/.test(page.route.id ?? ''));
@@ -40,6 +44,15 @@
 			<div>{m.terms_of_service()}</div>
 		</div>
 	</Anchor>
+	{#if community}
+		<Anchor plain href="https://join.slack.com/t/fuiz/shared_invite/zt-2enihgtpy-C1KxJ96pEQN707msi~vNRg">
+			<div class="link">
+				<Bubbles height="1.15em" width="1.15em" aria-hidden="true" />
+				<!-- i18n-ignore -->
+				<div>Slack</div>
+			</div>
+		</Anchor>
+	{/if}
 	<div class="switchers">
 		<LanguageSwitcher id="footer" up={true} />
 		<DarkModeSwitcher />

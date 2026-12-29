@@ -6,17 +6,19 @@
 		palette,
 		href,
 		children,
-		download
+		download,
+		onclick
 	}: {
 		palette?: Palette;
 		href: string;
 		children?: Snippet;
 		download?: unknown;
+		onclick?: (event: MouseEvent) => void;
 	} = $props();
 </script>
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -->
-<a {href} {download} class={['root', paletteClass(palette)]}>
+<a {href} {download} {onclick} class={['root', paletteClass(palette)]}>
 	<span class="back">
 		<span class="front">
 			{@render children?.()}

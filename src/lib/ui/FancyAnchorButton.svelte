@@ -7,16 +7,18 @@
 		palette = undefined,
 		href,
 		download,
+		onclick,
 		children
 	}: {
 		palette?: Palette;
 		href: string;
 		download?: unknown;
+		onclick?: (event: MouseEvent) => void;
 		children?: Snippet;
 	} = $props();
 </script>
 
-<FancyAnchorButtonBase {palette} {href} {download}>
+<FancyAnchorButtonBase {palette} {href} {download} {onclick}>
 	<span class="content">
 		{@render children?.()}
 	</span>
