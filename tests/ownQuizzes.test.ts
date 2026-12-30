@@ -1,8 +1,20 @@
-import { beforeEach, expect, test } from 'bun:test';
+import { afterAll, beforeEach, expect, test } from 'bun:test';
 import { mayHaveQuizzes, noteOwnQuizzes } from '../src/lib/landing/ownQuizzes';
 
 const stored = new Map<string, string>();
 const dataset: Record<string, string> = {};
+
+const faked = ['localStorage', 'document', 'indexedDB'] as const;
+const before = faked.map((name) => Object.getOwnPropertyDescriptor(globalThis, name));
+
+// Other tests run in the same place after these
+afterAll(() => {
+	for (const [i, name] of faked.entries()) {
+		Reflect.deleteProperty(globalThis, name);
+		const was = before[i];
+		if (was) Object.defineProperty(globalThis, name, was);
+	}
+});
 
 beforeEach(() => {
 	stored.clear();
