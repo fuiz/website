@@ -19,6 +19,7 @@
 		MAX_TERM_LENGTH,
 		searchTerm
 	} from '$lib/libraryQuery';
+	import TitleLink from '$lib/navigation/TitleLink.svelte';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
@@ -348,7 +349,7 @@
 
 <TypicalPage>
 	{#snippet bar()}
-		<h1>{m.library()}</h1>
+		<h1>{m.library()}<TitleLink href={resolve(localizeHref('/'))} /></h1>
 		<search class="search">
 			<form
 				oncompositionupdate={compose}

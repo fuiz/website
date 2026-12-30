@@ -7,6 +7,7 @@
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import Anchor from '$lib/navigation/Anchor.svelte';
+	import TitleLink from '$lib/navigation/TitleLink.svelte';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import { locales, localizeHref } from '$lib/paraglide/runtime';
@@ -53,7 +54,7 @@
 <PageHead title={`${title} | Fuiz`} description={m.about_fuiz_desc()} canonicalPath="/about" />
 
 <TypicalPage>
-	{#snippet bar()}<h1>{title}</h1>{/snippet}
+	{#snippet bar()}<h1>{title}<TitleLink href={resolve(localizeHref('/'))} /></h1>{/snippet}
 	<div class="page">
 		<div class="intro">
 			{#if data.selfHosted}

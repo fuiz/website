@@ -58,6 +58,7 @@
 
 	/* The name of the page, which may have the one it belongs to before it */
 	header :global(:is(h1:not(.here), .crumbs)) {
+		position: relative;
 		margin: 0;
 		padding-inline-start: 0.55em;
 		border-inline-start: 2px solid var(--outline);

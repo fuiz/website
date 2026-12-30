@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import ArrowBack from '~icons/ui/arrow-left';
+	import TitleLink from './TitleLink.svelte';
 
 	/**
 	 * Where a page is: the one it belongs to, then itself, for the bar beside the logo.
@@ -48,7 +49,7 @@
 			dir="auto"
 			{lang}
 			{title}
-			data-transition="title">{title}</svelte:element
+			data-transition="title">{title}<TitleLink {href} {onclick} /></svelte:element
 		>
 	{/if}
 </div>
@@ -114,6 +115,7 @@
 	}
 
 	.name {
+		position: relative;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -136,6 +138,9 @@
 			color: inherit;
 			padding: 0.3em;
 			margin: -0.3em;
+			/* Up to the name, which does the same */
+			padding-inline-end: 0.5em;
+			margin-inline-end: -0.5em;
 		}
 
 		.arrow {

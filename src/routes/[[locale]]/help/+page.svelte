@@ -10,6 +10,7 @@
 	import { topics } from '$lib/help/topics';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
+	import TitleLink from '$lib/navigation/TitleLink.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import Card from '$lib/ui/Card.svelte';
@@ -40,7 +41,7 @@
 
 <TypicalPage>
 	{#snippet bar()}
-		<h1>{m.help()}</h1>
+		<h1>{m.help()}<TitleLink href={resolve(localizeHref('/'))} /></h1>
 		<div class="search"><HelpSearch bind:term onenter={openFirst} /></div>
 	{/snippet}
 	{#if results}

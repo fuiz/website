@@ -14,6 +14,10 @@ check:
     - bun run lint || status=1
     - bun run test || status=1
     - exit $status
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_COMMIT_BRANCH || $CI_COMMIT_TAG
   cache:
     key:
       files:
@@ -37,4 +41,37 @@ build-image:
     - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
     - docker push $CI_REGISTRY_IMAGE:latest
   rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# Openverse, where people find pictures for their quizzes, gives out only a few tokens an hour to
+# each address, and on Cloudflare fuiz.org shares its address with many others. So this gets the
+# token instead and brings it to the site. One lasts 12 hours; the schedule runs every 4.
+# Needs OPENVERSE_CLIENT_ID and OPENVERSE_CLIENT_SECRET, the same as the site has, as masked variables.
+openverse-token:
+  stage: check
+  image: alpine:latest
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - apk add -q curl
+    # Written to files, so that neither the token nor the secret is in the log
+    - >-
+      curl -sS --fail --retry 3 --max-time 30 -o token.json
+      https://api.openverse.org/v1/auth_tokens/token/
+      --data-urlencode grant_type=client_credentials
+      --data-urlencode "client_id=$OPENVERSE_CLIENT_ID"
+      --data-urlencode "client_secret=$OPENVERSE_CLIENT_SECRET"
+    - >-
+      curl -sS --fail --retry 3 --max-time 30 -o /dev/null
+      https://fuiz.org/api/pictures/token
+      -H "Authorization: Bearer $OPENVERSE_CLIENT_SECRET"
+      -H "Content-Type: application/json"
+      --data-binary @token.json
+    # Fails the job if people can't search after all
+    - curl -sS --fail --retry 5 --retry-delay 20 --max-time 30 -o /dev/null "https://fuiz.org/api/pictures?q=planet&page=1"
+  after_script:
+    - rm -f token.json
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"

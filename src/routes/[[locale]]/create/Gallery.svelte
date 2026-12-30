@@ -18,6 +18,7 @@
 	import HelpLink from '$lib/help/HelpLink.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import { listNames } from '$lib/listNames';
+	import TitleLink from '$lib/navigation/TitleLink.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import {
@@ -402,7 +403,7 @@
 <TypicalPage>
 	{#snippet bar()}
 		<div class={['recent-header', { selecting }]}>
-			<h1 tabindex="-1" bind:this={heading}>{m.your_quizzes()}</h1>
+			<h1 tabindex="-1" bind:this={heading}>{m.your_quizzes()}<TitleLink href={resolve(localizeHref('/'))} /></h1>
 			<div class="actions">
 				{#if reports.length}
 					<!-- Reports live on each quiz's own page; this catches the ones whose quiz was

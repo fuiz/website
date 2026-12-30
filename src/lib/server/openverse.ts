@@ -1,4 +1,5 @@
 import { env } from '$env/dynamic/private';
+import type { BaseKVStore } from '$lib/kv/base';
 import { type FoundPictures, foundPicture, type OpenversePicture } from '$lib/media/pictureSearch';
 
 /**
@@ -16,10 +17,28 @@ export const LAST_PAGE = 20;
 
 export const canSearchPictures = () => !!(env.OPENVERSE_CLIENT_ID && env.OPENVERSE_CLIENT_SECRET);
 
-let token: { value: string; until: number } | undefined;
+/** What a search is allowed with, and until when (in milliseconds) */
+export type Token = { value: string; until: number };
 
-async function getToken(): Promise<string> {
-	if (token && token.until > Date.now()) return token.value;
+/** Shared quizzes are kept in the same place, but under ids that look nothing like this */
+const TOKEN_KEY = 'openverse-token';
+/** The store refuses to keep anything for less than a minute */
+const SHORTEST = 60;
+
+/** The one that this server used last */
+let token: Token | undefined;
+
+const works = (token: Token | null | undefined, refused?: string): token is Token =>
+	!!token && token.until > Date.now() && token.value !== refused;
+
+export async function keepToken(fresh: Token, store: BaseKVStore | undefined) {
+	token = fresh;
+	const seconds = Math.floor((fresh.until - Date.now()) / 1000);
+	if (seconds < SHORTEST) return;
+	await store?.put(TOKEN_KEY, JSON.stringify(fresh), { expirationTtl: seconds });
+}
+
+async function askForToken(): Promise<Token> {
 	const response = await fetch(`${API}auth_tokens/token/`, {
 		method: 'POST',
 		body: new URLSearchParams({
@@ -34,12 +53,31 @@ async function getToken(): Promise<string> {
 		access_token: string;
 		expires_in: number;
 	};
-	// A minute early, so that it doesn't run out on the way
-	token = { value: access_token, until: Date.now() + (expires_in - 60) * 1000 };
-	return access_token;
+	return { value: access_token, until: expiry(expires_in) };
 }
 
-export async function searchPictures(words: string, page: number): Promise<FoundPictures> {
+/** A minute early, so that it doesn't run out on the way */
+export const expiry = (seconds: number) => Date.now() + (seconds - 60) * 1000;
+
+/**
+ * Openverse gives out a few tokens an hour to each address, and on Cloudflare many sites share one.
+ * So a scheduled job on GitLab gets them for fuiz.org and brings them to /api/pictures/token.
+ * A site with an address of its own can simply ask.
+ */
+async function getToken(store: BaseKVStore | undefined, refused?: string): Promise<string> {
+	if (!works(token, refused)) {
+		const kept = await store?.get<Token>(TOKEN_KEY, 'json');
+		if (works(kept, refused)) token = kept;
+		else await keepToken(await askForToken(), store);
+	}
+	return token?.value ?? '';
+}
+
+export async function searchPictures(
+	words: string,
+	page: number,
+	store?: BaseKVStore
+): Promise<FoundPictures> {
 	const query = new URLSearchParams({
 		q: words,
 		// In the public domain. Others would have to be credited wherever the quiz goes.
@@ -47,16 +85,14 @@ export async function searchPictures(words: string, page: number): Promise<Found
 		page: String(page),
 		page_size: String(PAGE_SIZE)
 	});
-	const ask = async () =>
+	const ask = (value: string) =>
 		fetch(`${API}images/?${query}`, {
-			headers: { authorization: `Bearer ${await getToken()}` },
+			headers: { authorization: `Bearer ${value}` },
 			signal: AbortSignal.timeout(10_000)
 		});
-	let response = await ask();
-	if (response.status === 401) {
-		token = undefined;
-		response = await ask();
-	}
+	const first = await getToken(store);
+	let response = await ask(first);
+	if (response.status === 401) response = await ask(await getToken(store, first));
 	if (!response.ok) throw new Error(`Openverse didn't search: ${response.status}`);
 	const found = (await response.json()) as { page_count: number; results: OpenversePicture[] };
 	return {
