@@ -6,9 +6,7 @@
 	import Loading from '$lib/feedback/Loading.svelte';
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
-	import Footer from '$lib/layout/Footer.svelte';
-	import Header from '$lib/layout/Header.svelte';
-	import NiceBackground from '$lib/layout/NiceBackground.svelte';
+	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import type { Database } from '$lib/storage';
@@ -63,54 +61,28 @@
 	{#await loadDatabase().then((db) => getAllCreations(db))}
 		<Loading />
 	{:then creations}
-		<NiceBackground>
-			<div class="page">
-				<header class="page-header">
-					<Header />
-				</header>
-				<section>
-					{#if creations.length > 0}
-						<h1>{m.choose_local()}</h1>
-					{/if}
-					<CreationsPicker {creations} href={(id) => resolve(localizeHref(`/publish?id=${id}`))} />
-				</section>
-				<Footer />
-			</div>
-		</NiceBackground>
+		<TypicalPage>
+			<section>
+				{#if creations.length > 0}
+					<h1>{m.choose_local()}</h1>
+				{/if}
+				<CreationsPicker {creations} href={(id) => resolve(localizeHref(`/publish?id=${id}`))} />
+			</section>
+		</TypicalPage>
 	{:catch}
 		<StorageBlocked />
 	{/await}
 {/if}
 
 <style>
-	.page {
-		height: 100%;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		padding: 0.5em;
-		box-sizing: border-box;
-	}
-
-	.page-header {
-		margin: 0.5em 0;
-	}
-
 	section {
-		flex: 1;
-		display: flex;
-		max-width: 90ch;
-		flex-direction: column;
-		justify-content: center;
-		padding: 0.5em;
-		width: 100%;
+		padding-block: 0.3em 1em;
 	}
 
 	h1 {
-		font-size: 1.5em;
+		margin: 0 0 0.5em;
 		font-family: var(--alternative-font);
-		line-height: 1;
-		margin: 0 0 0.4em;
-		opacity: 0.7;
+		font-size: 1.6em;
+		line-height: 1.2;
 	}
 </style>

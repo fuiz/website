@@ -8,7 +8,7 @@
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import { captureList, type ListPlace, returnTo } from '$lib/listPlace';
-	import BackLink from '$lib/navigation/BackLink.svelte';
+	import Crumbs from '$lib/navigation/Crumbs.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import {
@@ -107,9 +107,28 @@
 	{/await}
 {:else}
 	<TypicalPage>
+		{#snippet bar()}
+			<Crumbs
+				parent={m.your_quizzes()}
+				href={resolve(localizeHref('/create'))}
+				title={m.reports()}
+			/>
+			{#if searchable}
+				<search>
+					<Textfield
+						id="search"
+						required={false}
+						disabled={false}
+						bind:value={term}
+						placeholder={m.search()}
+						inputmode="search"
+					>
+						{#snippet leading()}<Search height="1.1em" width="1.1em" aria-hidden="true" />{/snippet}
+					</Textfield>
+				</search>
+			{/if}
+		{/snippet}
 		<div class="wrapper">
-			<nav><BackLink href={resolve(localizeHref('/create'))}>{m.your_quizzes()}</BackLink></nav>
-			<h1>{m.reports()}</h1>
 			{#if reports.length === 0}
 				<EmptyState icon={Bars} title={m.no_reports_title()} detail={m.no_reports_detail()}>
 					{#snippet actions()}
@@ -121,20 +140,6 @@
 					{/snippet}
 				</EmptyState>
 			{:else}
-				{#if searchable}
-					<search>
-						<Textfield
-							id="search"
-							required={false}
-							disabled={false}
-							bind:value={term}
-							placeholder={m.search()}
-							inputmode="search"
-						>
-							{#snippet leading()}<Search height="1.1em" width="1.1em" aria-hidden="true" />{/snippet}
-						</Textfield>
-					</search>
-				{/if}
 				<p class="sr-only" role="status">{shown?.length ? '' : m.no_reports_found()}</p>
 				{#if !shown?.length}
 					<EmptyState icon={Search} title={m.no_reports_found()} quiet>
@@ -155,17 +160,7 @@
 
 <style>
 	.wrapper {
-		max-width: 90ch;
-		margin: 1em auto;
-		padding: 0 0.4em;
-	}
-
-	h1 {
-		font-size: 1.5em;
-		font-family: var(--alternative-font);
-		line-height: 1;
-		margin: 0 0 0.4em;
-		opacity: 0.7;
+		padding-block: 0.3em 1em;
 	}
 
 	.way {
@@ -174,7 +169,16 @@
 	}
 
 	search {
-		margin-bottom: 0.8em;
+		flex: 1 1 10em;
+		max-width: 24em;
+		margin-inline-start: auto;
+	}
+
+	@media (width <= 43.75rem) {
+		search {
+			flex-basis: 100%;
+			max-width: none;
+		}
 	}
 
 	.list {

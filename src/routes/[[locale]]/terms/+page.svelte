@@ -161,17 +161,14 @@
 
 <style>
 	.note {
-		max-width: 45em;
-		box-sizing: border-box;
+		max-width: 43em;
 		margin: 1em auto 0;
-		padding: 0 1em;
 		color: var(--on-surface-variant);
 	}
 
 	article {
-		max-width: 45em;
+		max-width: 43em;
 		margin: 0 auto;
-		padding: 0 1em;
 		line-height: 1.6;
 	}
 

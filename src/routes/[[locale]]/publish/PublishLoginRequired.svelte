@@ -64,7 +64,6 @@
 		align-items: center;
 		gap: 2.5em;
 		min-height: min(32em, 60svh);
-		padding: 0 0.6em;
 	}
 
 	h1 {
@@ -167,7 +166,6 @@
 			grid-template-columns: minmax(0, 1fr);
 			gap: 0.5em;
 			min-height: 0;
-			padding: 0;
 		}
 
 		.hand {

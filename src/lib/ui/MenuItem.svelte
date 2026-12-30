@@ -65,12 +65,15 @@
 	}
 
 	.words {
+		min-width: 0;
 		display: flex;
 		flex-direction: column;
 		line-height: 1.25;
 	}
 
 	.label {
+		overflow: hidden;
+		text-overflow: ellipsis;
 		font-weight: 600;
 	}
 

@@ -15,6 +15,7 @@
 	import { getImageInfo } from '$lib/media/imageInfo';
 	import MediaFallback from '$lib/media/MediaFallback.svelte';
 	import { whenBroken } from '$lib/media/whenBroken';
+	import Crumbs from '$lib/navigation/Crumbs.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import AnswersPreview from '$lib/question-types/preview/AnswersPreview.svelte';
@@ -29,9 +30,9 @@
 	} from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
+	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import FuizIcon from '~icons/custom/icon';
-	import ArrowBack from '~icons/ui/arrow-left';
 	import Community from '~icons/ui/community';
 	import LicenseIcon from '~icons/ui/copyright';
 	import Visibility from '~icons/ui/eye';
@@ -40,8 +41,9 @@
 	import PersonIcon from '~icons/ui/person';
 	import QuizIcon from '~icons/ui/question-cards';
 	import AutoAwesome from '~icons/ui/sparkles';
+	import { canPractice } from '../../../play/practice';
 	import { lastSearch } from '../../lastSearch';
-	import type { FuizDetails } from './+page.server';
+	import type { FuizDetails } from './readDetails';
 
 	let { data } = $props();
 
@@ -271,14 +273,16 @@
 />
 
 <TypicalPage>
+	{#snippet bar()}
+		<Crumbs
+			parent={m.library()}
+			href={libraryHref}
+			onclick={backToLibrary}
+			title={fuiz.title}
+			lang={fuiz.language}
+		/>
+	{/snippet}
 	<div id="page">
-		<nav class="crumbs">
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above, with the search added -->
-			<a href={libraryHref} onclick={backToLibrary}>
-				<ArrowBack height="1.1em" width="1.1em" />
-				{m.library()}
-			</a>
-		</nav>
 		<div id="start-pane">
 			<div class="hero">
 				<div class="image-container" data-transition="cover">
@@ -294,7 +298,6 @@
 					{/if}
 				</div>
 				<div class="info">
-					<h1 class="title" dir="auto" lang={fuiz.language} data-transition="title">{fuiz.title}</h1>
 					<ul class="meta">
 						{#if author}
 							<li title={m.author()}>
@@ -364,9 +367,16 @@
 					<FancyButton onclick={() => copyThen('edit')} disabled={copying !== undefined}>
 						{@render ctaLabel(m.import_fuiz(), copying === 'edit')}
 					</FancyButton>
-					<FancyButton onclick={() => copyThen('host')} disabled={copying !== undefined} palette={1}>
+					<FancyButton onclick={() => copyThen('host')} disabled={copying !== undefined} palette="secondary">
 						{@render ctaLabel(m.host(), copying === 'host')}
 					</FancyButton>
+					{#if details && canPractice(details.config)}
+						<QuietButton
+							onclick={() => goto(resolve(localizeHref(`/library/public/${fuiz.id}/practice`)))}
+						>
+							{@render ctaLabel(m.practice(), false)}
+						</QuietButton>
+					{/if}
 					{#if copyProblem}
 						<p class="copy-failed" role="alert">{copyProblem}</p>
 					{/if}
@@ -586,14 +596,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.8em;
-	}
-
-	.title {
-		margin: 0;
-		font-family: var(--alternative-font);
-		font-size: 1.3em;
-		line-height: 1.2;
-		overflow-wrap: anywhere;
 	}
 
 	.meta,
@@ -850,36 +852,9 @@
 	}
 
 	.reveal-toggle:focus-visible,
-	.crumbs a:focus-visible,
 	.retry:focus-visible {
 		outline: 2px solid var(--primary-ink);
 		outline-offset: 1px;
-	}
-
-	/* back points the other way where text runs right to left */
-	.crumbs a:dir(rtl) :global(svg) {
-		transform: scaleX(-1);
-	}
-
-	.crumbs a {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35em;
-		padding-block: 0.3em;
-		padding-inline: 0.4em 0.6em;
-		margin-inline-start: -0.4em;
-		border-radius: 0.5em;
-		color: inherit;
-		text-decoration: none;
-		opacity: 0.8;
-		transition:
-			background var(--quick) var(--ease-out),
-			opacity var(--quick) var(--ease-out);
-	}
-
-	.crumbs a:where(:hover, :focus-visible) {
-		background: var(--hover);
-		opacity: 1;
 	}
 
 	.questions-heading {
@@ -1033,15 +1008,11 @@
 		display: flex;
 		flex-direction: column;
 		gap: 1em;
-		max-width: 110ch;
-		margin: 0 auto;
-		padding: 1em 0.6em 2em;
-		box-sizing: border-box;
+		padding: 0.6em 0 2em;
 	}
 
 	@media print {
 		/* Nothing on paper can be tapped */
-		.crumbs,
 		.actions,
 		.reveal-toggle {
 			display: none;

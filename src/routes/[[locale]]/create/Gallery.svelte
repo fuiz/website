@@ -399,6 +399,66 @@
 />
 
 <TypicalPage>
+	{#snippet bar()}
+		<div class={['recent-header', { selecting }]}>
+			<h1 tabindex="-1" bind:this={heading}>{m.your_quizzes()}</h1>
+			<div class="actions">
+				{#if reports.length}
+					<!-- Reports live on each quiz's own page; this catches the ones whose quiz was
+					     deleted or that were joined by code. -->
+					<a class="all-reports" href={resolve(localizeHref('/reports'))}>{m.all_reports()}</a>
+				{/if}
+				{#if pendingCreations}
+					<IconButton alt={m.refresh_creations()} onclick={applyPending}>
+						<Refresh />
+					</IconButton>
+				{/if}
+				<div class="action">
+					<OverflowMenu
+						id="import-menu"
+						label={m.open_file()}
+						items={[
+							{
+								label: m.open_a_file(),
+								hint: 'Fuiz, Kahoot, Quizizz, Excel',
+								icon: FolderOpenOutline,
+								onclick: () => fileInput?.click()
+							}
+						]}
+					>
+						{#snippet trigger()}
+					<QuietButton popovertarget="import-menu" disabled={importing}>
+						{#if importing}
+							<span class="busy"><LoadingCircle borderWidth={2} /></span>
+						{:else}
+							<FolderOpenOutline height="1.2em" width="1.2em" />
+						{/if}
+						{m.open_file()}
+					</QuietButton>
+						{/snippet}
+						{#snippet note()}
+							{m.spreadsheet_question()}
+							<button
+								type="button"
+								class="template"
+								onclick={() => downloadSpreadsheetTemplate('Fuiz')}>{m.spreadsheet_template()}</button
+							>
+						{/snippet}
+					</OverflowMenu>
+				</div>
+				{#if creations.length}
+					<div class="action">
+						<FancyButton onclick={newCreation}>
+							<span class="new">
+								<DrawingPencil height="1.2em" width="1.2em" />
+								{m.start_blank()}
+							</span>
+						</FancyButton>
+					</div>
+				{/if}
+			</div>
+		</div>
+	{/snippet}
 	<input
 		bind:this={fileInput}
 		class="hidden-input"
@@ -413,62 +473,6 @@
 		class={['page', { dragging: dragDepth > 0 }]}
 	>
 		<section class="recent">
-			<div class={['recent-header', { selecting }]}>
-				<h1 tabindex="-1" bind:this={heading}>{m.your_quizzes()}</h1>
-				<div class="actions">
-					{#if reports.length}
-						<!-- Reports live on each quiz's own page; this catches the ones whose quiz was
-						     deleted or that were joined by code. -->
-						<a class="all-reports" href={resolve(localizeHref('/reports'))}>{m.all_reports()}</a>
-					{/if}
-					{#if pendingCreations}
-						<IconButton alt={m.refresh_creations()} onclick={applyPending}>
-							<Refresh />
-						</IconButton>
-					{/if}
-					<div class="action">
-						<OverflowMenu
-							id="import-menu"
-							label={m.open_file()}
-							items={[
-								{
-									label: m.open_a_file(),
-									hint: 'Fuiz, Kahoot, Quizizz, Excel',
-									icon: FolderOpenOutline,
-									onclick: () => fileInput?.click()
-								},
-								{
-									label: m.spreadsheet_template(),
-									hint: '.xlsx',
-									icon: Download,
-									onclick: () => downloadSpreadsheetTemplate('Fuiz')
-								}
-							]}
-						>
-							{#snippet trigger()}
-						<QuietButton popovertarget="import-menu" disabled={importing}>
-							{#if importing}
-								<span class="busy"><LoadingCircle borderWidth={2} /></span>
-							{:else}
-								<FolderOpenOutline height="1.2em" width="1.2em" />
-							{/if}
-							{m.open_file()}
-						</QuietButton>
-							{/snippet}
-						</OverflowMenu>
-					</div>
-					{#if creations.length}
-						<div class="action">
-							<FancyButton onclick={newCreation}>
-								<span class="new">
-									<DrawingPencil height="1.2em" width="1.2em" />
-									{m.start_blank()}
-								</span>
-							</FancyButton>
-						</div>
-					{/if}
-				</div>
-			</div>
 			<div class={['selbar-wrap', { open: selecting }]} inert={!selecting} bind:this={selectionBar}>
 				<div class="selbar">
 					<button type="button"
@@ -633,11 +637,13 @@
 	.selbar-wrap {
 		--bar: 2.1em;
 		position: sticky;
-		top: calc(var(--safe-top) + var(--bar) + 0.4em);
+		/* From here up to the buttons */
+		--up: 0.73em;
+		top: calc(var(--safe-top) + var(--bar) + var(--up) + 0.4em);
 		z-index: 5;
 		height: 0;
 		/* The gap of the column, which this shouldn't add to */
-		margin-top: -0.6em;
+		margin-bottom: -0.6em;
 		opacity: 0;
 		transition: opacity var(--quick) var(--ease-out);
 	}
@@ -659,7 +665,7 @@
 	.selbar {
 		position: absolute;
 		inset-inline: 0;
-		bottom: 0;
+		bottom: var(--up);
 		min-height: var(--bar);
 		box-sizing: border-box;
 		display: flex;
@@ -729,9 +735,7 @@
 
 	.page {
 		position: relative;
-		max-width: 90ch;
-		margin: 0 auto;
-		padding: 1em 0.6em 2em;
+		padding-bottom: 2em;
 	}
 
 	.recent {
@@ -764,6 +768,8 @@
 	}
 
 	.recent-header {
+		flex: 1;
+		min-width: 0;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -771,6 +777,7 @@
 	}
 
 	.all-reports {
+		margin-inline-start: auto;
 		align-self: center;
 		font-size: 0.8em;
 		color: inherit;
@@ -780,10 +787,6 @@
 	}
 
 	h1 {
-		margin: 0;
-		font-family: var(--alternative-font);
-		font-size: 1.6em;
-		line-height: 1.2;
 		outline: none;
 	}
 
@@ -801,6 +804,30 @@
 		font-size: 0.9em;
 	}
 
+	/* Reads as part of the sentence before it */
+	.template {
+		padding: 0;
+		border: none;
+		border-radius: 0.15em;
+		background: none;
+		color: var(--on-surface);
+		font: inherit;
+		font-weight: 600;
+		text-align: start;
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+		cursor: pointer;
+	}
+
+	.template:hover {
+		text-decoration-thickness: 2px;
+	}
+
+	.template:focus-visible {
+		outline: 2px solid var(--on-surface);
+		outline-offset: 0.1em;
+	}
+
 	.new {
 		display: flex;
 		align-items: center;
@@ -815,16 +842,10 @@
 	}
 
 	/* The heading keeps the small controls beside it, and the two buttons share a line
-	   of their own below. */
-	/* The longest translations need the second row up to here. */
-	@media (max-width: 44em) {
+	   of their own below. The longest translations need it up to here. */
+	@media (width <= 56rem) {
 		.recent-header {
-			flex-wrap: wrap;
-			gap: 0.25em 0.4em;
-		}
-
-		h1 {
-			margin-inline-end: auto;
+			display: contents;
 		}
 
 		.actions {
@@ -853,16 +874,9 @@
 			margin: 0;
 			white-space: nowrap;
 		}
-	}
 
-	/* The longest heading and link still share a line with the icon */
-	@media (max-width: 21em) {
-		.recent-header {
-			column-gap: 0.25em;
-		}
-
-		h1 {
-			font-size: 1.4em;
+		.action > :global(*) {
+			flex: 1;
 		}
 	}
 

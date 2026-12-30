@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { type Snippet, tick } from 'svelte';
 	import { shownAnswer } from '$lib/answers';
 	import type { RecapEntry } from '$lib/feedback/recap/context';
 	import RecapCard from '$lib/feedback/recap/RecapCard.svelte';
@@ -24,16 +24,22 @@
 		name,
 		score,
 		recap,
-		points,
-		config
+		points = [],
+		config,
+		bar,
+		actions
 	}: {
 		/** Whose results these are, for whoever is sent a picture of them. */
 		name?: string;
 		score: Score;
 		recap: RecapEntry[];
 		/** Points earned on each slide, from the summary itself. */
-		points: number[];
+		points?: number[];
 		config: FuizConfig;
+		/** What stands beside the logo, for a summary that is a page of its own */
+		bar?: Snippet;
+		/** What can be done from here */
+		actions?: Snippet;
 	} = $props();
 
 	/**
@@ -111,7 +117,7 @@
 	let correctCount = $derived(graded.filter((entry) => entry.verdict === 'Correct').length);
 </script>
 
-<TypicalPage>
+<TypicalPage centered={bar === undefined} {bar}>
 	<div id="summary">
 		{#if name}
 			<h1><bdi data-keep={`name:${name}`}>{name}</bdi></h1>
@@ -189,6 +195,9 @@
 					/>
 				</div>
 			{/if}
+		{/if}
+		{#if actions}
+			<div class="actions">{@render actions()}</div>
 		{/if}
 	</div>
 </TypicalPage>
@@ -290,6 +299,13 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.3em;
+	}
+
+	.actions {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5em;
+		margin-top: 0.4em;
 	}
 
 	.chosen :global(.recap-card) {

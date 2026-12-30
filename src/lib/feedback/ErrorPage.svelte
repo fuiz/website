@@ -24,7 +24,7 @@
 	let way = $derived(action ?? { label: m.go_home(), href: resolve(localizeHref('/')) });
 </script>
 
-<TypicalPage>
+<TypicalPage centered>
 	<div class="root">
 		<div class="ghost" aria-hidden="true"><GhostIcon height="1em" width="1em" /></div>
 		<h1>{title}</h1>

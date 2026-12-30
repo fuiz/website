@@ -142,7 +142,7 @@
 	.page {
 		max-width: 52em;
 		margin: 0 auto;
-		padding: 0 1em 2em;
+		padding-bottom: 2em;
 		display: flex;
 		flex-direction: column;
 		gap: 1.5em;

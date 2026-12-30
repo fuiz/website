@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import {
 	averageScore,
 	formatAccuracy,
-	hardestQuestion,
 	hasResponses,
 	headcount,
 	outcomeTotals,
@@ -115,28 +114,14 @@ describe('aggregates', () => {
 		expect(averageScore(makeReport())).toBe(900);
 	});
 
-	it('picks the least accurate question', () => {
-		expect(hardestQuestion(makeReport())?.index).toBe(1);
-	});
-
 	it('survives a game nobody played', () => {
 		const empty = makeReport({ playerCount: 0, questions: [], results: [] });
 
 		expect(overallAccuracy(empty)).toBeUndefined();
 		expect(averageScore(empty)).toBe(0);
-		expect(hardestQuestion(empty)).toBeUndefined();
 	});
 
-	it('calls no question hard when everybody got them all', () => {
-		const report = makeReport({
-			playerCount: 2,
-			questions: [{ title: '1 + 1?', correct: 2, wrong: 0, pointsAwarded: 1000 }]
-		});
-
-		expect(hardestQuestion(report)).toBeUndefined();
-	});
-
-	it('leaves opinion slides out of the accuracy and the hardest question', () => {
+	it('leaves opinion slides out of the accuracy', () => {
 		const report = makeReport({
 			questions: [
 				{ title: 'What is ATP?', correct: 2, wrong: 1, pointsAwarded: 1000 },
@@ -146,7 +131,6 @@ describe('aggregates', () => {
 
 		expect(overallAccuracy(report)).toBeCloseTo(2 / 3);
 		expect(outcomeTotals(report)).toEqual({ correct: 2, wrong: 1, unanswered: 0 });
-		expect(hardestQuestion(report)?.index).toBe(0);
 	});
 
 	it('has no accuracy for a game of only opinion slides', () => {
@@ -155,7 +139,6 @@ describe('aggregates', () => {
 		});
 
 		expect(formatAccuracy(overallAccuracy(report))).toBe('—');
-		expect(hardestQuestion(report)).toBeUndefined();
 	});
 });
 

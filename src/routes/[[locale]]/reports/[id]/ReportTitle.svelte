@@ -66,16 +66,18 @@
 
 <svelte:window onpagehide={persist.flush} />
 
-<div class="title-row" data-transition="title">
-	<Edit height="1em" width="1em" />
+<!-- The pencil also leads to the field -->
+<label class="title-row" data-transition="title">
 	<Textbox
 		bind:value={title}
 		placeholder={m.report_name()}
+		label={m.report_name()}
 		centered={false}
-		padding="0.1em 0.2em"
+		padding="0.2em 0.1em"
 		maxLength={100}
 	/>
-</div>
+	<Edit height="0.75em" width="0.75em" aria-hidden="true" />
+</label>
 {#if failed}
 	<p class="failed" role="alert">{m.save_report_failed()}</p>
 {/if}
@@ -85,22 +87,30 @@
 		display: flex;
 		align-items: flex-start;
 		gap: 0.3em;
-		font-family: var(--alternative-font);
-		font-weight: 800;
-		/* smaller only where large text would break its words */
-		font-size: min(1.3em, 9vw);
-		opacity: 0.9;
+		cursor: text;
+	}
+
+	/* As wide as what is in it, with the pencil right after */
+	.title-row :global(textarea) {
+		width: auto;
+		overflow: hidden;
+		margin-block: -0.2em;
+		min-width: 0;
+		max-width: 100%;
 	}
 
 	.title-row :global(svg) {
 		flex: none;
-		/* Centred on the title's first line. */
-		margin-top: 0.3em;
+		opacity: 0.6;
+		/* Centred on the title's first line */
+		margin-top: 0.225em;
 	}
 
 	.failed {
 		margin: 0;
-		font-size: 0.8em;
+		font-family: var(--main-font, inherit);
+		font-size: 0.6em;
+		font-weight: 400;
 		color: var(--danger);
 	}
 

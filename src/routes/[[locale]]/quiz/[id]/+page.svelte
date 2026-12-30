@@ -11,7 +11,7 @@
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import { openedFrom } from '$lib/listPlace';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
-	import BackLink from '$lib/navigation/BackLink.svelte';
+	import Crumbs from '$lib/navigation/Crumbs.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { lintProblemMessages } from '$lib/question-types/lintMessages';
@@ -24,17 +24,20 @@
 	import OutcomeBar from '$lib/ui/OutcomeBar.svelte';
 	import type { OverflowItem } from '$lib/ui/OverflowMenu.svelte';
 	import OverflowMenu from '$lib/ui/OverflowMenu.svelte';
+	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import { isolate } from '$lib/util';
 	import Bars from '~icons/ui/bars';
 	import DeleteOutline from '~icons/ui/bin';
 	import Download from '~icons/ui/download';
+	import Dumbbell from '~icons/ui/dumbbell';
 	import Publish from '~icons/ui/paper-plane';
 	import Edit from '~icons/ui/pencil';
 	import Groups from '~icons/ui/people';
 	import Slideshow from '~icons/ui/screen-play';
 	import Share from '~icons/ui/share';
 	import { galleryCache } from '../../create/galleryCache';
+	import { canPractice } from '../../play/practice';
 
 	let { data } = $props();
 
@@ -143,15 +146,26 @@
 	{const { fuiz, media, reports } = $derived(data.quiz)}
 	{const problems = $derived(lintProblemMessages(addIds(fuiz.config)))}
 	<TypicalPage>
+		{#snippet bar()}
+			<Crumbs
+				parent={m.your_quizzes()}
+				href={resolve(localizeHref('/create'))}
+				title={pageTitle}
+			/>
+		{/snippet}
 		<div class="wrapper">
-			<nav><BackLink href={resolve(localizeHref('/create'))}>{m.your_quizzes()}</BackLink></nav>
 			<div class="split">
 				<aside class="panel">
 					<div class="panel-thumb" data-transition="cover">
 						<MediaContainer {media} fit="cover" />
 					</div>
 					<div class="panel-head">
-						<h1 class="panel-title" dir="auto" data-transition="title">{pageTitle}</h1>
+						<div class="panel-meta">
+							{m.slides_count({ count: fuiz.config.slides.length })}
+							· <time datetime={new Date(fuiz.lastEdited).toISOString()}>
+								{m.edited_on({ date: dateFormat.format(fuiz.lastEdited) })}
+							</time>
+						</div>
 						<div class="menu-wrap" bind:this={menuWrap}>
 							<OverflowMenu
 								id="quiz-options"
@@ -161,13 +175,6 @@
 							<CopyOutcome bind:this={outcome} source={menuWrap} />
 						</div>
 					</div>
-					<div class="panel-meta">
-						{m.slides_count({ count: fuiz.config.slides.length })}
-						· <time datetime={new Date(fuiz.lastEdited).toISOString()}>
-							{m.edited_on({ date: dateFormat.format(fuiz.lastEdited) })}
-						</time>
-					</div>
-
 					{#if failure}
 						<p class="failure" role="alert">{failure}</p>
 					{/if}
@@ -182,6 +189,11 @@
 						>
 							<span class="action"><Slideshow height="1.1em" width="1.1em" /> {m.host()}</span>
 						</FancyButton>
+						{#if problems === undefined && canPractice(fuiz.config)}
+							<QuietButton onclick={() => goto(resolve(localizeHref(`/quiz/${id}/practice`)))}>
+								<Dumbbell height="1.2em" width="1.2em" aria-hidden="true" /> {m.practice()}
+							</QuietButton>
+						{/if}
 					</div>
 					{#if problems}
 						<!-- One is enough to say why; editing the quiz shows them all. -->
@@ -246,18 +258,12 @@
 
 <style>
 	.wrapper {
-		max-width: 78ch;
-		margin: 1em auto;
-		padding: 0 0.6em;
-	}
-
-	nav {
-		margin-bottom: 0.6em;
+		padding-block: 0.6em 1em;
 	}
 
 	.split {
 		display: grid;
-		grid-template-columns: 15em minmax(0, 1fr);
+		grid-template-columns: 18em minmax(0, 1fr);
 		gap: 2.4em;
 	}
 
@@ -287,30 +293,20 @@
 
 	.panel-head {
 		display: flex;
-		align-items: flex-start;
+		align-items: center;
 		gap: 0.3em;
+		margin-bottom: 0.4em;
 	}
 
 	.menu-wrap {
 		flex: 0 0 auto;
-		/* Its dots level with the title's first line */
-		margin-top: -0.15em;
-	}
-
-	.panel-title {
-		flex: 1;
-		min-width: 0;
-		font-family: var(--alternative-font);
-		font-size: 1.15em;
-		line-height: 1.15;
-		margin: 0;
-		overflow-wrap: anywhere;
 	}
 
 	.panel-meta {
-		font-size: 0.72em;
-		opacity: 0.7;
-		margin-bottom: 0.7em;
+		flex: 1;
+		min-width: 0;
+		font-size: 0.8em;
+		opacity: 0.75;
 	}
 
 	.panel-actions {

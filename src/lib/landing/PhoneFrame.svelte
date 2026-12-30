@@ -2,13 +2,24 @@
 	import type { Snippet } from 'svelte';
 	import FitText from '$lib/ui/FitText.svelte';
 
-	/** A player's phone, as a picture: the question, and the answers below it. */
-	let { question, children }: { question: string; children: Snippet } = $props();
+	/** A player's phone, as a picture: the question, if there is one, and what is below it. */
+	let {
+		question,
+		colour,
+		children
+	}: {
+		question?: string;
+		/** What the whole screen is filled with, if not the page's own */
+		colour?: string;
+		children: Snippet;
+	} = $props();
 </script>
 
-<div class="phone">
+<div class="phone" style:--screen={colour}>
 	<!-- Said by the big screen already -->
-	<div class="question" dir="auto" aria-hidden="true"><FitText text={question || ' '} contained={false} /></div>
+	{#if question !== undefined}
+		<div class="question" dir="auto" aria-hidden="true"><FitText text={question || ' '} contained={false} /></div>
+	{/if}
 	<div class="answers">{@render children()}</div>
 </div>
 
@@ -23,7 +34,7 @@
 		padding: 0.45em;
 		border: 0.28em solid var(--body);
 		border-radius: 1.6em;
-		background: var(--surface);
+		background: var(--screen, var(--surface));
 		container-type: size;
 		line-height: 1.25;
 	}

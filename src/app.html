@@ -38,6 +38,10 @@
 				// Whether there are quizzes in this browser, for the main page: see ownQuizzes.ts
 				const quizzes = localStorage.getItem('quizzes');
 				if (quizzes) document.documentElement.setAttribute('data-quizzes', quizzes);
+				// Whether one of them could be published, for the library: see toPublish.ts
+				if (localStorage.getItem('suggests')) {
+					document.documentElement.setAttribute('data-suggests', '');
+				}
 			} catch {
 				// Nor are there any then
 			}

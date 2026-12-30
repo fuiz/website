@@ -211,7 +211,7 @@
 		{const { config, uniqueId, versionId } = $derived(fuiz)}
 		{const lintMessage = $derived(lintProblemMessages(addIds(config)))}
 		{const fixSlide = $derived(onlyProblemSlide(addIds(config)))}
-		<TypicalPage>
+		<TypicalPage centered>
 			<form
 				bind:this={form}
 				onsubmit={(e) => {

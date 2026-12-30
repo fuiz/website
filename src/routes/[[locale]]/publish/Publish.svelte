@@ -4,11 +4,12 @@
 	import { page } from '$app/state';
 	import { addIds } from '$lib/ids';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
-	import BackLink from '$lib/navigation/BackLink.svelte';
+	import Crumbs from '$lib/navigation/Crumbs.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime.js';
 	import { lintProblemMessages, onlyProblemSlide } from '$lib/question-types/lintMessages';
 	import { type ExportedFuiz } from '$lib/storage';
+	import { notePublished } from '$lib/toPublish';
 	import { type Base64Media, type FullOnlineFuiz, getMedia, type PublishedFuiz } from '$lib/types';
 	import type { PublishingState } from '../../api/library/publish-stream/types';
 	import { publishDraft } from './draft';
@@ -181,6 +182,7 @@
 				publishing = false;
 				publishingState = null;
 				prUrl = data.pr_url;
+				notePublished(creation.uniqueId);
 				eventSource.close();
 			});
 
@@ -210,16 +212,18 @@
 </script>
 
 <TypicalPage>
+	{#snippet bar()}
+		<Crumbs
+			parent={creation.config.title.trim() || m.untitled()}
+			href={resolve(localizeHref(`/quiz/${id}/edit`))}
+			title={m.publish()}
+			heading={!prUrl && account !== undefined}
+		/>
+	{/snippet}
 	<section class="page">
-		<header class="head">
-			<nav>
-				<BackLink href={resolve(localizeHref(`/quiz/${id}/edit`))}>{m.back_to_editor()}</BackLink>
-			</nav>
-			{#if !prUrl && account}
-				<h1>{m.publish_to_library()}</h1>
-				<p class="lede">{m.publish_lede()}</p>
-			{/if}
-		</header>
+		{#if !prUrl && account}
+			<p class="lede">{m.publish_lede()}</p>
+		{/if}
 		{#if prUrl}
 			<PublishSubmitted {prUrl} title={creation.config.title} />
 		{:else if !account}
@@ -255,31 +259,12 @@
 </TypicalPage>
 
 <style>
-	/* Same width, gutter and back link as the library's quiz page */
 	.page {
-		width: 100%;
-		max-width: 110ch;
-		margin: 0 auto;
-		padding: 1em 0.6em 2em;
-		box-sizing: border-box;
-	}
-
-	.head {
-		display: flex;
-		flex-direction: column;
-		gap: 1em;
-		margin-bottom: 1.5em;
-	}
-
-	h1 {
-		margin: 0;
-		font-family: var(--alternative-font);
-		font-size: clamp(1.6em, 3.2vw, 2em);
-		line-height: 1.15;
+		padding-block: 0.6em 2em;
 	}
 
 	.lede {
-		margin: -0.6em 0 0;
+		margin: 0 0 1.5em;
 		max-width: 60ch;
 		opacity: 0.75;
 		line-height: 1.4;

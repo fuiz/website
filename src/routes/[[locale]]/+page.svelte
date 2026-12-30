@@ -10,7 +10,9 @@
 		isExample,
 		quizFrom
 	} from '$lib/landing/firstQuestion';
+	import GameScores from '$lib/landing/GameScores.svelte';
 	import { mayHaveQuizzes, noteOwnQuizzes, OWN_SHOWN } from '$lib/landing/ownQuizzes';
+	import PracticePhone from '$lib/landing/PracticePhone.svelte';
 	import QuestionMaker from '$lib/landing/QuestionMaker.svelte';
 	import QuestionTypes from '$lib/landing/QuestionTypes.svelte';
 	import TeamPhones from '$lib/landing/TeamPhones.svelte';
@@ -26,6 +28,8 @@
 	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
 	import SavedWhere from '$lib/ui/SavedWhere.svelte';
 	import { toSorted } from '$lib/util';
+	import Code from '~icons/ui/code';
+	import Computer from '~icons/ui/computer';
 	import DrawingPencil from '~icons/ui/drawing-pencil';
 	import type { Snapshot } from './$types';
 	import { galleryCache } from './create/galleryCache';
@@ -139,7 +143,7 @@
 	</div>
 {/snippet}
 
-<div class="home">
+<div class="home page-width">
 	<MainHeader showLibrary={data.showLibrary} selfHosted={data.selfHosted} />
 	<main>
 		<!-- Which of the two shows is known before there is any script: see ownQuizzes.ts -->
@@ -185,23 +189,45 @@
 		{/if}
 		{#if !data.selfHosted}
 			<section>
+				<h2>{m.host_a_game()}</h2>
+				<GameScores />
+			</section>
+			<section class="ways">
+				<div>
+					<h2>{m.play_in_teams()}</h2>
+					<p>{m.teams_talk_desc()}</p>
+					<div class="picture"><TeamPhones /></div>
+				</div>
+				<div>
+					<h2>{m.practice_alone()}</h2>
+					<p>{m.practice_alone_desc()}</p>
+					<div class="picture"><PracticePhone /></div>
+				</div>
+			</section>
+			<section>
 				<h2>{m.more_than_choice()}</h2>
 				<QuestionTypes />
 			</section>
-			<section class="teams">
+			<section class="source">
 				<div>
-					<h2>{m.teams_talk()}</h2>
-					<p>{m.teams_talk_desc()}</p>
+					<h2>{m.open_source()}</h2>
+					<p>{m.open_source_desc()}</p>
 				</div>
-				<TeamPhones />
+				<div class="links">
+					<a href="https://gitlab.com/fuiz" target="_blank" rel="noopener">
+						<Code height="1.2em" width="1.2em" aria-hidden="true" />{m.source_code()}
+					</a>
+					<a href="https://gitlab.com/fuiz/self-hosted" target="_blank" rel="noopener">
+						<Computer height="1.2em" width="1.2em" aria-hidden="true" />{m.run_your_own()}
+					</a>
+				</div>
 			</section>
 			<section class="last">
 				<div>
-					<h2>
-						{data.playersJoined === undefined
-							? m.open_source()
-							: m.players_so_far({ count: formatNumber(data.playersJoined) })}
-					</h2>
+					<!-- Not known on a page that couldn't ask for it -->
+					{#if data.playersJoined !== undefined}
+						<h2>{m.players_so_far({ count: formatNumber(data.playersJoined) })}</h2>
+					{/if}
 					<p>
 						{beforeName}<!-- i18n-ignore --><Anchor href="https://beyondexpiry.org/">Beyond&nbsp;Expiry</Anchor
 						>{afterName}
@@ -223,10 +249,6 @@
 		--phone-height: clamp(15.8rem, 100svh - 24rem, min(34rem, 46vw));
 		/* Between things side by side */
 		--gap: 1.4rem;
-		box-sizing: border-box;
-		max-width: 81rem;
-		margin: auto;
-		padding-inline: clamp(1rem, 3vw, 2rem);
 		font-size: 1.0625rem;
 		line-height: 1.4;
 	}
@@ -407,14 +429,78 @@
 		min-height: 0;
 	}
 
-	.teams {
+	/* Side by side with their pictures level, however many lines the words above take */
+	.ways {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-		align-items: center;
-		gap: 2em;
+		grid-template: auto auto auto / repeat(2, minmax(0, 1fr));
+		column-gap: var(--gap);
 	}
 
-	.teams p,
+	.ways > div {
+		display: grid;
+		grid-row: span 3;
+		grid-template-rows: subgrid;
+	}
+
+	.ways h2 {
+		align-self: end;
+		font-size: 2.3em;
+	}
+
+	.picture {
+		margin-top: 1.6em;
+		padding: 1.8em 1em;
+		border: 1px solid var(--outline);
+		border-radius: 1rem;
+		background: var(--surface-raised);
+		box-shadow: var(--raised-shadow);
+	}
+
+	.ways p,
+	.source p {
+		margin: 0.6em 0 0;
+		font-size: 1.15em;
+		text-wrap: balance;
+		opacity: 0.85;
+	}
+
+	.source {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1.4em 2em;
+	}
+
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.7em;
+	}
+
+	/* As the quiet buttons are elsewhere */
+	.links a {
+		display: flex;
+		align-items: center;
+		gap: 0.5em;
+		padding: 0.55em 1.1em 0.7em;
+		border-radius: 0.7em;
+		background: var(--surface-container-high);
+		box-shadow: inset 0 -0.15em color-mix(in srgb, var(--on-surface) 22%, transparent);
+		color: inherit;
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.links a:hover {
+		background-image: linear-gradient(var(--hover), var(--hover));
+	}
+
+	.links a:focus-visible {
+		outline: 3px solid var(--on-surface);
+		outline-offset: 2px;
+	}
+
 	.last p {
 		margin: 1em 0 0;
 		font-size: 1.15em;
@@ -508,9 +594,25 @@
 			font-size: 1.1em;
 		}
 
-		.teams,
 		.last {
 			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.ways {
+			display: block;
+		}
+
+		.ways h2 {
+			font-size: min(2em, 9vw);
+		}
+
+		.ways > div + div {
+			margin-top: 4.5em;
+		}
+
+		.picture {
+			margin-top: 1.2em;
+			padding-block: 1.3em;
 		}
 
 		.shelf {

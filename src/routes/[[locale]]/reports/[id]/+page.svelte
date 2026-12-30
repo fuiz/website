@@ -10,13 +10,14 @@
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import { openedFrom } from '$lib/listPlace';
-	import BackLink from '$lib/navigation/BackLink.svelte';
+	import Crumbs from '$lib/navigation/Crumbs.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { downloadResponses, downloadResults } from '$lib/reportFiles';
 	import { hasResponses } from '$lib/reports';
 	import { deleteReport, loadLocalOnly } from '$lib/storage';
-	import FancyButton from '$lib/ui/FancyButton.svelte';
+	import OverflowMenu from '$lib/ui/OverflowMenu.svelte';
+	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import ReportBody from '$lib/ui/ReportBody.svelte';
 	import Delete from '~icons/ui/bin';
 	import Download from '~icons/ui/download';
@@ -106,10 +107,13 @@
 				origin.versionId !== report.fuizVersionId)}
 
 			<TypicalPage>
+				{#snippet bar()}
+					<Crumbs parent={m.reports()} href={resolve(localizeHref('/reports'))}>
+						<ReportTitle {id} {report} bind:title={pageTitle} />
+					</Crumbs>
+				{/snippet}
 				<div class="wrapper">
-					<nav><BackLink href={resolve(localizeHref('/reports'))}>{m.all_reports()}</BackLink></nav>
 					<h1 class="sr-only">{pageTitle.trim() || m.untitled()}</h1>
-					<ReportTitle {id} {report} bind:title={pageTitle} />
 					<div class="when">
 						<time datetime={new Date(report.playedAt).toISOString()}>
 							{m.played_on({ date: dateFormat.format(report.playedAt) })}
@@ -127,57 +131,50 @@
 						</div>
 					{/if}
 
-					<div class="actions">
-						<div class="action-container">
-							<FancyButton height="100%"
-								onclick={() => downloadResults({ ...report, title: pageTitle })}
-							>
-								<span class="action">
-									<Download height="1.1em" width="1.1em" />
-									{m.download_results()}
-								</span>
-							</FancyButton>
-						</div>
-						{#if hasResponses(report)}
-							<div class="action-container">
-								<FancyButton height="100%"
-									onclick={() => downloadResponses({ ...report, title: pageTitle })}
-								>
-									<span class="action">
-										<Download height="1.1em" width="1.1em" />
-										{m.download_responses()}
-									</span>
-								</FancyButton>
-							</div>
-						{/if}
-						{#if origin}
-							<div class="action-container">
-								<FancyButton height="100%"
-									palette="secondary"
-									onclick={() => goto(resolve(localizeHref(`/quiz/${origin.id}`)))}
-								>
-									<span class="action">
-										<Quiz height="1.1em" width="1.1em" />
-										{m.open_quiz()}
-									</span>
-								</FancyButton>
-							</div>
-						{/if}
-						<div class="action-container">
-							<FancyButton height="100%" palette="tertiary" onclick={() => deleteDialog?.open()}>
-								<span class="action">
-									<Delete height="1.1em" width="1.1em" />
-									{m.delete_report()}
-								</span>
-							</FancyButton>
-						</div>
-					</div>
-
 					{#if deleteFailed}
 						<p class="failed" role="alert">{m.delete_failed()}</p>
 					{/if}
 
-					<ReportBody {report} />
+					<ReportBody {report}>
+						{#snippet actions()}
+						<div class="actions">
+							<QuietButton onclick={() => downloadResults({ ...report, title: pageTitle })}>
+								<Download height="1.2em" width="1.2em" aria-hidden="true" />
+								{m.download_results()}
+							</QuietButton>
+							<OverflowMenu
+								id="report-options"
+								label={m.options()}
+								items={[
+									...(origin
+										? [
+												{
+													label: m.open_quiz(),
+													icon: Quiz,
+													onclick: () => goto(resolve(localizeHref(`/quiz/${origin.id}`)))
+												}
+											]
+										: []),
+									...(hasResponses(report)
+										? [
+												{
+													label: m.download_responses(),
+													icon: Download,
+													onclick: () => downloadResponses({ ...report, title: pageTitle })
+												}
+											]
+										: []),
+									{
+										label: m.delete_report(),
+										icon: Delete,
+										danger: true,
+										onclick: () => deleteDialog?.open()
+									}
+								]}
+							/>
+						</div>
+						{/snippet}
+					</ReportBody>
 				</div>
 			</TypicalPage>
 
@@ -194,9 +191,7 @@
 
 <style>
 	.wrapper {
-		max-width: 70ch;
-		margin: 1em auto;
-		padding: 0 0.4em;
+		padding-block: 0.3em 1em;
 	}
 
 	.failed {
@@ -210,9 +205,8 @@
 	}
 
 	.when {
-		font-size: 0.75em;
-		opacity: 0.65;
-		margin-bottom: 0.8em;
+		font-size: 0.85em;
+		opacity: 0.75;
 	}
 
 	.notice {
@@ -229,52 +223,12 @@
 
 	.actions {
 		display: flex;
-		gap: 0.3em;
-		flex-wrap: wrap;
-		font-size: 0.85em;
-	}
-
-	.actions .action-container {
-		flex: 1;
-	}
-
-	.action {
-		height: 100%;
-		box-sizing: border-box;
-		padding: 0 0.3em;
-		display: flex;
 		align-items: center;
-		justify-content: center;
 		gap: 0.4em;
 	}
 
-	.action :global(svg) {
-		flex: none;
-	}
-
-	@media (max-width: 40em) {
-		.actions {
-			display: grid;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-
-		.action-container:last-child:nth-child(odd) {
-			grid-column: 1 / -1;
-		}
-	}
-
-	/* "Herunterladen" next to its icon would touch the edge */
-	@media (max-width: 22em) {
-		.actions {
-			font-size: 0.75em;
-		}
-	}
-
-	/* A phone set to large text */
-	@media (max-width: 19em) {
-		.actions {
-			grid-template-columns: minmax(0, 1fr);
-		}
+	.actions > :global(button) {
+		white-space: nowrap;
 	}
 
 	@media print {

@@ -1,13 +1,15 @@
 <script lang="ts">
-	import { onDestroy, tick, untrack } from 'svelte';
+	import { onDestroy, onMount, tick, untrack } from 'svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { navigating } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import { moveItems } from '$lib/animation/moveItems.svelte';
 	import { localizedLanguageName, matchesLanguage } from '$lib/contentLanguages';
 	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import { GRADE_ORDER, gradeLabel } from '$lib/gradeLabels';
+	import { mayHaveQuizzes } from '$lib/landing/ownQuizzes';
+	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import {
 		isBrowsing,
 		type LibraryQuery,
@@ -21,8 +23,11 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import { subjectIcon, subjectLabel, subjectsByLabel } from '$lib/subjectStyle';
-	import type { PublishedFuiz } from '$lib/types';
+	import { noteSuggestion, quizzesToPublish } from '$lib/toPublish';
+	import type { Creation, PublishedFuiz } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
+	import OverflowMenu, { type OverflowItem } from '$lib/ui/OverflowMenu.svelte';
+	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import SelectOption from '$lib/ui/SelectOption.svelte';
 	import SelectSearch from '$lib/ui/SelectSearch.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
@@ -32,6 +37,7 @@
 	import ChevronRight from '~icons/ui/chevron-right';
 	import Close from '~icons/ui/close';
 	import Community from '~icons/ui/community';
+	import Publish from '~icons/ui/paper-plane';
 	import Search from '~icons/ui/search';
 	import FilterMenu from './FilterMenu.svelte';
 	import OnlinePublised from './OnlinePublised.svelte';
@@ -56,6 +62,43 @@
 		/** The library couldn't be reached */
 		failed?: boolean;
 	} = $props();
+
+	/** The visitor's own quizzes that could be published */
+	let own = $state.raw<Creation[]>();
+	/** Until those are known, whoever had one the last time is shown the button */
+	const awaiting = $derived(page.data.showPublish && own === undefined);
+
+	onMount(async () => {
+		if (!page.data.showPublish) return;
+		try {
+			if (await mayHaveQuizzes()) {
+				const { getLocalCreations, loadLocalOnly } = await import('$lib/storage');
+				own = quizzesToPublish(await getLocalCreations(await loadLocalOnly(), [], 0));
+			}
+		} catch (error) {
+			console.error('Failed to read the quizzes', error);
+		}
+		own ??= [];
+		noteSuggestion(own.length > 0);
+	});
+
+	/** More than these are easier to look through on their own page */
+	const MOST_LISTED = 6;
+	const ownItems = $derived.by((): OverflowItem[] => {
+		const items = (own ?? []).slice(0, MOST_LISTED).map(({ id, title, slidesCount }) => ({
+			label: title,
+			hint: m.slides_count({ count: slidesCount }),
+			onclick: () => goto(resolve(localizeHref(`/publish?id=${id}`)))
+		}));
+		if ((own?.length ?? 0) <= MOST_LISTED) return items;
+		return [
+			...items,
+			{
+				label: m.see_all({ count: formatNumber(own?.length ?? 0) }),
+				onclick: () => goto(resolve(localizeHref('/create')))
+			}
+		];
+	});
 
 	const locale = getLocale();
 	const libraryPath = resolve(localizeHref('/library'));
@@ -288,10 +331,24 @@
 	</Card>
 {/snippet}
 
-<div class="page">
-	<header class="hero">
+{#snippet publishOwn()}
+	{#if awaiting || own?.length}
+		<div class={['publish-own', { awaiting }]}>
+			<OverflowMenu id="publish-own" label={m.publish_a_quiz()} items={ownItems}>
+				{#snippet trigger()}
+					<QuietButton popovertarget="publish-own">
+						<Publish height="1.1em" width="1.1em" aria-hidden="true" />
+						{m.publish_a_quiz()}
+					</QuietButton>
+				{/snippet}
+			</OverflowMenu>
+		</div>
+	{/if}
+{/snippet}
+
+<TypicalPage>
+	{#snippet bar()}
 		<h1>{m.library()}</h1>
-		<p class="tagline">{m.library_lede()}</p>
 		<search class="search">
 			<form
 				oncompositionupdate={compose}
@@ -316,6 +373,7 @@
 				</Textfield>
 			</form>
 		</search>
+	{/snippet}
 		<div class="filterbar">
 			<FilterMenu
 				id="filter-language"
@@ -404,7 +462,6 @@
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{/if}
 		</div>
-	</header>
 
 	<div class="sr-only" role="status">{announcement}</div>
 	<section class={['results', { loading }]} aria-busy={loading}>
@@ -423,7 +480,10 @@
 		{:else if rows}
 			{#each rows as row (row.subject)}
 				<section class="row-section">
-					{@render rowHeading(row)}
+					<div class="row-heading">
+						{@render rowHeading(row)}
+						{#if row.subject === null}{@render publishOwn()}{/if}
+					</div>
 					<div class="row">
 						{#each row.fuizzes as fuiz (fuiz.storage_id)}
 							<OnlinePublised data={fuiz} {showLanguage} subject={row.subject ? null : undefined} showCommunity={row.subject !== null} />
@@ -480,7 +540,7 @@
 			{@render empty()}
 		{/if}
 	</section>
-</div>
+</TypicalPage>
 
 {#snippet empty()}
 	<EmptyState
@@ -500,50 +560,25 @@
 {/snippet}
 
 <style>
-	.page {
-		max-width: 110ch;
-		margin: 0 auto;
-		padding: 0 0.6em 2em;
-	}
-
-	.hero {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.6em;
-		padding: 2em 0 1.5em;
-		text-align: center;
-	}
-
-	.hero h1 {
-		margin: 0;
-		font-family: var(--alternative-font);
-		font-size: clamp(min(2em, 9.6vw), 5vw, 2.75em);
-		line-height: 1.1;
-		letter-spacing: -0.01em;
-	}
-
-	.tagline {
-		margin: 0;
-		max-width: 50ch;
-		text-wrap: balance;
-		opacity: 0.75;
-		line-height: 1.4;
-	}
-
 	.search {
-		width: 100%;
-		max-width: 50ch;
-		margin-top: 0.5em;
+		flex: 1 1 10em;
+		max-width: 24em;
+		margin-inline-start: auto;
+	}
+
+	@media (width <= 43.75rem) {
+		.search {
+			flex-basis: 100%;
+			max-width: none;
+		}
 	}
 
 	.filterbar {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: center;
 		align-items: center;
 		gap: 0.5em;
-		margin-top: 0.3em;
+		margin-bottom: 1.2em;
 	}
 
 	/* A phone set to large text */
@@ -603,11 +638,37 @@
 		margin-top: 1.6em;
 	}
 
+	.row-heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.4em 1em;
+		margin-bottom: 0.75em;
+	}
+
+	.publish-own {
+		/* The heading stays as far from its tiles as the others are */
+		margin-block: -0.4em;
+	}
+
+	/* `app.html` says before the first frame whether there was one the last time */
+	:global(html:not([data-suggests])) .publish-own.awaiting {
+		display: none;
+	}
+
+	/* On a line of its own on phones */
+	@container (width < 36em) {
+		.publish-own {
+			margin-block: 0;
+		}
+	}
+
 	.row-section h2 {
 		display: flex;
 		align-items: center;
 		gap: 0.45em;
-		margin: 0 0 0.6em;
+		margin: 0;
 		font-family: var(--alternative-font);
 		/* the longest subject names fit the smallest phones */
 		font-size: min(1.25em, 5.6vw);
@@ -653,7 +714,7 @@
 		}
 	}
 
-	@container (49em <= width < 62em) {
+	@container (49em <= width < 60em) {
 		.row {
 			--columns: 4;
 		}
@@ -665,7 +726,7 @@
 		}
 	}
 
-	@container (width >= 62em) {
+	@container (width >= 60em) {
 		.row {
 			--columns: 5;
 		}

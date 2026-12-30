@@ -209,8 +209,10 @@
 			flex-basis: 0;
 		}
 
+		/* The longest translations take a second line */
 		.action {
 			flex: 1;
+			white-space: normal;
 		}
 	}
 

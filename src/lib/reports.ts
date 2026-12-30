@@ -164,14 +164,6 @@ export function averageScore(report: ReportBody): number {
 	return Math.round(total / report.results.length);
 }
 
-/** The question the most players got wrong, or undefined when there's nothing to rank. */
-export function hardestQuestion(report: ReportBody): QuestionRow | undefined {
-	// one everybody got right is not hard, however the rest went
-	const rows = questionRows(report).filter((row) => row.scored && row.accuracy < 1);
-	if (rows.length === 0) return undefined;
-	return toSorted(rows, (a, b) => a.accuracy - b.accuracy)[0];
-}
-
 /** How a sheet is written: what separates its columns, and what the ones we add are called. */
 export type ReportSheet = {
 	separator: ',' | ';';

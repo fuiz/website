@@ -149,7 +149,7 @@
 	}
 </script>
 
-<TypicalPage>
+<TypicalPage centered>
 	<div id="summary">
 		<div id="game">
 			<h1 dir="auto" data-spoken>{title}</h1>

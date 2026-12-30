@@ -48,8 +48,8 @@
 	.team {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 11.5em));
-		justify-content: end;
-		gap: var(--gap);
+		justify-content: center;
+		gap: 1em;
 	}
 
 	.member {
@@ -96,8 +96,7 @@
 
 	@media (width <= 43.75rem) {
 		.team {
-			justify-content: center;
-			font-size: min(0.95em, 3.8vw);
+			font-size: min(0.85em, 3.4vw);
 		}
 	}
 </style>

@@ -11,6 +11,9 @@
 	import NiceBackground from '$lib/layout/NiceBackground.svelte';
 	import Topbar from './Topbar.svelte';
 	import { getPlayerGame } from '$lib/question-types/player/game';
+	import { getPractice } from '$lib/question-types/player/practice';
+	import PracticeBar from './PracticeBar.svelte';
+	import PracticeNext from './PracticeNext.svelte';
 
 	let {
 		name,
@@ -40,6 +43,7 @@
 	} = $props();
 
 	const recap = getRecap();
+	const practice = getPractice();
 
 	// The first screen after a refresh is there as it was left, without its entrance.
 	const gameCode = getPlayerGame()?.code;
@@ -79,8 +83,13 @@
 			<div class="stack">
 				<!-- On the page's own background, so with the recap below it the header
 				     reads as one, and a right answer colours the whole screen. -->
-				<Topbar {name} {score} />
-				{#if recap}
+				{#if practice}
+					<PracticeBar {practice} />
+				{:else}
+					<Topbar {name} {score} />
+				{/if}
+				<!-- In practice only once a question is answered, as nothing there runs out. -->
+				{#if recap && (!practice || practice.next)}
 					<RecapStrip {recap} pending={pendingVerdict} {celebrate} />
 				{/if}
 				{#if !viewing}
@@ -103,6 +112,9 @@
 						{@render children()}
 					{/if}
 				</main>
+				{#if practice?.next && !viewing}
+					<PracticeNext next={practice.next} onColour={celebrate} />
+				{/if}
 			</div>
 		</NiceBackground>
 	</div>

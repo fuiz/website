@@ -664,6 +664,16 @@
 			0 8px 24px color-mix(in srgb, var(--shadow-color) 24%, transparent);
 	}
 
+	/* How wide a page is, and how far from the edges of the window. Going from one page to another
+	   moves nothing sideways. */
+	:global(.page-width) {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 81rem;
+		margin-inline: auto;
+		padding-inline: clamp(1rem, 3vw, 2rem);
+	}
+
 	/* What opens over the page to choose or do something in: outlined as a text box is, on the
 	   thick lower edge of a button */
 	:global([popover].floating) {
