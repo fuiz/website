@@ -1,0 +1,7 @@
+# A test: does Openverse answer GitLab's machines? No real credentials here.
+probe:
+  image: alpine:latest
+  parallel: 4
+  script:
+    - apk add -q curl
+    - 'curl -s -m 20 -o /dev/null -w "RESULT %{http_code}\n" https://api.openverse.org/v1/auth_tokens/token/ -d grant_type=client_credentials -d client_id=none -d client_secret=none'
