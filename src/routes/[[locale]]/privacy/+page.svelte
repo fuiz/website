@@ -15,7 +15,7 @@
 	<!-- Only in English, whatever the language of the page. -->
 	<article lang="en" dir="ltr">
 		<h1>Privacy Policy</h1>
-		<p class="updated">Last updated: May 25, 2026</p>
+		<p class="updated">Last updated: December 30, 2026</p>
 
 		<p>
 			Fuiz (<Anchor href="https://fuiz.org">fuiz.org</Anchor>) is an open-source, privacy-focused
@@ -84,10 +84,26 @@
 		</p>
 
 		<h3 id="section-1.5">1.5 Local Storage</h3>
+		<p>We use your browser's storage to remember, on your own device:</p>
+		<ul>
+			<li>
+				<strong>Your settings</strong>: The theme, whether music is on, and the options of the last
+				game you hosted.
+			</li>
+			<li>
+				<strong>The game you are in</strong>: An identifier that lets you rejoin if your connection
+				drops, and the answers you gave. If you are the host, this includes the players' nicknames
+				and answers. What is left of a game that never finished is cleared when you open Fuiz a
+				day or more later.
+			</li>
+			<li>
+				<strong>Unfinished work</strong>: What you typed into a form but have not sent, and which
+				of your quizzes you published or copied from the library.
+			</li>
+		</ul>
 		<p>
-			We use your browser's local storage to save game session identifiers, allowing you to
-			reconnect to an active game if your connection drops. This data is stored entirely on your
-			device and is not transmitted to our servers.
+			Your browser sends the game identifier to our server to reconnect you, and the answers you
+			submit as part of the game. The rest is not transmitted to our servers.
 		</p>
 
 		<h3 id="section-1.6">1.6 Published Quizzes</h3>
@@ -123,6 +139,14 @@
 			Images uploaded for use in quizzes are processed by our image service for format conversion
 			and caching. Uploaded images are stored for up to 24 hours and are not associated with any
 			user identity.
+		</p>
+		<p>
+			When you search for a picture in the quiz editor, our server sends your search words to
+			<Anchor href="https://openverse.org/">Openverse</Anchor>, a catalogue of free pictures run by
+			the WordPress project. We do not store your searches or tell Openverse who is searching. The
+			pictures themselves load in your browser directly from Openverse or Wikimedia Commons, so
+			those services receive your IP address, as any website you visit does. This happens only when
+			you use picture search. Players in a game do not connect to either service through it.
 		</p>
 
 		<h3 id="section-1.8">1.8 AI-Assisted Tagging</h3>
