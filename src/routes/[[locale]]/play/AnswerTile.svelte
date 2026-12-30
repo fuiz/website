@@ -60,6 +60,42 @@
 		overflow-wrap: anywhere;
 	}
 
+	/* On the colour a right answer floods the screen with, its own would clash or be lost: it
+	   turns white with the sign above it, and only the symbol keeps the colour. */
+	:global(.celebrate) .tile {
+		--edge: color-mix(in srgb, var(--correct) 62%, black);
+		background: #fff;
+		box-shadow: 0 0.2em 0 var(--edge);
+		color: var(--palette-dark);
+		animation: on-colour 240ms 60ms backwards;
+	}
+
+	:global(.celebrate) .tile > :global(svg) {
+		color: var(--btn-bg);
+		animation: symbol-on-colour 240ms 60ms backwards;
+	}
+
+	@keyframes on-colour {
+		from {
+			background: var(--btn-bg);
+			box-shadow: 0 0.2em 0 var(--btn-deep);
+			color: var(--btn-fg, #fff);
+		}
+	}
+
+	@keyframes symbol-on-colour {
+		from {
+			color: var(--btn-fg, #fff);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		:global(.celebrate) .tile,
+		:global(.celebrate) .tile > :global(svg) {
+			animation: none;
+		}
+	}
+
 	/* A box like this doesn't take over the line through a wrong answer. */
 	:global(.struck) .text {
 		text-decoration: line-through;
