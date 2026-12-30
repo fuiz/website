@@ -32,6 +32,7 @@
 		correct = undefined,
 		tolerance = 0,
 		average = undefined,
+		label = m.slider_value(),
 		onchange
 	}: {
 		range: SliderRange;
@@ -48,6 +49,8 @@
 		tolerance?: number;
 		/** The room's mean guess, marked on the axis it was measured against. */
 		average?: number | undefined;
+		/** What the value is, for screen readers */
+		label?: string;
 		onchange?: (value: number) => void;
 	} = $props();
 
@@ -188,7 +191,8 @@
 	function grab(event: PointerEvent) {
 		if (!rail || event.button !== 0 || !event.isPrimary) return;
 		rail.setPointerCapture(event.pointerId);
-		// So the arrow keys carry on from wherever the pointer left it.
+		// So the arrow keys carry on from wherever the pointer left it. The press itself would take
+		// the focus away again, if it weren't for `onmousedown`.
 		control?.focus({ preventScroll: true });
 		pick(event);
 	}
@@ -225,6 +229,7 @@
 		bind:this={rail}
 		onpointerdown={interactive ? grab : undefined}
 		onpointermove={interactive ? drag : undefined}
+		onmousedown={interactive ? (event) => event.preventDefault() : undefined}
 	>
 		{#if average !== undefined}
 			<!-- A number on its own says nothing about a distribution; on the axis
@@ -298,7 +303,7 @@
 				min={range.min}
 				max={range.max}
 				step={range.step}
-				aria-label={m.slider_value()}
+				aria-label={label}
 				aria-valuetext={format(effectiveValue ?? midpoint)}
 				value={effectiveValue ?? midpoint}
 				oninput={(event) => {

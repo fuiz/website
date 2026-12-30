@@ -1,5 +1,10 @@
 import { expect, test } from 'bun:test';
-import { moveShape, resizeShape } from '../src/lib/question-types/pin/editor/moveShape';
+import {
+	asKind,
+	moveShape,
+	pullCorner,
+	resizeShape
+} from '../src/lib/question-types/pin/shared/moveShape';
 
 test('a target moves and stops at the edges of the picture', () => {
 	const ellipse = { Ellipse: { center: { x: 0.5, y: 0.5 }, radius_x: 0.1, radius_y: 0.2 } };
@@ -45,4 +50,40 @@ test('an outline grows around its middle and never shrinks to nothing', () => {
 	});
 	const tiny = resizeShape(triangle, -5, -5) as typeof triangle;
 	expect(tiny.Polygon.points[1].x - tiny.Polygon.points[0].x).toBeCloseTo(0.04);
+});
+
+test('a corner is pulled with the one across from it staying in place', () => {
+	const box = { Rectangle: { x: 0.2, y: 0.2, width: 0.4, height: 0.4 } };
+	expect(pullCorner(box, { right: true, bottom: true }, { x: 0.9, y: 0.5 })).toEqual({
+		Rectangle: {
+			x: 0.2,
+			y: 0.2,
+			width: expect.closeTo(0.7),
+			height: expect.closeTo(0.3)
+		}
+	});
+	// Past the other corner it stops, and doesn't turn inside out
+	expect(pullCorner(box, { right: false, bottom: false }, { x: 0.9, y: -1 })).toEqual({
+		Rectangle: {
+			x: expect.closeTo(0.56),
+			y: expect.closeTo(0),
+			width: expect.closeTo(0.04),
+			height: expect.closeTo(0.6)
+		}
+	});
+});
+
+test('a target becomes another kind of shape in the same spot', () => {
+	const box = { Rectangle: { x: 0.2, y: 0.4, width: 0.4, height: 0.2 } };
+	const ellipse = asKind(box, 'Ellipse');
+	expect(ellipse).toEqual({
+		Ellipse: {
+			center: { x: expect.closeTo(0.4), y: expect.closeTo(0.5) },
+			radius_x: expect.closeTo(0.2),
+			radius_y: expect.closeTo(0.1)
+		}
+	});
+	expect(asKind(ellipse, 'Rectangle')).toMatchObject({
+		Rectangle: { x: expect.closeTo(0.2), width: expect.closeTo(0.4) }
+	});
 });

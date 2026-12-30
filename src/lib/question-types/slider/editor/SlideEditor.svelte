@@ -1,6 +1,6 @@
 <script lang="ts">
 	import SliderTrack from '$lib/game/SliderTrack.svelte';
-	import { formatSliderValue } from '$lib/game/sliderFormat';
+	import { formatSliderValue, snapSliderValue } from '$lib/game/sliderFormat';
 	import { limits } from '$lib/limits';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -27,6 +27,16 @@
 		if (usableRange) lastRange = { ...slide.range };
 		return lastRange;
 	});
+
+	/** Once a new range is typed, the answer goes to its nearest end if it isn't in it. */
+	function keepInRange({ target }: FocusEvent) {
+		if (!usableRange || !(target instanceof HTMLInputElement)) return;
+		if (target.id !== 'slider_min' && target.id !== 'slider_max') return;
+		const { min, max } = slide.range;
+		if (slide.correct < min || slide.correct > max) {
+			slide.correct = snapSliderValue(slide.correct, slide.range);
+		}
+	}
 
 	let issue = $derived(lintSlider(slide));
 	let accepted = $derived(
@@ -58,24 +68,22 @@
 				<SliderTrack
 					range={shownRange}
 					unit={slide.unit ?? undefined}
+					interactive
+					label={m.correct_answer()}
+					bind:value={slide.correct}
 					correct={slide.correct}
 					tolerance={slide.tolerance}
 				/>
 			</div>
 		{/if}
 
-		<div class="fields">
-			<NumberField id="slider_min" signed label={m.minimum()} bind:value={slide.range.min} />
-			<NumberField id="slider_max" signed label={m.maximum()} bind:value={slide.range.max} />
+		<!-- Only listens to the fields inside -->
+		<div class="fields" onfocusout={keepInRange}>
+			<NumberField id="slider_correct" signed label={m.correct_answer()} bind:value={slide.correct} />
 			<NumberField
-				id="slider_step"
-				label={m.step_size()}
-				bind:value={
-					() => slide.range.step,
-					(step) => {
-						if (step > 0) slide.range.step = step;
-					}
-				}
+				id="slider_tolerance"
+				label={m.tolerance()}
+				bind:value={() => slide.tolerance, (tolerance) => (slide.tolerance = Math.max(0, tolerance))}
 			/>
 			<Textfield
 				id="slider_unit"
@@ -90,11 +98,17 @@
 					(value) => (slide.unit = value.length ? value : undefined)
 				}
 			/>
-			<NumberField id="slider_correct" signed label={m.correct_answer()} bind:value={slide.correct} />
+			<NumberField id="slider_min" signed label={m.minimum()} bind:value={slide.range.min} />
+			<NumberField id="slider_max" signed label={m.maximum()} bind:value={slide.range.max} />
 			<NumberField
-				id="slider_tolerance"
-				label={m.tolerance()}
-				bind:value={() => slide.tolerance, (tolerance) => (slide.tolerance = Math.max(0, tolerance))}
+				id="slider_step"
+				label={m.step_size()}
+				bind:value={
+					() => slide.range.step,
+					(step) => {
+						if (step > 0) slide.range.step = step;
+					}
+				}
 			/>
 		</div>
 
@@ -112,16 +126,9 @@
 
 <style>
 	.editor {
-		width: 100%;
-		max-width: 34em;
 		display: flex;
 		flex-direction: column;
 		gap: 0.8em;
-		margin-bottom: 0.5em;
-	}
-
-	.preview {
-		padding: 0 0.5em;
 	}
 
 	.fields {

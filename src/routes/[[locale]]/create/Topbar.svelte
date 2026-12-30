@@ -80,6 +80,7 @@
 </script>
 
 <header class="topbar">
+	<div class="start">
 	<!-- Read ahead, while pointed at, the quizzes would lack what is typed next -->
 	<a
 		class="brand"
@@ -91,6 +92,7 @@
 	>
 		<Logo height={36} />
 	</a>
+	</div>
 
 	<div class="title-wrap" data-transition="title">
 		<Textfield
@@ -105,6 +107,7 @@
 		/>
 	</div>
 
+	<div class="end">
 	<div class="history" bind:this={arrows}>
 		<IconButton
 			alt={m.undo()}
@@ -189,6 +192,7 @@
 			{/if}
 		</div>
 	</div>
+	</div>
 </header>
 
 <style>
@@ -209,12 +213,24 @@
 		flex-shrink: 0;
 	}
 
+	/* As much at either side, for the title to be right over the question */
+	.start,
+	.end {
+		flex: 1 0 0;
+		min-width: max-content;
+		display: flex;
+		align-items: center;
+		gap: 0.7em;
+	}
+
+	.end {
+		justify-content: flex-end;
+	}
+
 	.title-wrap {
 		--field-weight: 600;
-		flex: 1;
-		max-width: 40ch;
+		flex: 0 1 40ch;
 		min-width: 12ch;
-		margin: 0 auto;
 	}
 
 	.actions {
@@ -262,8 +278,14 @@
 			gap: 0.5em;
 		}
 
+		.start,
+		.end {
+			display: contents;
+		}
+
 		.title-wrap {
 			order: 1;
+			flex-grow: 1;
 			/* With the arrows beside it, a line of its own */
 			flex-basis: calc(100% - 6em);
 			max-width: none;

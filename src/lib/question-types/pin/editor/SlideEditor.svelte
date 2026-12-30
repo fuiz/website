@@ -13,15 +13,15 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import { isDegenerateShape } from '$lib/question-types/pin/shared/correctness';
+	import { asKind, moveShape, resizeShape } from '$lib/question-types/pin/shared/moveShape';
 	import { type PinShape, type PinSlide, type PinTool, pinTools } from '$lib/types';
 	import Switch from '$lib/ui/Switch.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
+	import AddPicture from '~icons/ui/add-picture';
 	import DeleteOutline from '~icons/ui/bin';
 	import Gesture from '~icons/ui/free-shape';
 	import RadioButtonUnchecked from '~icons/ui/ellipse';
-	import Refresh from '~icons/ui/refresh';
 	import SquareOutline from '~icons/ui/rectangle';
-	import { moveShape, resizeShape } from './moveShape';
 
 	let {
 		slide = $bindable()
@@ -75,6 +75,14 @@
 		lastShape = slide.correct_area;
 	}
 
+	/** Draws with another tool from now on, and makes the target there is the same kind. */
+	function use(name: PinTool) {
+		tool = name;
+		if (name === 'Polygon' || !slide.correct_area || name in slide.correct_area) return;
+		slide.correct_area = asKind($state.snapshot(slide.correct_area), name);
+		lastShape = slide.correct_area;
+	}
+
 	/** Goes through the tools as through any group of radio buttons. */
 	async function onToolKey(event: KeyboardEvent) {
 		const forward = ['ArrowDown', 'ArrowRight'].includes(event.key);
@@ -82,7 +90,7 @@
 		event.preventDefault();
 		const group = event.currentTarget;
 		const next = pinTools.indexOf(tool) + (forward ? 1 : pinTools.length - 1);
-		tool = pinTools[next % pinTools.length];
+		use(pinTools[next % pinTools.length]);
 		await tick();
 		if (group instanceof HTMLElement) {
 			group.querySelector<HTMLElement>('[aria-checked=true]')?.focus();
@@ -137,12 +145,10 @@
 			<!-- The one picture on the page: it is both what players see and what the target is
 			     drawn on. -->
 			<MediaChooser bind:media={slide.media}>
-				{#snippet picture(remove)}
+				{#snippet picture(remove, replace)}
 			<div class="canvas">
 				<div class="tools">
 				{#if scored}
-					<!-- The tool rail sits beside the picture, as in the reference
-					     editors: pick a shape, then drag it out over the image. -->
 						<div
 							class="tool-group"
 							role="radiogroup"
@@ -160,32 +166,29 @@
 									tabindex={tool === name ? 0 : -1}
 									title={TOOL_LABELS[name]()}
 									aria-label={TOOL_LABELS[name]()}
-									onclick={() => (tool = name)}
+									onclick={() => use(name)}
 								>
 									<Icon height="1.2em" />
 								</button>
 							{/each}
 						</div>
 				{/if}
-						<!-- Actions rather than more ways to draw, so they sit outside the
-						     radio group and are styled as such. -->
-						<div class={['actions', { divided: scored }]}>
-							{#if scored}
-							<button
-								type="button"
-								class="reset"
-								title={m.reset_area()}
-								aria-label={m.reset_area()}
-								onclick={() => (slide.correct_area = defaultShape())}
-							>
-								<Refresh height="1.1em" />
-							</button>
-							{/if}
-							<button type="button" class="reset" title={m.remove()} aria-label={m.remove()} onclick={remove}>
-								<DeleteOutline height="1.1em" />
-							</button>
-						</div>
+					<!-- About the picture rather than what is drawn on it -->
+					<div class="actions">
+						<button
+							type="button"
+							class="action"
+							title={m.replace_image()}
+							aria-label={m.replace_image()}
+							onclick={replace}
+						>
+							<AddPicture height="1.2em" />
+						</button>
+						<button type="button" class="action" title={m.remove()} aria-label={m.remove()} onclick={remove}>
+							<DeleteOutline height="1.2em" />
+						</button>
 					</div>
+				</div>
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<div
 					class="board"
@@ -201,6 +204,7 @@
 						media={slide.media}
 						shape={slide.correct_area ?? undefined}
 						showShape={scored}
+						hug
 						tool={scored ? tool : undefined}
 						ondraw={(drawn) => {
 							slide.correct_area = drawn;
@@ -215,99 +219,48 @@
 			<p class="warn" data-problem tabindex="-1">{m.no_media()}</p>
 		{/if}
 
-		<div class="controls">
-			<Switch id="pin_scored" checked={scored} onchange={(on) => setScored(on)}>
-				{m.pin_has_target()}
-			</Switch>
+		{#if slide.media}
+			<div class="controls">
+				<Switch id="pin_scored" checked={scored} onchange={(on) => setScored(on)}>
+					{m.pin_has_target()}
+				</Switch>
 
-			{#if !scored}
-				<p class="hint">{m.drop_pin_hint()}</p>
-			{:else if needsRedraw}
-				<p class="warn" data-problem tabindex="-1">{m.no_target()}</p>
-			{:else if slide.media}
-				<p class="hint">
-					{byKeyboard ? m.pin_keys_hint() : m.pin_draw_hint({ tool: TOOL_LABELS[tool]() })}
-				</p>
+				{#if !scored}
+					<p class="hint">{m.drop_pin_hint()}</p>
+				{:else if needsRedraw}
+					<p class="warn" data-problem tabindex="-1">{m.no_target()}</p>
+				{:else if byKeyboard}
+					<p class="hint">{m.pin_keys_hint()}</p>
+				{:else if slide.correct_area && !(tool in slide.correct_area)}
+					<!-- What is there stays until another is drawn -->
+					<p class="hint">{m.pin_draw_hint({ tool: TOOL_LABELS[tool]() })}</p>
+				{/if}
 				<p id="pin_keys" hidden>{m.pin_keys_hint()}</p>
-			{/if}
-		</div>
+			</div>
+		{/if}
 	</div>
 </SlideEditorLayout>
 
 <style>
-	.editor {
-		width: 100%;
-		max-width: 40em;
-		display: flex;
-		flex-direction: column;
-		gap: 0.7em;
-		margin-bottom: 0.5em;
-	}
-
+	.editor,
 	.canvas {
 		display: flex;
-		gap: 0.5em;
-		align-items: stretch;
-		height: 22em;
-		max-height: 55vh;
-	}
-
-	/* Tools above the picture on a phone, which then gets the full width. */
-	@media (max-width: 36em) {
-		.canvas {
-			flex-direction: column;
-			height: auto;
-			max-height: none;
-		}
-
-		.canvas .tools,
-		.canvas .tool-group {
-			flex-direction: row;
-		}
-
-		.canvas .actions {
-			flex: 1;
-			flex-direction: row;
-			justify-content: flex-end;
-		}
-
-		.canvas .actions.divided {
-			border: none;
-			margin: 0;
-			padding: 0;
-		}
-
-		.canvas .board {
-			flex: none;
-			height: min(68vw, 55vh);
-		}
+		flex-direction: column;
+		gap: 0.6em;
 	}
 
 	.tools {
 		display: flex;
-		flex-direction: column;
-		gap: 0.3em;
-		flex: none;
-		align-items: stretch;
+		align-items: center;
+		justify-content: center;
+		gap: 0.8em;
 	}
 
-	.tool-group {
-		display: flex;
-		flex-direction: column;
-		gap: 0.3em;
-	}
-
+	.tool-group,
 	.actions {
 		display: flex;
-		flex-direction: column;
 		align-items: center;
-		gap: 0.2em;
-	}
-
-	.actions.divided {
-		border-top: 1px solid var(--outline);
-		margin-top: 0.15em;
-		padding-top: 0.4em;
+		gap: 0.3em;
 	}
 
 	.tool {
@@ -341,7 +294,7 @@
 	}
 
 	.tool:focus-visible,
-	.reset:focus-visible,
+	.action:focus-visible,
 	.board:focus-visible {
 		outline: 3px solid var(--on-surface);
 		outline-offset: 2px;
@@ -353,44 +306,31 @@
 		color: var(--on-primary);
 	}
 
-	/* Deliberately not a `.tool`: no box, no selected state, quieter by default,
-	   so it never reads as a shape you could be drawing with. */
-	.reset {
+	/* No box, as it isn't a shape to draw with */
+	.action {
 		appearance: none;
 		font: inherit;
 		display: grid;
 		place-items: center;
 		width: 2.2em;
-		height: 1.8em;
+		height: 2.2em;
 		border: none;
-		border-radius: 0.4em;
+		border-radius: 0.45em;
 		background: none;
 		color: inherit;
-		opacity: 0.7;
 		cursor: pointer;
-		transition:
-			opacity var(--quick) var(--ease-out),
-			background var(--quick) var(--ease-out),
-			color var(--quick) var(--ease-out);
-	}
-
-	.reset:where(:focus-visible) {
-		opacity: 1;
-		color: var(--primary-ink);
-		background: color-mix(in srgb, var(--primary) 10%, transparent);
+		transition: background var(--quick) var(--ease-out);
 	}
 
 	@media (hover: hover) {
-		.reset:where(:hover) {
-			opacity: 1;
-			color: var(--primary-ink);
-			background: color-mix(in srgb, var(--primary) 10%, transparent);
+		.action:hover {
+			background: var(--hover);
 		}
 	}
 
 	.board {
-		flex: 1;
-		min-width: 0;
+		--board-max-height: min(48dvh, 24em);
+		width: 100%;
 		/* The picture has a set width, which would hold the page open as the window narrows */
 		contain: inline-size;
 		border-radius: 0.5em;
@@ -399,6 +339,7 @@
 	.controls {
 		display: flex;
 		flex-direction: column;
+		align-items: center;
 		gap: 0.4em;
 	}
 

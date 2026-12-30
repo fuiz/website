@@ -9,7 +9,7 @@
 		moveItem,
 		removeAnswer
 	} from '$lib/question-types/editor/answerList';
-	import MoveButtons from '$lib/question-types/editor/MoveButtons.svelte';
+	import MoveGrip from '$lib/question-types/editor/MoveGrip.svelte';
 	import { appear, glide, vanish } from '$lib/question-types/editor/motion';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import type { OrderSlide } from '$lib/types';
@@ -45,7 +45,7 @@
 
 <SlideEditorLayout>
 	{#snippet media()}
-		<div class="picture"><MediaChooser bind:media={slide.media} /></div>
+		<MediaChooser bind:media={slide.media} />
 	{/snippet}
 	{#snippet title()}
 		<Textarea
@@ -71,30 +71,32 @@
 			/>
 		</div>
 		{#each slide.answers as answer, index (answer.id)}
-			<div class="answer-row" in:appear out:vanish animate:glide>
-				<MoveButtons
-					{index}
-					count={slide.answers.length}
-					text={answer.text}
-					onmove={(to) => moveItem(slide.answers, index, to)}
-				/>
+			<div class="answer-row" data-movable in:appear out:vanish animate:glide>
 				<FancyButton palette={index} active={false}>
-					<Textbox
-						bind:value={slide.answers[index].text}
-						placeholder={m.answer_text()}
-						label={`${m.answer_text()} ${index + 1}`}
-						centered={false}
-						lightText
-						maxLength={limits.fuiz.maxAnswerTextLength}
-					/>
+					<span class="row">
+						<MoveGrip
+							{index}
+							count={slide.answers.length}
+							text={answer.text}
+							onmove={(to) => moveItem(slide.answers, index, to)}
+						/>
+						<Textbox
+							bind:value={slide.answers[index].text}
+							placeholder={m.answer_text()}
+							label={`${m.answer_text()} ${index + 1}`}
+							centered={false}
+							lightText
+							maxLength={limits.fuiz.maxAnswerTextLength}
+						/>
+						<IconButton
+							alt={m.delete_answer()}
+							label={`${m.delete_answer()}: ${answer.text || index + 1}`}
+							onclick={() => removeAnswer(answers, list, index)}
+						>
+							<DeleteOutline height="1.25em" />
+						</IconButton>
+					</span>
 				</FancyButton>
-				<IconButton
-					alt={m.delete_answer()}
-					label={`${m.delete_answer()}: ${answer.text || index + 1}`}
-					onclick={() => removeAnswer(answers, list, index)}
-				>
-					<DeleteOutline height="1.25em" />
-				</IconButton>
 			</div>
 		{/each}
 		{#if slide.answers.length < limits.fuiz.order.maxAnswerCount}
@@ -121,54 +123,39 @@
 </SlideEditorLayout>
 
 <style>
-	/* Its answers are one under the other, so on a laptop they need more of the room */
-	.picture {
-		display: contents;
-	}
-
-	@media (min-width: 36em) and (max-height: 950px) {
-		.picture {
-			--dropzone-max-height: 23dvh;
-		}
-	}
-
-	@media (min-width: 36em) and (max-height: 850px) {
-		.picture {
-			--dropzone-max-height: 15.5dvh;
-		}
-	}
 
 	.answers {
 		position: relative;
 		isolation: isolate;
 		display: flex;
 		flex-direction: column;
-		gap: 0.5em;
-		margin: 0.5em 0;
-		/* As wide as the question above */
-		max-width: 32ch;
+		gap: 0.3em;
 		width: 100%;
 	}
 
 	.answer-row {
 		position: relative;
-		display: flex;
-		gap: 0.5em;
-		align-items: center;
 	}
 
-	/* Named under the arrows, with the field over the answers */
+	.row {
+		display: flex;
+		align-items: center;
+		padding: 0.15em 0.3em;
+		gap: 0.3em;
+		/* The answer has a colour, red for one, where a red ring wouldn't show */
+		--icon-ring: currentColor;
+	}
+
 	.end {
 		--name-width: 3.2em;
-		padding-inline-end: 1.7em;
 	}
 
 	/* More of the bin to hit with a finger than its drawing */
-	.answer-row > :global(button:last-child) {
+	.row > :global(button:last-child) {
 		position: relative;
 	}
 
-	.answer-row > :global(button:last-child)::after {
+	.row > :global(button:last-child)::after {
 		content: '';
 		position: absolute;
 		inset: -0.5em -0.3em;

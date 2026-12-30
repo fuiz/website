@@ -9,7 +9,7 @@
 		moveItem,
 		removeAnswer
 	} from '$lib/question-types/editor/answerList';
-	import MoveButtons from '$lib/question-types/editor/MoveButtons.svelte';
+	import MoveGrip from '$lib/question-types/editor/MoveGrip.svelte';
 	import { appear, glide, vanish } from '$lib/question-types/editor/motion';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import type { PollSlide } from '$lib/types';
@@ -60,31 +60,33 @@
 
 	<div class="answers" bind:this={answers} {@attach answerList(list)}>
 		{#each slide.answers as answer, index (answer.id)}
-			<div class="answer-row" in:appear out:vanish animate:glide>
-				<MoveButtons
-					{index}
-					count={slide.answers.length}
-					text={answer.content.Text}
-					onmove={(to) => moveItem(slide.answers, index, to)}
-				/>
+			<div class="answer-row" data-movable in:appear out:vanish animate:glide>
 				<FancyButton palette={index} active={false}>
-					<Textbox
-						bind:value={slide.answers[index].content.Text}
-						placeholder={m.answer_text()}
-						label={`${m.answer_text()} ${index + 1}`}
-						centered={false}
-						lightText
-						maxLength={limits.fuiz.maxAnswerTextLength}
-						maxBytes={limits.fuiz.maxAnswerTextLength}
-					/>
+					<span class="row">
+						<MoveGrip
+							{index}
+							count={slide.answers.length}
+							text={answer.content.Text}
+							onmove={(to) => moveItem(slide.answers, index, to)}
+						/>
+						<Textbox
+							bind:value={slide.answers[index].content.Text}
+							placeholder={m.answer_text()}
+							label={`${m.answer_text()} ${index + 1}`}
+							centered={false}
+							lightText
+							maxLength={limits.fuiz.maxAnswerTextLength}
+							maxBytes={limits.fuiz.maxAnswerTextLength}
+						/>
+						<IconButton
+							alt={m.delete_answer()}
+							label={`${m.delete_answer()}: ${answer.content.Text || index + 1}`}
+							onclick={() => removeAnswer(answers, list, index)}
+						>
+							<DeleteOutline height="1.25em" />
+						</IconButton>
+					</span>
 				</FancyButton>
-				<IconButton
-					alt={m.delete_answer()}
-					label={`${m.delete_answer()}: ${answer.content.Text || index + 1}`}
-					onclick={() => removeAnswer(answers, list, index)}
-				>
-					<DeleteOutline height="1.25em" />
-				</IconButton>
 			</div>
 		{/each}
 
@@ -105,18 +107,21 @@
 		isolation: isolate;
 		display: flex;
 		flex-direction: column;
-		gap: 0.5em;
-		margin: 0.5em 0;
-		/* As wide as the question above */
-		max-width: 32ch;
+		gap: 0.3em;
 		width: 100%;
 	}
 
 	.answer-row {
 		position: relative;
+	}
+
+	.row {
 		display: flex;
-		gap: 0.5em;
 		align-items: center;
+		padding: 0.15em 0.3em;
+		gap: 0.3em;
+		/* The answer has a colour, red for one, where a red ring wouldn't show */
+		--icon-ring: currentColor;
 	}
 
 	.note {
@@ -128,11 +133,11 @@
 	}
 
 	/* More of the bin to hit with a finger than its drawing */
-	.answer-row > :global(button:last-child) {
+	.row > :global(button:last-child) {
 		position: relative;
 	}
 
-	.answer-row > :global(button:last-child)::after {
+	.row > :global(button:last-child)::after {
 		content: '';
 		position: absolute;
 		inset: -0.5em -0.3em;

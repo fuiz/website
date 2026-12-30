@@ -52,12 +52,9 @@
 
 <style>
 	.editor {
-		width: 100%;
-		max-width: 34em;
 		display: flex;
 		flex-direction: column;
 		gap: 0.5em;
-		margin-bottom: 0.5em;
 	}
 
 	.field {

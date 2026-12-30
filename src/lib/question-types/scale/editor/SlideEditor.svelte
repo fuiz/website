@@ -94,16 +94,9 @@
 
 <style>
 	.editor {
-		width: 100%;
-		max-width: 34em;
 		display: flex;
 		flex-direction: column;
 		gap: 0.8em;
-		margin-bottom: 0.5em;
-	}
-
-	.preview {
-		padding: 0 0.4em;
 	}
 
 	.preview.dense {

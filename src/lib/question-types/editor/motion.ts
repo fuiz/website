@@ -31,6 +31,8 @@ export function glide(
 	{ duration = MOVE_MS }: { duration?: number } = {}
 ): AnimationConfig {
 	const { x, y } = shift(from, to, isRtl(node));
+	// One being dragged is wherever the pointer is
+	if (node.hasAttribute('data-dragging')) return { duration: 0 };
 	if (isStill() || (!isSeen(from) && !isSeen(to)) || (Math.abs(x) < 1 && Math.abs(y) < 1)) {
 		return { duration: 0 };
 	}

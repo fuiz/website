@@ -56,22 +56,20 @@
 
 <style>
 	.editor {
-		width: 100%;
-		max-width: 30em;
 		display: flex;
 		flex-direction: column;
 		gap: 0.6em;
-		margin-bottom: 0.5em;
 	}
 
 	.mock {
 		display: flex;
 		flex-direction: column;
 		gap: 0.4em;
-		padding: 1em;
-		border: 1px dashed color-mix(in srgb, var(--on-surface) 25%, transparent);
-		border-radius: 0.6em;
-		min-height: 4em;
+		width: 100%;
+		max-width: 24em;
+		margin: 0 auto;
+		box-sizing: border-box;
+		padding: 1em 0 0.6em;
 		justify-content: center;
 	}
 

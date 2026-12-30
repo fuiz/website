@@ -8,13 +8,11 @@
 		moveItem,
 		removeAnswer
 	} from '$lib/question-types/editor/answerList';
-	import { appear, glide, glideOver, vanish } from '$lib/question-types/editor/motion';
+	import { appear, glide, vanish } from '$lib/question-types/editor/motion';
 	import type { MultipleChoiceAnswer } from '$lib/types';
 	import { newId } from '$lib/typing';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Add from '~icons/ui/add';
-	import Check from '~icons/ui/check';
-	import SwapVert from '~icons/ui/swap-vertical';
 	import Answer from './Answer.svelte';
 
 	let {
@@ -24,18 +22,6 @@
 	} = $props();
 
 	let grid = $state<HTMLElement>();
-
-	/** Whether the answers show the arrows that move them, which most of the time are in the way */
-	let reordering = $state(false);
-
-	async function reorder() {
-		const settled = glideOver([...(grid?.children ?? [])] as HTMLElement[], () => {
-			// The list got longer, or shorter: the button to finish with stays in view
-			grid?.lastElementChild?.scrollIntoView({ block: 'nearest' });
-		});
-		reordering = !reordering;
-		await settled;
-	}
 
 	const list: AnswerList = {
 		texts: () => answers.map(({ content }) => content.Text),
@@ -49,38 +35,28 @@
 	};
 </script>
 
-<div class={['grid', { reordering }]} bind:this={grid} {@attach answerList(list)}>
+<div class="grid" bind:this={grid} {@attach answerList(list)}>
 	{#each answers as answer, index (answer.id)}
-		<div class="answer" in:appear out:vanish animate:glide>
+		<div class="answer" data-movable in:appear out:vanish animate:glide>
 			<Answer
 				attention={answers.filter((a) => a.correct).length == 0}
 				bind:content={answers[index].content}
 				bind:correct={answers[index].correct}
 				{index}
 				count={answers.length}
-				onmove={reordering ? (to) => moveItem(answers, index, to) : undefined}
+				onmove={(to) => moveItem(answers, index, to)}
 				onclick={() => removeAnswer(grid, list, index)}
 			/>
 		</div>
 	{/each}
-	<div class="actions">
-		{#if answers.length < limits.fuiz.multipleChoice.maxAnswerCount}
+	{#if answers.length < limits.fuiz.multipleChoice.maxAnswerCount}
+		<div class="add">
 			<QuietButton onclick={() => addAnswer(grid, list)}>
-				<span class="label"><Add height="1.25em" />{m.add_answer()}</span>
+				<Add height="1.25em" />
+				{m.add_answer()}
 			</QuietButton>
-		{/if}
-		{#if answers.length > 1}
-			<QuietButton onclick={reorder}>
-				<span class="label">
-					{#if reordering}
-						<Check height="1.25em" />{m.done()}
-					{:else}
-						<SwapVert height="1.25em" />{m.change_order()}
-					{/if}
-				</span>
-			</QuietButton>
-		{/if}
-	</div>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -97,43 +73,13 @@
 		position: relative;
 	}
 
-	/* One above the other, so that the arrows go where they point */
-	.grid.reordering {
-		grid-template-columns: 1fr;
-		max-width: 32em;
-	}
-
-	.actions {
+	.add {
 		grid-column: 1 / -1;
 		margin-top: 0.3em;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.3em;
-	}
-
-	/* Side by side where both fit in one line of words */
-	.actions > :global(*) {
-		flex: 1 1 0;
-	}
-
-	.label {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.3em;
-		padding: 0.2em 0.3em;
-		white-space: nowrap;
+		display: grid;
 	}
 
 	@media only screen and (max-width: 600px) {
-		.actions {
-			font-size: 0.85em;
-		}
-
-		.label {
-			padding-inline: 0;
-		}
-
 		.grid {
 			grid-template-columns: 1fr;
 		}

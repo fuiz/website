@@ -4,6 +4,12 @@
 	import MediaFallback from '$lib/media/MediaFallback.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { isPinOnTarget, middleOf } from '$lib/question-types/pin/shared/correctness';
+	import {
+		boxOf,
+		type Corner,
+		moveShape,
+		pullCorner
+	} from '$lib/question-types/pin/shared/moveShape';
 	import type { Media, PinPoint, PinShape, PinTool } from '$lib/types';
 	import BrokenImageOutline from '~icons/ui/broken-picture';
 
@@ -45,7 +51,10 @@
 		 * rather than filling the parent.
 		 */
 		hug?: boolean;
-		/** When set, dragging on the image draws a new target of this kind. */
+		/**
+		 * When set, the target can be worked on: dragged to another place, pulled by a corner, or
+		 * drawn anew as this kind anywhere else on the picture.
+		 */
 		tool?: PinTool | undefined;
 		/** `undefined` takes the pin away again, when a touch turns out to be a zoom. */
 		onpick?: (point: PinPoint | undefined) => void;
@@ -146,11 +155,59 @@
 		return { width: natural.width * scale, height: natural.height * scale };
 	});
 
+	let drawing = $derived(tool !== undefined);
+
 	// The shape being dragged out right now, previewed until the pointer lifts.
 	let draft = $state<PinShape | undefined>(undefined);
 	let dragStart: PinPoint | undefined;
 
-	let drawing = $derived(tool !== undefined);
+	/** The target being moved, or pulled by a corner, as it was when that began */
+	let adjusting: { shape: PinShape; corner: Corner | undefined } | undefined;
+
+	/** The corners of the target that is there to be worked on */
+	let corners = $derived.by(() => {
+		if (!drawing || !showShape || !shape || (draft && !adjusted)) return [];
+		const box = boxOf(draft ?? shape);
+		return [false, true].flatMap((bottom) =>
+			[false, true].map((right) => ({
+				right,
+				bottom,
+				x: box.x + (right ? box.width : 0),
+				y: box.y + (bottom ? box.height : 0)
+			}))
+		);
+	});
+	/** Whether what is shown is the target on its way, rather than a new one */
+	let adjusted = $state(false);
+
+	/** What is under the pointer: a corner of the target, or the target itself */
+	function targetAt(event: PointerEvent): { corner?: Corner } | undefined {
+		const rect = frame?.getBoundingClientRect();
+		const point = pointFrom(event.clientX, event.clientY);
+		if (!rect || !point || !drawing || !showShape || !shape) return undefined;
+		const middle = middleOf(shape);
+		const distance = (to: PinPoint) =>
+			Math.hypot((to.x - point.x) * rect.width, (to.y - point.y) * rect.height);
+		const reach = event.pointerType === 'mouse' ? 14 : 24;
+		const nearest = [...corners].sort((a, b) => distance(a) - distance(b))[0];
+		// A small one is all corners, and has to be moved all the same
+		if (nearest && distance(nearest) <= reach && distance(nearest) < distance(middle)) {
+			return { corner: { right: nearest.right, bottom: nearest.bottom } };
+		}
+		return isPinOnTarget(point, shape) ? {} : undefined;
+	}
+
+	/** What a press here would do, for the mouse */
+	let cursor = $state<string>();
+
+	function showCursor(event: PointerEvent) {
+		if (!drawing || event.pointerType !== 'mouse' || event.buttons !== 0) return;
+		const target = targetAt(event);
+		if (!target) cursor = undefined;
+		else if (!target.corner) cursor = 'move';
+		else cursor = target.corner.right === target.corner.bottom ? 'nwse-resize' : 'nesw-resize';
+	}
+
 	let visibleShape = $derived(draft ?? (showShape ? shape : undefined));
 
 	function pointFrom(clientX: number, clientY: number): PinPoint | undefined {
@@ -200,6 +257,8 @@
 			if (!event.isPrimary) {
 				dragStart = undefined;
 				draft = undefined;
+				adjusting = undefined;
+				adjusted = false;
 			}
 			if (!event.isPrimary || event.button !== 0) return;
 			const point = pointFrom(event.clientX, event.clientY);
@@ -213,7 +272,12 @@
 			} catch {
 				/* drawing continues via the element's own move events */
 			}
+			const target = targetAt(event);
 			dragStart = point;
+			if (target && shape) {
+				adjusting = { shape: $state.snapshot(shape), corner: target.corner };
+				return;
+			}
 			draft = tool === 'Polygon' ? { Polygon: { points: [point] } } : shapeBetween(point, point);
 			return;
 		}
@@ -290,9 +354,26 @@
 			if (point) onpick?.(point);
 			return;
 		}
+		showCursor(event);
 		if (!drawing || !dragStart) return;
 		const point = pointFrom(event.clientX, event.clientY);
 		if (!point) return;
+		if (adjusting) {
+			const { shape: before, corner } = adjusting;
+			const [dx, dy] = [point.x - dragStart.x, point.y - dragStart.y];
+			if (corner) {
+				const box = boxOf(before);
+				// From where the corner was, as it is hardly ever hit right in the middle
+				draft = pullCorner(before, corner, {
+					x: box.x + (corner.right ? box.width : 0) + dx,
+					y: box.y + (corner.bottom ? box.height : 0) + dy
+				});
+			} else {
+				draft = moveShape(before, dx, dy);
+			}
+			adjusted = true;
+			return;
+		}
 		if (tool === 'Polygon') {
 			extendTrace(point);
 		} else {
@@ -310,6 +391,8 @@
 		dragStart = undefined;
 		const finished = draft;
 		draft = undefined;
+		adjusting = undefined;
+		adjusted = false;
 		// A tap rather than a drag leaves nothing worth keeping.
 		if (finished && !isEmpty(finished)) ondraw?.(finished);
 	}
@@ -433,6 +516,7 @@
 			onpointerup={handlePointerUp}
 			onpointercancel={handlePointerCancel}
 			onkeydown={handleKeydown}
+			style:cursor={drawing ? cursor : undefined}
 			style:width={fitted ? `${fitted.width}px` : undefined}
 			style:height={fitted ? `${fitted.height}px` : undefined}
 		>
@@ -468,6 +552,10 @@
 					</svg>
 				</div>
 			{/if}
+
+			{#each broken ? [] : corners as { right, bottom, x, y } (`${right} ${bottom}`)}
+				<span class="corner" aria-hidden="true" style:--x="{x * 100}%" style:--y="{y * 100}%"></span>
+			{/each}
 
 			{#each broken ? [] : standing as pin, i (i)}
 				<span
@@ -627,6 +715,21 @@
 	/* While it is drawn, the rest has to be seen as well. */
 	.drawing .overlay {
 		--around: 42%;
+	}
+
+	/* What the target is pulled by. Its place is the picture's, also where that is mirrored */
+	.corner {
+		position: absolute;
+		left: var(--x);
+		top: var(--y);
+		translate: -50% -50%;
+		width: 0.7em;
+		height: 0.7em;
+		border-radius: 50%;
+		box-sizing: border-box;
+		background: #fff;
+		border: 1.5px solid rgb(20 16 30 / 55%);
+		pointer-events: none;
 	}
 
 	/* A marker, not a dot: a spot on a picture is something you point at, and the

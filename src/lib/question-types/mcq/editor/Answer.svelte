@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
-	import MoveButtons from '$lib/question-types/editor/MoveButtons.svelte';
+	import MoveGrip from '$lib/question-types/editor/MoveGrip.svelte';
 	import type { TextOrMedia } from '$lib/types';
 	import Checkbox from '$lib/ui/Checkbox.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
@@ -15,7 +15,7 @@
 		index,
 		count,
 		attention = false,
-		onmove = undefined,
+		onmove,
 		onclick
 	}: {
 		correct: boolean;
@@ -24,14 +24,17 @@
 		/** The answers there are */
 		count: number;
 		attention?: boolean;
-		/** Moves the answer to another place. With it, there are arrows for that. */
-		onmove?: (to: number) => void;
+		/** Moves the answer to another place */
+		onmove: (to: number) => void;
 		onclick?: () => void;
 	} = $props();
 </script>
 
-<FancyButton palette={index} active={false}>
+<FancyButton palette={index} active={false} height="100%">
 	<span class="row">
+		{#if count > 1}
+			<MoveGrip {index} {count} text={content.Text} {onmove} />
+		{/if}
 		<span class="check-cell">
 			<Checkbox
 				{attention}
@@ -47,22 +50,20 @@
 			lightText
 			maxLength={limits.fuiz.maxAnswerTextLength}
 		/>
-		{#if onmove}
-			<MoveButtons {index} {count} text={content.Text} {onmove} />
-		{:else}
-			<IconButton
-				alt={m.delete_answer()}
-				label={`${m.delete_answer()}: ${content.Text || index + 1}`}
-				{onclick}
-			>
-				<DeleteOutline height="1.25em" />
-			</IconButton>
-		{/if}
+		<IconButton
+			alt={m.delete_answer()}
+			label={`${m.delete_answer()}: ${content.Text || index + 1}`}
+			{onclick}
+		>
+			<DeleteOutline height="1.25em" />
+		</IconButton>
 	</span>
 </FancyButton>
 
 <style>
 	.row {
+		height: 100%;
+		box-sizing: border-box;
 		display: flex;
 		align-items: center;
 		padding: 0.15em 0.3em;

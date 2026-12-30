@@ -103,7 +103,7 @@
 					label={`${m.delete_answer()}: ${answer.text || index + 1}`}
 					onclick={() => removeAnswer(answers, list, index)}
 				>
-					<DeleteOutline height="1.5em" />
+					<DeleteOutline height="1.25em" />
 				</IconButton>
 			</div>
 		{/each}
@@ -128,20 +128,15 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.5em;
-		width: min(100%, 24em);
 		--field-weight: normal;
 	}
 
 	.answer-row {
 		position: relative;
-		display: flex;
-		gap: 0.2em;
-		align-items: center;
 
+		/* The text ends ahead of the bin */
 		& > :global(textarea) {
-			flex: 1;
-			/* A long word breaks rather than widening the page. */
-			min-width: 0;
+			padding-inline-end: 2.4em;
 		}
 	}
 
@@ -168,12 +163,16 @@
 
 	/* More of the bin to hit with a finger than its drawing */
 	.answer-row > :global(button:last-child) {
-		position: relative;
+		position: absolute;
+		inset-block: 0;
+		inset-inline-end: 0.55em;
+		aspect-ratio: auto;
+		background: none;
 	}
 
 	.answer-row > :global(button:last-child)::after {
 		content: '';
 		position: absolute;
-		inset: -0.5em -0.3em;
+		inset: -0.2em -0.5em;
 	}
 </style>

@@ -20,7 +20,7 @@
 	}: {
 		media: Media | null | undefined;
 		/** Shows the picture itself, for a slide whose picture is worked on in place. */
-		picture?: Snippet<[remove: () => void]>;
+		picture?: Snippet<[remove: () => void, replace: () => void]>;
 	} = $props();
 
 	const slot = getPictureSlot();
@@ -49,6 +49,8 @@
 	let formatError = $derived(slot.load?.error);
 	let editingAlt = $state(false);
 	let altDraft = $state('');
+	let fileInput = $state<HTMLInputElement>();
+	const replace = () => fileInput?.click();
 	let altInput = $state<HTMLInputElement>();
 	/** A question about a picture has another of these for it, so by id rather than in this one */
 	const focusOn = (id: string) => document.getElementById(id)?.focus({ preventScroll: true });
@@ -170,20 +172,23 @@
 
 <svelte:window onpaste={paste} ondragover={dragover} ondragleave={dragleave} ondrop={drop} />
 
+<input
+	bind:this={fileInput}
+	class="file-input"
+	tabindex={media ? -1 : undefined}
+	aria-hidden={media ? true : undefined}
+	type="file"
+	name="image_input"
+	accept="image/png, image/jpeg, image/gif, image/webp, image/avif, image/svg+xml"
+	id="image_input"
+	onchange={(e) => {
+		const file = e.currentTarget.files?.item(0);
+		// So that picking the same file again, once fixed, counts as a change
+		e.currentTarget.value = '';
+		if (file) loadFile(file);
+	}}
+/>
 {#if !media}
-	<input
-		class="file-input"
-		type="file"
-		name="image_input"
-		accept="image/png, image/jpeg, image/gif, image/webp, image/avif, image/svg+xml"
-		id="image_input"
-		onchange={(e) => {
-			const file = e.currentTarget.files?.item(0);
-			// So that picking the same file again, once fixed, counts as a change
-			e.currentTarget.value = '';
-			if (file) loadFile(file);
-		}}
-	/>
 	<label
 		for="image_input"
 		class={['dropzone palette-0', { 'drag-over': dragOver, loading }]}
@@ -207,10 +212,18 @@
 		in:appear
 	>
 		{#if picture}
-			{@render picture(remove)}
+			{@render picture(remove, replace)}
 		{:else}
 		<div class="image-frame">
-			<img class="image" src={media.Image.Base64.data} alt={currentAlt} />
+			<button
+				type="button"
+				class="image-button"
+				title={m.replace_image()}
+				aria-label={[m.replace_image(), currentAlt].filter(Boolean).join(': ')}
+				onclick={replace}
+			>
+				<img class="image" src={media.Image.Base64.data} alt="" />
+			</button>
 			{#if loading}
 				<span class="spinner"><LoadingCircle borderWidth={3} /></span>
 			{/if}
@@ -290,10 +303,8 @@
 	}
 
 	.dropzone {
-		aspect-ratio: 16 / 9;
 		width: 100%;
-		max-width: 40ch;
-		max-height: var(--dropzone-max-height, none);
+		height: min(20dvh, 10em);
 		margin: 0 auto;
 		background: var(--surface-container-low);
 		border: 1px dashed var(--outline);
@@ -316,18 +327,10 @@
 	/* Most questions have no picture, so there it takes as little room as it can. */
 	@media (max-width: 36em) {
 		.dropzone {
-			aspect-ratio: auto;
+			height: auto;
 			flex-flow: row wrap;
 			column-gap: 0.5em;
-			max-width: none;
 			padding: 0.8em;
-		}
-	}
-
-	/* On a laptop, room for the answers below */
-	@media (min-width: 36em) and (max-height: 850px) {
-		.dropzone {
-			max-height: var(--dropzone-max-height, 22dvh);
 		}
 	}
 
@@ -360,7 +363,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.3em;
-		max-width: max(40ch, 100%);
+		max-width: 100%;
 		min-width: 8ch;
 		margin: auto;
 	}
@@ -405,6 +408,24 @@
 		background: var(--surface-container);
 		border-radius: 0.5em;
 		overflow: hidden;
+	}
+
+	.image-button {
+		appearance: none;
+		/* The picture's height goes by it */
+		font: inherit;
+		display: block;
+		max-width: 100%;
+		padding: 0;
+		border: none;
+		background: none;
+		cursor: pointer;
+	}
+
+	.image-button:focus-visible {
+		outline: 3px solid var(--on-surface);
+		outline-offset: -3px;
+		border-radius: 0.5em;
 	}
 
 	.image {

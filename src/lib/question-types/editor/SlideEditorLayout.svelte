@@ -72,59 +72,45 @@
 		{#if problem?.inTitle}
 			<div data-problem tabindex="-1"><ErrorMessage errorMessage={problem.text} /></div>
 		{/if}
-		<div class="media-cell">{@render media?.()}</div>
-	</div>
-	<div class="problem">
-		{#if problem && !problem.inTitle}
-			<div data-problem tabindex="-1"><ErrorMessage errorMessage={problem.text} /></div>
-		{/if}
+		{#if media}<div class="media-cell">{@render media()}</div>{/if}
 	</div>
 	{@render children?.()}
+	{#if problem && !problem.inTitle}
+		<div class="problem" data-problem tabindex="-1"><ErrorMessage errorMessage={problem.text} /></div>
+	{/if}
 	<p class="room" role="status">
 		{#if room !== undefined}{m.answers_left_out({ count: room })}{/if}
 	</p>
 </div>
 
 <style>
+	/* One column from the top down. Room to spare is below it, where nothing is torn apart by
+	   it, and the question stays where it is while answers come and go. */
 	.editor {
 		flex: 1;
 		display: flex;
 		flex-direction: column;
+		align-items: center;
 		gap: 0.6em;
 		padding: 0.6em 0.4em 0.4em;
-		align-items: center;
-		justify-content: space-between;
+	}
+
+	.editor > :global(*) {
+		width: 100%;
+		max-width: 36em;
+	}
+
+	/* On a large screen it is larger, and starts lower */
+	@media (min-width: 901px) {
+		.editor {
+			gap: 0.8em;
+			padding: clamp(0.6em, 14dvh - 4.75rem, 9dvh) 0.8em 1em;
+			font-size: clamp(1em, min(1.25vw, 2.2dvh), 1.3em);
+		}
 	}
 
 	[data-problem]:focus {
 		outline: none;
-	}
-
-	/* In the room above the answers, so that nothing moves as it comes and goes */
-	.problem {
-		width: 100%;
-		margin-top: auto;
-	}
-
-	.problem:empty {
-		display: none;
-	}
-
-	/* It does so with every answer added, until that is written: its room is kept, unless the
-	   window is so low that it would have to scroll for that */
-	@media (min-width: 901px) and (min-height: 750px) {
-		.editor:has(> :global([data-answers])) .problem {
-			display: block;
-			min-height: 1.85em;
-		}
-	}
-
-	/* No such room on a phone, where it is the end of the question */
-	@media (max-width: 900px) {
-		.problem {
-			order: 1;
-			margin-top: 0;
-		}
 	}
 
 	.room {
@@ -140,32 +126,22 @@
 	.header {
 		display: flex;
 		flex-direction: column;
-		gap: 0.5em;
-		width: 100%;
-		max-width: 32ch;
+		gap: inherit;
 	}
 
 	/* A large screen has the height for a picture worth looking at. */
-	@media (min-width: 900px) and (min-height: 850px) {
+	@media (min-width: 901px) {
 		.header {
-			max-width: 60dvh;
 			--image-max-height: 36dvh;
-		}
-
-		.title-cell {
-			max-width: 32ch;
-			margin-inline: auto;
 		}
 	}
 
 	.title-cell {
-		width: 100%;
 		text-align: center;
 	}
 
 	.media-cell {
 		display: flex;
 		justify-content: center;
-		width: 100%;
 	}
 </style>

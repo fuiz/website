@@ -1,13 +1,14 @@
-import type { PinShape } from '$lib/types';
+import type { PinPoint, PinShape, PinTool } from '$lib/types';
 
 /** The least a target can shrink to, of the picture's width or height */
 const SMALLEST = 0.04;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-type Box = { x: number; y: number; width: number; height: number };
+export type Box = { x: number; y: number; width: number; height: number };
 
-function boxOf(shape: PinShape): Box {
+/** The box around a target */
+export function boxOf(shape: PinShape): Box {
 	if ('Rectangle' in shape) {
 		// One dragged out backwards has negative sides
 		const { x, y, width, height } = shape.Rectangle;
@@ -78,4 +79,39 @@ export function resizeShape(shape: PinShape, dw: number, dh: number): PinShape {
 		width,
 		height
 	});
+}
+
+/** A corner of the box around a target, as whether it is the one at the right and at the bottom */
+export type Corner = { right: boolean; bottom: boolean };
+
+/** Takes a corner of a target to another point, with the one across from it staying in place. */
+export function pullCorner(shape: PinShape, { right, bottom }: Corner, to: PinPoint): PinShape {
+	const box = boxOf(shape);
+	const [farX, farY] = [box.x + box.width, box.y + box.height];
+	// Never past the other corner, nor out of the picture
+	const width = right
+		? clamp(to.x - box.x, SMALLEST, Math.max(SMALLEST, 1 - box.x))
+		: clamp(farX - to.x, SMALLEST, Math.max(SMALLEST, farX));
+	const height = bottom
+		? clamp(to.y - box.y, SMALLEST, Math.max(SMALLEST, 1 - box.y))
+		: clamp(farY - to.y, SMALLEST, Math.max(SMALLEST, farY));
+	return fitInto(shape, box, {
+		x: right ? box.x : farX - width,
+		y: bottom ? box.y : farY - height,
+		width,
+		height
+	});
+}
+
+/** The same spot as another kind of shape. What is drawn freehand can only be drawn. */
+export function asKind(shape: PinShape, kind: Exclude<PinTool, 'Polygon'>): PinShape {
+	const box = boxOf(shape);
+	if (kind === 'Rectangle') return { Rectangle: box };
+	return {
+		Ellipse: {
+			center: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+			radius_x: box.width / 2,
+			radius_y: box.height / 2
+		}
+	};
 }
