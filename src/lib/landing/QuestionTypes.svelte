@@ -193,9 +193,8 @@
 		padding-inline-start: 0.2em;
 	}
 
-	.sizes :global(.icon) {
+	.sizes :global(.symbol) {
 		padding: 0;
-		font-size: 1.3em;
 	}
 
 	.sizes :global(.text) {

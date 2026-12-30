@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
 	import { fade, fly } from 'svelte/transition';
+	import AnswerFace from '$lib/game/AnswerFace.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLook } from '$lib/presentation.svelte';
 	import { draftPicks, keepDraft } from '$lib/question-types/player/draft';
@@ -8,7 +9,7 @@
 	import { symbolFor } from '$lib/symbols';
 	import type { TextOrMedia } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
-	import FitText, { fitMetrics } from '$lib/ui/FitText.svelte';
+	import { fitMetrics } from '$lib/ui/FitText.svelte';
 	import Check from '~icons/ui/check';
 
 	let {
@@ -59,17 +60,15 @@
 					onclick={() => toggleIndex(index)}
 				>
 					{#if text}
-						<span class="row" data-spoken>
-							<span class={['checkbox', { checked: selectedIndices.has(index) }]}>
-								{#if selectedIndices.has(index)}
-									<Check height="1em" width="1em" />
-								{/if}
-							</span>
-							<span class="text" dir="auto"><FitText {text} metrics={fit} /></span>
-							<span class="icon">
-								<symbol.icon title={symbol.label()} height="1em" width="1em" />
-							</span>
-						</span>
+						<AnswerFace {index} {text} {fit}>
+							{#snippet checkbox()}
+								<span class={['checkbox', { checked: selectedIndices.has(index) }]}>
+									{#if selectedIndices.has(index)}
+										<Check height="1em" width="1em" />
+									{/if}
+								</span>
+							{/snippet}
+						</AnswerFace>
 					{:else}
 						<span class="tile" data-spoken>
 							<span class={['checkbox corner', { checked: selectedIndices.has(index) }]}>
@@ -193,14 +192,6 @@
 		}
 	}
 
-	.row {
-		height: 100%;
-		width: 100%;
-		display: flex;
-		align-items: center;
-		gap: 0.1em;
-	}
-
 	/* The icons fill the screen but never add to its height. */
 	.icons .grid-wrap {
 		container-type: size;
@@ -213,7 +204,6 @@
 		justify-content: center;
 		height: 1.5em;
 		width: 1.5em;
-		margin-inline-start: 0.2em;
 		border-radius: 0.3em;
 		border: 0.15em solid rgba(255, 255, 255, 0.85);
 		background: rgba(255, 255, 255, 0.15);
@@ -223,20 +213,6 @@
 	.checkbox.checked {
 		background: #ffffff;
 		color: var(--btn-deep);
-	}
-
-	.text {
-		height: 100%;
-		flex: 1;
-		display: flex;
-		justify-content: center;
-		align-items: center;
-		word-break: break-word;
-	}
-
-	.icon {
-		display: flex;
-		padding: 0.2em;
 	}
 
 	.tile {
@@ -259,7 +235,6 @@
 		position: absolute;
 		top: 0.3em;
 		inset-inline-start: 0.3em;
-		margin-inline-start: 0;
 	}
 
 	/* In sight below answers that run past the screen, as sending is easily missed there. */

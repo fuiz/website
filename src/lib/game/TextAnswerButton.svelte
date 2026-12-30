@@ -3,9 +3,10 @@
 	import { getLook } from '$lib/presentation.svelte';
 	import { symbolFor } from '$lib/symbols';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
-	import FitText, { type FitMetrics, longestWord } from '$lib/ui/FitText.svelte';
+	import { type FitMetrics, longestWord } from '$lib/ui/FitText.svelte';
 	import Check from '~icons/ui/check';
 	import Close from '~icons/ui/close';
+	import AnswerFace from './AnswerFace.svelte';
 
 	let {
 		index,
@@ -21,6 +22,7 @@
 		correct: boolean | undefined;
 		/** How many chose it, for screen readers: the chart says so to everyone else. */
 		count?: number | undefined;
+		/** Of all the answers, when the button is one to tap and fills the room it is given. */
 		fit?: FitMetrics;
 		/** For an answer that stays picked until pressed again. */
 		pressed?: boolean;
@@ -35,32 +37,28 @@
 
 <div class="root" data-keep="answer-{index}" data-appear={onclick ? undefined : index} style:--opacity={opacity}>
 	<FancyButton type="button" active={onclick !== undefined} {onclick} {pressed} palette={index} height="100%">
-		<span class="row" data-spoken>
-			<span class="icon">
-				<symbol.icon title={symbol.label()} height="1em" width="1em" />
-			</span>
-			<span class="text" dir="auto">
-				{#if fit}
-					<FitText text={answerText} metrics={fit} />
-				{:else}
-					<span
-						class="plain"
-						style:--longest={longestWord(answerText)}
-						>{answerText}</span
-					>
+		{#if fit}
+			<AnswerFace {index} text={answerText} {fit} />
+		{:else}
+			<span class="row" data-spoken>
+				<span class="symbol">
+					<symbol.icon title={symbol.label()} height="1.4em" width="1.4em" />
+				</span>
+				<span class="text" dir="auto">
+					<span class="plain" style:--longest={longestWord(answerText)}>{answerText}</span>
+				</span>
+				{#if correct === false}
+					<span class="icon">
+						<Close height="1em" title={m.wrong()} />
+					</span>
+				{:else if correct === true}
+					<span class="icon">
+						<Check height="1em" title={m.correct()} />
+					</span>
 				{/if}
+				{#if count !== undefined}<span class="sr-only">: {count}</span>{/if}
 			</span>
-			{#if correct === false}
-				<span class="icon">
-					<Close height="1em" title={m.wrong()} />
-				</span>
-			{:else if correct === true}
-				<span class="icon">
-					<Check height="1em" title={m.correct()} />
-				</span>
-			{/if}
-			{#if count !== undefined}<span class="sr-only">: {count}</span>{/if}
-		</span>
+		{/if}
 	</FancyButton>
 </div>
 
@@ -81,6 +79,12 @@
 	.icon {
 		display: flex;
 		padding: 0.2em;
+	}
+
+	/* What players look for on their phones, so as large as the button allows. */
+	.symbol {
+		display: flex;
+		padding-inline: 0.2em;
 	}
 
 	.text {

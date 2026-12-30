@@ -245,40 +245,7 @@
 		height: 100%;
 	}
 
-	/* Where there is no height for it above the name, as much on the other side of it. */
-	.tile :global(.row > .icon) {
-		font-size: 1.3em;
-	}
-
-	.tile :global(.row > .text) {
-		padding-inline-end: 1.82em;
-	}
-
-	/* The symbol above the name, as on the phones of a team: these are narrow. */
-	@container tile (height >= 5.5rem) {
-		.tile :global(.row) {
-			display: grid;
-			grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr);
-		}
-
-		.tile :global(.row > .icon) {
-			place-self: end center;
-			padding: 0 0 0.1em;
-			font-size: 2em;
-		}
-
-		.tile :global(.row > .text) {
-			width: 100%;
-			padding: 0;
-		}
-
-		.tile :global(.box > .text) {
-			margin-block: 0.1em auto;
-		}
-	}
-
 	.tile {
-		container: tile / size;
 		min-height: 0;
 		transition: opacity var(--quick) var(--ease-out);
 	}
