@@ -3,6 +3,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import OptionsBarLayout from '$lib/question-types/editor/OptionsBarLayout.svelte';
 	import { pointsMap, timeMap } from '$lib/question-types/editor/optionMaps';
+	import { isTrueFalse, trueFalsePairs } from '$lib/question-types/trueFalse';
 	import type { MultipleChoiceSlide } from '$lib/types';
 	import OptionsField from '$lib/ui/OptionsField.svelte';
 	import SportsScore from '~icons/ui/cup';
@@ -13,6 +14,15 @@
 	}: {
 		activeSlide: MultipleChoiceSlide;
 	} = $props();
+
+	/** With only true and false there is one to pick, unless it was set otherwise before */
+	let hasMode = $derived(
+		activeSlide.answer_mode === 'MultipleAnswers' ||
+			!isTrueFalse(
+				activeSlide.answers.map(({ content }) => content.Text),
+				trueFalsePairs()
+			)
+	);
 
 	function answerModeMap(v: 'SingleAnswer' | 'MultipleAnswers') {
 		return v === 'MultipleAnswers' ? m.multiple_answers() : m.single_answer();
@@ -47,6 +57,7 @@
 	>
 		{#snippet leading()}<SportsScore height="1em" />{/snippet}
 	</OptionsField>
+	{#if hasMode}
 	<OptionsField
 		id="mcq-answer-mode"
 		label={m.answer_mode()}
@@ -56,4 +67,5 @@
 			() => activeSlide.answer_mode ?? 'SingleAnswer', (mode) => (activeSlide.answer_mode = mode)
 		}
 	/>
+	{/if}
 </OptionsBarLayout>

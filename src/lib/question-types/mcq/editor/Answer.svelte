@@ -15,6 +15,7 @@
 		index,
 		count,
 		attention = false,
+		fixed = false,
 		onmove,
 		onclick
 	}: {
@@ -24,6 +25,8 @@
 		/** The answers there are */
 		count: number;
 		attention?: boolean;
+		/** Whether it stays in its place among the answers, and can't be taken away */
+		fixed?: boolean;
 		/** Moves the answer to another place */
 		onmove: (to: number) => void;
 		onclick?: () => void;
@@ -32,7 +35,7 @@
 
 <FancyButton palette={index} active={false} height="100%">
 	<span class="row">
-		{#if count > 1}
+		{#if count > 1 && !fixed}
 			<MoveGrip {index} {count} text={content.Text} {onmove} />
 		{/if}
 		<span class="check-cell">
@@ -50,13 +53,15 @@
 			lightText
 			maxLength={limits.fuiz.maxAnswerTextLength}
 		/>
-		<IconButton
-			alt={m.delete_answer()}
-			label={`${m.delete_answer()}: ${content.Text || index + 1}`}
-			{onclick}
-		>
-			<DeleteOutline height="1.25em" />
-		</IconButton>
+		{#if !fixed}
+			<IconButton
+				alt={m.delete_answer()}
+				label={`${m.delete_answer()}: ${content.Text || index + 1}`}
+				{onclick}
+			>
+				<DeleteOutline height="1.25em" />
+			</IconButton>
+		{/if}
 	</span>
 </FancyButton>
 
