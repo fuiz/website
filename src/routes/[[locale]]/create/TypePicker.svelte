@@ -60,7 +60,7 @@
 	}
 </script>
 
-<Modal bind:this={modal} width="min(72em, calc(100vw - 2em))" labelledby="type-picker-title">
+<Modal bind:this={modal} width="min(72em, calc(100vw - var(--safe-x) - 2em))" labelledby="type-picker-title">
 	<div class="head">
 		<h2 class="modal-title" id="type-picker-title">{heading}</h2>
 		<IconButton alt={m.close()} padding="0.3em" onclick={() => modal?.close()}>

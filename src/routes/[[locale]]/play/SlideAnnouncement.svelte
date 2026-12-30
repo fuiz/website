@@ -56,7 +56,7 @@
 	   leaving, which goes again when messages come in a burst and the splash is wanted anew. */
 	.exit-wrap:global([inert]) {
 		position: fixed;
-		inset: 0;
+		inset: var(--safe);
 		z-index: 5;
 		visibility: hidden;
 	}

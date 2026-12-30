@@ -121,8 +121,8 @@
 		color: inherit;
 		inset: unset;
 		position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
-		min-width: min(18em, 100vw - 1em);
-		max-width: calc(100vw - 1em);
+		min-width: min(18em, 100vw - var(--safe-x) - 1em);
+		max-width: calc(100vw - var(--safe-x) - 1em);
 		box-sizing: border-box;
 		box-shadow:
 			0 1px 3px color-mix(in srgb, var(--shadow-color) 12%, transparent),

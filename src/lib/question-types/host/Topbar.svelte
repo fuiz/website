@@ -194,7 +194,7 @@
 
 <Modal
 	bind:this={responsesModal}
-	width="min(46ch, calc(100vw - 2em))"
+	width="min(46ch, calc(100vw - var(--safe-x) - 2em))"
 	labelledby="responses-title"
 	onclose={() => {
 		reading = false;
@@ -315,6 +315,16 @@
 			background: var(--surface-container-low);
 			/* In line with the timer below, border included */
 			padding-inline: calc(0.4em - 1px);
+		}
+
+		/* A bar from edge to edge, also around a phone's camera */
+		.topbar::before {
+			content: '';
+			position: absolute;
+			z-index: -1;
+			inset: calc(var(--beyond, 0) * -1 * var(--safe-top)) calc(var(--beyond, 0) * -1 * var(--safe-right))
+				0 calc(var(--beyond, 0) * -1 * var(--safe-left));
+			background: inherit;
 		}
 	}
 

@@ -174,6 +174,17 @@
 	}
 
 	:root {
+		/* What a phone's camera, rounded corners and home bar take of each side of the screen.
+		   The page as a whole keeps clear of it, so only what is placed on the screen itself
+		   has to, and backgrounds go on under it. */
+		--safe-top: env(safe-area-inset-top, 0px);
+		--safe-right: env(safe-area-inset-right, 0px);
+		--safe-bottom: env(safe-area-inset-bottom, 0px);
+		--safe-left: env(safe-area-inset-left, 0px);
+		--safe: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+		--safe-x: calc(var(--safe-left) + var(--safe-right));
+		--safe-y: calc(var(--safe-top) + var(--safe-bottom));
+
 		/* The browser's own parts, like scrollbars, go dark with the device too. */
 		color-scheme: light dark;
 
@@ -527,6 +538,8 @@
 	}
 
 	:global(html) {
+		box-sizing: border-box;
+		padding: var(--safe);
 		background: var(--surface);
 		/* No rubber-band past the page edges: it shows a plain strip above the home page's
 		   gradient, and pull-to-refresh can drop a player out of a running game. */

@@ -31,11 +31,12 @@
 		position: fixed;
 		z-index: 10;
 		/* at the bottom, as the top holds the game code and the player's name */
-		inset-block-end: calc(0.8em + env(safe-area-inset-bottom));
-		inset-inline: 0;
+		inset-block-end: calc(0.8em + var(--safe-bottom));
+		left: var(--safe-left);
+		right: var(--safe-right);
 		margin-inline: auto;
 		width: max-content;
-		max-width: calc(100% - 2em);
+		max-width: calc(100% - var(--safe-x) - 2em);
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;

@@ -83,7 +83,7 @@
 		display: grid;
 		grid-template-columns: auto auto;
 		/* Only zoomed in is a screen too short for the whole list. */
-		max-height: calc(100dvh - 5em);
+		max-height: calc(100dvh - var(--safe-y) - 5em);
 		overflow: auto;
 	}
 

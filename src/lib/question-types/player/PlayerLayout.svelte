@@ -58,7 +58,9 @@
 		const sign = node.querySelector('.placard')?.getBoundingClientRect();
 		if (!sign) return;
 		const box = node.getBoundingClientRect();
-		floodFrom = `${sign.left + sign.width / 2 - box.left}px ${sign.top + sign.height / 2 - box.top}px`;
+		const x = sign.left + sign.width / 2 - box.left;
+		const y = sign.top + sign.height / 2 - box.top;
+		floodFrom = `calc(${x}px + var(--beyond-left)) calc(${y}px + var(--beyond-top))`;
 	}
 
 	let viewingAt = $derived(
@@ -108,6 +110,7 @@
 
 <style>
 	.page {
+		--beyond: 1;
 		position: relative;
 		height: 100%;
 		display: flex;
@@ -118,7 +121,7 @@
 	   messages come in a burst, the same screen may be wanted again before it is gone. */
 	.page:global([inert]) {
 		position: fixed;
-		inset: 0;
+		inset: var(--safe);
 		z-index: 5;
 	}
 

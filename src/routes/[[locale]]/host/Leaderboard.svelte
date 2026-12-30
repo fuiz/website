@@ -156,7 +156,7 @@
 	/* On its way out, over the next screen, by the attribute it has until it is gone. */
 	.screen:global([inert]) {
 		position: fixed;
-		inset: 0;
+		inset: var(--safe);
 		z-index: 5;
 	}
 

@@ -59,7 +59,7 @@
 	   attribute it has while leaving, which goes again if the splash is wanted anew meanwhile. */
 	.exit-wrap:global([inert]) {
 		position: fixed;
-		inset: 0;
+		inset: var(--safe);
 		z-index: 5;
 		visibility: hidden;
 		pointer-events: none;

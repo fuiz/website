@@ -16,7 +16,8 @@
 		/**
 		 * Fixed to the screen, so the symbols stay the same size and in the same place
 		 * however long the page is and as it scrolls. Off where the background only
-		 * covers part of the screen, and the flood is placed within that part.
+		 * covers part of the screen, and the flood is placed within that part. A page that
+		 * does fill the screen sets --beyond, so that it goes on behind a phone's camera.
 		 */
 		pinned?: boolean;
 		children?: Snippet;
@@ -56,7 +57,10 @@
 
 	.backdrop {
 		background-color: var(--surface);
-		inset: 0;
+		--beyond-top: calc(var(--beyond, 0) * var(--safe-top));
+		--beyond-left: calc(var(--beyond, 0) * var(--safe-left));
+		inset: calc(-1 * var(--beyond-top)) calc(var(--beyond, 0) * -1 * var(--safe-right))
+			calc(var(--beyond, 0) * -1 * var(--safe-bottom)) calc(-1 * var(--beyond-left));
 		position: absolute;
 		overflow: hidden;
 		z-index: -1;

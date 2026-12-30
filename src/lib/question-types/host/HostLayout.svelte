@@ -43,7 +43,7 @@
 	}
 </script>
 
-<div class="root">
+<div class={['root', { filling: inGame }]}>
 	<!-- The background sits behind the top bar too, so it shows around the floating pill.
 	     Not pinned to the screen, as the home page shows a slide inside a card. -->
 	<NiceBackground pinned={false}>
@@ -72,6 +72,16 @@
 		overflow: clip;
 	}
 
+	/* What is cut off at its edges is cut off at those of the screen. */
+	.root.filling {
+		--beyond: 1;
+		box-sizing: border-box;
+		height: calc(100% + var(--safe-y));
+		margin: calc(-1 * var(--safe-top)) calc(-1 * var(--safe-right)) calc(-1 * var(--safe-bottom))
+			calc(-1 * var(--safe-left));
+		padding: var(--safe);
+	}
+
 	.column {
 		height: 100%;
 		display: flex;
@@ -80,6 +90,17 @@
 
 	.column.scrolls {
 		overflow: hidden auto;
+	}
+
+	/* What scrolls goes on to the edges of the screen as well. */
+	.filling .column.scrolls {
+		box-sizing: border-box;
+		position: relative;
+		top: calc(-1 * var(--safe-top));
+		height: calc(100% + var(--safe-y));
+		margin-left: calc(-1 * var(--safe-left));
+		margin-right: calc(-1 * var(--safe-right));
+		padding: var(--safe);
 	}
 
 	/* The slide grows with the screen, so a projector shows larger text and not just

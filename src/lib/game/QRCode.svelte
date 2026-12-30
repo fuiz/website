@@ -129,7 +129,7 @@
 		max-height: none;
 		/* As while it is open, so that it stays put while closing. */
 		position: fixed;
-		inset: 0;
+		inset: var(--safe);
 		margin: auto;
 		/* The code comes from beside the dialog. */
 		overflow: visible;

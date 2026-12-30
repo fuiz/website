@@ -137,7 +137,7 @@
 		inset: 0;
 		overflow: hidden;
 		border: none;
-		padding: 0;
+		padding: var(--safe);
 		margin: 0;
 		width: 100vw;
 		height: 100dvh;
@@ -157,6 +157,11 @@
 
 	.close {
 		opacity: 0;
+	}
+
+	.close:dir(rtl) {
+		right: auto;
+		left: calc(var(--safe-left) + 0.5em);
 	}
 
 	.viewer[open] .close {
@@ -198,8 +203,8 @@
 
 	.close {
 		position: absolute;
-		top: 0.5em;
-		inset-inline-end: 0.5em;
+		top: calc(var(--safe-top) + 0.5em);
+		right: calc(var(--safe-right) + 0.5em);
 		appearance: none;
 		border: none;
 		font: inherit;

@@ -57,6 +57,8 @@
 
 	/** The address to type, in parts so that a narrow screen breaks it between them. */
 	let joinUrl = $derived((env.PUBLIC_DISPLAY_PLAY_URL + localizeHref('/play')).split('/'));
+	/** In letters, of the parts it can be broken between, each with its slash */
+	let longestPart = $derived(Math.max(...joinUrl.map((part) => part.length + 1)));
 
 	let actualUrl = $derived(env.PUBLIC_PLAY_URL + localizeHref('/play?code=' + code));
 
@@ -485,12 +487,12 @@
 <Audio audioUrl={bee3} volumeOn={bindableGameInfo.volumeOn} />
 <main class="container" out:leave|global>
 	<!-- The background sits behind the header too, so the waiting room reads as one surface. -->
-	<NiceBackground>
+	<NiceBackground pinned={false}>
 		<div class={['lobby', stage, { open: open && more > 0 }]} bind:this={lobby}>
 			{#if stage !== 'empty'}<div class="code-back ticket" bind:this={codeBack}></div>{/if}
 			<h1 class="join-info" data-spoken data-appear data-keep={stage === 'empty' ? 'join-large' : 'join'}>
 				{m.join_at()}
-				<span class="join-url" dir="ltr">{#each joinUrl as part, i (i)}<span class="url-part">{part}{i < joinUrl.length - 1 ? '/' : ''}</span><wbr />{/each}</span>
+				<span class="join-url" dir="ltr" style:--longest={longestPart}>{#each joinUrl as part, i (i)}<span class="url-part">{part}{i < joinUrl.length - 1 ? '/' : ''}</span><wbr />{/each}</span>
 			</h1>
 			<div class="code-block">
 				{#if stage === 'empty'}<div class="code-back" bind:this={codeBack}></div>{/if}
@@ -607,16 +609,17 @@
 <style>
 	/* Grows with the screen, as the slides do. */
 	.container {
+		--beyond: 1;
 		height: 100%;
 		/* Stays the screen's height however many players there are. */
-		container-type: size;
+		container: lobby / size;
 		font-size: clamp(1em, min(1.5625vw, 2.78vh), 2.4em);
 	}
 
 	/* On its way out, over the next screen, by the attribute it has until it is gone. */
 	.container:global([inert]) {
 		position: fixed;
-		inset: 0;
+		inset: var(--safe);
 		z-index: 5;
 	}
 
@@ -624,13 +627,21 @@
 	   differently, and each part glides to its new place when the stage
 	   changes. */
 	.lobby {
-		height: 100%;
+		--room-y: 0.6em;
+		--room-x: 0.8em;
+		/* To the edges of the screen, so that what scrolls isn't cut off before them */
+		position: relative;
+		top: calc(-1 * var(--safe-top));
+		height: calc(100% + var(--safe-y));
+		margin-left: calc(-1 * var(--safe-left));
+		margin-right: calc(-1 * var(--safe-right));
 		box-sizing: border-box;
 		display: grid;
 		/* The sides give way to the code block rather than push the screen wider. */
 		grid-template-columns: minmax(0, 1fr) auto auto;
 		gap: 0.4em 0.8em;
-		padding: 0.6em 0.8em;
+		padding: calc(var(--safe-top) + var(--room-y)) calc(var(--safe-right) + var(--room-x))
+			calc(var(--safe-bottom) + var(--room-y)) calc(var(--safe-left) + var(--room-x));
 		/* What is behind the way in stays above the page's own background. */
 		isolation: isolate;
 		/* What doesn't fit scrolls with the whole screen, like any page. */
@@ -672,7 +683,7 @@
 	.join-info {
 		grid-area: join;
 		align-self: center;
-		justify-self: start;
+		container-type: inline-size;
 		margin: 0;
 		/* Starts where the picture of the player count under it does. */
 		padding: 0.2em 0.1em;
@@ -681,14 +692,15 @@
 	}
 
 	.empty .join-info {
-		justify-self: center;
 		text-align: center;
 		font-size: 2.4em;
 	}
 
-	/* On a line of its own before it is broken. */
+	/* On a line of its own before it is broken, and smaller before one of its parts is. */
 	.join-url {
+		--size: 1em;
 		display: inline-block;
+		font-size: clamp(0.6em, 100cqi / (var(--longest) * 0.7), var(--size));
 		font-family: var(--alternative-font);
 		font-weight: 800;
 		overflow-wrap: anywhere;
@@ -710,8 +722,8 @@
 	}
 
 	:where(.lobby:not(.empty)) .join-url {
+		--size: 1.25em;
 		display: block;
-		font-size: 1.25em;
 		margin-top: 0.1em;
 		/* Written from the left, but in its place on the side the page starts from. */
 		text-align: match-parent;
@@ -1063,10 +1075,11 @@
 		gap: 0.25em;
 	}
 
-	/* Between a phone and a wide screen, the code block with its QR code
+	/* Sizes are those of the lobby, which a phone's camera leaves less than the screen.
+	   Between a phone and a wide screen, the code block with its QR code
 	   leaves too little room beside it for the way in, so with players in,
 	   it takes a row of its own under it, on the same ticket. */
-	@media (700px < width < 1000px), (480px <= width <= 700px) and (height <= 480px) {
+	@container lobby (700px < width < 1000px) or ((480px <= width <= 700px) and (height <= 480px)) {
 		.lobby.few,
 		.lobby.group,
 		.lobby.many,
@@ -1100,7 +1113,7 @@
 	}
 
 	/* A little narrower than it needs at full size, it is all a size down. */
-	@media (1000px <= width < 1200px) {
+	@container lobby (1000px <= width < 1200px) {
 		.lobby:not(.empty) .join-info {
 			font-size: 1.12em;
 		}
@@ -1112,7 +1125,7 @@
 
 	/* Once teams form, everyone is in: a small code fits beside the rest, and leaves the
 	   teams the row it took. */
-	@media (700px < width < 1000px) {
+	@container lobby ((700px < width < 1000px) and (height > 480px)) or (840px < width < 1000px) {
 		.lobby.rosters {
 			grid-template-columns: minmax(0, 1fr) auto auto;
 			grid-template-rows: auto auto 1fr;
@@ -1127,8 +1140,9 @@
 		}
 	}
 
-	/* So does a phone held sideways, which has no height for that row at any time. */
-	@media (700px < width < 1000px) and (height <= 480px) {
+	/* So does a large phone held sideways, which has no height for that row at any time. A
+	   smaller one has no width for the address without it. */
+	@container lobby (840px < width < 1000px) and (height <= 480px) {
 		.lobby.few,
 		.lobby.group,
 		.lobby.many {
@@ -1147,16 +1161,20 @@
 		.lobby:is(.few, .group, .many) .join-info {
 			font-size: 1.1em;
 		}
+
+		.lobby:not(.empty) .start-button {
+			min-width: 6em;
+		}
 	}
 
-	@media (700px < width < 900px) {
+	@container lobby ((700px < width < 900px) and (height > 480px)) or (840px < width < 900px) {
 		.lobby.rosters .join-info {
 			font-size: 1.1em;
 		}
 	}
 
 	/* On a phone held sideways, empty, everything is on screen without scrolling. */
-	@media (height <= 480px) {
+	@container lobby (height <= 480px) {
 		.empty .join-info {
 			font-size: 1.5em;
 		}
@@ -1172,10 +1190,10 @@
 		}
 	}
 
-	@media (width <= 700px) and (height <= 480px) {
+	@container lobby (width <= 840px) and (height <= 480px) {
 		.lobby {
 			gap: 0.2em 1em;
-			padding-block: 0.3em;
+			--room-y: 0.3em;
 		}
 
 		.start-button {
@@ -1189,12 +1207,13 @@
 	}
 
 	/* On a narrow screen the parts stack in one column. */
-	@media (width < 480px), (width <= 700px) and (height > 480px) {
+	@container lobby (width < 480px) or ((width <= 700px) and (height > 480px)) {
 		.lobby,
 		.lobby.empty {
 			grid-template-columns: minmax(0, 1fr);
 			gap: 0.5em;
-			padding: 0.4em;
+			--room-y: 0.4em;
+			--room-x: 0.4em;
 		}
 
 		/* Room for a finger. */
@@ -1269,7 +1288,7 @@
 		}
 
 		/* A short phone keeps the line at the bottom on the screen. */
-		@media (height < 700px) {
+		@container lobby (height < 700px) {
 			.empty .code-block {
 				--qr-size: min(70vw, 24vh);
 			}

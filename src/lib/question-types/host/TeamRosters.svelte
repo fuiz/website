@@ -36,7 +36,7 @@
 	let teams = $derived(teamRosters?.list);
 </script>
 
-<Modal bind:this={modal} width="min({(teams?.length ?? 0) > 4 ? 90 : 52}ch, calc(100vw - 2em))" labelledby="{id}-title" {onclose}>
+<Modal bind:this={modal} width="min({(teams?.length ?? 0) > 4 ? 90 : 52}ch, calc(100vw - var(--safe-x) - 2em))" labelledby="{id}-title" {onclose}>
 	<h2 class="modal-title" id="{id}-title">{m.team_rosters()}</h2>
 	{#if !teams}
 		<div class="empty">{m.loading_teams()}</div>

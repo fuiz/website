@@ -3,7 +3,7 @@
 
 	let {
 		children,
-		width = 'min(35ch, calc(100vw - 2em))',
+		width = 'min(35ch, calc(100vw - var(--safe-x) - 2em))',
 		labelledby = undefined,
 		label = undefined,
 		onclose
@@ -70,7 +70,7 @@
 		/* Said here too, as only an open dialog is fixed in some browsers: one that is closing
 		   would jump. */
 		position: fixed;
-		inset: 0;
+		inset: var(--safe);
 		height: fit-content;
 		/* The fill and shadow set the dialog apart. The transparent border only shows up
 		   in forced-colors mode, which drops backgrounds and would otherwise leave the
@@ -80,7 +80,7 @@
 		padding: 1em;
 		margin: auto;
 		width: var(--modal-width);
-		max-height: calc(100dvh - 2em);
+		max-height: calc(100dvh - var(--safe-y) - 2em);
 		/* Tall content (the slide picker) scrolls inside the dialog rather than
 		   spilling past it. */
 		overflow-y: auto;

@@ -545,7 +545,7 @@
 	}
 
 	.root {
-		min-height: 100dvh;
+		min-height: calc(100dvh - var(--safe-y));
 		background: var(--surface);
 		display: flex;
 		flex-direction: column;
@@ -566,7 +566,7 @@
 
 	.problem {
 		position: sticky;
-		top: 0;
+		top: var(--safe-top);
 		z-index: 1;
 		padding: 0.4em 0.7em;
 		background: var(--surface-container-low);

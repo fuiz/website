@@ -229,7 +229,7 @@
 
 	.preview {
 		position: sticky;
-		top: 1em;
+		top: calc(var(--safe-top) + 1em);
 		display: flex;
 		flex-direction: column;
 		gap: 0.6em;

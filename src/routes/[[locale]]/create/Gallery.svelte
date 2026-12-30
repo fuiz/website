@@ -665,7 +665,7 @@
 	.selbar-wrap {
 		--bar: 2.1em;
 		position: sticky;
-		top: calc(var(--bar) + 0.4em);
+		top: calc(var(--safe-top) + var(--bar) + 0.4em);
 		z-index: 5;
 		height: 0;
 		/* The gap of the column, which this shouldn't add to */

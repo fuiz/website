@@ -162,7 +162,7 @@
 	   messages come in a burst, the same screen may be wanted again before it is gone. */
 	.screen:global([inert]) {
 		position: fixed;
-		inset: 0;
+		inset: var(--safe);
 		z-index: 5;
 	}
 

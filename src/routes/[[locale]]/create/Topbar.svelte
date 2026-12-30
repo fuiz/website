@@ -306,7 +306,7 @@
 		flex-direction: column;
 		width: max-content;
 		box-sizing: border-box;
-		max-width: min(28em, 100vw - 2em);
+		max-width: min(28em, 100vw - var(--safe-x) - 2em);
 		/* On a very small window it scrolls rather than running off */
 		max-height: calc(100% - 1em);
 		overflow-y: auto;

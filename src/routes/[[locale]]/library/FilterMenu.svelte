@@ -55,7 +55,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.2em;
-		max-width: min(16em, 100vw - 2.5em);
+		max-width: min(16em, 100vw - var(--safe-x) - 2.5em);
 		padding-block: 0.35em;
 		padding-inline: 0.8em 0.5em;
 		border: 1px solid var(--outline);
@@ -93,7 +93,7 @@
 		margin: 0.3em 0;
 		padding: 0.6em;
 		width: max-content;
-		max-width: min(26em, calc(100vw - 2em));
+		max-width: min(26em, calc(100vw - var(--safe-x) - 2em));
 		/* All of it on the screen: no taller than the room there, on the side with more of it */
 		position-try-order: most-height;
 		max-height: min(24em, 100% - 0.6em);

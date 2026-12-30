@@ -321,7 +321,7 @@
 			grid-row: 2;
 			/* The question list is the long thing here, so the actions follow it down. */
 			position: sticky;
-			top: 0.5em;
+			top: calc(var(--safe-top) + 0.5em);
 		}
 	}
 

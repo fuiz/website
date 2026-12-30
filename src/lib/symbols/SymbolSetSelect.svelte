@@ -145,7 +145,7 @@
 		margin: 0.3em 0;
 		padding: 0.3em;
 		box-sizing: border-box;
-		max-width: calc(100vw - 1em);
+		max-width: calc(100vw - var(--safe-x) - 1em);
 		background: var(--surface-container-high);
 		/* Only visible in forced-colors mode, where the fill is dropped. */
 		border: 1px solid transparent;

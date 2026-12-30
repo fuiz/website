@@ -442,8 +442,8 @@
 		box-sizing: border-box;
 		/* Stays beside a slide longer than the window */
 		position: sticky;
-		top: 0;
-		max-height: calc(100dvh - var(--bar));
+		top: var(--safe-top);
+		max-height: calc(100dvh - var(--bar) - var(--safe-bottom));
 	}
 
 	.slides-wrap {
@@ -567,6 +567,8 @@
 			gap: 0.4em;
 			grid-row: 3;
 			grid-column: 1 / -1;
+			/* The questions stay above a phone's home bar, and these below the screen */
+			margin-top: var(--safe-bottom);
 			padding: 0 0.4em 0.4em;
 		}
 
@@ -618,7 +620,7 @@
 	/* A field gone to by the keyboard stops above the buttons, not behind them. */
 	@media only screen and (max-width: 900px) {
 		:global(html:has(#sidebar)) {
-			scroll-padding-bottom: 5em;
+			scroll-padding-bottom: calc(5em + var(--safe-bottom));
 		}
 	}
 </style>
