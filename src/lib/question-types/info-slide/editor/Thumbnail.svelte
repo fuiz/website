@@ -21,13 +21,13 @@
 
 <style>
 	.body {
-		padding: 0.2em 0.4em 0.3em;
-		font-size: 0.55em;
+		padding: 0 0.4em 0.2em;
+		font-size: 0.6em;
 		line-height: 1.3;
 		opacity: 0.7;
 		display: -webkit-box;
-		-webkit-line-clamp: 4;
-		line-clamp: 4;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
 	}

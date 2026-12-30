@@ -45,6 +45,7 @@
 			bind:value={slide.title}
 			placeholder={m.question_text()}
 			id="question_title"
+			centered
 			required={false}
 			disabled={false}
 			maxLength={limits.fuiz.slider.maxTitleLength}
@@ -79,6 +80,7 @@
 			<Textfield
 				id="slider_unit"
 				placeholder={m.unit()}
+				name="above"
 				hint={m.unit_placeholder()}
 				required={false}
 				disabled={false}
@@ -125,8 +127,7 @@
 	.fields {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
-		/* Room between rows for the names on the fields' borders. */
-		gap: 0.8em 0.5em;
+		gap: 0.6em 0.5em;
 	}
 
 	/* Numbers are short enough for two to a line on a phone. */

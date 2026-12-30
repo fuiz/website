@@ -96,6 +96,7 @@
 		<Textfield
 			bind:value={title}
 			placeholder={m.fuiz_title()}
+			centered
 			required={false}
 			id="title"
 			disabled={false}
@@ -209,7 +210,7 @@
 	}
 
 	.title-wrap {
-		--label-bg: var(--surface-container-low);
+		--field-weight: 600;
 		flex: 1;
 		max-width: 40ch;
 		min-width: 12ch;

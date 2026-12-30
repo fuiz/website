@@ -32,12 +32,12 @@
 		gap: 0.4em;
 		max-width: 100%;
 		box-sizing: border-box;
-		margin: 0.2em 0 0.15em;
+		margin: 0.15em 0 0.2em;
 		padding: 0.3em 0.6em 0.3em 0.45em;
-		border: 0.1em solid var(--btn-deep);
+		border: 0.1em solid transparent;
 		border-radius: 0.5em;
 		background: var(--btn-bg);
-		box-shadow: 0 0.15em 0 var(--btn-deep);
+		box-shadow: 0 0.2em 0 var(--btn-deep);
 		color: var(--btn-fg, #fff);
 		font-weight: 600;
 		text-align: start;

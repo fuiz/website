@@ -52,20 +52,24 @@
 			bind:value={slide.title}
 			placeholder={m.question_text()}
 			id="question_title"
+			centered
 			required={false}
 			disabled={false}
 			maxLength={limits.fuiz.typeAnswer.maxTitleLength}
 		/>
 	{/snippet}
 	<div class="answers" bind:this={answers} {@attach answerList(list)}>
-		<Textfield
-			id="from"
-			placeholder={m.from()}
-			disabled={false}
-			required={false}
-			bind:value={slide.axis_labels.from}
-			maxLength={limits.fuiz.order.maxLabelLength}
-		/>
+		<div class="end">
+			<Textfield
+				id="from"
+				placeholder={m.from()}
+				name="beside"
+				disabled={false}
+				required={false}
+				bind:value={slide.axis_labels.from}
+				maxLength={limits.fuiz.order.maxLabelLength}
+			/>
+		</div>
 		{#each slide.answers as answer, index (answer.id)}
 			<div class="answer-row" in:appear out:vanish animate:glide>
 				<MoveButtons
@@ -102,14 +106,17 @@
 			</QuietButton>
 		{/if}
 
-		<Textfield
-			id="to"
-			placeholder={m.to()}
-			disabled={false}
-			required={false}
-			bind:value={slide.axis_labels.to}
-			maxLength={limits.fuiz.order.maxLabelLength}
-		/>
+		<div class="end">
+			<Textfield
+				id="to"
+				placeholder={m.to()}
+				name="beside"
+				disabled={false}
+				required={false}
+				bind:value={slide.axis_labels.to}
+				maxLength={limits.fuiz.order.maxLabelLength}
+			/>
+		</div>
 	</div>
 </SlideEditorLayout>
 
@@ -150,9 +157,10 @@
 		align-items: center;
 	}
 
-	/* Its name sits on the border, which would touch the button above */
-	.answers > :global(:last-child) {
-		margin-top: 0.4em;
+	/* Named under the arrows, with the field over the answers */
+	.end {
+		--name-width: 3.2em;
+		padding-inline-end: 1.7em;
 	}
 
 	/* More of the bin to hit with a finger than its drawing */

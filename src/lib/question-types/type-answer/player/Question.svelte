@@ -55,6 +55,7 @@
 	<Textfield
 		id="answer"
 		placeholder={m.answer_text()}
+		centered
 		required={false}
 		disabled={false}
 		maxLength={limits.fuiz.maxAnswerTextLength}

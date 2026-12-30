@@ -128,7 +128,9 @@
 							bind:value={term}
 							placeholder={m.search()}
 							inputmode="search"
-						/>
+						>
+							{#snippet leading()}<Search height="1.1em" width="1.1em" aria-hidden="true" />{/snippet}
+						</Textfield>
 					</search>
 				{/if}
 				<p class="sr-only" role="status">{shown?.length ? '' : m.no_reports_found()}</p>

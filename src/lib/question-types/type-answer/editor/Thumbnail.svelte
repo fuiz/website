@@ -15,7 +15,7 @@
 </script>
 
 <ThumbnailLayout title={slide.title} media={slide.media} {warning}>
-	<div class={['bars', { pairs: slide.answers.length > 4 }]}>
+	<div class="bars">
 		{#each slide.answers.slice(0, 8) as answer, i (answer.id)}
 			<div class={['bar', paletteClass(i)]}></div>
 		{/each}
@@ -25,13 +25,9 @@
 <style>
 	.bars {
 		display: grid;
+		grid-template-columns: 1fr 1fr;
 		gap: 0.2em;
 		padding: 0.2em;
-	}
-
-	/* More would leave no room for the question and its picture */
-	.pairs {
-		grid-template-columns: 1fr 1fr;
 	}
 
 	.bar {

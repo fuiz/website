@@ -272,7 +272,9 @@
 	@starting-style {
 		.submit :global(button:disabled .front) {
 			background-color: var(--primary);
-			border-color: color-mix(in srgb, var(--primary) 80%, black);
+			box-shadow:
+				inset 0 0 0 0.1em transparent,
+				inset 0 -0.1em color-mix(in srgb, var(--primary) 80%, black);
 		}
 
 		.submit :global(button:disabled .back) {

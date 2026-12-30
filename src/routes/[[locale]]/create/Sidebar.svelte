@@ -9,14 +9,11 @@
 	import { trueFalsePairs } from '$lib/question-types/trueFalse';
 	import type { Slide } from '$lib/types';
 	import { newId } from '$lib/typing';
-	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import { plainCopy } from '$lib/util';
 	import Add from '~icons/ui/add';
-	import ChevronLeft from '~icons/ui/chevron-left';
-	import ChevronRight from '~icons/ui/chevron-right';
-	import FirstPage from '~icons/ui/first';
-	import LastPage from '~icons/ui/last';
+	import Bin from '~icons/ui/bin';
+	import Copy from '~icons/ui/copy';
 	import { changeSlide, type Forms, isDragged, slideKind } from './convert';
 	import type { SlideTemplate } from './slideTemplates';
 	import Thumbnail from './Thumbnail.svelte';
@@ -110,7 +107,7 @@
 	}
 
 	let section = $state<HTMLElement>();
-	let stripHeight = $state(0);
+	let actionsHeight = $state(0);
 
 	let nav = $state<HTMLElement>();
 	let navHeight = $state(0);
@@ -132,9 +129,6 @@
 		await changeSelected(index);
 		window.scrollTo({ top: 0 });
 	}
-
-	/** Whether the list is a strip below the question, as on a phone */
-	const isStrip = () => matchMedia('(max-width: 900px)').matches;
 
 	function focusSelected() {
 		document
@@ -169,20 +163,22 @@
 		const left = offsetLeft - section.scrollLeft;
 		section.scrollBy({
 			top: clamp(top + offsetHeight - section.clientHeight, 0, top),
-			left: clamp(left + offsetWidth - section.clientWidth, 0, left),
+			// On a phone with the next one beside it
+			left: clamp(left + 2 * offsetWidth - section.clientWidth, 0, left - offsetWidth),
 			behavior: along && !isStill() ? 'smooth' : 'instant'
 		});
 	}
 
-	let strip = $state<HTMLElement>();
+	let actions = $state<HTMLElement>();
 
 	/**
-	 * On a phone the strip stays under the finger, however long what is above it becomes. It is
-	 * at the end of the page, so that is measured from there; out of view it isn't what counts.
+	 * On a phone the buttons at the end of the page stay under the finger, however long what is
+	 * above them becomes, so that is measured from there; out of view they aren't what counts.
 	 */
-	async function keepStrip(change: () => Promise<void>) {
+	async function keepActions(change: () => Promise<void>) {
 		const { documentElement: page } = document;
-		const isInView = isStrip() && strip && strip.getBoundingClientRect().top < innerHeight - 1;
+		const isInView =
+			actionsHeight > 0 && actions && actions.getBoundingClientRect().top < innerHeight - 1;
 		const toEnd = page.scrollHeight - window.scrollY;
 		await change();
 		if (isInView) window.scrollTo({ top: page.scrollHeight - toEnd, behavior: 'instant' });
@@ -191,7 +187,7 @@
 	// The notice about a deleted question comes and goes above it.
 	$effect.pre(() => {
 		void deleted;
-		untrack(() => keepStrip(tick));
+		untrack(() => keepActions(tick));
 	});
 
 	// A slide opened by its number may be far down the list.
@@ -199,7 +195,7 @@
 
 	let picker = $state<TypePicker>();
 	async function remove(index: number) {
-		await keepStrip(async () => {
+		await keepActions(async () => {
 			slides.splice(index, 1);
 			if (index <= selectedSlideIndex) selectedSlideIndex = Math.max(0, selectedSlideIndex - 1);
 			await ondeleted();
@@ -208,6 +204,15 @@
 			await changeSelected(selectedSlideIndex, true);
 		});
 		// The button pressed is gone, and with it the place the keyboard was at
+		focusSelected();
+	}
+
+	async function duplicate(index: number) {
+		const same = plainCopy(slides[index]);
+		same.id = newId();
+		copy = same.id;
+		slides.splice(index + 1, 0, same);
+		await changeSelected(index + 1, true);
 		focusSelected();
 	}
 
@@ -223,7 +228,7 @@
 
 	/** Brings back the question just deleted. */
 	export async function undoDelete() {
-		await keepStrip(async () => {
+		await keepActions(async () => {
 			onundo();
 			await tick();
 			await changeSelected(selectedSlideIndex);
@@ -323,13 +328,13 @@
 	id="sidebar"
 	class={{ bare: slides.length === 0 }}
 	aria-label={m.questions_title()}
-	style:--strip="{stripHeight}px"
+	style:--below="{actionsHeight}px"
 	style:--bar="{barInView}px"
 >
 	<div class="sidebar-body">
 		<!-- Only listens to the questions inside -->
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="slides-wrap" bind:this={strip} bind:clientHeight={stripHeight} {onkeydown} {onclickcapture}>
+		<div class="slides-wrap" {onkeydown} {onclickcapture}>
 			<ol
 				bind:this={section}
 				{@attach fromAction(dndzone, () => ({
@@ -362,9 +367,7 @@
 							{index}
 							selected={index === selectedSlideIndex}
 							onselect={() => {
-								// The strip stays under the finger; beside the question it is always in view
-								if (isStrip()) keepStrip(() => changeSelected(index));
-								else show(index);
+								show(index);
 								// The list keeps a press from doing so, which starts a drag there
 								document
 									.querySelector<HTMLElement>(`#slide_${index} .thumb`)
@@ -372,14 +375,7 @@
 							}}
 							ondelete={() => remove(index)}
 							full={slides.length >= limits.fuiz.maxSlidesCount}
-							onduplicate={async () => {
-								const sameSlide = plainCopy(slide);
-								sameSlide.id = newId();
-								copy = sameSlide.id;
-								slides.splice(index + 1, 0, sameSlide);
-								await changeSelected(index + 1, true);
-								focusSelected();
-							}}
+							onduplicate={() => duplicate(index)}
 						/>
 					</li>
 				{/each}
@@ -406,43 +402,19 @@
 			</QuietButton>
 		</div>
 	</div>
-	<div id="controls">
-		<div>
-			<IconButton alt={m.first_slide()} padding="0.2em" disabled={selectedSlideIndex <= 0} onclick={() => show(0)}
-				><FirstPage height="1.2em" /></IconButton
-			>
-		</div>
-		<div>
-			<IconButton
-				alt={m.prev_slide()}
-				padding="0.2em"
-				disabled={selectedSlideIndex <= 0}
-				onclick={() => show(selectedSlideIndex - 1)}
-				><ChevronLeft height="1.2em" /></IconButton
-			>
-		</div>
-		<div>
-			<div class="counter">
-				{selectedSlideIndex + 1} / {slides.length}
-			</div>
-		</div>
-		<div>
-			<IconButton
-				alt={m.next_slide()}
-				padding="0.2em"
-				disabled={selectedSlideIndex >= slides.length - 1}
-				onclick={() => show(selectedSlideIndex + 1)}
-				><ChevronRight height="1.2em" /></IconButton
-			>
-		</div>
-		<div>
-			<IconButton
-				alt={m.last_slide()}
-				padding="0.2em"
-				disabled={selectedSlideIndex >= slides.length - 1}
-				onclick={() => show(slides.length - 1)}><LastPage height="1.2em" /></IconButton
-			>
-		</div>
+	<!-- On a phone, where the list has only room for the numbers -->
+	<div class="actions" bind:this={actions} bind:clientHeight={actionsHeight}>
+		<QuietButton
+			disabled={slides.length >= limits.fuiz.maxSlidesCount}
+			onclick={() => duplicate(selectedSlideIndex)}
+		>
+			<Copy height="1em" />
+			{m.duplicate()}
+		</QuietButton>
+		<QuietButton onclick={() => remove(selectedSlideIndex)}>
+			<Bin height="1em" />
+			{m.delete_confirm()}
+		</QuietButton>
 	</div>
 </nav>
 
@@ -512,16 +484,6 @@
 		outline: none;
 	}
 
-	.counter {
-		height: 1.2em;
-		min-width: 3em;
-		padding: 0.2em 0.4em;
-		white-space: nowrap;
-		text-align: center;
-		font-weight: bold;
-		line-height: 1.2;
-	}
-
 	.notice:not(:empty) {
 		display: flex;
 		flex-wrap: wrap;
@@ -555,19 +517,8 @@
 		padding: 0.4em;
 	}
 
-	#controls {
+	.actions {
 		display: none;
-		padding: 0.4em;
-
-		& > div {
-			background: color-mix(in srgb, currentColor 20%, transparent);
-			border-radius: 0.2em;
-		}
-	}
-
-	/* Back points the way the page reads from. */
-	#controls:dir(rtl) :global(svg) {
-		transform: scaleX(-1);
 	}
 
 	/* The slides list is a flex child that must not grow past its parent, so it
@@ -594,11 +545,11 @@
 	}
 
 	@media only screen and (max-width: 900px) {
-		/* The buttons to go through the questions stay at the bottom of the screen, and
-		   the questions themselves wait right below them, at the end of the page. */
+		/* The questions stay at the bottom of the screen, and what can be done with the open one
+		   waits right below them, at the end of the page. */
 		#sidebar {
 			position: sticky;
-			bottom: calc(-1 * var(--strip));
+			bottom: calc(-1 * var(--below));
 			z-index: 1;
 			width: unset;
 			display: grid;
@@ -610,14 +561,16 @@
 			display: contents;
 		}
 
-		#controls {
-			display: flex;
-			align-items: center;
-			gap: 0.2em;
-			grid-row: 2;
+		.actions {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 0.4em;
+			grid-row: 3;
+			grid-column: 1 / -1;
+			padding: 0 0.4em 0.4em;
 		}
 
-		/* Above the buttons, so that neither they nor the questions move */
+		/* Above the questions, so that they don't move */
 		.notice {
 			grid-row: 1;
 			grid-column: 1 / -1;
@@ -628,8 +581,7 @@
 		}
 
 		.slides-wrap {
-			grid-row: 3;
-			grid-column: 1 / -1;
+			grid-row: 2;
 			/* A grid item is as wide as its content unless told otherwise */
 			min-width: 0;
 		}
@@ -638,13 +590,17 @@
 			height: unset;
 			min-height: 0;
 			flex-direction: row;
+			gap: 0;
+			/* Cut off at the edge, the next one says that there are more */
+			scrollbar-width: none;
 		}
-	}
 
-	/* Easier to hit with a finger, and to tell apart */
-	@media (pointer: coarse) {
-		.slide-wrap :global(.actions) {
-			--icon-pad: 0.3em;
+		.slide-wrap {
+			padding: 0.4em 0.2em;
+		}
+
+		.slide-wrap:first-child {
+			padding-inline-start: 0.4em;
 		}
 	}
 
@@ -656,18 +612,6 @@
 			height: 1px;
 			overflow: hidden;
 			clip-path: inset(50%);
-		}
-
-		#controls,
-		#add-button {
-			font-size: 1.1em;
-		}
-	}
-
-	/* 320px: room for the way back and on, the ends are a few steps away */
-	@media only screen and (max-width: 22em) {
-		#controls > div:is(:first-child, :last-child) {
-			display: none;
 		}
 	}
 

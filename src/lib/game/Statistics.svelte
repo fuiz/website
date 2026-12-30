@@ -75,7 +75,7 @@
 		box-sizing: border-box;
 		min-width: var(--symbol-width);
 		background: var(--btn-bg);
-		border: 0.15em solid var(--btn-deep);
+		border: 0.15em solid transparent;
 	}
 
 	.bar-fill {
@@ -87,7 +87,7 @@
 	.bar {
 		border-radius: 0.7em;
 		background: var(--btn-bg);
-		border: 0.15em solid var(--btn-deep);
+		border: 0.15em solid transparent;
 		min-height: 1em;
 		height: calc((100% - 2em) * var(--height-pct));
 	}

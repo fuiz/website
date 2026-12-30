@@ -42,7 +42,7 @@
 </script>
 
 <div class="row">
-	<div class="meta">
+	<div class={['meta', { selected }]}>
 		<div aria-hidden="true">{index + 1}</div>
 		<div class="actions">
 			<IconButton
@@ -73,6 +73,7 @@
 		onclick={onselect}
 	>
 		<span class="sr-only">{name}, {slideTypeLabel(slide)}.</span>
+		<span class="number" aria-hidden="true">{index + 1}</span>
 		{#if 'MultipleChoice' in slide}
 			<McqThumbnail slide={slide.MultipleChoice} />
 		{:else if 'Order' in slide}
@@ -100,33 +101,47 @@
 <style>
 	.row {
 		display: flex;
-		gap: 0.4em;
+		gap: 0.3em;
 		box-sizing: border-box;
 	}
 
 	.meta {
 		display: flex;
-		justify-content: space-between;
 		flex-direction: column;
 		text-align: center;
 		align-items: center;
-		gap: 0.4em;
+		gap: 0.1em;
+		width: 1.6em;
+		--icon-pad: 0.15em;
 	}
 
 	.actions {
 		display: flex;
 		flex-direction: column;
-		gap: 0.2em;
-		padding: 0.2em 0;
+		/* Only there for the open question and the one pointed at */
+		opacity: 0;
+		transition: opacity var(--quick) var(--ease-out);
+	}
+
+	.selected .actions,
+	.row:focus-within .actions {
+		opacity: 1;
+	}
+
+	@media (hover: hover) {
+		.row:hover .actions {
+			opacity: 1;
+		}
 	}
 
 	.thumb {
 		position: relative;
 		flex: 1;
-		aspect-ratio: 4 / 3;
+		min-width: 0;
+		min-height: 4.2em;
 		padding: 0;
 		appearance: none;
-		background: var(--surface-container-high);
+		background: var(--surface);
 		font: inherit;
 		color: inherit;
 		border: none;
@@ -141,6 +156,10 @@
 		}
 	}
 
+	.number {
+		display: none;
+	}
+
 	.thumb.selected {
 		outline: 3px solid var(--primary);
 	}
@@ -151,9 +170,21 @@
 	}
 
 	@media only screen and (max-width: 900px) {
+		.meta {
+			display: none;
+		}
+
+		.number {
+			display: inline;
+		}
+
 		.thumb {
 			flex: none;
-			width: 8em;
+			width: 2.2em;
+			height: 2.2em;
+			min-height: 0;
+			font-weight: 700;
+			font-variant-numeric: tabular-nums;
 		}
 	}
 </style>

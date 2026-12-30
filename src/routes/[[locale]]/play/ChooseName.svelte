@@ -41,6 +41,7 @@
 	<Textfield
 		id="name"
 		placeholder={m.nickname()}
+		centered
 		autocomplete="nickname"
 		required={true}
 		showInvalid={false}

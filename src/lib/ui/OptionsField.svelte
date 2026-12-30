@@ -48,7 +48,7 @@
 
 <button class="trigger" type="button" popovertarget={id} style:anchor-name="--{id}">
 	<SectionLabel as="span">{label}</SectionLabel>
-	<span class="value">
+	<span class="value text-box">
 		{@render leading?.()}
 		<span class="chosen">{current === undefined ? '' : map(current)}</span>
 		<span class="chev"><ExpandMore height="1.1em" width="1.1em" /></span>
@@ -112,19 +112,12 @@
 		margin-inline-start: auto;
 	}
 
-	.trigger:hover .value {
-		background-image: linear-gradient(var(--hover), var(--hover));
-	}
-
 	.value {
 		display: flex;
 		align-items: center;
 		gap: 0.3em;
-		border: 1px solid var(--outline);
-		border-radius: 0.7em;
 		padding-block: 0.35em;
 		padding-inline: 0.6em 0.5em;
-		background: var(--surface);
 	}
 
 	.dropdown {

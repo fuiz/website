@@ -92,7 +92,12 @@
 	.front {
 		display: block;
 		background-color: var(--btn-bg, var(--primary));
-		border: 0.1em solid var(--btn-deep, var(--primary-deep));
+		padding: 0.1em;
+		/* Its bottom edge, with the back below it. Not a border, which would end halfway
+		   around the corners. */
+		box-shadow:
+			inset 0 0 0 0.1em var(--btn-outline, transparent),
+			inset 0 -0.1em var(--btn-deep, var(--primary-deep));
 		border-radius: 0.7em;
 		box-sizing: border-box;
 		color: var(--btn-fg, #ffffff);
@@ -102,7 +107,15 @@
 		transition:
 			transform var(--quick) var(--ease-out),
 			background-color var(--quick) var(--ease-out),
-			border-color var(--quick) var(--ease-out);
+			box-shadow var(--quick) var(--ease-out);
+	}
+
+	/* Where fills and shadows are dropped */
+	@media (forced-colors: active) {
+		.front {
+			padding: 0;
+			border: 0.1em solid;
+		}
 	}
 
 	/* Down at once, and back up in its own time */

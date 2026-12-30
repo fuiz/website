@@ -598,7 +598,42 @@
 	:global(.palette-ghost) {
 		--btn-bg: var(--surface);
 		--btn-deep: currentcolor;
+		/* As light as the page, so nothing else would show where it ends */
+		--btn-outline: currentcolor;
 		--btn-fg: currentcolor;
+	}
+
+	/* What text is typed into, and what a choice is made from: one box all over the site. */
+	:global(.text-box) {
+		box-sizing: border-box;
+		border: 2px solid var(--outline);
+		border-radius: 0.65em;
+		background-color: var(--surface-raised);
+		color: var(--on-surface);
+		transition: border-color var(--quick) var(--ease-out);
+	}
+
+	@media (hover: hover) {
+		:global(.text-box:hover) {
+			border-color: color-mix(in srgb, var(--on-surface) 45%, transparent);
+		}
+	}
+
+	/* Dark rather than red, which would say that something is wrong with it. */
+	:global(.text-box:is(input, textarea):focus) {
+		outline: none;
+		border-color: var(--on-surface);
+	}
+
+	:global(.text-box::placeholder) {
+		color: inherit;
+		opacity: 0.68;
+	}
+
+	:global(.text-box:disabled) {
+		background-color: transparent;
+		color: var(--on-surface-variant);
+		cursor: not-allowed;
 	}
 
 	:global([popover].fuiz-popover) {

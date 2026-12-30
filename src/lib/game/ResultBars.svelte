@@ -144,7 +144,7 @@
 		width: calc((100% - var(--pct-room, 0em)) * var(--share));
 		border-radius: 0.4em;
 		background: var(--btn-bg);
-		border: 0.14em solid var(--btn-deep);
+		border: 0.14em solid transparent;
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;

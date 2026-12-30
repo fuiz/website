@@ -25,8 +25,8 @@
 <style>
 	.notes {
 		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: 0.15em;
+		grid-template-columns: repeat(4, 0.9em);
+		gap: 0.2em;
 		padding: 0.25em;
 	}
 

@@ -174,7 +174,7 @@
 		min-width: 1.6em;
 		width: var(--width);
 		background: var(--btn-bg);
-		border: 0.15em solid var(--btn-deep);
+		border: 0.15em solid transparent;
 		display: flex;
 		align-items: center;
 		justify-content: flex-end;

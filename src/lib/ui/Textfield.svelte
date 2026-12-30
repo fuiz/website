@@ -1,13 +1,18 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { FullAutoFill } from 'svelte/elements';
 	import * as m from '$lib/paraglide/messages.js';
 	import ErrorOutline from '~icons/ui/error';
 	import { fitting } from './oneLineField';
+	import SectionLabel from './SectionLabel.svelte';
 
 	let {
 		id,
 		placeholder,
+		name = 'inside',
 		hint = undefined,
+		centered = false,
+		leading = undefined,
 		required,
 		disabled,
 		readonly = false,
@@ -23,10 +28,18 @@
 		literal = false
 	}: {
 		id: string;
-		/** Names the field: sits inside it while empty, on its border once filled. */
+		/** Names the field. */
 		placeholder: string;
-		/** An example of what to type. Shown while empty, with the name already on the border. */
+		/**
+		 * Where the name is: inside the field while that is empty, or always there above or beside
+		 * it, for a field that its text doesn't tell from its neighbours.
+		 */
+		name?: 'inside' | 'above' | 'beside';
+		/** An example of what to type, shown while it is empty. */
 		hint?: string;
+		centered?: boolean;
+		/** A picture ahead of the text */
+		leading?: Snippet;
 		required: boolean;
 		disabled: boolean;
 		/** Can't be changed for now, but keeps the focus and a phone's keyboard. */
@@ -47,74 +60,104 @@
 	} = $props();
 </script>
 
-<div>
-	<input
-		class={{ 'show-invalid': showInvalid, hinted: hint !== undefined }}
-		{id}
-		name={id}
-		{autocomplete}
-		type="text"
-		dir="auto"
-		style:--tt={textTransform}
-		{required}
-		{disabled}
-		{readonly}
-		placeholder={hint ?? ''}
-		{@attach fitting(maxBytes)}
-		bind:value
-		maxlength={maxLength}
-		minlength={minLength}
-		{inputmode}
-		{enterkeyhint}
-		spellcheck={literal ? false : undefined}
-		autocapitalize={literal ? 'off' : undefined}
-		autocorrect={literal ? 'off' : undefined}
-	/>
-	<label for={id}>{placeholder}</label>
-	<div class="error">
-		<ErrorOutline height="1.2em" title={m.length_too_short()} />
+<div class={['field', name]}>
+	{#if name === 'inside'}
+		<label class="sr-only" for={id}>{placeholder}</label>
+	{:else}
+		<div class="name"><SectionLabel as="label" for={id}>{placeholder}</SectionLabel></div>
+	{/if}
+	<div class="box">
+		{#if leading}<span class="leading">{@render leading()}</span>{/if}
+		<input
+			class={['text-box', { 'show-invalid': showInvalid, centered }]}
+			{id}
+			name={id}
+			{autocomplete}
+			type="text"
+			dir="auto"
+			style:--tt={textTransform}
+			{required}
+			{disabled}
+			{readonly}
+			placeholder={hint ?? (name === 'inside' ? placeholder : undefined)}
+			{@attach fitting(maxBytes)}
+			bind:value
+			maxlength={maxLength}
+			minlength={minLength}
+			{inputmode}
+			{enterkeyhint}
+			spellcheck={literal ? false : undefined}
+			autocapitalize={literal ? 'off' : undefined}
+			autocorrect={literal ? 'off' : undefined}
+		/>
+		<div class="error">
+			<ErrorOutline height="1.2em" title={m.length_too_short()} />
+		</div>
 	</div>
 </div>
 
 <style>
-	div {
-		position: relative;
+	.field {
 		display: flex;
 		flex-direction: column;
+		gap: 0.2em;
+		min-width: 0;
+	}
+
+	.beside {
+		flex-direction: row;
 		align-items: center;
+		gap: 0.5em;
 	}
 
-	label {
-		text-align: center;
-		color: color-mix(in srgb, currentColor 68%, transparent);
-		padding: 0 8px;
-		position: absolute;
-		pointer-events: none;
-		border-radius: 5px 5px 0 0;
-		top: 50%;
-		transform: translateY(-50%);
-		line-height: 10px;
-		white-space: nowrap;
-		transform-origin: top;
-		transition:
-			top var(--quick) var(--ease-out),
-			transform var(--quick) var(--ease-out);
+	.beside .name {
+		min-width: var(--name-width, 0);
 	}
 
-	input:is(:global(:not(:placeholder-shown), :focus, :active)) + label,
-	input.hinted + label {
-		top: 0;
-		/* Covers the border behind the label, so it has to match what the field sits on.
-		   A parent on a different surface sets `--label-bg`. */
-		background: var(--label-bg, var(--surface));
-		/* One transform rather than `scale` plus `transform`: the production CSS minifier
-		   drops a separate `scale` next to a `transform`. */
-		transform: scale(0.75) translateY(-50%);
+	.box {
+		position: relative;
+		display: flex;
+		flex: 1;
+		min-width: 0;
+	}
+
+	input {
+		width: 100%;
+		min-width: 0;
+		padding: 0.35em 0.7em;
+		font: inherit;
+		font-weight: var(--field-weight, inherit);
+		text-align: start;
+		text-transform: var(--tt);
+		text-overflow: ellipsis;
 	}
 
 	input::placeholder {
-		color: color-mix(in srgb, currentColor 68%, transparent);
-		opacity: 1;
+		font-weight: normal;
+		text-transform: none;
+	}
+
+	input.centered {
+		text-align: center;
+	}
+
+	.leading {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-start: 0.75em;
+		display: flex;
+		align-items: center;
+		opacity: 0.68;
+		pointer-events: none;
+	}
+
+	/* The text's own direction can be another than the page's, but the picture stays put. */
+	.box:has(.leading):dir(ltr) input {
+		padding-left: 2.3em;
+	}
+
+	.box:has(.leading):dir(rtl) input {
+		padding-right: 2.3em;
 	}
 
 	.error {
@@ -122,49 +165,15 @@
 	}
 
 	input.show-invalid:invalid {
-		padding-inline-end: 1.8em;
+		padding-inline: 1.8em;
 
 		& ~ .error {
-			color: var(--primary-ink);
-			display: flex;
-			justify-content: center;
-			align-items: center;
 			position: absolute;
-			bottom: 0;
-			top: 0;
-			inset-inline-end: 0.4em;
+			inset-block: 0;
+			inset-inline-end: 0.5em;
+			display: flex;
+			align-items: center;
+			color: var(--primary-ink);
 		}
-	}
-
-	input:focus + label {
-		color: var(--primary-ink);
-	}
-
-	input {
-		background: none;
-		border: 1px solid var(--outline);
-		border-radius: 0.7em;
-		width: 100%;
-		color: inherit;
-		box-sizing: border-box;
-		font: inherit;
-		text-align: center;
-		text-transform: var(--tt);
-		padding: 8px 5px;
-		resize: none;
-		text-overflow: ellipsis;
-		transition: border-color var(--quick) var(--ease-out);
-	}
-
-	input:disabled {
-		border-style: dashed;
-		background: var(--surface-container-low);
-		color: var(--on-surface-variant);
-		cursor: not-allowed;
-	}
-
-	input:focus {
-		outline: none;
-		border-color: var(--primary-ink);
 	}
 </style>

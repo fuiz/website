@@ -32,6 +32,7 @@
 			bind:value={slide.title}
 			placeholder={m.question_text()}
 			id="question_title"
+			centered
 			required={false}
 			disabled={false}
 			maxLength={limits.fuiz.scale.maxTitleLength}
@@ -47,6 +48,7 @@
 			<Textfield
 				id="scale_low"
 				placeholder={m.label_low()}
+				name="above"
 				hint={m.label_low_placeholder()}
 				required={false}
 				disabled={false}
@@ -59,6 +61,7 @@
 			<Textfield
 				id="scale_mid"
 				placeholder={m.label_mid()}
+				name="above"
 				hint={m.label_mid_placeholder()}
 				required={false}
 				disabled={false}
@@ -71,6 +74,7 @@
 			<Textfield
 				id="scale_high"
 				placeholder={m.label_high()}
+				name="above"
 				hint={m.label_high_placeholder()}
 				required={false}
 				disabled={false}
@@ -109,8 +113,7 @@
 	.fields {
 		display: flex;
 		flex-wrap: wrap;
-		/* Room between rows for the names on the fields' borders. */
-		gap: 0.8em 0.5em;
+		gap: 0.6em 0.5em;
 	}
 
 	/* Three across, or two with the last one filling the line below. */

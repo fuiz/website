@@ -58,6 +58,7 @@
 	<Textfield
 		id="code"
 		placeholder={m.game_code()}
+		centered
 		required={true}
 		disabled={false}
 		readonly={sending}

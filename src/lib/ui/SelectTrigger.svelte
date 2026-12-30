@@ -23,7 +23,7 @@
 
 <button
 	type="button"
-	class="trigger"
+	class="trigger text-box"
 	style:anchor-name={anchorName ? `--${anchorName}` : undefined}
 	{disabled}
 	{onclick}
@@ -44,20 +44,9 @@
 		align-items: center;
 		gap: 0.5em;
 		font: inherit;
-		color: inherit;
-		background: none;
-		border: 1px solid var(--outline);
-		border-radius: 0.7em;
 		padding-block: 0.35em;
 		padding-inline: 0.8em 0.5em;
 		cursor: pointer;
-		transition:
-			border-color var(--quick) var(--ease-out),
-			background-color var(--quick) var(--ease-out);
-	}
-
-	.trigger:hover:not(:disabled) {
-		background: var(--hover);
 	}
 
 	.trigger:disabled {

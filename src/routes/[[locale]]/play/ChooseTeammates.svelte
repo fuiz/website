@@ -127,6 +127,7 @@
 					<Textfield
 						id="teammate-search"
 						placeholder={m.type_teammate_name()}
+						centered
 						autocomplete="off"
 						required={false}
 						showInvalid={false}
@@ -258,11 +259,6 @@
 		width: 100%;
 		gap: 0.6em;
 		font-size: 1.2em;
-	}
-
-	/* Never wraps, so with large text it would be wider than the field. */
-	.search-form :global(label) {
-		font-size: min(1em, 5vw);
 	}
 
 	.action {

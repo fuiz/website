@@ -312,7 +312,9 @@
 					placeholder={m.search()}
 					maxLength={MAX_TERM_LENGTH}
 					inputmode="search"
-				/>
+				>
+					{#snippet leading()}<Search height="1.1em" width="1.1em" aria-hidden="true" />{/snippet}
+				</Textfield>
 			</form>
 		</search>
 		<div class="filterbar">
@@ -327,7 +329,7 @@
 			>
 				<div class="menu-body">
 					{#if availableLanguages.length > 8}
-						<label class="lang-search">
+						<label class="lang-search text-box">
 							<Search height="1em" width="1em" />
 							<input
 								type="text"
@@ -639,7 +641,7 @@
 	}
 
 	.lang-search:focus-within {
-		border-color: var(--primary);
+		border-color: var(--on-surface);
 	}
 
 	.lang-search {
@@ -647,9 +649,6 @@
 		align-items: center;
 		gap: 0.35em;
 		padding: 0.3em 0.5em;
-		border: 1px solid var(--outline);
-		border-radius: 0.4em;
-		color: color-mix(in srgb, var(--on-surface) 60%, transparent);
 	}
 
 	.lang-search input {

@@ -361,8 +361,8 @@
 		align-items: end;
 	}
 
-	/* Same element as the multiple-choice statistics: a solid fill inside a
-	   thick deeper border, with a stub left over so a point nobody picked still
+	/* Same element as the multiple-choice statistics: a solid
+	   fill, with a stub left over so a point nobody picked still
 	   shows a column rather than vanishing. */
 	.column-room {
 		width: 100%;
@@ -375,7 +375,7 @@
 		min-height: 0.5em;
 		border-radius: 0.45em;
 		background: var(--btn-bg);
-		border: 0.15em solid var(--btn-deep);
+		border: 0.15em solid transparent;
 		box-sizing: border-box;
 	}
 
@@ -397,7 +397,7 @@
 		padding: 0.15em 0.1em;
 		border-radius: 0.35em;
 		background: var(--surface-container-high);
-		border: 0.1em solid var(--outline);
+		border: 0.1em solid transparent;
 		white-space: nowrap;
 	}
 
@@ -416,15 +416,17 @@
 		aspect-ratio: 1;
 		width: 100%;
 		min-width: 0;
-		/* Without this the 0.12em border sits outside the track, so a chip is
-		   wider than the bar above it and the column stops lining up. */
 		box-sizing: border-box;
 		/* A two-digit label must never spill out of its own button. */
 		overflow: hidden;
 		display: grid;
 		place-items: center;
 		border-radius: 0.5em;
-		border: 0.12em solid var(--outline);
+		border: 0;
+		--edge: color-mix(in srgb, var(--on-surface) 22%, transparent);
+		/* The number is in the middle of what is above the edge */
+		padding: 0 0 0.12em;
+		box-shadow: inset 0 -0.12em var(--edge);
 		background: var(--surface-container-high);
 		color: inherit;
 		transition:
@@ -438,14 +440,14 @@
 	}
 
 	button.point:where(:focus-visible) {
-		border-color: var(--primary);
+		--edge: var(--primary);
 		transform: translateY(-0.1em);
 	}
 
 	/* A finger leaves the last point it touched pointed at */
 	@media (hover: hover) {
 		button.point:where(:hover) {
-			border-color: var(--primary);
+			--edge: var(--primary);
 			transform: translateY(-0.1em);
 		}
 	}
@@ -457,7 +459,7 @@
 
 	.point.selected {
 		background: var(--primary);
-		border-color: var(--primary);
+		--edge: var(--primary-deep);
 		color: var(--on-primary);
 	}
 
@@ -465,7 +467,7 @@
 	   room's answer is readable from the number row alone. */
 	.point.voted {
 		background: var(--btn-bg);
-		border-color: var(--btn-deep);
+		--edge: var(--btn-deep);
 		color: var(--palette-light);
 	}
 

@@ -55,7 +55,7 @@
 		min-height: 1.2em;
 		padding: 0.15em 0.4em;
 		border-radius: 0.4em;
-		border: 1px solid var(--btn-deep);
+		border: 1px solid transparent;
 		background-color: var(--btn-bg);
 		color: #ffffff;
 		display: flex;

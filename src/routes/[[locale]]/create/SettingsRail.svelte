@@ -35,7 +35,7 @@
 <aside aria-label={m.options()}>
 	<div class="type">
 		<SectionLabel>{m.question_type()}</SectionLabel>
-		<button type="button" onclick={onchangetype} aria-haspopup="dialog">
+		<button class="text-box" type="button" onclick={onchangetype} aria-haspopup="dialog">
 			{#if template}
 				<template.icon height="1.5em" width="1.5em" />
 				<span>{template.label()}</span>
@@ -76,16 +76,9 @@
 		display: flex;
 		align-items: center;
 		gap: 0.4em;
-		border: 1px solid var(--outline);
-		border-radius: 0.7em;
-		padding-block: 0.35em;
+		padding-block: 0.25em;
 		padding-inline: 0.5em;
-		background: var(--surface);
 		cursor: pointer;
-	}
-
-	.type button:hover {
-		background-image: linear-gradient(var(--hover), var(--hover));
 	}
 
 	.type button:focus-visible {

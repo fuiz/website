@@ -1,14 +1,16 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	/** A button for actions that support the main one: outlined and flat, where FancyButton is raised. */
+	/** A button for actions that support the main one: a soft fill, where FancyButton is raised and a text box is white with an outline. */
 	let {
 		children,
+		type = 'button',
 		disabled = false,
 		done = false,
 		onclick
 	}: {
 		children: Snippet;
+		type?: 'button' | 'submit';
 		disabled?: boolean;
 		/** Nothing is left for it to do. It keeps the keyboard's focus, which a disabled one drops. */
 		done?: boolean;
@@ -17,7 +19,7 @@
 </script>
 
 <button
-	type="button"
+	{type}
 	{disabled}
 	aria-disabled={done || undefined}
 	onclick={() => {
@@ -39,16 +41,24 @@
 		/* A thinner version of FancyButton's raised edge, and the same inset at the top,
 		   so the two line up side by side with the label centred in both. */
 		margin: 0.15em 0 0;
-		padding: 5px 0.9em;
-		border: 1px solid var(--outline);
-		border-bottom-width: calc(1px + 0.15em);
+		padding: 6px 0.9em calc(6px + 0.15em);
+		border: 0;
+		/* Not a border, which would end halfway around the corners */
+		box-shadow: inset 0 -0.15em color-mix(in srgb, var(--on-surface) 22%, transparent);
 		border-radius: 0.7em;
-		background: var(--surface);
+		background-color: var(--surface-container-high);
 		color: inherit;
 		font: inherit;
-		font-weight: 500;
+		font-weight: 600;
 		cursor: pointer;
 		transition: opacity var(--quick) var(--ease-out);
+	}
+
+	/* Where fills and shadows are dropped */
+	@media (forced-colors: active) {
+		button {
+			border: 1px solid;
+		}
 	}
 
 	button > :global(svg) {

@@ -23,6 +23,7 @@
 			bind:value={slide.title}
 			placeholder={m.slide_heading()}
 			id="question_title"
+			centered
 			required={false}
 			disabled={false}
 			maxLength={limits.fuiz.infoSlide.maxTitleLength}
@@ -34,6 +35,7 @@
 			<SectionLabel as="span">{m.slide_body()}</SectionLabel>
 			<textarea
 				id="info_body"
+				class="text-box"
 				dir="auto"
 				placeholder={m.slide_body_placeholder()}
 				maxlength={limits.fuiz.infoSlide.maxBodyLength}
@@ -66,22 +68,12 @@
 
 	textarea {
 		font: inherit;
-		color: inherit;
-		background: none;
-		border: 1px solid var(--outline);
-		border-radius: 0.7em;
-		padding: 0.5em 0.6em;
+		padding: 0.5em 0.7em;
 		/* As tall as its text, from the five lines it starts with. */
 		field-sizing: content;
 		min-height: 5lh;
 		resize: vertical;
 		width: 100%;
-		box-sizing: border-box;
-	}
-
-	textarea:focus {
-		outline: none;
-		border-color: var(--primary);
 	}
 
 	.hint {

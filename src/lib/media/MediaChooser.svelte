@@ -231,7 +231,7 @@
 		{#if editingAlt}
 			<input
 				bind:this={altInput}
-				class="alt-input"
+				class="alt-input text-box"
 				type="text"
 				maxlength={limits.fuiz.maxImageAltLength}
 				data-own-undo
@@ -492,18 +492,10 @@
 	}
 
 	.alt-input {
-		appearance: none;
 		font: inherit;
 		font-size: 0.85em;
-		font-style: italic;
-		color: inherit;
-		background: var(--surface-container-low);
-		border: 1px solid var(--primary);
-		border-radius: 0.35em;
 		padding: 0.3em 0.5em;
-		outline: none;
 		align-self: stretch;
 		text-align: center;
-		box-sizing: border-box;
 	}
 </style>

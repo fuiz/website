@@ -65,6 +65,7 @@
 						required={false}
 						disabled={false}
 						{maxLength}
+						centered
 						enterkeyhint="send"
 						bind:value={entries[index]}
 					/>
@@ -104,27 +105,28 @@
 		--field-weight: normal;
 		--icon-pad: 0.3em;
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		gap: 0.2em;
 	}
 
+	/* Level with the field's first line, whatever is under it */
+	.row > :global(button) {
+		margin-top: 0.175em;
+	}
+
 	.field {
-		position: relative;
 		flex: 1;
 		min-width: 0;
 	}
 
-	/* On the field's border, across from its name. */
 	.count {
-		position: absolute;
-		bottom: 0;
-		inset-inline-end: 1em;
-		transform: translateY(50%);
-		padding: 0 0.4em;
-		background: var(--surface);
+		display: block;
+		margin-top: 0.3em;
+		padding-inline-end: 0.7em;
+		text-align: end;
 		font-size: 0.75em;
 		line-height: 1;
 		font-variant-numeric: tabular-nums;
-		pointer-events: none;
+		opacity: 0.75;
 	}
 </style>

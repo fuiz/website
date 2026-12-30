@@ -79,10 +79,9 @@
 		justify-content: center;
 		gap: 0.35em;
 		min-width: 0;
-		border: 1px solid var(--btn-deep);
 		border-radius: 0.5em;
 		background: var(--btn-bg);
-		box-shadow: inset 0 -0.15em 0 var(--btn-deep);
+		box-shadow: inset 0 -0.2em 0 var(--btn-deep);
 		color: var(--btn-fg, #fff);
 		font-weight: 600;
 	}

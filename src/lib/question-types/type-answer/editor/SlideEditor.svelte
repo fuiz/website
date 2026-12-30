@@ -72,6 +72,7 @@
 			bind:value={slide.title}
 			placeholder={m.question_text()}
 			id="question_title"
+			centered
 			required={false}
 			disabled={false}
 			maxLength={limits.fuiz.typeAnswer.maxTitleLength}
@@ -126,8 +127,7 @@
 		isolation: isolate;
 		display: flex;
 		flex-direction: column;
-		/* Room for the names on the fields' borders */
-		gap: 0.7em;
+		gap: 0.5em;
 		width: min(100%, 24em);
 		--field-weight: normal;
 	}
@@ -138,7 +138,7 @@
 		gap: 0.2em;
 		align-items: center;
 
-		& > :global(:first-child) {
+		& > :global(textarea) {
 			flex: 1;
 			/* A long word breaks rather than widening the page. */
 			min-width: 0;

@@ -149,10 +149,10 @@
 		box-sizing: border-box;
 		min-height: clamp(2.6em, 9.5svh, 4em);
 		padding: 0.3em 0.7em;
-		border: 0.08em solid var(--btn-deep);
+		border: 0.08em solid transparent;
 		border-radius: 0.5em;
 		background: var(--btn-bg);
-		box-shadow: 0 0.15em 0 var(--btn-deep);
+		box-shadow: 0 0.2em 0 var(--btn-deep);
 		color: var(--btn-fg, #fff);
 		font-size: 1.5em;
 		font-weight: 600;

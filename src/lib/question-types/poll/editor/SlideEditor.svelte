@@ -51,6 +51,7 @@
 			bind:value={slide.title}
 			placeholder={m.question_text()}
 			id="question_title"
+			centered
 			required={false}
 			disabled={false}
 			maxLength={limits.fuiz.poll.maxTitleLength}

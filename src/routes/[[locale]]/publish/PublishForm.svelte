@@ -152,7 +152,7 @@
 				<SectionLabel as="label" for="publish-author">{m.author()}</SectionLabel>
 				<input
 					id="publish-author"
-					class={['text', { invalid: tried && missing.author }]}
+					class={['text-box', { invalid: tried && missing.author }]}
 					type="text"
 					autocomplete="name"
 					dir="auto"
@@ -290,28 +290,15 @@
 		gap: 0.3em;
 	}
 
-	.text {
-		appearance: none;
-		box-sizing: border-box;
+	#publish-author {
 		width: 100%;
 		padding: 0.35em 0.8em;
-		line-height: 1.4;
-		border: 1px solid var(--outline);
-		border-radius: 0.7em;
-		background: none;
-		color: inherit;
 		font: inherit;
-		transition: border-color var(--quick) var(--ease-out);
-	}
-
-	.text.invalid {
-		border-color: var(--danger);
 	}
 
 	/* a missing name still shows where the keyboard is: that is where it was just sent */
-	.text:focus {
-		outline: 1px solid var(--primary-ink);
-		border-color: var(--primary-ink);
+	.invalid:not(:focus) {
+		border-color: var(--danger);
 	}
 
 	.help {

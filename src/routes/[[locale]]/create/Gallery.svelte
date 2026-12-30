@@ -525,7 +525,9 @@
 						bind:value={term}
 						placeholder={m.search()}
 						inputmode="search"
-					/>
+					>
+						{#snippet leading()}<Search height="1.1em" width="1.1em" aria-hidden="true" />{/snippet}
+					</Textfield>
 				</search>
 			{/if}
 			{#if failure}
