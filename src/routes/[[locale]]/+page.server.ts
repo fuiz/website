@@ -1,13 +1,6 @@
 import { getReadyMade } from '$lib/landing/readyMade.server';
+import { getPlayersJoined } from '$lib/server/playersJoined';
 import type { PageServerLoad } from './$types';
-
-async function getPlayersJoined(platform: Readonly<App.Platform> | undefined) {
-	try {
-		return (await platform?.env?.COUNTER?.getAllCounts())?.player_count;
-	} catch {
-		return undefined;
-	}
-}
 
 export const load = (async ({ platform, locals }) => {
 	const [playersJoined, readyMade] = await Promise.all([

@@ -1,46 +1,56 @@
 import { env } from '$env/dynamic/public';
-import { readArticle, type Said } from '$lib/help/readArticle';
+import { type LookUp, partsOf, readArticle, type Written } from '$lib/help/article';
 import type { Article } from '$lib/help/search';
 import { topics } from '$lib/help/topics';
 import { limits } from '$lib/limits';
 import { formatNumber } from '$lib/numbers';
 import * as m from '$lib/paraglide/messages.js';
-import { type Locale, localizeHref } from '$lib/paraglide/runtime';
+import { getLocale, type Locale, localizeHref } from '$lib/paraglide/runtime';
 import { slideTemplates } from '../../routes/[[locale]]/create/slideTemplates';
 
-const sources = import.meta.glob<string>('/src/routes/**/help/*/+page.svelte', {
+const files = import.meta.glob<string>('$lib/help/articles/*/*.md', {
 	query: '?raw',
-	import: 'default',
-	eager: true
+	import: 'default'
 });
 
 type Message = (inputs: Record<string, string>, options?: { locale: Locale }) => string;
-const messages = m as unknown as Record<string, Message>;
+const messages = m as unknown as Record<string, Message | undefined>;
 
-/** The help, to be searched: all it says, with the buttons as the page calls them */
-export function helpArticles(): Article[] {
-	const said: Said = {
-		message: (key, inputs) => messages[key](inputs),
-		english: (key, inputs) => messages[key](inputs, { locale: 'en' }),
-		kind: (key) => {
-			const label = slideTemplates.find((template) => template.key === key)?.label as Message;
-			return { name: label({}), english: label({}, { locale: 'en' }) };
-		},
-		others: {
-			address: env.PUBLIC_DISPLAY_PLAY_URL + localizeHref('/play'),
-			'formatNumber(limits.fuiz.maxPlayerCount)': formatNumber(limits.fuiz.maxPlayerCount),
-			'limits.fuiz.maxImageSize / 1_000_000': limits.fuiz.maxImageSize / 1_000_000,
-			'limits.fuiz.multipleChoice.maxAnswerCount': limits.fuiz.multipleChoice.maxAnswerCount,
-			'points(2000)': formatNumber(2000),
-			'points(1000)': formatNumber(1000),
-			'points(500)': formatNumber(500)
-		}
-	};
-	return topics
-		.flatMap((group) => group.topics)
-		.map(({ slug, title, words }) => {
-			const file = Object.keys(sources).find((path) => path.endsWith(`/help/${slug}/+page.svelte`));
-			if (!file) throw new Error(`no article for ${slug}`);
-			return { slug, title, words, parts: readArticle(sources[file], said) };
-		});
+/** What an article can have between braces besides the messages */
+const values: Record<string, () => string | number> = {
+	address: () => env.PUBLIC_DISPLAY_PLAY_URL + localizeHref('/play'),
+	max_players: () => formatNumber(limits.fuiz.maxPlayerCount),
+	max_picture_mb: () => limits.fuiz.maxImageSize / 1_000_000,
+	max_answers: () => limits.fuiz.multipleChoice.maxAnswerCount,
+	points_2000: () => formatNumber(2000),
+	points_1000: () => formatNumber(1000),
+	points_500: () => formatNumber(500)
+};
+
+const lookUp: LookUp = (key, inputs, english) => {
+	if (key in values) return String(values[key]());
+	const kind = slideTemplates.find((template) => `kind:${template.key}` === key);
+	const message = kind ? (kind.label as Message) : messages[key];
+	if (!message) throw new Error(`nothing to read out for {${key}}`);
+	return english ? message(inputs, { locale: 'en' }) : message(inputs);
+};
+
+/** One of the files in `articles/`, in the language of the page */
+export async function readHelp(name: string): Promise<Written> {
+	const path = `/src/lib/help/articles/${getLocale()}/${name}.md`;
+	const source = await files[path]?.();
+	if (source === undefined) throw new Error(`${path} is missing`);
+	return readArticle(source, lookUp);
 }
+
+/** All that the help says, to be searched */
+export const helpArticles = (): Promise<Article[]> =>
+	Promise.all(
+		topics
+			.flatMap((group) => group.topics)
+			.map(async ({ slug }) => {
+				const article = await readHelp(slug);
+				const { title, words } = article.fields;
+				return { slug, title, words, parts: partsOf(article) };
+			})
+	);

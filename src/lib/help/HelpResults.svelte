@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { formatNumber } from '$lib/numbers';
+	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { hrefOf } from './hrefOf';
 	import type { Found } from './search';
@@ -23,7 +25,11 @@
 	);
 </script>
 
-<p class="sr-only" role="status">{results.length ? `${results.length} found` : 'Nothing found'}</p>
+<p class="sr-only" role="status">
+	{results.length
+		? m.help_found_count({ count: formatNumber(results.length) })
+		: m.help_nothing_about({ term: term.trim() })}
+</p>
 {#if results.length}
 	<ul role="list" class={{ short }}>
 		{#each results as found (`${found.slug}#${found.id}`)}
@@ -41,8 +47,7 @@
 		{/each}
 	</ul>
 {:else}
-	<!-- i18n-ignore -->
-	<p class="none"><!-- i18n-ignore -->Nothing about <bdi>“{term.trim()}”</bdi></p>
+	<p class="none" dir="auto">{m.help_nothing_about({ term: term.trim() })}</p>
 {/if}
 
 <style>

@@ -1,50 +1,105 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readArticle } from '../src/lib/help/readArticle';
+import settings from '../project.inlang/settings.json';
+import { type LookUp, partsOf, readArticle } from '../src/lib/help/article';
 import { searchHelp } from '../src/lib/help/search';
 
-const pages = join(import.meta.dir, '../src/routes/[[locale]]/help');
-const written = readdirSync(pages, { withFileTypes: true })
-	.filter((entry) => entry.isDirectory())
-	.map(({ name }) => name)
-	.toSorted();
+const help = join(import.meta.dir, '../src/lib/help');
+const source = (page: string, locale = 'en') =>
+	readFileSync(join(help, 'articles', locale, `${page}.md`), 'utf8');
+const topicsFile = readFileSync(join(help, 'topics.ts'), 'utf8');
+const listed = [...topicsFile.matchAll(/slug: '([^']+)'/g)].map(([, slug]) => slug);
 
-const source = (page: string) => readFileSync(join(pages, page, '+page.svelte'), 'utf8');
+/** A button by the key of its message, and whatever else there is by a number */
+const byKey: LookUp = (key) =>
+	/^(address|max_|points_\d)/.test(key) ? '7' : key.replace('kind:', '').replaceAll(/[_-]/g, ' ');
+/** With the messages as they are, in one language */
+const messagesOf = (locale: string): LookUp => {
+	const own = JSON.parse(readFileSync(join(import.meta.dir, `../messages/${locale}.json`), 'utf8'));
+	return (key, inputs, english) =>
+		!english && typeof own[key] === 'string'
+			? own[key].replace(/\{(\w+)\}/g, (_: string, name: string) => inputs[name])
+			: byKey(key, inputs, true);
+};
+const articlesIn = (locale: string, lookUp: LookUp) =>
+	listed.map((slug) => {
+		const article = readArticle(source(slug, locale), lookUp);
+		const { title, words } = article.fields;
+		return { slug, title, words, blocks: article.blocks, parts: partsOf(article) };
+	});
+const articles = articlesIn('en', byKey);
+const emptyIn = (locale: string) =>
+	readArticle(source('index', locale), byKey).fields.empty.split(' ');
+const search = (term: string) => searchHelp(articles, term, emptyIn('en'));
 
-test('every page of the help is in the list, and everything in the list has a page', () => {
-	const list = readFileSync(join(import.meta.dir, '../src/lib/help/topics.ts'), 'utf8');
-	const listed = [...list.matchAll(/slug: '([^']+)'/g)].map(([, slug]) => slug).toSorted();
-	expect(listed).toEqual(written);
+/** What a translation has to have as well: everything that isn't words */
+const bonesOf = (text: string) => {
+	const { fields, blocks } = readArticle(text, byKey);
+	return {
+		fields: Object.keys(fields),
+		blocks: blocks.map((block) =>
+			block.kind === 'entries'
+				? block.entries.map(({ id }) => id)
+				: block.kind === 'list'
+					? block.items.length
+					: [block.kind, 'id' in block && block.id, 'name' in block && block.name]
+		),
+		links: [...text.matchAll(/\]\(([^)]+)\)/g)].map(([, to]) => to).toSorted(),
+		buttons: [...text.matchAll(/(\*\*)?\{[^}]+\}(\*\*)?/g)].map(([all]) => all).toSorted(),
+		code: [...text.matchAll(/`[^`]+`/g)].map(([all]) => all).toSorted()
+	};
+};
+
+describe.each(settings.locales)('the help in %s', (locale) => {
+	test('has the same articles as in English, with the same parts, links and buttons', () => {
+		const written = readdirSync(join(help, 'articles', locale)).toSorted();
+		expect(written).toEqual([...listed, 'index'].map((slug) => `${slug}.md`).toSorted());
+		for (const page of [...listed, 'index']) {
+			expect({ page, ...bonesOf(source(page, locale)) }).toEqual({
+				page,
+				...bonesOf(source(page))
+			});
+		}
+	});
+
+	test('calls an article by its title in links to it', () => {
+		const titleOf = (slug: string, of: string) => /^title: (.+)$/m.exec(source(slug, of))?.[1];
+		const linksOf = (text: string) => [...text.matchAll(/\[([^\]]+)\]\(\/help\/([\w-]+)\)/g)];
+		for (const page of listed) {
+			for (const [, text, to] of linksOf(source(page))) {
+				if (text !== titleOf(to, 'en')) continue;
+				const named = linksOf(source(page, locale)).filter(([, , slug]) => slug === to);
+				expect(named.map(([, its]) => its)).toContain(titleOf(to, locale) as string);
+			}
+		}
+	});
+
+	test('is all in words, and can be found by its titles', () => {
+		const own = articlesIn(locale, messagesOf(locale));
+		for (const { slug, title, parts } of own) {
+			for (const { text } of parts) {
+				expect(text).not.toMatch(/[{}<>`]|\*\*|\]\(/);
+			}
+			const found = searchHelp(own, title, emptyIn(locale)).map((one) => one.slug);
+			expect(found).toContain(slug);
+		}
+	});
 });
 
-test('each page goes by the name of its folder, and only refers to pages that exist', () => {
-	for (const page of written) {
-		const text = source(page);
-		expect(text).toContain(`slug="${page}"`);
-		for (const [, to] of text.matchAll(/to="\/help\/([\w-]+)/g)) expect(written).toContain(to);
+test('buttons are always by their messages, and every picture is there', () => {
+	const pictures = readdirSync(join(help, 'pictures'));
+	for (const { slug, blocks } of articles) {
+		for (const [, bold] of source(slug).matchAll(/\*\*([^*]+)\*\*/g)) {
+			expect(bold).toMatch(/^\{[^}]+\}$/);
+		}
+		for (const block of blocks) {
+			if (block.kind === 'picture') expect(pictures).toContain(`${block.name}.svelte`);
+		}
 	}
 });
 
-const said = {
-	message: (key: string) => key.replaceAll('_', ' '),
-	english: (key: string) => key.replaceAll('_', ' '),
-	kind: (key: string) => ({ name: key.replaceAll('-', ' '), english: key.replaceAll('-', ' ') }),
-	// Whatever else there is, so that this only looks at what is written
-	others: new Proxy({}, { get: () => '7' })
-};
-const topicsFile = readFileSync(join(import.meta.dir, '../src/lib/help/topics.ts'), 'utf8');
-const articles = [
-	...topicsFile.matchAll(/title: '([^']+)',[^}]*?slug: '([^']+)',\s*words:\s*'([^']+)'/g)
-].map(([, title, slug, words]) => ({
-	slug,
-	title,
-	words,
-	parts: readArticle(source(slug), said)
-}));
-
 test('every part of an article has words, and a place of its own', () => {
-	expect(articles.map(({ slug }) => slug).toSorted()).toEqual(written);
 	for (const { parts } of articles) {
 		const ids = parts.slice(1).map(({ id }) => id);
 		expect(new Set(ids).size).toBe(ids.length);
@@ -55,7 +110,7 @@ test('every part of an article has words, and a place of its own', () => {
 
 test('what people ask leads to where it is explained', () => {
 	const first = (term: string) => {
-		const [found] = searchHelp(articles, term);
+		const [found] = search(term);
 		return found && [found.slug, found.id].filter(Boolean).join('#');
 	};
 	expect(first('teams')).toBe('teams');
@@ -81,7 +136,7 @@ test('what people ask leads to where it is explained', () => {
 	expect(first('piont')).toStartWith('points');
 	expect(first('spredsheet')).toStartWith('spreadsheets');
 	expect(first('xylophone')).toBeUndefined();
-	expect(searchHelp(articles, ' ')).toEqual([]);
+	expect(search(' ')).toEqual([]);
 });
 
 /** The rules of src/lib/help/README.md that can be counted. */
@@ -111,8 +166,8 @@ describe('how the articles are written', () => {
 			broken(({ title }) => title && /\b(it|its|them|this|that)\b|\bone$|\?/i.test(title))
 		).toEqual([]);
 		// and so do their addresses
-		for (const page of written) {
-			for (const [, id, title] of source(page).matchAll(/<h2 id="([^"]+)">([^<]+)</g)) {
+		for (const page of listed) {
+			for (const [, title, id] of source(page).matchAll(/^## (.+) \{#([\w-]+)\}$/gm)) {
 				const words = title.toLowerCase().match(/[a-z]+/g) ?? [];
 				expect(id).toBe(words.join('-'));
 			}
@@ -126,8 +181,8 @@ describe('how the articles are written', () => {
 	});
 
 	test('links to a part of an article go somewhere', () => {
-		const all = written.map((page) => source(page)).join('');
-		for (const [, slug, id] of all.matchAll(/to="\/help\/([\w-]+)#([\w-]+)"/g)) {
+		const all = listed.map((page) => source(page)).join('');
+		for (const [, slug, id] of all.matchAll(/\]\(\/help\/([\w-]+)#([\w-]+)\)/g)) {
 			expect(each.map(({ at }) => at)).toContain(`${slug}#${id}`);
 		}
 	});

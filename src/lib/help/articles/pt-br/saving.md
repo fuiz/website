@@ -1,0 +1,25 @@
+title: Onde seus quizzes ficam salvos
+description: Onde o Fuiz guarda seus quizzes e como tê-los em outro dispositivo.
+words: salvar salvo guardar conta login entrar perdi perdido sumiu sumiram desapareceu recuperar restaurar sincronizar nuvem backup drive dispositivo computador celular armazenamento apagar
+
+## Qual navegador tem seus quizzes {#which-browser-has-your-quizzes}
+
+Seus quizzes ficam salvos no navegador em que você os criou, não nos nossos servidores. Outro navegador ou outro dispositivo não os tem.
+
+Se você limpar os dados do navegador, seus quizzes serão excluídos. Uma janela anônima os exclui quando você a fecha. Para não correr risco, faça backup no Google Drive ou baixe seus quizzes.
+
+## Fazer backup no Google Drive {#back-up-to-google-drive}
+
+Em [{your_quizzes}](/create), toque em **{backup_to provider="Google Drive"}**. O Fuiz passa a copiar seus quizzes e relatórios para o Google Drive sempre que eles mudam.
+
+Para ter seus quizzes em outro dispositivo, toque no mesmo botão nele. Se você alterar um quiz em dois dispositivos ao mesmo tempo, as duas versões são mantidas.
+
+O Fuiz não consegue ver seus outros arquivos. O backup é oculto, então não aparece entre os seus arquivos no Google Drive.
+
+## Baixar um quiz {#download-a-quiz}
+
+Abra o quiz, depois o menu dele, e toque em **{download}**. O arquivo tem as perguntas e as imagens. Para abrir o arquivo em qualquer dispositivo, toque em **{open_file}** em [{your_quizzes}](/create).
+
+## Quando um quiz sai do seu navegador {#when-a-quiz-leaves-your-browser}
+
+Um quiz é enviado aos nossos servidores quando você apresenta uma partida ou compartilha um link. A cópia para uma partida é excluída depois da partida. A cópia para um link é excluída quando o link deixa de funcionar.

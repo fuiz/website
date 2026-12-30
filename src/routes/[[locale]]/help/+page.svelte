@@ -4,21 +4,23 @@
 	import HelpResults from '$lib/help/HelpResults.svelte';
 	import HelpSearch from '$lib/help/HelpSearch.svelte';
 	import { hrefOf } from '$lib/help/hrefOf';
+	import Pieces from '$lib/help/Pieces.svelte';
 	import { searchHelp } from '$lib/help/search';
 	import TopicList from '$lib/help/TopicList.svelte';
 	import { topics } from '$lib/help/topics';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
-	import Anchor from '$lib/navigation/Anchor.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
+	import { localizeHref } from '$lib/paraglide/runtime';
 	import Card from '$lib/ui/Card.svelte';
 	import type { Snapshot } from './$types';
 
 	let { data } = $props();
 
 	let term = $state('');
-	const results = $derived(term.trim() ? searchHelp(data.articles, term) : undefined);
+	const results = $derived(
+		term.trim() ? searchHelp(data.articles, term, data.emptyWords) : undefined
+	);
 
 	// Back from one that was found, to the others
 	export const snapshot: Snapshot<string> = {
@@ -41,25 +43,23 @@
 		<h1>{m.help()}</h1>
 		<div class="search"><HelpSearch bind:term onenter={openFirst} /></div>
 	{/snippet}
-	{#if getLocale() !== 'en'}<p class="note">{m.english_only()}</p>{/if}
 	{#if results}
-		<div class="results" lang="en" dir="ltr">
+		<div class="results">
 			<Card padding="0.5em"><HelpResults {results} {term} /></Card>
 		</div>
 	{:else}
-		<div class="groups" lang="en" dir="ltr">
+		<div class="groups">
 			{#each topics as group (group.name)}
 				<section>
-					<h2>{group.name}</h2>
-					<Card padding="0.5em"><TopicList topics={group.topics} /></Card>
+					<h2>{data.groups[group.name]}</h2>
+					<Card padding="0.5em"><TopicList topics={group.topics} titles={data.titles} /></Card>
 				</section>
 			{/each}
 		</div>
 	{/if}
-	<p lang="en" dir="ltr">
-		Not here? Write to <Anchor href="mailto:info@fuiz.org">info@fuiz.org</Anchor>. Is Fuiz down? See
-		<Anchor href="https://status.fuiz.org">status.fuiz.org</Anchor>.
-	</p>
+	{#each data.notHere as block, index (index)}
+		{#if block.kind === 'text'}<p><Pieces pieces={block.pieces} /></p>{/if}
+	{/each}
 </TypicalPage>
 
 <style>
@@ -71,10 +71,6 @@
 
 	.results {
 		padding-top: 0.6em;
-	}
-
-	.note {
-		margin: 0.3em 0 0.6em;
 	}
 
 	@media (width <= 43.75rem) {

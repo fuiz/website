@@ -1,0 +1,25 @@
+title: Waar je quizzen worden opgeslagen
+description: Waar Fuiz je quizzen bewaart, en hoe je ze op een ander apparaat krijgt.
+words: opslaan bewaren opgeslagen account inloggen aanmelden kwijt weg verdwenen verloren verwijderd terughalen herstellen synchroniseren sync cloud backup back-up apparaat computer telefoon opslag
+
+## Welke browser je quizzen heeft {#which-browser-has-your-quizzes}
+
+Je quizzen staan in de browser waarin je ze hebt gemaakt, niet op onze servers. Een andere browser of een ander apparaat heeft ze niet.
+
+Als je de gegevens van de browser wist, worden je quizzen verwijderd. Een privévenster verwijdert ze als je het sluit. Maak voor de zekerheid een back-up op Google Drive of download je quizzen.
+
+## Een back-up maken op Google Drive {#back-up-to-google-drive}
+
+Druk bij [{your_quizzes}](/create) op **{backup_to provider="Google Drive"}**. Fuiz kopieert je quizzen en rapporten dan naar Google Drive, elke keer dat ze veranderen.
+
+Om je quizzen op een ander apparaat te krijgen, druk je daar op dezelfde knop. Als je een quiz op twee apparaten tegelijk wijzigt, blijven beide versies bewaard.
+
+Fuiz kan je andere bestanden niet zien. De back-up is verborgen en staat dus niet tussen je bestanden in Google Drive.
+
+## Een quiz downloaden {#download-a-quiz}
+
+Open de quiz, dan het menu, en druk op **{download}**. In het bestand zitten de vragen en de afbeeldingen. Om het bestand op een willekeurig apparaat te openen, druk je bij [{your_quizzes}](/create) op **{open_file}**.
+
+## Wanneer een quiz je browser verlaat {#when-a-quiz-leaves-your-browser}
+
+Een quiz wordt naar onze servers gestuurd als je een spel presenteert of een link deelt. De kopie voor een spel wordt na het spel verwijderd. De kopie voor een link wordt verwijderd als de link niet meer werkt.

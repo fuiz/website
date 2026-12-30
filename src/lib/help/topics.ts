@@ -20,154 +20,109 @@ import Sheet from '~icons/ui/sheet';
 import Warning from '~icons/ui/warning';
 
 export type Topic = {
-	title: string;
-	icon: Component;
-	/** Its page */
+	/** Its page, and the file it is written in */
 	slug: string;
-	/** What else people call it, only to be found by */
-	words: string;
+	icon: Component;
 };
 
-/** What there is to read, by what somebody is doing when they need it. */
+/**
+ * What there is to read, by what somebody is doing when they need it. The groups and the articles
+ * have their names in `articles/`, in every language.
+ */
 export const topics: { name: string; topics: Topic[] }[] = [
 	{
-		name: 'Hosting',
+		name: 'hosting',
 		topics: [
 			{
-				title: 'Use a quiz from the library',
-				icon: Books,
 				slug: 'library',
-				words: 'find search browse ready made import copy download free examples templates'
+				icon: Books
 			},
 			{
-				title: 'Host a game',
-				icon: Screen,
 				slug: 'host',
-				words:
-					'start play run launch present lobby join code pin number qr players name kick ban remote clicker zoom online class music'
+				icon: Screen
 			},
 			{
-				title: 'Game settings',
-				icon: Gear,
 				slug: 'settings',
-				words: 'options configure turn on off symbols shuffle random leaderboard timer anonymous'
+				icon: Gear
 			},
 			{
-				title: 'Play in teams',
-				icon: People,
 				slug: 'teams',
-				words: 'group groups pair pairs together teammate mode'
+				icon: People
 			},
 			{
-				title: 'How points work',
-				icon: Podium,
 				slug: 'points',
-				words: 'score scores scoring marks grade leaderboard rank speed fast tie winner'
+				icon: Podium
 			}
 		]
 	},
 	{
-		name: 'Making a quiz',
+		name: 'making',
 		topics: [
 			{
-				title: 'Write your first quiz',
-				icon: Pencil,
 				slug: 'first-quiz',
-				words: 'create make new edit editor timer seconds beginner start'
+				icon: Pencil
 			},
 			{
-				title: 'Change a quiz',
-				icon: EditPencil,
 				slug: 'editing',
-				words:
-					'edit editor move order reorder rearrange duplicate remove restore undo redo mistake format formatting latex formula equation'
+				icon: EditPencil
 			},
 			{
-				title: 'Kinds of questions',
-				icon: QuestionCards,
 				slug: 'questions',
-				words: 'types type kinds survey vote feedback true false open text sort puzzle match'
+				icon: QuestionCards
 			},
 			{
-				title: 'Add pictures',
-				icon: Picture,
 				slug: 'pictures',
-				words: 'image images photo photos upload media gif copyright credit'
+				icon: Picture
 			},
 			{
-				title: 'Import questions from Excel',
-				icon: Sheet,
 				slug: 'spreadsheets',
-				words: 'spreadsheet sheets csv xlsx bring upload file convert'
+				icon: Sheet
 			}
 		]
 	},
 	{
-		name: 'Keeping and sharing',
+		name: 'keeping',
 		topics: [
 			{
-				title: 'Where your quizzes are saved',
-				icon: Browser,
 				slug: 'saving',
-				words:
-					'save saved account login sign lost missing disappeared gone recover restore sync cloud device computer phone storage delete'
+				icon: Browser
 			},
 			{
-				title: 'Share a quiz',
-				icon: Share,
 				slug: 'sharing',
-				words: 'send copy invite colleague teacher friend email export collaborate'
+				icon: Share
 			},
 			{
-				title: 'Publish to the library',
-				icon: PaperPlane,
 				slug: 'publishing',
-				words: 'public community gitlab login account submit review approve'
+				icon: PaperPlane
 			},
 			{
-				title: 'Reports',
-				icon: Bars,
 				slug: 'reports',
-				words: 'results statistics stats history export download csv marks grades analytics'
+				icon: Bars
 			}
 		]
 	},
 	{
-		name: 'Players and devices',
+		name: 'devices',
 		topics: [
 			{
-				title: 'Join a game',
-				icon: Phone,
 				slug: 'join',
-				words:
-					'enter code pin number qr student name taken nickname locked reconnect rejoin disconnected kicked'
+				icon: Phone
 			},
 			{
-				title: 'Practice alone',
-				icon: Dumbbell,
 				slug: 'practice',
-				words: 'solo self study learn revise homework assignment alone single player'
+				icon: Dumbbell
 			},
 			{
-				title: 'What Fuiz keeps about players',
-				icon: Privacy,
 				slug: 'player-data',
-				words:
-					'privacy private data personal student students children school gdpr safe safety delete ads tracking'
+				icon: Privacy
 			},
 			{
-				title: 'Accessibility',
-				icon: OpenArms,
 				slug: 'accessibility',
-				words:
-					'accessible blind deaf colorblind disability dyslexia special needs contrast a11y wcag'
+				icon: OpenArms
 			},
 			{
-				title: 'If Fuiz doesn’t work',
-				icon: Warning,
 				slug: 'problems',
-				words:
-					'problem error bug broken down offline status slow loading blocked firewall network wifi school allowlist whitelist unblock domains proxy browser requirements chromebook ipad tablet laptop support contact self-host'
+				icon: Warning
 			}
 		]
 	}

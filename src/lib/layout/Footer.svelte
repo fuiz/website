@@ -6,8 +6,8 @@
 	import DarkModeSwitcher from '$lib/ui/DarkModeSwitcher.svelte';
 	import LanguageSwitcher from '$lib/ui/LanguageSwitcher.svelte';
 	import Bubbles from '~icons/ui/bubbles';
-	import Diversity1 from '~icons/ui/community';
 	import OpenBook from '~icons/ui/open-book';
+	import People from '~icons/ui/people';
 	import Policy from '~icons/ui/privacy';
 	import Balance from '~icons/ui/scales';
 	import Description from '~icons/ui/sheet';
@@ -26,10 +26,10 @@
 			<div>{m.help()}</div>
 		</div>
 	</Anchor>
-	<Anchor plain {newTab} href={localizeHref('/credits')}>
+	<Anchor plain {newTab} href={localizeHref('/about')}>
 		<div class="link">
-			<Diversity1 height="1.15em" width="1.15em" aria-hidden="true" />
-			<div>{m.community()}</div>
+			<People height="1.15em" width="1.15em" aria-hidden="true" />
+			<div>{m.about_fuiz()}</div>
 		</div>
 	</Anchor>
 	<Anchor plain href="https://gitlab.com/fuiz/website">

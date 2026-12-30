@@ -1,23 +1,31 @@
 import { plain } from '$lib/titleSearch';
-import type { Part } from './readArticle';
+import type { Part } from './article';
 
 export type Article = { slug: string; title: string; words: string; parts: Part[] };
 
 export type Found = { slug: string; id?: string; title: string; article: string; text: string };
-
-/** Words of a question that say nothing of what it is about */
-const EMPTY = new Set(
-	'a about an and are be can do does for from get have how i if in is it me my of on or so that the there this to use want was we what when where which who why will with you your'.split(
-		' '
-	)
-);
 
 const MOST = 8;
 
 /** With this many good ones, those that only mention it are left out */
 const ENOUGH = 3;
 
-const wordsOf = (text: string) => plain(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+const CHINESE = /\p{Script=Han}/u;
+
+/** Chinese has no spaces between words. Old browsers can't tell them apart, and get every sign. */
+const segmenter =
+	typeof Intl.Segmenter === 'function'
+		? new Intl.Segmenter('zh', { granularity: 'word' })
+		: undefined;
+const apart = (text: string): string[] =>
+	segmenter ? [...segmenter.segment(text)].map(({ segment }) => segment) : [...text];
+
+const wordsOf = (text: string): string[] =>
+	(plain(text).match(/[\p{L}\p{N}]+/gu) ?? []).flatMap((word) => {
+		if (CHINESE.test(word)) return apart(word);
+		// "the" is written on the word in Arabic, which people leave out
+		return word.length > 4 && word.startsWith('ال') ? word.slice(2) : word;
+	});
 
 /** So that "latex" isn't a form of "late" */
 const ENDINGS = /^(s|es|d|ed|r|er|ers|n|ing)$/;
@@ -26,6 +34,13 @@ const ENDINGS = /^(s|es|d|ed|r|er|ers|n|ing)$/;
 const isForm = (word: string, looked: string) =>
 	word.startsWith(looked) ||
 	(word.length >= 4 && looked.startsWith(word) && ENDINGS.test(looked.slice(word.length)));
+
+/** Whether both begin alike and only end another way, as words do in most languages: "drużyna", "drużyny" */
+function isKin(word: string, looked: string): boolean {
+	let same = 0;
+	while (same < word.length && word[same] === looked[same]) same++;
+	return same >= 4 && word.length - same <= 3 && looked.length - same <= 3;
+}
 
 /** Whether a word has one letter wrong, too many, missing, or two of them switched */
 function isSlip(word: string, looked: string): boolean {
@@ -49,7 +64,7 @@ function isSlip(word: string, looked: string): boolean {
 function telling(text: string, has: (sentence: string) => number): string {
 	let best = '';
 	let most = -1;
-	for (const sentence of text.split(/(?<=[.:]) /)) {
+	for (const sentence of text.split(/(?<=[.:。：؟]) |(?<=[。：])/)) {
 		const count = has(sentence);
 		if (count <= most) continue;
 		best = sentence;
@@ -59,9 +74,10 @@ function telling(text: string, has: (sentence: string) => number): string {
 }
 
 /** The parts of the articles that have every word that is looked for, the best of them first */
-export function searchHelp(articles: Article[], term: string): Found[] {
+export function searchHelp(articles: Article[], term: string, emptyWords: string[]): Found[] {
+	const empty = new Set(emptyWords.flatMap(wordsOf));
 	const typed = wordsOf(term);
-	const about = typed.filter((word) => !EMPTY.has(word));
+	const about = typed.filter((word) => !empty.has(word));
 	const looked = about.length ? about : typed;
 	if (!looked.length) return [];
 
@@ -112,12 +128,15 @@ export function searchHelp(articles: Article[], term: string): Found[] {
 		return (good.length >= ENOUGH ? good : ordered).slice(0, MOST).map(({ found }) => found);
 	};
 
-	const found = find(isForm);
-	return found.length
-		? found
-		: find((word, looked) =>
-				[word, word.slice(0, looked.length)].some(
-					(one) => isForm(one, looked) || isSlip(one, looked)
-				)
-			);
+	/** The first way of being alike that finds anything */
+	for (const is of [
+		isForm,
+		(word: string, looked: string) => isForm(word, looked) || isKin(word, looked),
+		(word: string, looked: string) =>
+			[word, word.slice(0, looked.length)].some((one) => isForm(one, looked) || isSlip(one, looked))
+	]) {
+		const found = find(is);
+		if (found.length) return found;
+	}
+	return [];
 }

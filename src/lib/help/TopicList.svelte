@@ -3,17 +3,21 @@
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import type { Topic } from './topics';
 
-	let { topics, current }: { topics: Topic[]; current?: string } = $props();
+	let {
+		topics,
+		titles,
+		current
+	}: { topics: Topic[]; titles: Record<string, string>; current?: string } = $props();
 </script>
 
 <ul role="list">
-	{#each topics as { title, icon: Icon, slug } (slug)}
+	{#each topics as { icon: Icon, slug } (slug)}
 		<li>
 			<a
 				href={resolve(localizeHref(`/help/${slug}`))}
 				aria-current={slug === current ? 'page' : undefined}
 			>
-				<Icon height="1.25em" width="1.25em" aria-hidden="true" />{title}
+				<Icon height="1.25em" width="1.25em" aria-hidden="true" />{titles[slug]}
 			</a>
 		</li>
 	{/each}

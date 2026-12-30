@@ -41,7 +41,7 @@ function columnCalled(name: string, own: OwnNames): Column | undefined {
 }
 
 /** `1,3` or `1`: which answers are right, counted from one */
-const isPlaces = (cell: string) => /^\s*[1-8](?:\s*[,;./&\s]\s*[1-8])*\s*$/.test(cell);
+const isPlaces = (cell: string) => /^\s*[1-8](?:\s*[,;./&，、；،؛\s]\s*[1-8])*\s*$/.test(cell);
 const isNumber = (cell: string) => /^\s*\d+(?:[.,]\d+)?\s*$/.test(cell);
 
 /** What each column is, and which row the questions start on */
@@ -88,7 +88,7 @@ function columnsOf(rows: Rows, own: OwnNames): { columns: (Column | undefined)[]
 function rightAnswers(cell: string, answers: string[]): Set<number> {
 	const alike = (text: string) => oneLine(text).trim().toLowerCase();
 	const inWords = (words: string) => answers.findIndex((answer) => alike(answer) === alike(words));
-	const parts = cell.split(/[,;./&\s]+/).filter((part) => part);
+	const parts = cell.split(/[,;./&，、；،؛\s]+/).filter((part) => part);
 	const letters = parts.every((part) => /^[a-h]$/i.test(part));
 	const places = letters
 		? parts.map((part) => part.toLowerCase().charCodeAt(0) - 97)
@@ -101,7 +101,7 @@ function rightAnswers(cell: string, answers: string[]): Set<number> {
 	return new Set(
 		whole === -1
 			? cell
-					.split(/[,;\n]/)
+					.split(/[,;，、；،؛\n]/)
 					.map(inWords)
 					.filter((i) => i !== -1)
 			: [whole]

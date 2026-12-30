@@ -1,5 +1,6 @@
 import type { RequestHandler } from '@sveltejs/kit';
 import * as sitemap from 'super-sitemap/sveltekit';
+import { topics } from '$lib/help/topics';
 
 export const prerender = false;
 
@@ -21,9 +22,12 @@ export const GET: RequestHandler = async ({ url }) => {
 			default: 'en',
 			alternates: ['ar', 'az', 'de', 'es', 'eu', 'fr', 'it', 'id', 'nl', 'pl', 'pt-br', 'zh-cn']
 		},
+		paramValues: {
+			'/[[locale]]/help/[slug]': topics.flatMap((group) => group.topics.map(({ slug }) => slug))
+		},
 		excludeRoutePatterns: [
-			// Every route param other than the locale
-			/\/\[(?!\[locale\]\])/,
+			// Every route param other than the locale and the articles of the help
+			/\/\[(?!\[locale\]\])(?!slug\])/,
 			...excludedRoutes
 		]
 	});

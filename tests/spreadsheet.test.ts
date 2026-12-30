@@ -49,6 +49,14 @@ describe('cells of a spreadsheet', () => {
 	});
 });
 
+test('the places of the right answers with the commas of other languages', () => {
+	for (const places of ['1, 3', '1、3', '1，3', '1، 3']) {
+		const names = ['Question', 'Answer 1', 'Answer 2', 'Answer 3', 'Correct answers (1, 2…)'];
+		const quiz = quizFromRows([names, ['Q', 'a', 'b', 'c', places]], 'Quiz', ownNames());
+		expect(short(quiz)[0].slice(0, 4)).toEqual(['Q', 'a*', 'b', 'c*']);
+	}
+});
+
 describe('quizzes from the templates of others', () => {
 	test("Kahoot's, with numbers, percentages, days and more than one right answer", async () => {
 		expect(short(quizFromRows(await fixture('kahoot.xlsx'), 'Quiz'))).toEqual([

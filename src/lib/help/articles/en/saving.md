@@ -1,0 +1,25 @@
+title: Where your quizzes are saved
+description: Where Fuiz keeps your quizzes, and how to have them on another device.
+words: save saved account login sign lost missing disappeared gone recover restore sync cloud device computer phone storage delete
+
+## Which browser has your quizzes {#which-browser-has-your-quizzes}
+
+Your quizzes are saved in the browser you made them in, not on our servers. Another browser or another device doesn’t have them.
+
+If you clear the data of the browser, your quizzes are deleted. A private window deletes them when you close it. To be safe, back up to Google Drive or download your quizzes.
+
+## Back up to Google Drive {#back-up-to-google-drive}
+
+On [{your_quizzes}](/create), press **{backup_to provider="Google Drive"}**. Fuiz then copies your quizzes and reports to Google Drive each time they change.
+
+To get your quizzes on another device, press the same button there. If you change a quiz on two devices at once, both versions are kept.
+
+Fuiz can’t see your other files. The backup is hidden, so it doesn’t appear among your files in Google Drive.
+
+## Download a quiz {#download-a-quiz}
+
+Open the quiz, then its menu, and press **{download}**. The file has the questions and the pictures. To open the file on any device, press **{open_file}** on [{your_quizzes}](/create).
+
+## When a quiz leaves your browser {#when-a-quiz-leaves-your-browser}
+
+A quiz is sent to our servers when you host a game or share a link. The copy for a game is deleted after the game. The copy for a link is deleted when the link stops working.
