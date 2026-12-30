@@ -5,6 +5,7 @@
 	import { getLocale, type Locale } from '$lib/paraglide/runtime.js';
 	import Language from '~icons/ui/globe';
 	import IconButton from './IconButton.svelte';
+	import SelectOption from './SelectOption.svelte';
 
 	let popoverElement = $state<HTMLElement>();
 
@@ -26,14 +27,9 @@
 			{#each localesByName as lang (lang)}
 				{const current = $derived(getLocale() === lang)}
 				<li>
-					<button type="button"
-						class={{ current }}
-						lang={lang}
-						aria-current={current ? 'true' : undefined}
-						onclick={() => handleLanguageSelect(lang)}
-					>
-						{nativeLanguageName(lang)}
-					</button>
+					<SelectOption selected={current} {lang} onclick={() => handleLanguageSelect(lang)}>
+						<span class="name">{nativeLanguageName(lang)}</span>
+					</SelectOption>
 				</li>
 			{/each}
 		</ul>
@@ -44,9 +40,8 @@
 	[popover] {
 		position: fixed;
 		position-area: bottom span-left;
-		background: var(--surface-container-high);
-		/* Only visible in forced-colors mode, where the fill is dropped. */
-		border: 1px solid transparent;
+		background: var(--surface-raised);
+		border: 1px solid var(--outline);
 		border-radius: 0.7em;
 		padding: 0;
 		margin: 0.15em;
@@ -120,33 +115,8 @@
 		display: block;
 	}
 
-	button {
-		appearance: none;
-		display: flex;
-		align-items: center;
-		width: 100%;
-		text-align: start;
-		font: inherit;
-		color: inherit;
-		background: none;
-		border: 1px solid transparent;
-		border-radius: 0.4em;
-		padding: 0.3em 0.5em;
-		line-height: 1.4;
-		cursor: pointer;
+	.name {
 		white-space: nowrap;
 		text-transform: capitalize;
-		transition:
-			background-color var(--quick) var(--ease-out),
-			border-color var(--quick) var(--ease-out);
-	}
-
-	button:hover {
-		background: var(--hover);
-	}
-
-	button.current {
-		background: var(--selected);
-		font-weight: 700;
 	}
 </style>

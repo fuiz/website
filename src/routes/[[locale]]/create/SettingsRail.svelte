@@ -4,8 +4,7 @@
 	import { trueFalsePairs } from '$lib/question-types/trueFalse';
 	import type { Slide } from '$lib/types';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
-	import SectionLabel from '$lib/ui/SectionLabel.svelte';
-	import ExpandMore from '~icons/ui/chevron-down';
+	import SelectTrigger from '$lib/ui/SelectTrigger.svelte';
 	import { applyToAll, followsAll, hasTimes, isScored, slideKind } from './convert';
 	import { slideTemplates } from './slideTemplates';
 
@@ -34,14 +33,13 @@
 
 <aside aria-label={m.options()}>
 	<div class="type">
-		<SectionLabel>{m.question_type()}</SectionLabel>
-		<button class="text-box" type="button" onclick={onchangetype} aria-haspopup="dialog">
-			{#if template}
-				<template.icon height="1.5em" width="1.5em" />
-				<span>{template.label()}</span>
-			{/if}
-			<ExpandMore height="1.1em" width="1.1em" />
-		</button>
+		<SelectTrigger caption={m.question_type()} value={template?.label() ?? ''} onclick={onchangetype}>
+			{#snippet leading()}
+				{#if template}
+					<template.icon height="1.3em" width="1.3em" />
+				{/if}
+			{/snippet}
+		</SelectTrigger>
 	</div>
 	{@render children()}
 	{#if shareable}
@@ -64,37 +62,7 @@
 	.type {
 		display: flex;
 		flex-direction: column;
-		gap: 0.2em;
 		padding: 0.4em 0.4em 0;
-	}
-
-	.type button {
-		appearance: none;
-		font: inherit;
-		color: inherit;
-		text-align: start;
-		display: flex;
-		align-items: center;
-		gap: 0.4em;
-		padding-block: 0.25em;
-		padding-inline: 0.5em;
-		cursor: pointer;
-	}
-
-	.type button:focus-visible {
-		outline: 3px solid var(--on-surface);
-		outline-offset: 2px;
-	}
-
-	.type button > :global(svg) {
-		flex-shrink: 0;
-	}
-
-	.type span {
-		flex: 1;
-		min-width: 0;
-		overflow-wrap: break-word;
-		line-height: 1.2;
 	}
 
 	.share {
@@ -121,7 +89,7 @@
 			font-size: 0.9em;
 		}
 
-		.type > :global(.section-label) {
+		.type :global(.section-label) {
 			position: absolute;
 			width: 1px;
 			height: 1px;

@@ -237,8 +237,6 @@
 		/* secondary (indigo) */
 		--secondary: #4a5078;
 		--on-secondary: #ffffff;
-		--secondary-container: #dde1ff;
-		--on-secondary-container: #141b42;
 
 		/* tertiary (warm gray) */
 		--tertiary: #78736d;
@@ -355,8 +353,6 @@
 
 			--secondary: #4a5078;
 			--on-secondary: #ffffff;
-			--secondary-container: #4d515f;
-			--on-secondary-container: #e0e2f1;
 
 			--tertiary: #78736d;
 			--on-tertiary: #ffffff;
@@ -393,8 +389,6 @@
 
 		--secondary: #4a5078;
 		--on-secondary: #ffffff;
-		--secondary-container: #dde1ff;
-		--on-secondary-container: #141b42;
 
 		--tertiary: #78736d;
 		--on-tertiary: #ffffff;
@@ -464,8 +458,6 @@
 
 			--secondary: #4a5078;
 			--on-secondary: #ffffff;
-			--secondary-container: #4d515f;
-			--on-secondary-container: #e0e2f1;
 
 			--tertiary: #78736d;
 			--on-tertiary: #ffffff;

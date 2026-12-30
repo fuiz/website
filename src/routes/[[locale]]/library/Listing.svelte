@@ -22,9 +22,9 @@
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import { subjectIcon, subjectLabel, subjectsByLabel } from '$lib/subjectStyle';
 	import type { PublishedFuiz } from '$lib/types';
-	import { composes } from '$lib/typing';
 	import Card from '$lib/ui/Card.svelte';
-	import Chip from '$lib/ui/Chip.svelte';
+	import SelectOption from '$lib/ui/SelectOption.svelte';
+	import SelectSearch from '$lib/ui/SelectSearch.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import { debounce } from '$lib/util';
 	import GhostIcon from '~icons/custom/ghost';
@@ -33,7 +33,6 @@
 	import Close from '~icons/ui/close';
 	import Community from '~icons/ui/community';
 	import Search from '~icons/ui/search';
-	import Translate from '~icons/ui/translate';
 	import FilterMenu from './FilterMenu.svelte';
 	import OnlinePublised from './OnlinePublised.svelte';
 
@@ -325,96 +324,62 @@
 					? pillLabel(m.language(), wanted.languages, languageName)
 					: m.all_languages()}
 				active={wanted.languages.length > 0}
+				options={filteredLanguages.map(({ code }) => code)}
+				map={languageName}
+				selected={wanted.languages}
+				ontoggle={(code) => navigate({ languages: toggle(wanted.languages, code) })}
 				onclose={() => (langQuery = '')}
 			>
-				<div class="menu-body">
+				{#snippet above()}
 					{#if availableLanguages.length > 8}
-						<label class="lang-search text-box">
-							<Search height="1em" width="1em" />
-							<input
-								type="text"
-								placeholder={m.search()}
-								aria-label={m.search()}
-								bind:value={langQuery}
-								autocomplete="off"
-								onkeydown={(event) => {
-									if (event.key !== 'Enter' || composes(event)) return;
-									if (!langQuery.trim() || !filteredLanguages.length) return;
-									const { code } = filteredLanguages[0];
-									if (!wanted.languages.includes(code)) {
-										navigate({ languages: [...wanted.languages, code] });
-									}
-									langQuery = '';
-								}}
-							/>
-						</label>
+						<SelectSearch
+							bind:value={langQuery}
+							onenter={() => {
+								if (!filteredLanguages.length) return;
+								const { code } = filteredLanguages[0];
+								if (!wanted.languages.includes(code)) {
+									navigate({ languages: [...wanted.languages, code] });
+								}
+								langQuery = '';
+							}}
+						/>
 					{/if}
-					<div class="chips">
-						{#if !langQuery}
-							<Chip
-								size="sm"
-								selected={wanted.languages.length === 0}
-								onclick={() => navigate({ languages: [] })}
-							>
-								<span class="with-icon">
-									<Translate height="1em" width="1em" />
-									{m.all_languages()}
-								</span>
-							</Chip>
-						{/if}
-						{#each filteredLanguages as { code, label } (code)}
-							<Chip
-								size="sm"
-								selected={wanted.languages.includes(code)}
-								onclick={() => navigate({ languages: toggle(wanted.languages, code) })}
-							>
-								{label}
-							</Chip>
-						{:else}
-							<div class="menu-empty">{m.no_language_matches({ query: langQuery })}</div>
-						{/each}
-					</div>
-				</div>
+					{#if !langQuery}
+						<SelectOption
+							multiple
+							selected={wanted.languages.length === 0}
+							onclick={() => navigate({ languages: [] })}
+						>
+							{m.all_languages()}
+						</SelectOption>
+					{:else if !filteredLanguages.length}
+						<div class="menu-empty">{m.no_language_matches({ query: langQuery })}</div>
+					{/if}
+				{/snippet}
 			</FilterMenu>
 			<FilterMenu
 				id="filter-subject"
 				name={m.subject()}
 				label={pillLabel(m.subject(), wanted.subjects, subjectLabel)}
 				active={wanted.subjects.length > 0}
-			>
-				<div class="chips">
-					{#each subjectsByLabel() as subject (subject)}
-						<Chip
-							size="sm"
-							selected={wanted.subjects.includes(subject)}
-							onclick={() => navigate({ subjects: toggle(wanted.subjects, subject) })}
-						>
-							{subjectLabel(subject)}
-						</Chip>
-					{/each}
-				</div>
-			</FilterMenu>
+				options={subjectsByLabel()}
+				map={subjectLabel}
+				selected={wanted.subjects}
+				ontoggle={(subject) => navigate({ subjects: toggle(wanted.subjects, subject) })}
+			/>
 			<FilterMenu
 				id="filter-grade"
 				name={m.grade()}
 				label={pillLabel(m.grade(), wanted.grades, gradeLabel)}
 				active={wanted.grades.length > 0}
-			>
-				<div class="chips">
-					{#each GRADE_ORDER as grade (grade)}
-						<Chip
-							size="sm"
-							selected={wanted.grades.includes(grade)}
-							onclick={() => navigate({ grades: toggle(wanted.grades, grade) })}
-						>
-							{gradeLabel(grade)}
-						</Chip>
-					{/each}
-				</div>
-			</FilterMenu>
+				options={GRADE_ORDER}
+				map={gradeLabel}
+				selected={wanted.grades}
+				ontoggle={(grade) => navigate({ grades: toggle(wanted.grades, grade) })}
+			/>
 			<button
 				type="button"
-				class={['toggle', { active: wanted.community }]}
+				class={['toggle text-box', { active: wanted.community }]}
 				aria-pressed={wanted.community}
 				title={m.community_fuiz_desc()}
 				onclick={() => navigate({ community: !wanted.community })}
@@ -592,76 +557,30 @@
 	.clear {
 		appearance: none;
 		font: inherit;
-		color: inherit;
+		line-height: 1.26;
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35em;
 		/* the filter buttons' own height and corners */
 		padding: 0.35em 0.8em;
-		border: 1px solid var(--outline);
-		border-radius: 0.7em;
-		background: none;
 		cursor: pointer;
-		text-decoration: none;
-		transition: background var(--quick) var(--ease-out);
-	}
-
-	.toggle:where(:hover, :focus-visible),
-	.clear:where(:hover, :focus-visible) {
-		background: var(--hover);
 	}
 
 	.toggle.active {
-		border-color: transparent;
-		background: var(--secondary-container);
-		color: var(--on-secondary-container);
-	}
-
-	.clear {
-		border-color: transparent;
-		opacity: 0.8;
-	}
-
-	.menu-body {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5em;
-	}
-
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.3em;
-	}
-
-	.with-icon {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35em;
-	}
-
-	.lang-search:focus-within {
 		border-color: var(--on-surface);
 	}
 
-	.lang-search {
-		display: flex;
-		align-items: center;
-		gap: 0.35em;
-		padding: 0.3em 0.5em;
+	.clear {
+		border: 2px solid transparent;
+		border-radius: 0.65em;
+		color: inherit;
+		text-decoration: none;
+		opacity: 0.8;
+		transition: background-color var(--quick) var(--ease-out);
 	}
 
-	.lang-search input {
-		appearance: none;
-		flex: 1;
-		font: inherit;
-		font-size: 0.9em;
-		color: var(--on-surface);
-		background: transparent;
-		border: none;
-		outline: none;
-		padding: 0;
-		min-width: 0;
+	.clear:where(:hover, :focus-visible) {
+		background: var(--hover);
 	}
 
 	.menu-empty {
@@ -769,8 +688,7 @@
 		padding: 0.5em;
 		margin-bottom: 0.6em;
 		border-radius: 50%;
-		background: var(--secondary-container);
-		color: var(--on-secondary-container);
+		background: var(--selected);
 	}
 
 	.see-all-arrow:dir(rtl) {

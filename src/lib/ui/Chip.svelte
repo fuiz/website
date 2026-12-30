@@ -100,7 +100,7 @@
 	}
 
 	.bg {
-		background: var(--secondary-container);
+		background: var(--selected);
 		opacity: 0;
 		transition: opacity var(--quick) var(--ease-out);
 	}
@@ -128,11 +128,11 @@
 	}
 
 	.chip.selected:hover::after {
-		background: color-mix(in srgb, var(--on-secondary-container) 8%, transparent);
+		background: color-mix(in srgb, var(--on-surface) 8%, transparent);
 	}
 
 	.chip.selected:active::after {
-		background: color-mix(in srgb, var(--on-secondary-container) 12%, transparent);
+		background: color-mix(in srgb, var(--on-surface) 12%, transparent);
 	}
 
 	.cell {
@@ -166,7 +166,7 @@
 	}
 
 	.chip.selected .icon {
-		color: var(--on-secondary-container);
+		color: var(--on-surface);
 		width: 1.125em;
 		margin-inline-end: 0.5em;
 	}
@@ -186,7 +186,7 @@
 	}
 
 	.chip.selected .label {
-		color: var(--on-secondary-container);
+		color: var(--on-surface);
 		font-weight: 600;
 	}
 
@@ -194,6 +194,5 @@
 		display: inline-flex;
 		align-items: center;
 		margin-inline-start: 0.5em;
-		color: var(--on-surface-variant);
 	}
 </style>

@@ -42,6 +42,15 @@
 	}
 
 	@media only screen and (max-width: 30em) {
+		/* Names and values that take a second line would leave the rows uneven. */
+		.options {
+			--select-wrap: nowrap;
+		}
+
+		.options > :global(.trigger) {
+			font-size: 0.9em;
+		}
+
 		.options:has(> :global(:nth-child(10))) {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}

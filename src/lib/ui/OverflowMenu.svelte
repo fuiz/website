@@ -110,9 +110,8 @@
 		margin: 0.3em 0;
 		padding: 0.5em;
 		/* a step above the cards it opens over */
-		background: var(--surface-container-high);
-		/* Only visible in forced-colors mode, where the fill is dropped. */
-		border: 1px solid transparent;
+		background: var(--surface-raised);
+		border: 1px solid var(--outline);
 		border-radius: 0.75em;
 		color: inherit;
 		font-size: 0.8em;
