@@ -14,6 +14,9 @@ ENV ADAPTER=node
 
 RUN bun run build
 
+# The build bundles the devDependencies it uses, so only the rest are needed to run it
+RUN rm -rf node_modules && bun install --production --ignore-scripts
+
 # Stage 2: Runtime
 FROM oven/bun:alpine
 
