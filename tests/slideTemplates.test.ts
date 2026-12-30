@@ -30,7 +30,9 @@ describe('add-slide templates', () => {
 	it('tells every type apart', () => {
 		const words = slideTemplates[1].create(0);
 		const [yes, no] =
-			'MultipleChoice' in words ? words.MultipleChoice.answers.map((a) => a.content.Text) : [];
+			'MultipleChoice' in words
+				? words.MultipleChoice.answers.map((a) => a.content.Text ?? '')
+				: [];
 		for (const { key, create } of slideTemplates) {
 			expect(slideKind(create(0), [[yes, no]])).toBe(key);
 		}

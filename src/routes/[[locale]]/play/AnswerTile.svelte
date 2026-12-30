@@ -1,17 +1,20 @@
 <script lang="ts">
+	import type { ShownAnswer } from '$lib/answers';
+	import SmallPicture from '$lib/media/SmallPicture.svelte';
 	import { paletteClass } from '$lib/palette';
 	import { getLook } from '$lib/presentation.svelte';
 	import { symbolFor } from '$lib/symbols';
+	import Formatted from '$lib/text/Formatted.svelte';
 
 	/** One of the choices in small, in the colour and with the symbol it has on every screen. */
 	let {
 		index,
-		text,
+		answer,
 		mine = false
 	}: {
 		index: number;
 		/** Absent in a game that keeps the answers off phones. */
-		text: string | undefined;
+		answer: ShownAnswer | undefined;
 		/** Whether it is the player's pick, which is followed from the button that was pressed. */
 		mine?: boolean;
 	} = $props();
@@ -21,8 +24,12 @@
 </script>
 
 <span class={['tile', paletteClass(index)]} data-keep={mine ? `answer-${index}` : undefined}>
-	<symbol.icon title={text ? undefined : symbol.label()} aria-hidden={text ? 'true' : undefined} height="1.2em" width="1.2em" />
-	{#if text}<span class="text" dir="auto">{text}</span>{/if}
+	<symbol.icon title={answer ? undefined : symbol.label()} aria-hidden={answer ? 'true' : undefined} height="1.2em" width="1.2em" />
+	{#if answer?.media}
+		<span class="text"><SmallPicture media={answer.media} /></span>
+	{:else if answer?.text}
+		<span class="text" dir="auto"><Formatted text={answer.text} /></span>
+	{/if}
 </span>
 
 <style>

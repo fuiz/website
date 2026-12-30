@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Formatted from '$lib/text/Formatted.svelte';
 	import type { OrderSlide } from '$lib/types';
 
 	let { slide }: { slide: OrderSlide } = $props();
@@ -9,7 +10,7 @@
 {/if}
 <ol>
 	{#each slide.answers as answer (answer.id)}
-		<li><bdi>{answer.text}</bdi></li>
+		<li><bdi><Formatted text={answer.text} /></bdi></li>
 	{/each}
 </ol>
 {#if slide.axis_labels.to}

@@ -7,6 +7,8 @@ export type SharedGameInfo = {
 	// True while a host "Next" is in flight (the screen hasn't advanced yet),
 	// used to disable the advance button against duplicate clicks.
 	nextDisabled?: boolean;
+	/** Why the right answer is right, shown with the results. */
+	explanation?: string | undefined;
 };
 
 export type BindableGameInfo = {

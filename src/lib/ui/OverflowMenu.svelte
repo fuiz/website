@@ -1,10 +1,13 @@
 <script lang="ts">
-	import type { Component } from 'svelte';
+	import type { Component, Snippet } from 'svelte';
 	import MoreVert from '~icons/ui/dots-vertical';
+	import MenuItem from './MenuItem.svelte';
 
 	export type OverflowItem = {
 		label: string;
 		icon?: Component;
+		/** A few words more, under it */
+		hint?: string;
 		/** Destructive items sort last and sit below a rule, in the error colour. */
 		danger?: boolean;
 		onclick: () => void;
@@ -13,11 +16,14 @@
 	let {
 		id,
 		label,
-		items
+		items,
+		trigger
 	}: {
 		id: string;
 		label: string;
 		items: OverflowItem[];
+		/** What opens it, in place of three dots. It needs `popovertarget` set to the menu's id. */
+		trigger?: Snippet;
 	} = $props();
 
 	let popoverEl = $state<HTMLDivElement>();
@@ -29,6 +35,9 @@
 	let firstDanger = $derived(ordered.findIndex((i) => i.danger));
 </script>
 
+{#if trigger}
+<div style:anchor-name="--{id}">{@render trigger()}</div>
+{:else}
 <button
 	class="trigger"
 	type="button"
@@ -39,12 +48,13 @@
 >
 	<MoreVert height="1.1em" width="1.1em" />
 </button>
+{/if}
 
 <div
 	bind:this={popoverEl}
 	{id}
 	popover="auto"
-	class="dropdown"
+	class="floating dropdown"
 	style:position-anchor="--{id}"
 	onbeforetoggle={() => {
 		used = true;
@@ -54,19 +64,16 @@
 		{#if index === firstDanger && index > 0}
 			<hr />
 		{/if}
-		<button
-			type="button"
-			class={['item', { danger: item.danger }]}
+		<MenuItem
+			label={item.label}
+			icon={item.icon}
+			hint={item.hint}
+			danger={item.danger}
 			onclick={() => {
 				popoverEl?.hidePopover();
 				item.onclick();
 			}}
-		>
-			{#if item.icon}
-				<item.icon class="icon" height="1.5em" width="1.5em" />
-			{/if}
-			<span>{item.label}</span>
-		</button>
+		/>
 	{/each}
 </div>
 
@@ -93,11 +100,6 @@
 		background: var(--hover);
 	}
 
-	/*
-	 * Material 3 menu sizing (16px labels, 48px items, 12px insets, 24px icons), in em of
-	 * the menu's own 16px so it scales with the page; the corners stay rounded like Fuiz's
-	 * cards, with inset rounded items.
-	 */
 	.dropdown {
 		flex-direction: column;
 		gap: 0.125em;
@@ -108,17 +110,9 @@
 			flip-block, flip-inline, flip-block flip-inline, bottom span-all, top span-all;
 		inset: unset;
 		margin: 0.3em 0;
-		padding: 0.5em;
-		/* a step above the cards it opens over */
-		background: var(--surface-raised);
-		border: 1px solid var(--outline);
-		border-radius: 0.75em;
-		color: inherit;
-		font-size: 0.8em;
+		padding: 0.35em;
+		font-size: 1.05rem;
 		min-width: 11em;
-		box-shadow:
-			0 1px 3px color-mix(in srgb, var(--shadow-color) 12%, transparent),
-			0 8px 24px color-mix(in srgb, var(--shadow-color) 24%, transparent);
 	}
 
 	/* Only what shows it is said here: the rest holds while it closes too */
@@ -130,44 +124,9 @@
 		position-area: bottom span-right;
 	}
 
-	.item {
-		appearance: none;
-		font: inherit;
-		color: inherit;
-		background: none;
-		border: none;
-		border-radius: 0.5em;
-		box-sizing: border-box;
-		min-height: 3em;
-		padding: 0 0.75em;
-		display: flex;
-		align-items: center;
-		gap: 0.75em;
-		text-align: start;
-		cursor: pointer;
-		white-space: nowrap;
-	}
-
-	.item:where(:hover, :focus-visible) {
-		background: var(--hover);
-	}
-
-	.item :global(.icon) {
-		flex-shrink: 0;
-		opacity: 0.8;
-	}
-
-	.item.danger {
-		color: var(--danger);
-	}
-
-	.item.danger :global(.icon) {
-		opacity: 1;
-	}
-
 	hr {
 		border: none;
 		border-top: 1px solid var(--outline);
-		margin: 0.375em 0.25em;
+		margin: 0.35em 0.3em;
 	}
 </style>

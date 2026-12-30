@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { paletteClass } from '$lib/palette';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import type { IdlessOrderSlide } from '$lib/types';
 
 	let {
@@ -19,7 +20,7 @@
 		<div class={['bar', paletteClass(answerIndex)]}>
 			<span class={['bar-num', { aside: showAnswers }]}>{answerIndex + 1}</span>
 			{#if showAnswers}
-				<span class="bar-text" dir="auto">{answer}</span>
+				<span class="bar-text" dir="auto"><Formatted text={answer} /></span>
 			{/if}
 		</div>
 	{/each}

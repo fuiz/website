@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { shownAnswer } from '$lib/answers';
 	import type { RecapEntry } from '$lib/feedback/recap/context';
 	import RecapCard from '$lib/feedback/recap/RecapCard.svelte';
 	import RecapDot from '$lib/feedback/recap/RecapDot.svelte';
@@ -99,8 +100,8 @@
 
 	function choicesOf(slide: typeof selectedSlide) {
 		if (!slide || !('MultipleChoice' in slide)) return undefined;
-		return slide.MultipleChoice.answers.map(({ content, correct }) => ({
-			text: content.Text ?? '',
+		return slide.MultipleChoice.answers.map(({ content, correct }, i) => ({
+			...shownAnswer(content, i),
 			correct
 		}));
 	}
@@ -182,6 +183,7 @@
 						correctAnswer={selected.correct_answer ??
 							(selected.graded && selectedSlide ? fullCorrectAnswer : undefined)}
 						choices={selected.choices ?? choicesOf(selectedSlide)}
+						explanation={selected.explanation}
 						points={selected.graded ? selected.points : undefined}
 						footer
 					/>

@@ -23,6 +23,7 @@
 			placeholder={m.brainstorm_prompt()}
 			id="question_title"
 			centered
+			rich="lines"
 			required={false}
 			disabled={false}
 			maxLength={limits.fuiz.brainstorm.maxTitleLength}

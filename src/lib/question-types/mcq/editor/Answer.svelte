@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { limits } from '$lib/limits';
+	import { answerText } from '$lib/answers';
 	import * as m from '$lib/paraglide/messages.js';
+	import AnswerContent from '$lib/question-types/editor/AnswerContent.svelte';
 	import MoveGrip from '$lib/question-types/editor/MoveGrip.svelte';
 	import type { TextOrMedia } from '$lib/types';
 	import Checkbox from '$lib/ui/Checkbox.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
-	import Textbox from '$lib/ui/Textbox.svelte';
 	import DeleteOutline from '~icons/ui/bin';
 
 	let {
@@ -31,32 +31,27 @@
 		onmove: (to: number) => void;
 		onclick?: () => void;
 	} = $props();
+
+	let text = $derived(answerText(content));
 </script>
 
 <FancyButton palette={index} active={false} height="100%">
 	<span class="row">
 		{#if count > 1 && !fixed}
-			<MoveGrip {index} {count} text={content.Text} {onmove} />
+			<MoveGrip {index} {count} {text} {onmove} />
 		{/if}
 		<span class="check-cell">
 			<Checkbox
 				{attention}
-				label={`${m.correct_answer()}: ${content.Text || index + 1}`}
+				label={`${m.correct_answer()}: ${text || index + 1}`}
 				bind:value={correct}
 			/>
 		</span>
-		<Textbox
-			bind:value={content.Text}
-			placeholder={m.answer_text()}
-			label={`${m.answer_text()} ${index + 1}`}
-			centered={false}
-			lightText
-			maxLength={limits.fuiz.maxAnswerTextLength}
-		/>
+		<AnswerContent bind:content {index} canHavePicture={!fixed} />
 		{#if !fixed}
 			<IconButton
 				alt={m.delete_answer()}
-				label={`${m.delete_answer()}: ${content.Text || index + 1}`}
+				label={`${m.delete_answer()}: ${text || index + 1}`}
 				{onclick}
 			>
 				<DeleteOutline height="1.25em" />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ShownAnswer } from '$lib/answers';
 	import ResultBars from '$lib/game/ResultBars.svelte';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
@@ -19,7 +20,7 @@
 		bindableGameInfo: BindableGameInfo;
 		gameInfo: SharedGameInfo;
 		questionText: string;
-		answers: string[];
+		answers: ShownAnswer[];
 		results: PollResults;
 		media: Media | undefined;
 		onnext?: () => void;
@@ -28,7 +29,8 @@
 
 	let bars = $derived(
 		answers.map((answer, index) => ({
-			label: answer,
+			label: answer.text,
+			media: answer.media,
 			count: results.counts[index] ?? 0
 		}))
 	);

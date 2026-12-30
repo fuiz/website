@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { answerText, withText } from '$lib/answers';
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
@@ -6,6 +7,7 @@
 		addAnswer,
 		answerList,
 		moveItem,
+		PICTURE,
 		removeAnswer
 	} from '$lib/question-types/editor/answerList';
 	import { appear, glide, vanish } from '$lib/question-types/editor/motion';
@@ -32,7 +34,7 @@
 	let pair = $derived.by(() => {
 		if (!writing) {
 			wasPair = isTrueFalse(
-				answers.map(({ content }) => content.Text),
+				answers.map(({ content }) => content.Text ?? ''),
 				trueFalsePairs()
 			);
 		}
@@ -40,9 +42,10 @@
 	});
 
 	const list: AnswerList = {
-		texts: () => answers.map(({ content }) => content.Text),
+		texts: () =>
+			answers.map(({ content }) => (content.Media ? answerText(content) || PICTURE : content.Text)),
 		set: (index, text) => {
-			answers[index].content.Text = text;
+			answers[index].content = withText(answers[index].content, text);
 		},
 		add: (text) => answers.push({ correct: false, content: { Text: text }, id: newId() }),
 		remove: (index) => answers.splice(index, 1),

@@ -5,6 +5,7 @@
 	import RecapCard from '$lib/feedback/recap/RecapCard.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
+	import Formatted from '$lib/text/Formatted.svelte';
 
 	let {
 		name,
@@ -14,7 +15,8 @@
 		answered,
 		isExact = true,
 		children,
-		correctAnswer
+		correctAnswer,
+		explanation
 	}: {
 		name: string;
 		score: number;
@@ -28,6 +30,8 @@
 		children: Snippet;
 		/** What would have been right, shown only when the player wasn't, or not quite. */
 		correctAnswer?: Snippet;
+		/** Why that is right, if the host wrote it down. */
+		explanation?: string | undefined;
 	} = $props();
 
 	const recap = getRecap();
@@ -67,12 +71,16 @@
 						<div dir="auto">{@render correctAnswer()}</div>
 					</div>
 				{/if}
+				{#if explanation}
+					<p class="quiet why" dir="auto" data-spoken data-appear><Formatted text={explanation} /></p>
+				{/if}
 			{:else}
 				<RecapCard
 					{verdict}
 					eyebrow={questionText}
 					answer={answered ? children : undefined}
 					{correctAnswer}
+					{explanation}
 				/>
 			{/if}
 			{#if recap?.inTeam}
@@ -107,6 +115,12 @@
 		width: min(30em, 100%);
 		text-align: center;
 		overflow-wrap: anywhere;
+	}
+
+	.why {
+		margin: 0;
+		line-height: 1.4;
+		text-wrap: balance;
 	}
 
 	.tag {

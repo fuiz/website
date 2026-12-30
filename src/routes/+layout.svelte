@@ -664,6 +664,20 @@
 			0 8px 24px color-mix(in srgb, var(--shadow-color) 24%, transparent);
 	}
 
+	/* What opens over the page to choose or do something in: outlined as a text box is, on the
+	   thick lower edge of a button */
+	:global([popover].floating) {
+		box-sizing: border-box;
+		background: var(--surface-raised);
+		border: 2px solid var(--floating-edge);
+		border-radius: 0.9em;
+		color: var(--on-surface);
+		--floating-edge: color-mix(in srgb, var(--on-surface) 28%, var(--surface-raised));
+		box-shadow:
+			0 0.2em 0 var(--floating-edge),
+			0 0.6em 1.2em color-mix(in srgb, var(--shadow-color) 16%, transparent);
+	}
+
 	/* Menus and notes grow a little out of their button ($lib/animation/openFrom says from which
 	   side) and are gone faster. One being closed can't be pressed any more. */
 	@supports selector(:popover-open) {

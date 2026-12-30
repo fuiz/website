@@ -351,6 +351,7 @@ export function handleMultipleChoiceMessage(
 			newState: {
 				index,
 				count,
+				explanation: mc.AnswersResults.explanation,
 				Slide: {
 					MultipleChoice: 'AnswersResults',
 					question,
@@ -441,6 +442,7 @@ export function handleTypeAnswerMessage(
 			newState: {
 				index,
 				count,
+				explanation: ta.AnswersResults.explanation,
 				Slide: {
 					TypeAnswer: 'AnswersResults',
 					question,
@@ -556,6 +558,7 @@ export function handleOrderMessage(
 			newState: {
 				index,
 				count,
+				explanation: order.AnswersResults.explanation,
 				Slide: {
 					Order: 'AnswersResults',
 					question,
@@ -658,6 +661,7 @@ export function handleSliderMessage(
 			newState: {
 				index,
 				count,
+				explanation: slider.AnswersResults.explanation,
 				Slide: {
 					Slider: 'AnswersResults',
 					question,
@@ -945,6 +949,7 @@ export function handlePinMessage(
 			newState: {
 				index,
 				count,
+				explanation: pin.AnswersResults.explanation,
 				Slide: {
 					Pin: 'AnswersResults',
 					question,

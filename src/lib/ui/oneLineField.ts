@@ -1,4 +1,5 @@
 import type { Attachment } from 'svelte/attachments';
+import { isInCodeBlock } from '$lib/text/markup';
 import { fitBytes, oneLine } from '$lib/typing';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -36,6 +37,15 @@ export function fitting(maxBytes = Number.POSITIVE_INFINITY): Attachment<Field> 
 	};
 }
 
+/** On one line, but for code that is meant to have several, and only where that is shown as such */
+const joined = (field: Field, text: string) =>
+	field.dataset.rich
+		? text
+				.split(/(```[\s\S]*?(?:```|$))/)
+				.map((part, i) => (i % 2 ? part : oneLine(part)))
+				.join('')
+		: oneLine(text);
+
 /**
  * Keeps a textarea, there so that long text wraps, to a single line: Enter adds none, and
  * lines pasted into it are joined. With `maxBytes`, what is added past them goes again.
@@ -47,14 +57,16 @@ export function oneLineField(
 	return (field) => {
 		const unfit = fitting(maxBytes)(field);
 		const beforeInput = (event: InputEvent) => {
+			if (field.dataset.rich && isInCodeBlock(field.value, field.selectionStart)) return;
 			if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') {
 				event.preventDefault();
 			}
 		};
 		const input = () => {
 			if (/[\r\n]/.test(field.value)) {
-				const caret = oneLine(field.value.slice(0, field.selectionStart)).length;
-				field.value = oneLine(field.value);
+				const caret = joined(field, field.value.slice(0, field.selectionStart)).length;
+				const kept = joined(field, field.value);
+				if (kept !== field.value) field.value = kept;
 				field.setSelectionRange(caret, caret);
 			}
 			onvalue(field.value);

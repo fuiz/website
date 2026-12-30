@@ -8,6 +8,7 @@
 		answerList,
 		removeAnswer
 	} from '$lib/question-types/editor/answerList';
+	import ExplanationField from '$lib/question-types/editor/ExplanationField.svelte';
 	import { appear, glide, vanish } from '$lib/question-types/editor/motion';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import { answersAlike } from '$lib/question-types/type-answer/shared';
@@ -73,6 +74,7 @@
 			placeholder={m.question_text()}
 			id="question_title"
 			centered
+			rich="lines"
 			required={false}
 			disabled={false}
 			maxLength={limits.fuiz.typeAnswer.maxTitleLength}
@@ -119,6 +121,7 @@
 			{#if alike}{m.answers_alike({ first: alike[0], second: alike[1] })}{/if}
 		</p>
 	</div>
+	<ExplanationField bind:value={slide.explanation} />
 </SlideEditorLayout>
 
 <style>

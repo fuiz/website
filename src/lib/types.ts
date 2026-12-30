@@ -1,4 +1,6 @@
+import { altOf } from './answers';
 import type { Presentation } from './presentation.svelte';
+
 export type Base64Media = {
 	Image: {
 		Base64: {
@@ -29,9 +31,10 @@ export type UrlMedia = {
 
 export type Media = Base64Media | CorkboardMedia | UrlMedia;
 
-export type TextOrMedia = {
-	Text: string;
-};
+/** An answer in words, or a picture in place of them. */
+export type TextOrMedia<T = Media> =
+	| { Text: string; Media?: undefined }
+	| { Media: T; Text?: undefined };
 
 export type AnswerResult = {
 	correct: boolean;
@@ -42,24 +45,25 @@ export type AnswerMode = 'SingleAnswer' | 'MultipleAnswers';
 
 export const DEFAULT_ANSWER_MODE: AnswerMode = 'SingleAnswer';
 
-export type IdlessMultipleChoiceAnswer = {
+export type IdlessMultipleChoiceAnswer<T = Media | undefined> = {
 	correct: boolean;
-	content: TextOrMedia;
+	content: TextOrMedia<NonNullable<T>>;
 };
 
-export type MultipleChoiceAnswer = IdlessMultipleChoiceAnswer & {
+export type MultipleChoiceAnswer<T = Media | undefined> = IdlessMultipleChoiceAnswer<T> & {
 	id: number;
 };
 
 export type GenericIdlessMultipleChoiceSlide<T> = {
 	title: string;
 	media?: T;
+	explanation?: string | null;
 	introduce_question?: number | null;
 	time_limit?: number | null;
 	points_awarded: number;
 	answer_mode?: AnswerMode;
 
-	answers: IdlessMultipleChoiceAnswer[];
+	answers: IdlessMultipleChoiceAnswer<T>[];
 };
 
 export type IdlessMultipleChoiceSlide = GenericIdlessMultipleChoiceSlide<Media | undefined>;
@@ -67,6 +71,7 @@ export type IdlessMultipleChoiceSlide = GenericIdlessMultipleChoiceSlide<Media |
 export type GenericIdlessTypeAnswer<T> = {
 	title: string;
 	media?: T;
+	explanation?: string | null;
 	introduce_question?: number | null;
 	time_limit?: number | null;
 	points_awarded: number;
@@ -79,6 +84,7 @@ export type IdlessTypeAnswer = GenericIdlessTypeAnswer<Media | undefined>;
 export type GenericIdlessOrderSlide<T> = {
 	title: string;
 	media?: T;
+	explanation?: string | null;
 	introduce_question?: number | null;
 	time_limit?: number | null;
 	points_awarded: number;
@@ -106,7 +112,7 @@ export type OrderSlide = GenericOrderSlide<Media | undefined>;
 export type GenericMultipleChoiceSlide<T> = Modify<
 	GenericIdlessMultipleChoiceSlide<T>,
 	{
-		answers: MultipleChoiceAnswer[];
+		answers: MultipleChoiceAnswer<T>[];
 	}
 >;
 
@@ -141,6 +147,7 @@ export type SliderRange = {
 };
 
 export type GenericIdlessSliderSlide<T> = QuestionBase<T> & {
+	explanation?: string | null;
 	range: SliderRange;
 	/** The value that earns points. */
 	correct: number;
@@ -175,13 +182,13 @@ export type GenericScaleSlide<T> = GenericIdlessScaleSlide<T>;
 export type ScaleSlide = GenericScaleSlide<Media | undefined>;
 
 /** An option with an editor id. The idless form is the bare content. */
-export type PollAnswer = {
-	content: TextOrMedia;
+export type PollAnswer<T = Media | undefined> = {
+	content: TextOrMedia<NonNullable<T>>;
 	id: number;
 };
 
 export type GenericIdlessPollSlide<T> = QuestionBase<T> & {
-	answers: TextOrMedia[];
+	answers: TextOrMedia<NonNullable<T>>[];
 };
 
 export type IdlessPollSlide = GenericIdlessPollSlide<Media | undefined>;
@@ -189,7 +196,7 @@ export type IdlessPollSlide = GenericIdlessPollSlide<Media | undefined>;
 export type GenericPollSlide<T> = Modify<
 	GenericIdlessPollSlide<T>,
 	{
-		answers: PollAnswer[];
+		answers: PollAnswer<T>[];
 	}
 >;
 
@@ -228,6 +235,7 @@ export const pinTools = ['Rectangle', 'Ellipse', 'Polygon'] as const;
 export type PinTool = (typeof pinTools)[number];
 
 export type GenericIdlessPinSlide<T> = QuestionBase<T> & {
+	explanation?: string | null;
 	/** `null` turns this into a drop pin: every placement is equally valid. */
 	correct_area?: PinShape | null;
 };
@@ -364,13 +372,54 @@ export function getPointsAwarded<T>(slide: GenericIdlessSlide<T> | GenericSlide<
 	return getBody(slide).points_awarded ?? 0;
 }
 
+/** What an answer of a slide holds, in words or a picture, and the answer with something else in it */
+function contentOf<T>(
+	answer: unknown
+): [TextOrMedia<T>, (content: unknown) => unknown] | undefined {
+	if (typeof answer !== 'object' || answer === null) return undefined;
+	if ('content' in answer) {
+		return [answer.content as TextOrMedia<T>, (content) => ({ ...answer, content })];
+	}
+	return [answer as TextOrMedia<T>, (content) => content];
+}
+
+function pictureIn<T>(answer: unknown): T | undefined {
+	const content = contentOf<T>(answer)?.[0];
+	return content && typeof content === 'object' ? content.Media : undefined;
+}
+
+/** The answer with another picture in it. One that is gone leaves the words that described it. */
+function withPicture(answer: unknown, media: unknown): unknown {
+	const [content, put] = contentOf(answer) ?? [];
+	if (!content || !put) return answer;
+	return put(media === undefined ? { Text: altOf(content.Media) } : { Media: media });
+}
+
+const answersIn = (slide: object): unknown[] =>
+	(Object.values(slide) as { answers?: unknown[] }[]).find((body) => body?.answers)?.answers ?? [];
+
+/** Every picture of a slide: its own, then those among its answers */
+export function allMedia<T>(slide: GenericIdlessSlide<T> | GenericSlide<T>): NonNullable<T>[] {
+	const pictures = answersIn(slide).map((answer) => pictureIn<NonNullable<T>>(answer));
+	return [getMedia(slide), ...pictures].filter((media) => media != null);
+}
+
 async function mapIdlessMedia<T, O>(
 	slide: GenericIdlessSlide<T | undefined>,
 	map: (media: T | undefined) => Promise<O>
 ): Promise<GenericIdlessSlide<O>> {
 	const kind = getQuestionType(slide);
 	const body = getBody(slide);
-	return { [kind]: { ...body, media: await map(body.media) } } as GenericIdlessSlide<O>;
+	const [media, ...answers] = await Promise.all([
+		map(body.media),
+		...answersIn(slide).map(async (answer) => {
+			const picture = pictureIn<T>(answer);
+			return picture === undefined ? answer : withPicture(answer, await map(picture));
+		})
+	]);
+	return {
+		[kind]: { ...body, media, ...(answers.length && { answers }) }
+	} as GenericIdlessSlide<O>;
 }
 
 export async function mapIdlessSlidesMedia<T, O>(
@@ -401,7 +450,14 @@ function mapIdlessMediaSync<T, O>(
 ): GenericIdlessSlide<O> {
 	const kind = getQuestionType(slide);
 	const body = getBody(slide);
-	return { [kind]: { ...body, media: map(body.media) } } as GenericIdlessSlide<O>;
+	const media = map(body.media);
+	const answers = answersIn(slide).map((answer) => {
+		const picture = pictureIn<T>(answer);
+		return picture === undefined ? answer : withPicture(answer, map(picture));
+	});
+	return {
+		[kind]: { ...body, media, ...(answers.length && { answers }) }
+	} as GenericIdlessSlide<O>;
 }
 
 export function mapIdlessSlidesMediaSync<T, O>(
@@ -524,7 +580,13 @@ export function getQuestionType<T>(slide: GenericIdlessSlide<T> | GenericSlide<T
 }
 
 /** The slide's own body, keyed off whichever question type it turned out to be. */
-type SlideBody<T> = { title: string; media?: T; points_awarded?: number };
+type SlideBody<T> = {
+	title: string;
+	media?: T;
+	points_awarded?: number;
+	/** Why the right answer is right, shown with the results. Opinion slides have none. */
+	explanation?: string | null;
+};
 
 export function getBody<T>(slide: GenericIdlessSlide<T> | GenericSlide<T>): SlideBody<T> {
 	return (slide as Record<QuestionType, SlideBody<T>>)[getQuestionType(slide)];
@@ -570,6 +632,8 @@ export type FuizOptions = {
 	random_names: NameStyle | null;
 	show_answers: boolean;
 	no_leaderboard: boolean;
+	/** Whether a right answer earns the same however long it took. */
+	ignore_speed?: boolean;
 	profanity?: 'Censor' | 'Allow';
 	teams?: {
 		size: number;

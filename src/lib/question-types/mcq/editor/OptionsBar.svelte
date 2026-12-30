@@ -19,7 +19,7 @@
 	let hasMode = $derived(
 		activeSlide.answer_mode === 'MultipleAnswers' ||
 			!isTrueFalse(
-				activeSlide.answers.map(({ content }) => content.Text),
+				activeSlide.answers.map(({ content }) => content.Text ?? ''),
 				trueFalsePairs()
 			)
 	);

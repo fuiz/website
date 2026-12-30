@@ -11,6 +11,7 @@
 	import { limits } from '$lib/limits';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import ExplanationField from '$lib/question-types/editor/ExplanationField.svelte';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import { isDegenerateShape } from '$lib/question-types/pin/shared/correctness';
 	import { asKind, moveShape, resizeShape } from '$lib/question-types/pin/shared/moveShape';
@@ -134,6 +135,7 @@
 			placeholder={m.question_text()}
 			id="question_title"
 			centered
+			rich="lines"
 			required={false}
 			disabled={false}
 			maxLength={limits.fuiz.pin.maxTitleLength}
@@ -239,6 +241,9 @@
 			</div>
 		{/if}
 	</div>
+	{#if slide.correct_area}
+		<ExplanationField bind:value={slide.explanation} />
+	{/if}
 </SlideEditorLayout>
 
 <style>

@@ -1,17 +1,18 @@
+import type { ShownAnswer } from '$lib/answers';
 import { toSorted } from '$lib/util';
 
 /** One of the answers there were to pick from. */
-export type Choice = { text: string; correct: boolean };
+export type Choice = ShownAnswer & { correct: boolean };
 
 /** A piece of a reply as it is written, and whether it counted against the player. */
-export type ReplyPart = { text: string; wrong: boolean };
+export type ReplyPart = ShownAnswer & { wrong: boolean };
 
 /** What the server puts between the items of an order, and between several picks. */
 const THEN = ' → ';
 const AND = ', ';
 
 /** Splits a reply into the choices it names, which may have commas of their own. */
-function picks(reply: string, choices: Choice[]): Choice[] | undefined {
+export function picks(reply: string, choices: Choice[]): Choice[] | undefined {
 	for (const choice of choices) {
 		if (reply === choice.text) return [choice];
 		if (choice.text === '' || !reply.startsWith(choice.text + AND)) continue;
@@ -45,8 +46,13 @@ export function replyParts(
 		const picked = picks(reply, choices);
 		if (!picked || picked.length < 2) return undefined;
 		return between(
-			picked.map(({ text, correct }) => ({ text, wrong: !correct })),
-			AND
+			picked.map(({ text, media, correct }) => ({
+				text,
+				...(media && { media }),
+				wrong: !correct
+			})),
+			// Pictures stand apart without a comma
+			picked.every(({ media }) => media) ? ' ' : AND
 		);
 	}
 	const given = reply.split(THEN);

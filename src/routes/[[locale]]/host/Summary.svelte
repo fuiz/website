@@ -10,6 +10,7 @@
 	import { downloadResponses, downloadResults } from '$lib/reportFiles';
 	import { hasResponses, headcount, pivotResponses, questionRows } from '$lib/reports';
 	import { addReport, loadDatabase, type ReportBody, type ReportId } from '$lib/storage';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import { type FuizConfig, type FuizOptions, getPointsAwarded, getTitle } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
@@ -266,7 +267,7 @@
 							</span>
 						{/if}
 					</div>
-					<Card padding="0.5em 0.7em"><span class="question-title"><bdi>{getTitle(slide)}</bdi></span></Card>
+					<Card padding="0.5em 0.7em"><span class="question-title"><bdi><Formatted text={getTitle(slide)} compact /></bdi></span></Card>
 				</div>
 			{/each}
 		</div>

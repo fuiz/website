@@ -407,6 +407,7 @@ export function handleMultipleChoiceMessage(
 				index: index ?? context.previousIndex,
 				count: count ?? context.previousCount,
 				score: context.previousScore,
+				explanation: mc.AnswersResults.explanation,
 				Slide: {
 					MultipleChoice: 'AnswersResults',
 					question: question ?? previous_state?.question,
@@ -476,6 +477,7 @@ export function handleTypeAnswerMessage(
 				index: index ?? context.previousIndex,
 				count: count ?? context.previousCount,
 				score: context.previousScore,
+				explanation: ta.AnswersResults.explanation,
 				Slide: {
 					TypeAnswer: 'AnswersResults',
 					question: question ?? previous_state?.question,
@@ -564,6 +566,7 @@ export function handleOrderMessage(
 				index: index ?? context.previousIndex,
 				count: count ?? context.previousCount,
 				score: context.previousScore,
+				explanation: order.AnswersResults.explanation,
 				Slide: {
 					Order: 'AnswersResults',
 					question: question ?? previous_state?.question,
@@ -647,6 +650,7 @@ export function handleSliderMessage(
 				index: index ?? context.previousIndex,
 				count: count ?? context.previousCount,
 				score: context.previousScore,
+				explanation: slider.AnswersResults.explanation,
 				Slide: {
 					Slider: 'AnswersResults',
 					question: question ?? previous?.question,
@@ -889,6 +893,7 @@ export function handlePinMessage(
 				index: index ?? context.previousIndex,
 				count: count ?? context.previousCount,
 				score: context.previousScore,
+				explanation: pin.AnswersResults.explanation,
 				Slide: {
 					Pin: 'AnswersResults',
 					question: question ?? previous?.question,

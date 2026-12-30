@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownAnswer } from '$lib/answers';
 	import Answers from '$lib/game/Answers.svelte';
 	import EmptyAnswers from '$lib/game/EmptyAnswers.svelte';
 	import TextBar from '$lib/game/TextBar.svelte';
@@ -54,7 +55,11 @@
 			{:else}
 				<div class="answers">
 					<Answers
-						answers={answers.map((t) => ({ text: t?.Text, correct: undefined }))}
+						answers={answers.map((answer, i) => ({
+							text: undefined,
+							...(answer && shownAnswer(answer, i)),
+							correct: undefined
+						}))}
 						fill
 						onanswer={onanswer}
 					/>

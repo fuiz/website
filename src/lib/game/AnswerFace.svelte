@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { getLook } from '$lib/presentation.svelte';
 	import { symbolFor } from '$lib/symbols';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import FitText, { type FitMetrics } from '$lib/ui/FitText.svelte';
 
 	let {
@@ -32,7 +33,7 @@
 	style:--wordiness={wordiness}
 	data-spoken
 >
-	<span class="ghost" aria-hidden="true">{text}</span>
+	<span class="ghost" aria-hidden="true"><Formatted {text} /></span>
 	<span class="space">
 		<span class="layout">
 			{#if checkbox}

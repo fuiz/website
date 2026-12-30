@@ -114,6 +114,7 @@ export const limits = {
 			defaultDuration: null
 		},
 		maxAnswerTextLength: 500,
+		maxExplanationLength: 500,
 		maxImageAltLength: 200,
 		// What Corkboard takes of one picture, in bytes
 		maxImageSize: 20_000_000

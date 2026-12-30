@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { getImageInfo } from '$lib/media/imageInfo';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import type { Media } from '$lib/types';
 
 	let {
@@ -27,7 +28,7 @@
 		</span>
 	{/if}
 	<div class={['head', { 'with-badge': warning !== undefined && !imageInfo }]}>
-		<div class="title" dir="auto">{title || '...'}</div>
+		<div class="title" dir="auto"><Formatted text={title || '...'} compact /></div>
 		{#if imageInfo}
 			<img src={imageInfo.src} alt={imageInfo.alt} />
 		{/if}

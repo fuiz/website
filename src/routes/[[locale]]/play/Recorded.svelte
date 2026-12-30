@@ -4,6 +4,7 @@
 	import RecapCard from '$lib/feedback/recap/RecapCard.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
+	import Formatted from '$lib/text/Formatted.svelte';
 
 	// The results screen for opinion slides. There is no right answer to react
 	// to, so instead of a verdict the player gets their own answer back while the
@@ -36,7 +37,7 @@
 			{#if answered}
 				<RecapCard {verdict} eyebrow={questionText} {answer} />
 			{:else if questionText}
-				<div class="question" dir="auto">{questionText}</div>
+				<div class="question" dir="auto"><Formatted text={questionText} /></div>
 			{/if}
 		</div>
 	</div>

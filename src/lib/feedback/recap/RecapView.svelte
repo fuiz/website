@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import ChevronLeft from '~icons/ui/chevron-left';
@@ -59,12 +60,13 @@
 		</IconButton>
 	</div>
 	<div class="body">
-		<h2 class="question" data-spoken dir="auto" tabindex="-1" bind:this={heading}>{entry.question}</h2>
+		<h2 class="question" data-spoken dir="auto" tabindex="-1" bind:this={heading}><Formatted text={entry.question} /></h2>
 		<RecapCard
 			verdict={entry.verdict}
 			answer={entry.answer}
 			answeredBy={entry.answered_by}
 			correctAnswer={entry.correct_answer}
+			explanation={entry.explanation}
 			choices={entry.choices}
 			points={entry.graded ? entry.points : undefined}
 			footer

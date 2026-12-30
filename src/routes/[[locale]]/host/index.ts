@@ -198,6 +198,8 @@ export type State =
 			index: number;
 			count: number;
 			Slide: SlideState;
+			/** Why the right answer is right. Only known once the results are. */
+			explanation?: string | undefined;
 	  }
 	| {
 			Error: string;
@@ -332,6 +334,8 @@ export type MultipleChoiceIncomingMessage =
 	  }
 	| {
 			AnswersResults: {
+				/** Why the right answer is right, if the host wrote it down */
+				explanation?: string;
 				index?: number | null;
 				count?: number | null;
 				question?: string | null;
@@ -360,6 +364,8 @@ export type TypeAnswerIncomingMessage =
 	  }
 	| {
 			AnswersResults: {
+				/** Why the right answer is right, if the host wrote it down */
+				explanation?: string;
 				index?: number | null;
 				count?: number | null;
 				question?: string | null;
@@ -399,6 +405,8 @@ export type OrderSlideIncomingMessage =
 	  }
 	| {
 			AnswersResults: {
+				/** Why the right answer is right, if the host wrote it down */
+				explanation?: string;
 				index?: number | null;
 				count?: number | null;
 				question?: string | null;
@@ -455,6 +463,8 @@ export type SliderIncomingMessage =
 	  }
 	| {
 			AnswersResults: {
+				/** Why the right answer is right, if the host wrote it down */
+				explanation?: string;
 				index?: number | null;
 				count?: number | null;
 				question?: string | null;
@@ -525,6 +535,8 @@ export type PinIncomingMessage =
 	  }
 	| {
 			AnswersResults: {
+				/** Why the right answer is right, if the host wrote it down */
+				explanation?: string;
 				index?: number | null;
 				count?: number | null;
 				question?: string | null;

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import SmallPicture from '$lib/media/SmallPicture.svelte';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import type { MultipleChoiceSlide } from '$lib/types';
 
 	let { slide }: { slide: MultipleChoiceSlide } = $props();
@@ -6,7 +8,7 @@
 
 <ul>
 	{#each slide.answers.filter((a) => a.correct) as answer (answer.id)}
-		<li><bdi>{answer.content.Text}</bdi></li>
+		<li><bdi>{#if answer.content.Media}<SmallPicture media={answer.content.Media} />{:else}<Formatted text={answer.content.Text} />{/if}</bdi></li>
 	{/each}
 </ul>
 

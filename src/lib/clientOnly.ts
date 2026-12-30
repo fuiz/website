@@ -13,12 +13,13 @@ import { prepareImage, readImage, shrinkImage } from '$lib/media/convertImage';
 import * as m from '$lib/paraglide/messages.js';
 import { localizeHref } from '$lib/paraglide/runtime';
 import { remembered } from '$lib/remembered';
+import type { Rows } from './spreadsheet/read';
 import {
+	allMedia,
 	type Base64Media,
 	type CorkboardMedia,
 	type FuizConfig,
 	type FuizOptions,
-	getBody,
 	type IdlessFuizConfig,
 	type IdlessFullFuizConfig,
 	mapIdlessSlidesMedia
@@ -136,8 +137,8 @@ export type ImportProblems = {
 };
 
 /**
- * Every fuiz in a file: a bare `.toml`, a `.zip` of one fuiz and its images, or an archive of
- * several, as `downloadFuizzes` makes. What can't be read is noted in `problems`, and doesn't
+ * Every fuiz in a file: a bare `.toml`, a `.zip` of one fuiz and its images, an archive of
+ * several, as `downloadFuizzes` makes, or a spreadsheet with a question in each row. What can't be read is noted in `problems`, and doesn't
  * keep the rest of an archive from opening.
  */
 export async function loadFuizzes(
@@ -152,6 +153,36 @@ export async function loadFuizzes(
 		problems.failed.push(name);
 		return [];
 	}
+}
+
+/** A name for the quiz in a file that doesn't say one */
+const nameWithout = (name: string) =>
+	name
+		.replace(/\.[^.]*$/, '')
+		.replace(/_/g, ' ')
+		.trim();
+
+/** The quiz of a spreadsheet, which most teachers already have some in. */
+async function quizFrom(rows: Promise<Rows> | Rows, name: string): Promise<IdlessFullFuizConfig> {
+	const [{ quizFromRows }, { ownNames }] = await Promise.all([
+		import('$lib/spreadsheet/quiz'),
+		import('$lib/spreadsheet/template')
+	]);
+	return quizFromRows(await rows, nameWithout(name), ownNames());
+}
+
+/** Saves an empty spreadsheet to write questions in, which can then be imported. */
+export async function downloadSpreadsheetTemplate(name: string) {
+	const [{ templateRows, xlsxFiles }, Zip] = await Promise.all([
+		import('$lib/spreadsheet/template'),
+		loadJSZip()
+	]);
+	const archive = new Zip();
+	const files = xlsxFiles(templateRows(), [44, 20, 20, 20, 20, 16, 26, 44]);
+	for (const [path, text] of Object.entries(files)) archive.file(path, text);
+	const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+	const sheet = await archive.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
+	downloadBlob([sheet], `${safeFileName(name)}.xlsx`, { type });
 }
 
 /** Goes by how it starts, as a phone or a mail program may have saved it under another name. */
@@ -169,10 +200,25 @@ async function openFuizzes(
 ): Promise<IdlessFullFuizConfig[]> {
 	if (!(await isZip(file))) {
 		if (file.size > MAX_TOML_BYTES) throw new Error('too large for a fuiz');
+		if (/\.(csv|tsv)$/i.test(name) || /^text\/(csv|tab-separated-values)/.test(file.type)) {
+			const { decodeText, readCsv } = await import('$lib/spreadsheet/read');
+			const text = decodeText(new Uint8Array(await file.arrayBuffer()));
+			return [await quizFrom(readCsv(text), name)];
+		}
 		return [await loadSingleToml(file, name, problems)];
 	}
 
 	const archive = await new (await loadJSZip())().loadAsync(await file.arrayBuffer());
+	const paths = Object.keys(archive.files);
+	if (paths.includes('xl/workbook.xml')) {
+		const { readXlsx } = await import('$lib/spreadsheet/read');
+		return [
+			await quizFrom(
+				readXlsx(paths, (path) => archive.files[path].async('string')),
+				name
+			)
+		];
+	}
 	const entries = Object.values(archive.files).filter(
 		(entry) => isOwnFile(entry.name) && /\.(toml|zip)$/i.test(entry.name)
 	);
@@ -492,7 +538,7 @@ async function getBackendConfig(
 	config: IdlessFullFuizConfig,
 	onProgress: (progress: StartProgress) => void
 ): Promise<IdlessFuizConfig> {
-	const total = config.slides.filter((slide) => getBody(slide).media !== undefined).length;
+	const total = config.slides.flatMap(allMedia).length;
 	let done = 0;
 	if (total > 0) onProgress({ phase: 'uploading', done, total });
 	return await mapIdlessSlidesMedia(config, async (media) => {

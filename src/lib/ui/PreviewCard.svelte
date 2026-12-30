@@ -1,5 +1,6 @@
 <script lang="ts">
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import type { Media } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 
@@ -21,7 +22,7 @@
 		<MediaContainer {media} fit="cover" />
 	</div>
 	<div class="info">
-		<div class="title" dir="auto">{title}</div>
+		<div class="title" dir="auto"><Formatted text={title} compact /></div>
 		{#if subtitle}
 			<div class="subtitle">{subtitle}</div>
 		{/if}

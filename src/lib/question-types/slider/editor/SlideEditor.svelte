@@ -4,6 +4,7 @@
 	import { limits } from '$lib/limits';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import ExplanationField from '$lib/question-types/editor/ExplanationField.svelte';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
 	import { acceptedStops, lintSlider } from '$lib/question-types/lint';
 	import { lintIssueMessage } from '$lib/question-types/lintMessages';
@@ -56,6 +57,7 @@
 			placeholder={m.question_text()}
 			id="question_title"
 			centered
+			rich="lines"
 			required={false}
 			disabled={false}
 			maxLength={limits.fuiz.slider.maxTitleLength}
@@ -122,6 +124,7 @@
 			</p>
 		{/if}
 	</div>
+	<ExplanationField bind:value={slide.explanation} />
 </SlideEditorLayout>
 
 <style>

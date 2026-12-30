@@ -9,6 +9,7 @@
 		moveItem,
 		removeAnswer
 	} from '$lib/question-types/editor/answerList';
+	import ExplanationField from '$lib/question-types/editor/ExplanationField.svelte';
 	import MoveGrip from '$lib/question-types/editor/MoveGrip.svelte';
 	import { appear, glide, vanish } from '$lib/question-types/editor/motion';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
@@ -53,6 +54,7 @@
 			placeholder={m.question_text()}
 			id="question_title"
 			centered
+			rich="lines"
 			required={false}
 			disabled={false}
 			maxLength={limits.fuiz.typeAnswer.maxTitleLength}
@@ -86,6 +88,7 @@
 							label={`${m.answer_text()} ${index + 1}`}
 							centered={false}
 							lightText
+							rich="line"
 							maxLength={limits.fuiz.maxAnswerTextLength}
 						/>
 						<IconButton
@@ -120,6 +123,7 @@
 			/>
 		</div>
 	</div>
+	<ExplanationField bind:value={slide.explanation} />
 </SlideEditorLayout>
 
 <style>

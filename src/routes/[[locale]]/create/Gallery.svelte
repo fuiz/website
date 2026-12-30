@@ -6,6 +6,7 @@
 	import {
 		downloadFuiz,
 		downloadFuizzes,
+		downloadSpreadsheetTemplate,
 		type ImportProblems,
 		loadFuizzes,
 		type ShareResult,
@@ -34,6 +35,7 @@
 	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
+	import OverflowMenu from '$lib/ui/OverflowMenu.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import { isNotUndefined, isolate, toSorted } from '$lib/util';
@@ -408,7 +410,7 @@
 		class="hidden-input"
 		type="file"
 		id="config"
-		accept="application/toml, .toml, application/x-zip, .zip"
+		accept="application/toml, .toml, application/x-zip, .zip, .xlsx, .csv, .tsv, text/csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 		name="config"
 		multiple
 		onchange={loadFromInput}
@@ -460,7 +462,26 @@
 						{/if}
 					{/each}
 					<div class="action">
-						<QuietButton onclick={() => fileInput?.click()} disabled={importing}>
+						<OverflowMenu
+							id="import-menu"
+							label={m.open_file()}
+							items={[
+								{
+									label: m.open_a_file(),
+									hint: 'Fuiz, Kahoot, Quizizz, Excel',
+									icon: FolderOpenOutline,
+									onclick: () => fileInput?.click()
+								},
+								{
+									label: m.spreadsheet_template(),
+									hint: '.xlsx',
+									icon: Download,
+									onclick: () => downloadSpreadsheetTemplate('Fuiz')
+								}
+							]}
+						>
+							{#snippet trigger()}
+						<QuietButton popovertarget="import-menu" disabled={importing}>
 							{#if importing}
 								<span class="busy"><LoadingCircle borderWidth={2} /></span>
 							{:else}
@@ -468,6 +489,8 @@
 							{/if}
 							{m.open_file()}
 						</QuietButton>
+							{/snippet}
+						</OverflowMenu>
 					</div>
 					{#if creations.length}
 						<div class="action">

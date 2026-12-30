@@ -20,9 +20,9 @@ import {
  * Poll options used to be stored wrapped as `{ content }`, the multiple choice
  * shape minus its `correct` flag; the backend takes the bare content.
  */
-type WrappedPollAnswer = { content: TextOrMedia };
+type WrappedPollAnswer<T> = { content: TextOrMedia<T> };
 
-function unwrapPollAnswer(answer: TextOrMedia | WrappedPollAnswer): TextOrMedia {
+function unwrapPollAnswer<T>(answer: TextOrMedia<T> | WrappedPollAnswer<T>): TextOrMedia<T> {
 	return 'content' in answer ? answer.content : answer;
 }
 
@@ -118,6 +118,9 @@ function fitMediaAlt(media: unknown): unknown {
 	};
 }
 
+const fitContent = <T>(content: TextOrMedia<T>): TextOrMedia<T> =>
+	content.Media === undefined ? content : { Media: fitMediaAlt(content.Media) as T };
+
 /**
  * Backend caps that no editor control enforces.
  */
@@ -130,6 +133,13 @@ export function fitLimits<T>(config: GenericIdlessFuizConfig<T>): GenericIdlessF
 				...(slide as unknown as Record<QuestionType, Record<string, unknown>>)[kind]
 			};
 			if ('media' in body) body.media = fitMediaAlt(body.media);
+			if ('MultipleChoice' in slide) {
+				body.answers = slide.MultipleChoice.answers.map((answer) => ({
+					...answer,
+					content: fitContent(answer.content)
+				}));
+			}
+			if ('Poll' in slide) body.answers = slide.Poll.answers.map(fitContent);
 			if ('Order' in slide) {
 				const { from, to } = slide.Order.axis_labels;
 				body.axis_labels = {

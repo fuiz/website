@@ -4,6 +4,7 @@
 	import { browser } from '$app/environment';
 	import { env } from '$env/dynamic/public';
 	import { carryOver } from '$lib/animation/carryOver.svelte';
+	import { shownAnswer } from '$lib/answers';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import Reconnecting from '$lib/feedback/Reconnecting.svelte';
 	import { type RecapEntry, setRecap } from '$lib/feedback/recap/context';
@@ -27,6 +28,7 @@
 	import { setPlayerGame } from '$lib/question-types/player/game';
 	import { isTypedAnswerCorrect } from '$lib/question-types/type-answer/shared';
 	import { remembered } from '$lib/remembered';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import type { PinPoint } from '$lib/types';
 	import { zip } from '$lib/util';
 	import type { IncomingMessage, State } from '.';
@@ -240,7 +242,10 @@
 		if (!state || !('Slide' in state) || state.index !== entry.index) return undefined;
 		if (!('MultipleChoice' in state.Slide) || !state.Slide.results) return undefined;
 		const { answers, results } = state.Slide;
-		return results.map(({ correct }, i) => ({ text: answers?.[i]?.Text ?? '', correct }));
+		return results.map(({ correct }, i) => {
+			const answer = answers?.[i];
+			return { text: '', ...(answer && shownAnswer(answer, i)), correct };
+		});
 	}
 
 	/** Adopts a handler's new state, if it produced one. */
@@ -1063,7 +1068,7 @@
 		SlideAnnouncement,
 		WaitingOthers
 	} = $derived(screens)}
-	{const { Slide: slide, index, count, score } = $derived(currentState)}
+	{const { Slide: slide, index, count, score, explanation } = $derived(currentState)}
 	{#snippet ownAnswerShown()}
 		<OwnAnswer {slide} {showAnswers} />
 	{/snippet}
@@ -1094,6 +1099,7 @@
 					<MultipleAnswersResult
 						{name}
 						{score}
+						{explanation}
 						questionText={question || ''}
 						answers={answers || []}
 						results={results || []}
@@ -1103,6 +1109,7 @@
 					<Result
 						{name}
 						{score}
+						{explanation}
 						questionText={question || ''}
 						answered={answered !== undefined}
 						correct={isMcqAnswerCorrect(answered, results, answer_mode)}
@@ -1111,7 +1118,7 @@
 						{#snippet correctAnswer()}
 							{#each answers ?? [] as answer, i (i)}
 								{#if results?.[i]?.correct}
-									<p><AnswerTile index={i} text={answer?.Text} /></p>
+									<p><AnswerTile index={i} answer={answer && shownAnswer(answer, i)} /></p>
 								{/if}
 							{/each}
 						{/snippet}
@@ -1163,6 +1170,7 @@
 			<Result
 				{name}
 				{score}
+				{explanation}
 				questionText={question || ''}
 				answered={answered !== undefined}
 				correct={isTypedAnswerCorrect(answered, answers, case_sensitive ?? false)}
@@ -1200,6 +1208,7 @@
 			<Result
 				{name}
 				{score}
+				{explanation}
 				questionText={question || ''}
 				answered={answered !== undefined}
 				correct={answered === undefined || answers === undefined
@@ -1210,7 +1219,7 @@
 				{#snippet correctAnswer()}
 					<ol dir={getTextDirection()}>
 						{#each answers ?? [] as item, i (i)}
-							<li><bdi>{item}</bdi></li>
+							<li><bdi><Formatted text={item} /></bdi></li>
 						{/each}
 					</ol>
 				{/snippet}
@@ -1241,6 +1250,7 @@
 			<Result
 				{name}
 				{score}
+				{explanation}
 				questionText={question || ''}
 				answered={answered !== undefined}
 				correct={answered !== undefined &&
@@ -1311,7 +1321,7 @@
 					{name}
 					{score}
 					{showAnswers}
-					answers={(answers ?? []).map((answer) => answer.Text)}
+					answers={answers ?? []}
 				/>
 			{:else}
 				<WaitingOthers {name} {score} questionText={question || ''} answer={ownAnswerShown} />
@@ -1361,6 +1371,7 @@
 				<Result
 					{name}
 					{score}
+					{explanation}
 					questionText={question || ''}
 					answered={answered !== undefined}
 					correct={isPinOnTarget(answered, correct_area)}

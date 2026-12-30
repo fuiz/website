@@ -1,5 +1,7 @@
 <script lang="ts">
+	import SmallPicture from '$lib/media/SmallPicture.svelte';
 	import { paletteClass } from '$lib/palette';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import type { IdlessPollSlide } from '$lib/types';
 
 	let {
@@ -12,7 +14,7 @@
 <div class="answers">
 	{#each slide.answers as answer, index (index)}
 		<div class={['bar', paletteClass(index)]}>
-			<bdi>{answer.Text}</bdi>
+			<bdi>{#if answer.Media}<SmallPicture media={answer.Media} />{:else}<Formatted text={answer.Text} />{/if}</bdi>
 		</div>
 	{/each}
 </div>

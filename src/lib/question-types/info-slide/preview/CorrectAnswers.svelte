@@ -1,12 +1,13 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import type { InfoSlide } from '$lib/types';
 
 	let { slide }: { slide: InfoSlide } = $props();
 </script>
 
 {#if slide.body}
-	<p class="body" dir="auto">{slide.body}</p>
+	<p class="body" dir="auto"><Formatted text={slide.body} /></p>
 {/if}
 <div class="note">{m.info_slide_note()}</div>
 

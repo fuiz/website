@@ -134,7 +134,7 @@
 							{#if place === 0}
 								<div class="crown"><Crown height="1em" width="1em" aria-hidden="true" /></div>
 							{/if}
-							<div class="name" dir="auto"><FitText text={name} metrics={metricsOf(place)} contained={false} /></div>
+							<div class="name" dir="auto"><FitText text={name} metrics={metricsOf(place)} contained={false} literal /></div>
 							<div class="score">{points(score)}</div>
 						</div>
 						<div class="rise" aria-hidden="true">

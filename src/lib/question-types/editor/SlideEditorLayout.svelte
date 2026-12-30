@@ -1,10 +1,16 @@
 <script lang="ts">
 	import { type Snippet } from 'svelte';
 	import { on } from 'svelte/events';
+	import { page } from '$app/state';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
+	import { setFindPicture } from '$lib/media/findPicture';
+	import PictureSearch from '$lib/media/PictureSearch.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { composes, copiedText, splitQuestion } from '$lib/typing';
-	import { LEFT_OUT, pasteAnswers, pasteInstead } from './answerList';
+	import FormatBar from '$lib/text/FormatBar.svelte';
+	import { plainText } from '$lib/text/markup';
+	import { dropEmptyMarks, toggleMark } from '$lib/text/writing';
+	import { composes, copiedText, shortcutLetter, splitQuestion } from '$lib/typing';
+	import { isWritingLines, LEFT_OUT, pasteAnswers, pasteInstead } from './answerList';
 	import { getProblem } from './problem';
 
 	let {
@@ -19,11 +25,33 @@
 
 	let editor = $state<HTMLElement>();
 
+	let pictureSearch = $state<PictureSearch>();
+	setFindPicture(() => (page.data.showPictureSearch ? pictureSearch?.open : undefined));
+
+	/** The short answers there are, which a picture is most likely to be of */
+	function suggest(): string[] {
+		const fields = editor?.querySelectorAll<HTMLTextAreaElement>(':scope > :not(.header) textarea');
+		const words = [...(fields ?? [])].map(({ value }) => plainText(value).trim());
+		return [...new Set(words)]
+			.filter((text) => /\p{L}{2}/u.test(text) && text.length <= 30)
+			.slice(0, 6);
+	}
+
 	const currentProblem = getProblem();
 	let problem = $derived(currentProblem?.());
 
 	/** The answers there is room for, when more of them were pasted */
 	let room = $state<number>();
+
+	const isRich = (target: EventTarget | null) =>
+		target instanceof HTMLTextAreaElement && target.dataset.rich !== undefined;
+
+	/** The field that was written in last, where bold, code and maths go */
+	let written = $state.raw<HTMLTextAreaElement>();
+	const richField = () =>
+		written?.isConnected
+			? written
+			: (editor?.querySelector<HTMLTextAreaElement>('textarea[data-rich]') ?? undefined);
 
 	/** A question copied together with its answers fills in both, while there are none yet. */
 	function onpaste(event: ClipboardEvent) {
@@ -47,6 +75,7 @@
 	/** From the question on to its first answer. */
 	function onkeydown(event: KeyboardEvent) {
 		if (event.key !== 'Enter' || composes(event) || event.ctrlKey || event.metaKey) return;
+		if (isWritingLines(event.target)) return;
 		event.preventDefault();
 		const fields = ['textarea', 'input:not([type=checkbox])'].map((field) =>
 			editor?.querySelector<HTMLElement>(`:scope > :not(.header) ${field}`)
@@ -55,17 +84,33 @@
 	}
 </script>
 
+<!-- Only listens to the fields inside -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
 	class="editor"
 	data-question
 	bind:this={editor}
+	role="group"
 	oninput={() => (room = undefined)}
+	onfocusin={({ target }) => {
+		if (isRich(target)) written = target as HTMLTextAreaElement;
+	}}
+	onfocusout={({ target }) => {
+		if (isRich(target)) dropEmptyMarks(target as HTMLTextAreaElement);
+	}}
+	onkeydown={(event) => {
+		if (!(event.ctrlKey || event.metaKey) || event.altKey || !isRich(event.target)) return;
+		if (shortcutLetter(event) !== 'b') return;
+		event.preventDefault();
+		toggleMark(event.target as HTMLTextAreaElement, '**');
+	}}
 	{@attach (element) =>
 		on(element, LEFT_OUT, (event) => {
 			if (event instanceof CustomEvent) room = event.detail;
 		})}
 >
 	<div class="header">
+		<div class="format"><FormatBar field={richField} /></div>
 		<!-- Only listens to the field inside -->
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div class="title-cell" {onkeydown} {onpaste}>{@render title?.()}</div>
@@ -82,6 +127,8 @@
 		{#if room !== undefined}{m.answers_left_out({ count: room })}{/if}
 	</p>
 </div>
+
+{#if page.data.showPictureSearch}<PictureSearch bind:this={pictureSearch} {suggest} />{/if}
 
 <style>
 	/* One column from the top down. Room to spare is below it, where nothing is torn apart by
@@ -134,6 +181,11 @@
 		.header {
 			--image-max-height: 36dvh;
 		}
+	}
+
+	/* Close to the question, and out of the way of it */
+	.format {
+		margin-block: -0.35em;
 	}
 
 	.title-cell {

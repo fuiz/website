@@ -1,12 +1,15 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { ShownAnswer } from '$lib/answers';
+	import SmallPicture from '$lib/media/SmallPicture.svelte';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import Card from '$lib/ui/Card.svelte';
 	import { isolate } from '$lib/util';
 	import type { RecapVerdict } from './context';
 	import RecapDot from './RecapDot.svelte';
-	import { type Choice, replyParts } from './replyParts';
+	import { type Choice, picks, replyParts } from './replyParts';
 	import { verdictLabel } from './verdict';
 
 	/**
@@ -22,6 +25,7 @@
 		answer,
 		answeredBy,
 		correctAnswer,
+		explanation,
 		choices,
 		eyebrow,
 		question,
@@ -35,6 +39,8 @@
 		answeredBy?: string;
 		/** Shown only when the player's answer was not it. */
 		correctAnswer?: string | Snippet | null;
+		/** Why that is right, where the host wrote it down. */
+		explanation?: string | undefined;
 		/** What there was to pick from, where several could be. */
 		choices?: Choice[];
 		/** A quiet line above everything, like the question number. */
@@ -60,9 +66,16 @@
 	let shownPoints = $derived(verdict === 'Recorded' ? undefined : (points ?? undefined));
 </script>
 
+{#snippet piece({ text, media }: ShownAnswer)}{#if media}<SmallPicture {media} />{:else}<Formatted {text} />{/if}{/snippet}
+
 {#snippet text(value: string | Snippet)}
 	{#if typeof value === 'string'}
-		{value}
+		{const picked = $derived(choices?.some(({ media }) => media) ? picks(value, choices) : undefined)}
+		{#if picked}
+			{#each picked as part, i (i)}{#if i}{part.media ? ' ' : ', '}{/if}{@render piece(part)}{/each}
+		{:else}
+			<Formatted text={value} />
+		{/if}
 	{:else}
 		{@render value()}
 	{/if}
@@ -72,10 +85,10 @@
 	{#if eyebrow || question}
 		<div class="head" data-keep="asked" data-appear>
 			{#if eyebrow}
-				<div class="eyebrow" dir="auto">{eyebrow}</div>
+				<div class="eyebrow" dir="auto"><Formatted text={eyebrow} compact /></div>
 			{/if}
 			{#if question}
-				<div class="question" dir="auto">{question}</div>
+				<div class="question" dir="auto"><Formatted text={question} /></div>
 			{/if}
 		</div>
 	{/if}
@@ -92,7 +105,7 @@
 				</div>
 				<div class={['value', { struck: verdict === 'Incorrect' && !parts }]} dir="auto">
 					{#if parts}
-						{#each parts as part, i (i)}{#if part.wrong}<s class="struck">{part.text}</s>{:else}{part.text}{/if}{/each}
+						{#each parts as part, i (i)}{#if part.wrong}<s class="struck">{@render piece(part)}</s>{:else}{@render piece(part)}{/if}{/each}
 					{:else}
 						{@render text(answer)}
 					{/if}
@@ -108,6 +121,9 @@
 				<div class="value" dir="auto">{@render text(correctAnswer)}</div>
 			</div>
 		</div>
+	{/if}
+	{#if explanation}
+		<p class="explanation" dir="auto" data-spoken data-appear><Formatted text={explanation} /></p>
 	{/if}
 	{#if footer}
 		<div class={['footer', verdict.toLowerCase()]}>
@@ -183,6 +199,12 @@
 	.value :global(ol) {
 		margin: 0;
 		padding-inline-start: 1.4em;
+	}
+
+	.explanation {
+		margin: 0;
+		line-height: 1.4;
+		overflow-wrap: anywhere;
 	}
 
 	.struck {

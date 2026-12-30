@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
 	import { fade, fly } from 'svelte/transition';
+	import { shownAnswer } from '$lib/answers';
 	import AnswerFace from '$lib/game/AnswerFace.svelte';
+	import PictureAnswer from '$lib/game/PictureAnswer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLook } from '$lib/presentation.svelte';
 	import { draftPicks, keepDraft } from '$lib/question-types/player/draft';
@@ -32,8 +34,14 @@
 	const selectedIndices = new SvelteSet<number>(draftPicks(draft.read(), answers.length));
 	$effect(() => draft.write([...selectedIndices]));
 	let count = $derived(selectedIndices.size);
-	let texts = $derived(answers.map((a) => (showAnswers ? a?.Text : undefined)));
-	let fit = $derived(fitMetrics(texts.filter((text) => text !== undefined)));
+	let shown = $derived(
+		answers.map((answer, i) => (showAnswers && answer ? shownAnswer(answer, i) : undefined))
+	);
+	let texts = $derived(shown.map((answer) => answer?.text));
+	let pictures = $derived(shown.some((answer) => answer?.media));
+	let fit = $derived(
+		fitMetrics(shown.flatMap((answer) => (answer && !answer.media ? [answer.text] : [])))
+	);
 	// In a team, a player reads only some of the answers and knows the rest by their symbols.
 	let mixed = $derived(texts.some(Boolean) && !texts.every(Boolean));
 
@@ -49,26 +57,27 @@
 
 <div class={['root', { icons: !showAnswers }]}>
 	<div class="grid-wrap">
-		<div class={['grid', { 'icon-grid': !showAnswers, mixed }]} {@attach ignoreDoubleTaps}>
-			{#each texts as text, index (index)}
+		<div class={['grid', { 'icon-grid': !showAnswers, mixed, pictures }]} {@attach ignoreDoubleTaps}>
+			{#each shown as answer, index (index)}
 				{const symbol = $derived(symbolFor(look.symbols, index))}
 				<div class="choice" data-keep="answer-{index}">
+				{#snippet checkbox()}
+					<span class={['checkbox', { checked: selectedIndices.has(index) }]}>
+						{#if selectedIndices.has(index)}
+							<Check height="1em" width="1em" />
+						{/if}
+					</span>
+				{/snippet}
 				<FancyButton
 					palette={index}
 					height="100%"
 					pressed={selectedIndices.has(index)}
 					onclick={() => toggleIndex(index)}
 				>
-					{#if text}
-						<AnswerFace {index} {text} {fit}>
-							{#snippet checkbox()}
-								<span class={['checkbox', { checked: selectedIndices.has(index) }]}>
-									{#if selectedIndices.has(index)}
-										<Check height="1em" width="1em" />
-									{/if}
-								</span>
-							{/snippet}
-						</AnswerFace>
+					{#if answer?.media}
+						<PictureAnswer {index} media={answer.media} fill {checkbox} />
+					{:else if answer?.text}
+						<AnswerFace {index} text={answer.text} {fit} {checkbox} />
 					{:else}
 						<span class="tile" data-spoken>
 							<span class={['checkbox corner', { checked: selectedIndices.has(index) }]}>
@@ -128,6 +137,10 @@
 		grid-auto-rows: minmax(2.5em, 1fr);
 	}
 
+	.grid.pictures {
+		grid-auto-rows: minmax(6.5em, 1fr);
+	}
+
 	/* A symbol fits a tile of any size, so with some of those the tiles share the screen and
 	   never run past it. */
 	.grid.mixed {
@@ -154,7 +167,7 @@
 	}
 
 	@container (width <= 40ch) {
-		.grid:not(.mixed) {
+		.grid:not(.mixed, .pictures) {
 			grid-template-columns: 1fr;
 		}
 

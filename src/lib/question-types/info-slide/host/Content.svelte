@@ -4,6 +4,7 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import type { Media } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import { shrinkToFit } from '$lib/ui/shrinkToFit';
@@ -55,9 +56,9 @@
 			</div>
 		{/if}
 		<div class="text">
-			<h1 dir="auto" data-spoken>{title}</h1>
+			<h1 dir="auto" data-spoken><Formatted text={title} /></h1>
 			{#if body}
-				<p dir="auto" data-spoken>{body}</p>
+				<p dir="auto" data-spoken><Formatted text={body} /></p>
 			{/if}
 		</div>
 		{#if media}

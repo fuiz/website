@@ -2,7 +2,7 @@ import objectHash from 'object-hash';
 import { canonicalize } from '../canonicalize';
 import { limits } from '../limits';
 import * as m from '../paraglide/messages.js';
-import { type Base64Media, getMedia } from '../types';
+import { allMedia, type Base64Media } from '../types';
 import type {
 	CreationId,
 	InternalFuiz,
@@ -60,10 +60,7 @@ function alone(uniqueId: string, task: () => Promise<void>): Promise<void> {
 }
 
 function pictures(config: MediaReferencedFuizConfig): { hash: string; alt: string }[] {
-	return config.slides.flatMap((slide) => {
-		const media = getMedia(slide);
-		return media ? [media.Image.HashReference] : [];
-	});
+	return config.slides.flatMap(allMedia).map((media) => media.Image.HashReference);
 }
 
 /**

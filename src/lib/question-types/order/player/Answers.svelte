@@ -7,6 +7,8 @@
 	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
 	import { draftOrder, keepDraft } from '$lib/question-types/player/draft';
 	import { symbolFor } from '$lib/symbols';
+	import Formatted from '$lib/text/Formatted.svelte';
+	import { plainText } from '$lib/text/markup';
 	import type { Media } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import { longestWord } from '$lib/ui/FitText.svelte';
@@ -227,7 +229,7 @@
 										<symbol.icon title={symbol.label()} height="1em" width="1em" />
 									</span>
 									<span class="text" dir="auto">
-										<span style:--longest={longestWord(item.answer)}>{item.answer}</span>
+										<span style:--longest={longestWord(plainText(item.answer))}><Formatted text={item.answer} /></span>
 									</span>
 								</span>
 							</FancyButton>

@@ -168,7 +168,7 @@
 				</span>
 			</FancyButton>
 			{#if problems.length > 0}
-				<div bind:this={problemList} id="error-popover" popover="auto" class="fuiz-popover lines">
+				<div bind:this={problemList} id="error-popover" popover="auto" class="floating lines">
 					{#each shown as { message, slide }, i (i)}
 						{#if slide === undefined}
 							<div class="line">{message}</div>
@@ -325,6 +325,9 @@
 	/* One problem per line, as wide as the longest; laid out only while open, so the
 	   popover stays hidden otherwise */
 	.lines {
+		position: fixed;
+		inset: auto;
+		padding: 0.4em;
 		flex-direction: column;
 		width: max-content;
 		box-sizing: border-box;

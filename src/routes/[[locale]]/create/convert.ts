@@ -1,11 +1,12 @@
+import { answerText, isBlank } from '$lib/answers';
 import { isTrueFalse } from '$lib/question-types/trueFalse';
-import type { Slide } from '$lib/types';
+import type { Slide, TextOrMedia } from '$lib/types';
 import { newId } from '$lib/typing';
 
 /** The key of the template a slide could have been made from */
 export function slideKind(slide: Slide, trueFalse: readonly (readonly [string, string])[]): string {
 	if ('MultipleChoice' in slide) {
-		const texts = slide.MultipleChoice.answers.map(({ content }) => content.Text);
+		const texts = slide.MultipleChoice.answers.map(({ content }) => content.Text ?? '');
 		return isTrueFalse(texts, trueFalse) ? 'true-false' : 'quiz';
 	}
 	if ('TypeAnswer' in slide) return 'type-answer';
@@ -20,24 +21,29 @@ export function slideKind(slide: Slide, trueFalse: readonly (readonly [string, s
 	return 'Brainstorm' in slide ? 'brainstorm' : 'info-slide';
 }
 
-type Answer = { text: string; correct: boolean };
+type Answer = { text: string; correct: boolean; content?: TextOrMedia };
 
 /** The answers written so far, and whether each is a right one */
 function answersOf(slide: Slide): Answer[] {
 	let answers: Answer[] = [];
 	if ('MultipleChoice' in slide) {
 		answers = slide.MultipleChoice.answers.map(({ content, correct }) => ({
-			text: content.Text,
-			correct
+			text: answerText(content),
+			correct,
+			content
 		}));
 	} else if ('TypeAnswer' in slide) {
 		answers = slide.TypeAnswer.answers.map(({ text }) => ({ text, correct: true }));
 	} else if ('Order' in slide) {
 		answers = slide.Order.answers.map(({ text }) => ({ text, correct: false }));
 	} else if ('Poll' in slide) {
-		answers = slide.Poll.answers.map(({ content }) => ({ text: content.Text, correct: false }));
+		answers = slide.Poll.answers.map(({ content }) => ({
+			text: answerText(content),
+			correct: false,
+			content
+		}));
 	}
-	return answers.filter(({ text }) => text.trim());
+	return answers.filter(({ text, content }) => text.trim() || content?.Media);
 }
 
 /** What is asked, whichever type of question asks it */
@@ -77,6 +83,9 @@ function carryOver(slide: Slide, target: Slide): void {
 	if (isScored(slide) && isScored(target) && 'points_awarded' in from && 'points_awarded' in to) {
 		to.points_awarded = from.points_awarded;
 	}
+	if (isScored(target) && 'explanation' in from) {
+		(to as { explanation?: string | null }).explanation = from.explanation;
+	}
 }
 
 /** What a question was as the types it had before, for going back to one of them. */
@@ -90,8 +99,10 @@ export type Forms = {
 const sameAnswers = (a: Answer[], b: Answer[], kind: string) =>
 	a.length === b.length &&
 	a.every(
-		({ text, correct }, i) =>
-			text === b[i].text && (correct === b[i].correct || kind === 'true-false')
+		({ text, correct, content }, i) =>
+			text === b[i].text &&
+			content?.Media === b[i].content?.Media &&
+			(correct === b[i].correct || kind === 'true-false')
 	);
 
 /**
@@ -132,13 +143,16 @@ export function convertSlide(slide: Slide, fresh: Slide, max: number): Slide {
 	const answers = answersOf(slide);
 	if (answers.length === 0) return fresh;
 	// There is nothing to choose from, or to put in order, with only one
-	const blank = { text: '', correct: false };
-	const choices = [...answers.slice(0, max), ...Array(Math.max(0, 2 - answers.length)).fill(blank)];
+	const blank: Answer = { text: '', correct: false };
+	const choices = [
+		...answers.slice(0, max),
+		...Array<Answer>(Math.max(0, 2 - answers.length)).fill(blank)
+	];
 	if ('MultipleChoice' in fresh) {
 		// True or false brings its own answers
-		if (fresh.MultipleChoice.answers.some(({ content }) => content.Text)) return fresh;
-		fresh.MultipleChoice.answers = choices.map(({ text, correct }) => ({
-			content: { Text: text },
+		if (fresh.MultipleChoice.answers.some(({ content }) => !isBlank(content))) return fresh;
+		fresh.MultipleChoice.answers = choices.map(({ text, correct, content = { Text: text } }) => ({
+			content,
 			correct,
 			id: newId()
 		}));
@@ -147,7 +161,10 @@ export function convertSlide(slide: Slide, fresh: Slide, max: number): Slide {
 			fresh.MultipleChoice.answers.push({ content: { Text: '' }, correct: false, id: newId() });
 		}
 	} else if ('Poll' in fresh) {
-		fresh.Poll.answers = choices.map(({ text }) => ({ content: { Text: text }, id: newId() }));
+		fresh.Poll.answers = choices.map(({ text, content = { Text: text } }) => ({
+			content,
+			id: newId()
+		}));
 	} else if ('Order' in fresh) {
 		fresh.Order.answers = choices.map(({ text }) => ({ text, id: newId() }));
 	} else if ('TypeAnswer' in fresh) {

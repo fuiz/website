@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Marked from '$lib/text/Marked.svelte';
 	import { composes } from '$lib/typing';
 	import { oneLineField } from './oneLineField';
 
@@ -12,7 +13,8 @@
 		maxLength = undefined,
 		maxBytes = undefined,
 		submitOnEnter = false,
-		centered = false
+		centered = false,
+		rich = undefined
 	}: {
 		id: string;
 		placeholder: string;
@@ -27,6 +29,8 @@
 		/** Whether Enter sends the form, as it does in a one-line field. */
 		submitOnEnter?: boolean;
 		centered?: boolean;
+		/** Whether it can have bold, code and maths in it, and code of several lines. */
+		rich?: 'line' | 'lines' | undefined;
 	} = $props();
 
 	let editableElement = $state<HTMLTextAreaElement>();
@@ -47,10 +51,12 @@
 </script>
 
 <label class="sr-only" for={id}>{placeholder}</label>
+{#snippet field()}
 <textarea
 	class={['text-box', { centered }]}
 	style:--max-h={maxHeight}
 	bind:this={editableElement}
+	data-rich={rich}
 	{@attach oneLineField((text) => (value = text), maxBytes)}
 	{id}
 	name={id}
@@ -64,6 +70,15 @@
 	{placeholder}
 	maxlength={maxLength}
 ></textarea>
+{/snippet}
+
+{#if rich}
+	<div class={['box', { centered }]}>
+		<Marked text={value ?? ''} padding="calc(0.35em + 2px) calc(0.7em + 2px)">{@render field()}</Marked>
+	</div>
+{:else}
+	{@render field()}
+{/if}
 
 <style>
 	textarea {
@@ -77,6 +92,11 @@
 		overflow-wrap: anywhere;
 		/* As tall as its text, also once the font has loaded or the width has changed. */
 		field-sizing: content;
+	}
+
+	.box {
+		--field-weight: inherit;
+		font-weight: bold;
 	}
 
 	textarea::placeholder {

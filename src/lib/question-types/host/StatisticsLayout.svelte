@@ -3,6 +3,7 @@
 	import TextBar from '$lib/game/TextBar.svelte';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import type { Media } from '$lib/types';
 	import StatedIconButton from '$lib/ui/StatedIconButton.svelte';
 	import { shrinkToFit } from '$lib/ui/shrinkToFit';
@@ -57,6 +58,9 @@
 	{/snippet}
 	<div class="fit" {@attach shrinkToFit(undefined, tooLong, smallest)}>
 		<TextBar {onnext} text={questionText} showNext={true} fit />
+		{#if gameInfo.explanation}
+			<p class="explanation" dir="auto" data-spoken data-appear><Formatted text={gameInfo.explanation} /></p>
+		{/if}
 		<div class="body">
 			{#if showMedia && media}
 				<div class="media-area" in:throughButton={{ button }} out:throughButton={{ button, duration: 150 }}>
@@ -83,6 +87,18 @@
 	/* The question leaves most of a short screen to the answers. */
 	.fit {
 		--text-bar-height: 40cqh;
+	}
+
+	.explanation {
+		align-self: center;
+		box-sizing: border-box;
+		max-width: min(45em, 100% - 1em);
+		margin: 0 0.5em 0.6em;
+		font-size: 1.25em;
+		line-height: 1.35;
+		text-align: center;
+		text-wrap: balance;
+		overflow-wrap: anywhere;
 	}
 
 	.body {

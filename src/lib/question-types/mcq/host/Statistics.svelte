@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { ShownAnswer } from '$lib/answers';
 	import Answers from '$lib/game/Answers.svelte';
 	import Statistics from '$lib/game/Statistics.svelte';
 	import TimeLeft from '$lib/game/TimeLeft.svelte';
@@ -27,7 +28,7 @@
 		bindableGameInfo: BindableGameInfo;
 		gameInfo: SharedGameInfo;
 		questionText: string;
-		answers: { text: string; count: number; correct: boolean }[];
+		answers: (ShownAnswer & { count: number; correct: boolean })[];
 		/** The count last heard while players could pick several, which may miss the last one. */
 		answeredCount?: number | undefined;
 		timeLeft?: number;
@@ -76,7 +77,7 @@
 			<div class="answers-large">
 				<Answers
 					answers={players === 0
-						? answers.map(({ text, correct }) => ({ text, correct }))
+						? answers.map((answer) => ({ ...answer, count: undefined }))
 						: answers}
 				/>
 			</div>
@@ -92,6 +93,8 @@
 	}
 
 	.answers-large {
+		--picture-height: 17cqh;
+		--picture-height-in-rows: 14cqh;
 		font-size: 1.5em;
 	}
 </style>

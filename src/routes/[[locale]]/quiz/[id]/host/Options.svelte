@@ -42,6 +42,7 @@
 	import LeaderboardOutline from '~icons/ui/podium';
 	import ShortText from '~icons/ui/short-text';
 	import Shuffle from '~icons/ui/shuffle';
+	import TimerOutline from '~icons/ui/stopwatch';
 	import StopwatchEndless from '~icons/ui/stopwatch-endless';
 	import StopwatchPlay from '~icons/ui/stopwatch-play';
 	import TradingTiles from '~icons/ui/trading-tiles';
@@ -227,6 +228,7 @@
 							random_names: chosen.nameStyle,
 							show_answers: chosen.questionsOnPlayersDevices || chosen.teams,
 							no_leaderboard: !chosen.leaderboard,
+							ignore_speed: !chosen.speedCounts,
 							profanity: chosen.censorNames ? 'Censor' : 'Allow',
 							...(chosen.teams && { teams: { size: chosen.teamSize, assign_random: chosen.assignRandom } }),
 							// The server picks the delays; the host can switch it during the game.
@@ -346,6 +348,11 @@
 						<Switch id="leaderboard" bind:checked={options.leaderboard}>
 							<LeaderboardOutline height="1.2em" width="1.2em" />
 							{m.leaderboard()}
+						</Switch>
+						<!-- Without a time limit there is no fast or slow -->
+						<Switch id="speed" bind:checked={options.speedCounts} stuck={options.hostPaced ? false : undefined}>
+							<TimerOutline height="1.2em" width="1.2em" />
+							{m.speed_counts()}
 						</Switch>
 						<Switch id="unlimited_time" bind:checked={options.hostPaced}>
 							<StopwatchEndless height="1.2em" width="1.2em" />

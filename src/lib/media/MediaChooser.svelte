@@ -1,5 +1,4 @@
 <script lang="ts">
-	import objectHash from 'object-hash';
 	import { onDestroy, type Snippet, tick, untrack } from 'svelte';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import { limits } from '$lib/limits';
@@ -11,8 +10,10 @@
 	import AddPhotoAlternateOutline from '~icons/ui/add-picture';
 	import DeleteOutline from '~icons/ui/bin';
 	import EditOutline from '~icons/ui/pencil';
-	import { prepareImage, readImage } from './convertImage';
+	import Search from '~icons/ui/search';
+	import { getFindPicture } from './findPicture';
 	import { getPictureSlot } from './pictureLoad';
+	import { PICTURE_TYPES, pastedPicture, readPicture } from './readPicture';
 
 	let {
 		media = $bindable(),
@@ -24,6 +25,8 @@
 	} = $props();
 
 	const slot = getPictureSlot();
+	const findPicture = getFindPicture();
+	let choices = $state<HTMLElement>();
 
 	let gone = false;
 	onDestroy(() => {
@@ -58,11 +61,8 @@
 	/** A picture can be pasted anywhere on the page, like a screenshot, also over the one there is. */
 	function paste(event: ClipboardEvent) {
 		if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
-		const { files, types } = event.clipboardData ?? {};
-		const picture = [...(files ?? [])].find(({ type }) => type.startsWith('image/'));
-		// Text copied from Word or Excel brings a picture of itself along. A picture copied as a
-		// file has text too, its name, but no formatting.
-		if (!picture || (types?.includes('text/plain') && types.includes('text/html'))) return;
+		const picture = pastedPicture(event);
+		if (!picture) return;
 		event.preventDefault();
 		loadFile(picture);
 	}
@@ -87,19 +87,20 @@
 
 	function drop(event: DragEvent) {
 		dragOver = false;
-		if (!bringsFile(event)) return;
+		// Let go of over an answer, it is for that
+		if (event.defaultPrevented || !bringsFile(event)) return;
 		event.preventDefault();
 		const file = event.dataTransfer?.files.item(0);
 		if (file) loadFile(file);
 	}
 
-	async function loadFile(file: Blob) {
+	async function loadFile(file: Blob | Promise<Blob>, alt = '') {
 		dragOver = false;
 		const load = { key: Symbol('picture') };
 		slot.load = load;
 		const isLast = () => slot.load?.key === load.key;
 		try {
-			const result = await read(file);
+			const result = await readPicture(file, alt);
 			if (!isLast()) return;
 			if ('error' in result) {
 				slot.load = { ...load, error: result.error };
@@ -117,20 +118,6 @@
 			console.error('Failed to read a picture', error);
 			if (isLast()) slot.load = { ...load, error: m.not_an_image() };
 		}
-	}
-
-	async function read(file: Blob): Promise<{ media: Media } | { error: string }> {
-		const prepared = await prepareImage(file);
-		if ('unsupported' in prepared) {
-			return { error: m.image_format_unsupported({ format: prepared.unsupported }) };
-		}
-		// A photo is small by now, but a moving picture stays as it is
-		if (prepared.file.size > limits.fuiz.maxImageSize) {
-			return { error: m.image_too_large({ size: limits.fuiz.maxImageSize / 1e6 }) };
-		}
-		const data = await readImage(prepared.file);
-		if (data === undefined) return { error: m.not_an_image() };
-		return { media: { Image: { Base64: { data, alt: '', hash: objectHash(data) } } } };
 	}
 
 	function remove() {
@@ -179,7 +166,7 @@
 	aria-hidden={media ? true : undefined}
 	type="file"
 	name="image_input"
-	accept="image/png, image/jpeg, image/gif, image/webp, image/avif, image/svg+xml"
+	accept={PICTURE_TYPES}
 	id="image_input"
 	onchange={(e) => {
 		const file = e.currentTarget.files?.item(0);
@@ -189,6 +176,8 @@
 	}}
 />
 {#if !media}
+	{const find = $derived(findPicture())}
+	<div class="choices" bind:this={choices}>
 	<label
 		for="image_input"
 		class={['dropzone palette-0', { 'drag-over': dragOver, loading }]}
@@ -204,6 +193,18 @@
 			<span class="format-error" role="alert">{formatError}</span>
 		{/if}
 	</label>
+	{#if find}
+		<button
+			type="button"
+			class="dropzone"
+			disabled={loading}
+			onclick={() => choices && find({ beside: choices, over: true, words: '', onpick: loadFile })}
+		>
+			<Search height="1.6em" />
+			<span>{m.find_image()}</span>
+		</button>
+	{/if}
+	</div>
 {:else if 'Image' in media && 'Base64' in media.Image}
 	{const currentAlt = $derived(media.Image.Base64.alt)}
 	<div
@@ -297,12 +298,22 @@
 		pointer-events: none;
 	}
 
-	.file-input:focus-visible + .dropzone {
+	.choices {
+		flex: 1;
+		display: flex;
+		gap: 0.5em;
+	}
+
+	.file-input:focus-visible + .choices > label,
+	button.dropzone:focus-visible {
 		outline: 3px solid var(--secondary);
 		outline-offset: 2px;
 	}
 
 	.dropzone {
+		appearance: none;
+		flex: 1;
+		font-family: inherit;
 		width: 100%;
 		height: min(20dvh, 10em);
 		margin: 0 auto;

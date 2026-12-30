@@ -6,9 +6,21 @@
 	import MediaFallback from './MediaFallback.svelte';
 	import { whenBroken } from './whenBroken';
 
-	let { media, fit }: { media: Media; fit: string } = $props();
+	let {
+		media,
+		fit,
+		inAnswer = false
+	}: {
+		media: Media;
+		fit: string;
+		/** Whether it is one of several, which come and go with the answer they are */
+		inAnswer?: boolean;
+	} = $props();
 
 	let info = $derived(getImageInfo(media));
+
+	/** Its width over its height, once it is there */
+	let shape = $state<number>();
 
 	/** The picture that couldn't be loaded, until it is after all. */
 	let failed = $state<string>();
@@ -33,15 +45,18 @@
 {#if info}
 	{const { src, alt } = $derived(info)}
 	<img
-		class={['img', { broken }]}
+		class={['img', { broken, inAnswer }]}
 		data-spoken
-		data-keep="picture"
-		data-appear
+		data-keep={inAnswer ? undefined : 'picture'}
+		data-appear={inAnswer ? undefined : ''}
 		style:--fit={fit}
+		style:--shape={shape}
 		{alt}
 		{src}
-		onload={() => {
+		onload={({ currentTarget }) => {
 			failed = undefined;
+			const { naturalWidth, naturalHeight } = currentTarget as HTMLImageElement;
+			if (naturalHeight) shape = naturalWidth / naturalHeight;
 		}}
 		{@attach whenBroken((image) => lost(image, src))}
 		{@attach fit === 'cover' && fitTransparent}
@@ -67,6 +82,16 @@
 		height: 100%;
 		width: 100%;
 		object-fit: var(--fit);
+	}
+
+	/* No larger than it shows, so that its corners are round and what is around it stays. On a
+	   light ground, as most pictures without one of their own are drawn for that. */
+	.img.inAnswer {
+		width: min(100cqw, 100cqh * var(--shape, 1.5));
+		height: auto;
+		aspect-ratio: var(--shape, 1.5);
+		border-radius: 0.35em;
+		background: #ebe9f0;
 	}
 
 	.img.broken {

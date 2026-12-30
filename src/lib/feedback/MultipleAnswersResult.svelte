@@ -1,11 +1,14 @@
 <script lang="ts">
+	import { shownAnswer } from '$lib/answers';
 	import { getRecap, type RecapVerdict } from '$lib/feedback/recap/context';
+	import SmallPicture from '$lib/media/SmallPicture.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
 		getMultipleAnswersReview,
 		type McqAnswerStatus
 	} from '$lib/question-types/mcq/shared/correctness';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import type { AnswerResult, TextOrMedia } from '$lib/types';
 	import Check from '~icons/ui/check';
 	import Close from '~icons/ui/close';
@@ -17,7 +20,8 @@
 		questionText,
 		answers,
 		results,
-		answered
+		answered,
+		explanation
 	}: {
 		name: string;
 		score: number;
@@ -25,6 +29,8 @@
 		answers: (TextOrMedia | undefined)[];
 		results: AnswerResult[];
 		answered: number | number[];
+		/** Why those are right, if the host wrote it down. */
+		explanation?: string | undefined;
 	} = $props();
 
 	const recap = getRecap();
@@ -32,7 +38,7 @@
 
 	const rows = $derived(
 		answers.map((answer, index) => ({
-			text: answer?.Text ?? '',
+			answer: answer && shownAnswer(answer, index),
 			status: review.statuses[index] ?? 'avoided',
 			correct: results[index]?.correct ?? false
 		}))
@@ -83,7 +89,7 @@
 			</FeedbackSign>
 
 			{#if questionText}
-				<div class="question" data-keep="asked" data-appear dir="auto">{questionText}</div>
+				<div class="question" data-keep="asked" data-appear dir="auto"><Formatted text={questionText} /></div>
 			{/if}
 			<ul class="list" data-spoken>
 				<!-- In place, and not from the small answers before: a row as wide as the screen
@@ -93,13 +99,16 @@
 						<div class="badge">
 							{#if row.correct}<Check />{:else}<Close />{/if}
 						</div>
-						<span class="text" dir="auto">{row.text}</span>
+						<span class="text" dir="auto">{#if row.answer?.media}<SmallPicture media={row.answer.media} />{:else}<Formatted text={row.answer?.text ?? ''} />{/if}</span>
 						<span class="tag">{statusTag[row.status]}</span>
 					</li>
 				{/each}
 			</ul>
 			{#if review.foundCount > 0 && review.wrongCount > 0}
 				<div class="question note" data-spoken data-appear>{m.wrong_pick_cancels()}</div>
+			{/if}
+			{#if explanation}
+				<p class="why" dir="auto" data-spoken data-appear><Formatted text={explanation} /></p>
 			{/if}
 			{#if recap?.inTeam}
 				<div class="question note">{m.first_answer_counts()}</div>
@@ -151,6 +160,15 @@
 	.question {
 		color: var(--on-surface-variant);
 		text-align: center;
+		overflow-wrap: anywhere;
+	}
+
+	.why {
+		width: min(30em, 100%);
+		margin: 0;
+		line-height: 1.4;
+		text-align: center;
+		text-wrap: balance;
 		overflow-wrap: anywhere;
 	}
 

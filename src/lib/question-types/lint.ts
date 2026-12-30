@@ -1,3 +1,4 @@
+import { isBlank } from '$lib/answers';
 import { limits } from '$lib/limits';
 import type {
 	GenericBrainstormSlide,
@@ -38,8 +39,8 @@ function hasDuplicates(values: string[]): boolean {
 export function lintMultipleChoice<T>(slide: GenericMultipleChoiceSlide<T>): LintIssue | undefined {
 	if (slide.answers.length === 0) return 'no_answers';
 	if (slide.answers.every((a) => !a.correct)) return 'no_correct';
-	if (slide.answers.some((a) => !a.content.Text.trim())) return 'empty_answer';
-	if (hasDuplicates(slide.answers.map((a) => a.content.Text))) return 'duplicate_answers';
+	if (slide.answers.some((a) => isBlank(a.content))) return 'empty_answer';
+	if (hasDuplicates(slide.answers.flatMap((a) => a.content.Text ?? []))) return 'duplicate_answers';
 	// The server counts bytes here, and starts no game past them
 	if (byteLength(slide.title) > limits.fuiz.multipleChoice.maxTitleLength) return 'text_too_long';
 	return undefined;
@@ -61,9 +62,9 @@ export function lintOrder<T>(slide: GenericOrderSlide<T>): LintIssue | undefined
 
 export function lintPoll<T>(slide: GenericPollSlide<T>): LintIssue | undefined {
 	if (slide.answers.length === 0) return 'no_answers';
-	if (slide.answers.some((a) => !a.content.Text.trim())) return 'empty_answer';
-	if (hasDuplicates(slide.answers.map((a) => a.content.Text))) return 'duplicate_answers';
-	const longest = Math.max(...slide.answers.map((a) => byteLength(a.content.Text)));
+	if (slide.answers.some((a) => isBlank(a.content))) return 'empty_answer';
+	if (hasDuplicates(slide.answers.flatMap((a) => a.content.Text ?? []))) return 'duplicate_answers';
+	const longest = Math.max(...slide.answers.map((a) => byteLength(a.content.Text ?? '')));
 	if (longest > limits.fuiz.maxAnswerTextLength) return 'text_too_long';
 	return undefined;
 }

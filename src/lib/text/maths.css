@@ -1,0 +1,52 @@
+@import "@fontsource/fira-math/400.css";
+
+math {
+	font-family: "Fira Math", "Cambria Math", "STIX Two Math", math, sans-serif;
+	font-style: normal;
+	font-weight: inherit;
+	line-height: normal;
+	letter-spacing: normal;
+	direction: ltr;
+	/* Firefox leaves the dots off i and j otherwise */
+	font-feature-settings: "dtls" off;
+}
+
+math * {
+	border-color: currentColor;
+}
+
+/* Smaller powers and roots in Safari, as elsewhere */
+mfrac > :nth-child(2),
+msqrt,
+mover > :first-child {
+	math-shift: compact;
+}
+
+/* A root as one shape, see roots.ts: the tick on the left, as tall as what it is of, and the bar */
+math .root {
+	position: relative;
+	padding: 0.17em 0.08em 0 0.58em;
+}
+
+math .root-sign {
+	position: absolute;
+	inset: 0 0 -0.1em;
+	background: currentColor;
+	clip-path: polygon(
+		0 60%,
+		0.17em calc(60% - 0.08em),
+		0.3em calc(100% - 0.2em),
+		0.49em 0,
+		100% 0,
+		100% 0.068em,
+		0.545em 0.068em,
+		0.335em 100%,
+		0.255em 100%,
+		0.125em calc(60% + 0.025em),
+		0.025em calc(60% + 0.07em)
+	);
+}
+
+math .root-index {
+	margin-inline-end: -0.25em;
+}

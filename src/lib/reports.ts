@@ -1,5 +1,6 @@
 import { formatPercent } from '$lib/percent';
 import type { ReportBody } from '$lib/storage';
+import { plainText } from '$lib/text/markup';
 import { toSorted } from '$lib/util';
 
 export type PlayerRow = {
@@ -225,7 +226,7 @@ function toCsv(rows: string[][], separator: ReportSheet['separator']): string {
 
 /** The `1. ...`, `2. ...` column headings both exports share, so the two line up. */
 function questionHeader(report: ReportBody): string[] {
-	return report.questions.map((q, index) => `${index + 1}. ${q.title}`);
+	return report.questions.map((q, index) => `${index + 1}. ${plainText(q.title)}`);
 }
 
 /**

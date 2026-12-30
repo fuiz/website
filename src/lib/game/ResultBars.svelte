@@ -1,14 +1,20 @@
 <script lang="ts">
+	import SmallPicture from '$lib/media/SmallPicture.svelte';
 	import { formatNumber } from '$lib/numbers';
 	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
 	import { formatPercent } from '$lib/percent';
+	import Formatted from '$lib/text/Formatted.svelte';
+	import { plainText } from '$lib/text/markup';
+	import type { Media } from '$lib/types';
 	import { longestWord } from '$lib/ui/FitText.svelte';
 	import Check from '~icons/ui/check';
 
 	export type ResultBar = {
 		/** What the bar is labelled with. */
 		label: string;
+		/** Shown in place of the label, which describes it */
+		media?: Media | undefined;
 		count: number;
 		/** Marks the bar as the right answer; `undefined` means "not scored". */
 		correct?: boolean | undefined;
@@ -50,13 +56,17 @@
 			<li data-spoken>
 			<div
 				class={['label', { faded: bar.correct === false }]}
-				style:--longest={longestWord(bar.label)}
+				style:--longest={longestWord(plainText(bar.label))}
 			>
 				<span class="label-text" data-appear={index}>
 					{#if bar.correct === true}
 						<Check height="0.9em" title={m.correct()} />
 					{/if}
-					<bdi>{bar.label}</bdi>
+					{#if bar.media}
+						<SmallPicture media={bar.media} />
+					{:else}
+						<bdi><Formatted text={bar.label} compact /></bdi>
+					{/if}
 				</span>
 			</div>
 			<div class={['bar-row', paletteClass(bar.palette ?? index), { faded: bar.correct === false }]}>

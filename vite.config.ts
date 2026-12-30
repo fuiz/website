@@ -2,9 +2,22 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { FileSystemIconLoader } from 'unplugin-icons/loaders';
 import Icons from 'unplugin-icons/vite';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { SvelteTitleCompiler } from './icon-compiler.js';
 import { paraglideOptions } from './paraglide.config.js';
+
+/**
+ * What draws maths looks for halves of a sign, such as \uD800. The bundler can't write those down
+ * and leaves something else in their place, so here they become text that only the pattern reads.
+ */
+const halvesOfSigns: Plugin = {
+	name: 'halves-of-signs',
+	enforce: 'pre',
+	transform: {
+		filter: { id: /temml\/dist\/temml\.mjs/ },
+		handler: (code) => ({ code: code.replace(/\\u(?=D[89A-F])/g, '\\\\u'), map: null })
+	}
+};
 
 export default defineConfig({
 	build: {
@@ -17,7 +30,10 @@ export default defineConfig({
 		// wrong for text whose direction isn't that of its language.
 		lightningcss: { exclude: 4 }
 	},
+	// Else it is bundled ahead of time, without the plugin below
+	optimizeDeps: { exclude: ['temml'] },
 	plugins: [
+		halvesOfSigns,
 		sveltekit(),
 		Icons({
 			compiler: SvelteTitleCompiler,

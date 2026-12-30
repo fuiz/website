@@ -28,6 +28,9 @@
 		</span>
 	{/if}
 	{@render children()}
+	{#if selected && !multiple}
+		<span class="end"><Check height="1em" width="1em" /></span>
+	{/if}
 </button>
 
 <style>
@@ -41,7 +44,7 @@
 		box-sizing: border-box;
 		padding: 0.3em 0.55em;
 		border: 1px solid transparent;
-		border-radius: 0.4em;
+		border-radius: 0.6em;
 		background: none;
 		font: inherit;
 		line-height: 1.4;
@@ -68,6 +71,12 @@
 	/* Bold would make its column wider with every pick. The tick says it here. */
 	button.multiple {
 		font-weight: inherit;
+	}
+
+	.end {
+		display: flex;
+		flex: none;
+		margin-inline-start: auto;
 	}
 
 	.tick {

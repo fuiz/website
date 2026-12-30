@@ -33,6 +33,7 @@
 			placeholder={m.question_text()}
 			id="question_title"
 			centered
+			rich="lines"
 			required={false}
 			disabled={false}
 			maxLength={limits.fuiz.scale.maxTitleLength}

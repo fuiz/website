@@ -9,6 +9,8 @@ export type GameOptions = {
 	shuffleAnswers: boolean;
 	shuffleSlides: boolean;
 	leaderboard: boolean;
+	/** Whether answering fast earns more */
+	speedCounts: boolean;
 	teams: boolean;
 	teamSize: number;
 	assignRandom: boolean;
@@ -24,6 +26,7 @@ const defaults: GameOptions = {
 	shuffleAnswers: true,
 	shuffleSlides: false,
 	leaderboard: true,
+	speedCounts: true,
 	teams: false,
 	teamSize: 4,
 	assignRandom: false,

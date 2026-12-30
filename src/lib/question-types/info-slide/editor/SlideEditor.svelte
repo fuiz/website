@@ -3,6 +3,7 @@
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
+	import Marked from '$lib/text/Marked.svelte';
 	import type { InfoSlide } from '$lib/types';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
@@ -24,6 +25,7 @@
 			placeholder={m.slide_heading()}
 			id="question_title"
 			centered
+			rich="lines"
 			required={false}
 			disabled={false}
 			maxLength={limits.fuiz.infoSlide.maxTitleLength}
@@ -33,8 +35,10 @@
 	<div class="editor">
 		<label class="field">
 			<SectionLabel as="span">{m.slide_body()}</SectionLabel>
+			<Marked text={slide.body ?? ''} padding="calc(0.5em + 2px) calc(0.7em + 2px)" isTop>
 			<textarea
 				id="info_body"
+				data-rich="lines"
 				class="text-box"
 				dir="auto"
 				placeholder={m.slide_body_placeholder()}
@@ -45,6 +49,7 @@
 					(value: string) => (slide.body = value.length ? value : undefined)
 				}
 			></textarea>
+			</Marked>
 		</label>
 		<p class="hint">{m.info_slide_note()}</p>
 	</div>

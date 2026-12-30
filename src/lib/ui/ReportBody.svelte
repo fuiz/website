@@ -15,6 +15,8 @@
 		scoredQuestionCount
 	} from '$lib/reports';
 	import type { ReportBody } from '$lib/storage';
+	import Formatted from '$lib/text/Formatted.svelte';
+	import { plainText } from '$lib/text/markup';
 	import OutcomeBar from '$lib/ui/OutcomeBar.svelte';
 	import ResultsGrid from '$lib/ui/ResultsGrid.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
@@ -43,7 +45,7 @@
 		)
 	);
 	let totals = $derived(outcomeTotals(report));
-	let titles = $derived(report.questions.map((q) => q.title));
+	let titles = $derived(report.questions.map((q) => plainText(q.title)));
 </script>
 
 <div class="metrics">
@@ -108,7 +110,7 @@
 	{#each ordered as question (question.index)}
 		<li class="question">
 			<span class="q-num">{question.index + 1}</span>
-			<span class="q-title" dir="auto">{question.title}</span>
+			<span class="q-title" dir="auto"><Formatted text={question.title} compact /></span>
 			{#if question.scored}
 				<span class="q-bar">
 					<OutcomeBar

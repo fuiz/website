@@ -1,5 +1,6 @@
 import { env } from '$env/dynamic/private';
 import { env as publicEnv } from '$env/dynamic/public';
+import { canSearchPictures } from '$lib/server/openverse';
 import type { LayoutServerLoad } from './$types';
 
 /** Once there, the library stays: without this, every page of the site waits for the database. */
@@ -44,6 +45,7 @@ export const load = (async ({ locals }) => {
 		selfHosted,
 		showLibrary,
 		showPublish,
-		showShare
+		showShare,
+		showPictureSearch: canSearchPictures()
 	};
 }) satisfies LayoutServerLoad;

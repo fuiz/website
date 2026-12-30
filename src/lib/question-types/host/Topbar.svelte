@@ -5,6 +5,7 @@
 	import Fullscreen from '$lib/layout/Fullscreen.svelte';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import DarkModeSwitcher from '$lib/ui/DarkModeSwitcher.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import LanguageSwitcher from '$lib/ui/LanguageSwitcher.svelte';
@@ -211,7 +212,7 @@
 			{#each players as player, index (index)}
 				<div class="player-row">
 					<span class="player-name"><bdi>{player.name}</bdi></span>
-					<span class="player-answer"><bdi>{player.answer}</bdi></span>
+					<span class="player-answer"><bdi><Formatted text={player.answer} compact /></bdi></span>
 				</div>
 			{/each}
 		</div>

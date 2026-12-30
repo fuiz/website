@@ -5,7 +5,7 @@ import { isTrueFalse, trueFalsePairs } from './trueFalse';
 /** The name of a slide's type, as the create sidebar shows it */
 export function slideTypeLabel<T>(slide: GenericSlide<T>): string {
 	if ('MultipleChoice' in slide) {
-		const texts = slide.MultipleChoice.answers.map(({ content }) => content.Text);
+		const texts = slide.MultipleChoice.answers.map(({ content }) => content.Text ?? '');
 		return isTrueFalse(texts, trueFalsePairs()) ? m.true_or_false() : m.multiple_choice();
 	}
 	if ('TypeAnswer' in slide) return m.short_answer();

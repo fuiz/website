@@ -19,6 +19,7 @@
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import AnswersPreview from '$lib/question-types/preview/AnswersPreview.svelte';
 	import { subjectLabel } from '$lib/subjectStyle';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import {
 		getMedia,
 		getTitle,
@@ -415,7 +416,7 @@
 							lang={describesItself(slide) ? undefined : fuiz.language}
 						>
 							{#if title}
-								<h3 class="slide-title" dir="auto" lang={fuiz.language}>{title}</h3>
+								<h3 class="slide-title" dir="auto" lang={fuiz.language}><Formatted text={title} /></h3>
 							{/if}
 							<!-- A pin question shows its picture itself, with the correct area on it -->
 							{#if !('Pin' in slide)}

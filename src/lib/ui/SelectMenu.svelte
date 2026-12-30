@@ -64,7 +64,7 @@
 	{id}
 	bind:this={menu}
 	popover="auto"
-	class={['menu', align, { wide }]}
+	class={['floating menu', align, { wide }]}
 	style:position-anchor="--{id}"
 	role="group"
 	aria-label={label}
@@ -83,24 +83,16 @@
 		/* All of it on the screen: no taller than the room there, on the side with more of it */
 		position-try-order: most-height;
 		inset: unset;
-		box-sizing: border-box;
 		width: max-content;
 		min-width: anchor-size(width);
 		max-width: calc(100vw - var(--safe-x) - 1em);
-		max-height: calc(100% - 0.6em);
+		max-height: calc(100% - 0.8em);
 		/* And no option cut in half: they are 2em high, with a border */
-		max-height: calc(round(down, 100% - 1.2em - 2px, 2em + 2px) + 0.6em + 2px);
+		max-height: calc(round(down, 100% - 1.4em - 4px, 2em + 2px) + 0.6em + 4px);
 		scroll-padding-block: 0.3em;
-		margin: 0.3em 0;
+		margin: 0.3em 0 0.5em;
 		padding: 0.3em;
 		overflow-y: auto;
-		background: var(--surface-raised);
-		border: 1px solid var(--outline);
-		border-radius: 0.7em;
-		color: inherit;
-		box-shadow:
-			0 1px 3px color-mix(in srgb, var(--shadow-color) 12%, transparent),
-			0 8px 24px color-mix(in srgb, var(--shadow-color) 24%, transparent);
 	}
 
 	/* Too wide for either side of the button, but still off the edges of the screen */

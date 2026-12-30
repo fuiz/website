@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
+	import Formatted from '$lib/text/Formatted.svelte';
 
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import FitText from '$lib/ui/FitText.svelte';
@@ -36,7 +37,7 @@
 		{#if fit}
 			<FitText {text} contained={false} />
 		{:else}
-			{text}
+			<Formatted {text} />
 		{/if}
 	</svelte:element>
 	{#if showNext}

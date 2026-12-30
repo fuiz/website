@@ -3,6 +3,7 @@
 	import { on } from 'svelte/events';
 	import { env } from '$env/dynamic/public';
 	import { carryOver } from '$lib/animation/carryOver.svelte';
+	import { shownAnswer } from '$lib/answers';
 	import { getFuizOrigin } from '$lib/clientOnly';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
@@ -836,7 +837,8 @@
 		gameCode: code,
 		questionIndex: index,
 		questionTotalCount: count,
-		nextDisabled
+		nextDisabled,
+		explanation: currentState.explanation
 	})}
 	{#if 'Leaderboard' in slide && index + 1 === count && hasWinner(slide.Leaderboard.current)}
 		<Podium
@@ -892,7 +894,7 @@
 				bind:bindableGameInfo
 				{gameInfo}
 				questionText={question || ''}
-				answers={(answers || []).map((answerContent) => answerContent?.Text)}
+				answers={(answers || []).map((answer, i) => answer && shownAnswer(answer, i))}
 				timeLeft={timer}
 				timeStarted={initialTimer}
 				answeredCount={answeredCount || 0}
@@ -905,8 +907,9 @@
 				bind:bindableGameInfo
 				{gameInfo}
 				questionText={question || ''}
-				answers={zip(answers || [], results || []).map(([answerContent, answerResult]) => ({
-					text: answerContent?.Text || '',
+				answers={zip(answers || [], results || []).map(([answer, answerResult], i) => ({
+					text: '',
+					...(answer && shownAnswer(answer, i)),
 					count: answerResult.count,
 					correct: answerResult.correct
 				}))}
@@ -1158,7 +1161,7 @@
 				bind:bindableGameInfo
 				{gameInfo}
 				questionText={question || ''}
-				answers={(answers ?? []).map((answer) => answer.Text)}
+				answers={(answers ?? []).map(shownAnswer)}
 				timeLeft={timer}
 				timeStarted={initialTimer}
 				answeredCount={slide.answered_count ?? 0}
@@ -1171,7 +1174,7 @@
 				bind:bindableGameInfo
 				{gameInfo}
 				questionText={question || ''}
-				answers={(answers ?? []).map((answer) => answer.Text)}
+				answers={(answers ?? []).map(shownAnswer)}
 				results={results ?? { counts: [], total_count: 0 }}
 				{media}
 			/>

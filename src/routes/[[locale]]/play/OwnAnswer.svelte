@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { shownAnswer } from '$lib/answers';
 	import PinBoard from '$lib/game/PinBoard.svelte';
 	import { formatSliderValue } from '$lib/game/sliderFormat';
 	import { getTextDirection } from '$lib/paraglide/runtime';
 	import { isPinOnTarget } from '$lib/question-types/pin/shared/correctness';
+	import Formatted from '$lib/text/Formatted.svelte';
+	import type { TextOrMedia } from '$lib/types';
 	import { isolate } from '$lib/util';
 	import type { State } from '.';
 	import AnswerTile from './AnswerTile.svelte';
@@ -22,9 +25,9 @@
 
 	let isOver = $derived(Object.values(slide)[0] === 'AnswersResults');
 
-	/** The words of a choice, or nothing where the player has only seen its symbol so far. */
-	function wordsOf(choice: { Text: string } | undefined) {
-		return isOver || showAnswers ? choice?.Text : undefined;
+	/** A choice, or nothing where the player has only seen its symbol so far. */
+	function seen(choice: TextOrMedia | undefined, index: number) {
+		return choice && (isOver || showAnswers) ? shownAnswer(choice, index) : undefined;
 	}
 </script>
 
@@ -32,13 +35,13 @@
 	{#if slide.answered !== undefined}
 		<ul role="list" class="tiles">
 			{#each [slide.answered].flat().toSorted((a, b) => a - b) as index (index)}
-				<li><AnswerTile {index} text={wordsOf(slide.answers?.[index])} mine /></li>
+				<li><AnswerTile {index} answer={seen(slide.answers?.[index], index)} mine /></li>
 			{/each}
 		</ul>
 	{/if}
 {:else if 'Poll' in slide}
 	{#if slide.answered !== undefined}
-		<AnswerTile index={slide.answered} text={wordsOf(slide.answers?.[slide.answered])} mine />
+		<AnswerTile index={slide.answered} answer={seen(slide.answers?.[slide.answered], slide.answered)} mine />
 	{/if}
 {:else if 'TypeAnswer' in slide}
 	<span class="words" data-keep="mine">{slide.answered}</span>
@@ -47,7 +50,7 @@
 	<ol dir={getTextDirection()}>
 		{#each slide.answered ?? [] as item, index (index)}
 			<li data-keep="item-{index}">
-				<bdi class={{ 'in-place': isOver && slide.answers?.[index] === item }}>{item}</bdi>
+				<bdi class={{ 'in-place': isOver && slide.answers?.[index] === item }}><Formatted text={item} /></bdi>
 			</li>
 		{/each}
 	</ol>

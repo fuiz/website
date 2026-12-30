@@ -1,6 +1,8 @@
 <script lang="ts">
+	import SmallPicture from '$lib/media/SmallPicture.svelte';
 	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import type { IdlessMultipleChoiceSlide } from '$lib/types';
 	import Check from '~icons/ui/check';
 
@@ -26,7 +28,7 @@
 				</span>
 			{/if}
 			{#if showAnswers}
-				<span class="bar-text" dir="auto">{answer.content.Text}</span>
+				<span class="bar-text" dir="auto">{#if answer.content.Media}<SmallPicture media={answer.content.Media} />{:else}<Formatted text={answer.content.Text} />{/if}</span>
 			{/if}
 		</div>
 	{/each}

@@ -14,6 +14,8 @@ export type RecapEntry = {
 	/** The teammate who gave the answer, when it is not the player's own. */
 	answered_by?: string;
 	correct_answer?: string | null;
+	/** Why that is right, absent when the host wrote nothing. */
+	explanation?: string;
 	/** What there was to pick from, added here when the question was seen on this phone. */
 	choices?: Choice[];
 	/** Whether the slide has a right answer. Polls and other opinion slides do not. */

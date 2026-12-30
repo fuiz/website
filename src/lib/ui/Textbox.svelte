@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Marked from '$lib/text/Marked.svelte';
 	import { oneLineField } from './oneLineField';
 
 	let {
@@ -9,7 +10,8 @@
 		lightText = false,
 		padding = '5px',
 		maxLength = undefined,
-		maxBytes = undefined
+		maxBytes = undefined,
+		rich = undefined
 	}: {
 		value: string;
 		placeholder: string;
@@ -22,6 +24,8 @@
 		maxLength?: number;
 		/** The most the game server takes, where it counts bytes: Arabic has two to a letter. */
 		maxBytes?: number;
+		/** Whether it can have bold, code and maths in it. */
+		rich?: 'line' | undefined;
 	} = $props();
 
 	let placeholderColor = $derived(
@@ -41,8 +45,10 @@
 	});
 </script>
 
+{#snippet field()}
 <textarea
 	bind:this={editableElement}
+	data-rich={rich}
 	{@attach oneLineField((text) => (value = text), maxBytes)}
 	{value}
 	class={['root', { centered }]}
@@ -54,6 +60,13 @@
 	rows="1"
 	maxlength={maxLength}
 ></textarea>
+{/snippet}
+
+{#if rich}
+	<Marked text={value} {padding}>{@render field()}</Marked>
+{:else}
+	{@render field()}
+{/if}
 
 <style>
 	.root {

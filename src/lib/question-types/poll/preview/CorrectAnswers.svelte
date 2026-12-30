@@ -1,5 +1,7 @@
 <script lang="ts">
+	import SmallPicture from '$lib/media/SmallPicture.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import Formatted from '$lib/text/Formatted.svelte';
 	import type { PollSlide } from '$lib/types';
 
 	let { slide }: { slide: PollSlide } = $props();
@@ -7,7 +9,7 @@
 
 <ul>
 	{#each slide.answers as answer (answer.id)}
-		<li><bdi>{answer.content.Text}</bdi></li>
+		<li><bdi>{#if answer.content.Media}<SmallPicture media={answer.content.Media} />{:else}<Formatted text={answer.content.Text} />{/if}</bdi></li>
 	{/each}
 </ul>
 <div class="note">{m.opinion_no_correct()}</div>

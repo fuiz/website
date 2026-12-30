@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import MenuItem from '$lib/ui/MenuItem.svelte';
 	import ArrowDownward from '~icons/ui/arrow-down';
 	import ArrowUpward from '~icons/ui/arrow-up';
 	import Grip from '~icons/ui/grip';
@@ -155,27 +156,25 @@
 >
 	<Grip height="1.25em" />
 </button>
-<div {id} bind:this={menu} popover="auto" class="menu" style:position-anchor="--{id}">
-	<button
-		type="button"
+<div {id} bind:this={menu} popover="auto" class="floating menu" style:position-anchor="--{id}">
+	<MenuItem
+		label={m.move_up()}
+		icon={ArrowUpward}
 		disabled={index === 0}
 		onclick={() => {
 			menu?.hidePopover();
 			move(index - 1);
 		}}
-	>
-		<ArrowUpward height="1.1em" />{m.move_up()}
-	</button>
-	<button
-		type="button"
+	/>
+	<MenuItem
+		label={m.move_down()}
+		icon={ArrowDownward}
 		disabled={index === count - 1}
 		onclick={() => {
 			menu?.hidePopover();
 			move(index + 1);
 		}}
-	>
-		<ArrowDownward height="1.1em" />{m.move_down()}
-	</button>
+	/>
 </div>
 <span class="sr-only" role="status">{moved}</span>
 
@@ -229,12 +228,8 @@
 		position-area: bottom span-right;
 		position-try-fallbacks: flip-block;
 		margin: 0.3em 0;
-		padding: 0.4em;
+		padding: 0.35em;
 		flex-direction: column;
-		background: var(--surface-raised);
-		border: 1px solid var(--outline);
-		border-radius: 0.6em;
-		color: var(--on-surface);
 		font-size: 0.9em;
 		font-weight: normal;
 	}
@@ -245,28 +240,5 @@
 
 	.menu:dir(rtl) {
 		position-area: bottom span-left;
-	}
-
-	.menu button {
-		appearance: none;
-		display: flex;
-		align-items: center;
-		gap: 0.5em;
-		padding: 0.45em 0.7em;
-		border: none;
-		border-radius: 0.4em;
-		background: none;
-		color: inherit;
-		font: inherit;
-		cursor: pointer;
-	}
-
-	.menu button:disabled {
-		opacity: 0.4;
-		cursor: default;
-	}
-
-	.menu button:enabled:where(:hover, :focus-visible) {
-		background: var(--hover);
 	}
 </style>

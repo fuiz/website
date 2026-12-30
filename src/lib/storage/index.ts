@@ -1,6 +1,7 @@
 import objectHash from 'object-hash';
 import { canonicalize } from '../canonicalize';
 import {
+	allMedia,
 	type Base64Media,
 	type Creation,
 	type GenericIdlessFuizConfig,
@@ -187,10 +188,11 @@ function internalizeFuiz(fuiz: ExportedFuiz): {
 export function inlineImages(config: LooseMediaReferencedFuizConfig): Map<string, Base64Media> {
 	const images = new Map<string, Base64Media>();
 	for (const slide of config.slides) {
-		const media = getMedia(slide);
-		if (media === undefined || typeof media === 'string' || !('Base64' in media.Image)) continue;
-		const image = { Image: media.Image };
-		images.set(hashMedia(image).hash, image);
+		for (const media of allMedia(slide)) {
+			if (typeof media === 'string' || !('Base64' in media.Image)) continue;
+			const image = { Image: media.Image };
+			images.set(hashMedia(image).hash, image);
+		}
 	}
 	return images;
 }

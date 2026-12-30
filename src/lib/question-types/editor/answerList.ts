@@ -1,6 +1,7 @@
 import { tick } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { limits } from '$lib/limits';
+import { isInCodeBlock } from '$lib/text/markup';
 import { composes, copiedText, fitBytes, splitList } from '$lib/typing';
 
 export type AnswerList = {
@@ -14,6 +15,9 @@ export type AnswerList = {
 	max: number;
 };
 
+/** What stands for a picture that nobody described among the texts, so its answer isn't empty */
+export const PICTURE = '\ufffc';
+
 /** Tells that more answers were pasted than there is room for, with how many there is */
 export const LEFT_OUT = 'answersleftout';
 
@@ -23,6 +27,12 @@ const lists = new WeakMap<Element, AnswerList>();
 /** The fields of the answers there are, without those still on their way out */
 const fields = (list: HTMLElement) =>
 	[...list.querySelectorAll('textarea')].filter((field) => !field.closest('[inert]'));
+
+/** Whether it is code of several lines that is being written, where Enter starts a new one */
+export const isWritingLines = (field: EventTarget | null) =>
+	field instanceof HTMLTextAreaElement &&
+	field.dataset.rich !== undefined &&
+	isInCodeBlock(field.value, field.selectionStart);
 
 /** Takes an item of a list to another place in it. */
 export function moveItem<T>(items: T[], from: number, to: number) {
@@ -113,7 +123,7 @@ export function answerList(answers: AnswerList): Attachment<HTMLElement> {
 			}
 			if (event.key !== 'Enter' || composes(event) || event.ctrlKey || event.metaKey) return;
 			const index = indexOf(event.target);
-			if (index === -1) return;
+			if (index === -1 || isWritingLines(event.target)) return;
 			event.preventDefault();
 			const next = fields(list).at(index + 1);
 			if (next) next.focus();

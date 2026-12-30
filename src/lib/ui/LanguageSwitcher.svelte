@@ -22,7 +22,7 @@
 		<Language style="anchor-name: --lang-{id}" />
 	</IconButton>
 
-	<div {id} bind:this={popoverElement} popover="auto" class={{ up }} style:position-anchor="--lang-{id}">
+	<div {id} bind:this={popoverElement} popover="auto" class={['floating', { up }]} style:position-anchor="--lang-{id}">
 		<ul>
 			{#each localesByName as lang (lang)}
 				{const current = $derived(getLocale() === lang)}
@@ -40,19 +40,12 @@
 	[popover] {
 		position: fixed;
 		position-area: bottom span-left;
-		background: var(--surface-raised);
-		border: 1px solid var(--outline);
-		border-radius: 0.7em;
 		padding: 0;
 		margin: 0.15em;
-		color: inherit;
 		inset: unset;
 		/* On a phone neither side of the button has room for both columns. */
 		position-try-fallbacks:
 			flip-block, flip-inline, flip-block flip-inline, bottom span-all, top span-all;
-		box-shadow:
-			0 1px 3px color-mix(in srgb, var(--shadow-color) 12%, transparent),
-			0 8px 24px color-mix(in srgb, var(--shadow-color) 24%, transparent);
 	}
 
 	[popover].up {

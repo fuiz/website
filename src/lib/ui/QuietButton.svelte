@@ -7,6 +7,7 @@
 		type = 'button',
 		disabled = false,
 		done = false,
+		popovertarget,
 		onclick
 	}: {
 		children: Snippet;
@@ -14,6 +15,8 @@
 		disabled?: boolean;
 		/** Nothing is left for it to do. It keeps the keyboard's focus, which a disabled one drops. */
 		done?: boolean;
+		/** The id of the menu it opens */
+		popovertarget?: string;
 		onclick?: () => void;
 	} = $props();
 </script>
@@ -21,6 +24,7 @@
 <button
 	{type}
 	{disabled}
+	{popovertarget}
 	aria-disabled={done || undefined}
 	onclick={() => {
 		if (!done) onclick?.();
