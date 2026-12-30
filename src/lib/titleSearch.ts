@@ -18,7 +18,7 @@ const ALIKE: Record<string, string> = {
 const LETTERS = new RegExp(`[${Object.keys(ALIKE).join('')}]`, 'gu');
 
 /** Text without what people leave out when they search: capitals, accents, vowel marks. */
-const plain = (text: string) =>
+export const plain = (text: string) =>
 	text
 		.normalize('NFKD')
 		.replace(/\p{M}/gu, '')

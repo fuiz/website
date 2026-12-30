@@ -47,7 +47,7 @@
 			--select-wrap: nowrap;
 		}
 
-		.options > :global(.trigger) {
+		.options > :global(:is(.trigger, .helped)) {
 			font-size: 0.9em;
 		}
 

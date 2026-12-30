@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HelpTip from '$lib/help/HelpTip.svelte';
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import OptionsBarLayout from '$lib/question-types/editor/OptionsBarLayout.svelte';
@@ -66,6 +67,15 @@
 		bind:selected={
 			() => activeSlide.answer_mode ?? 'SingleAnswer', (mode) => (activeSlide.answer_mode = mode)
 		}
-	/>
+	>
+		{#snippet help()}
+			<HelpTip
+				id="answer-mode"
+				about={m.answer_mode()}
+				to="/help/points#more-than-one-right-answer"
+				link={m.how_points_work()}>{m.help_answer_mode()}</HelpTip
+			>
+		{/snippet}
+	</OptionsField>
 	{/if}
 </OptionsBarLayout>

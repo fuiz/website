@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { checkGame, readGameCode } from '$lib/game/connection';
+	import HelpLink from '$lib/help/HelpLink.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime.js';
 	import Textfield from '$lib/ui/Textfield.svelte';
@@ -67,4 +68,9 @@
 		textTransform="uppercase"
 		inputmode="numeric"
 	/>
+	{#snippet help()}
+		{#if errorMessage === m.code_not_exist()}
+			<HelpLink to="/help/join">{m.help_with_joining()}</HelpLink>
+		{/if}
+	{/snippet}
 </EntryForm>

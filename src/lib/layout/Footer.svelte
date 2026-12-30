@@ -7,6 +7,7 @@
 	import LanguageSwitcher from '$lib/ui/LanguageSwitcher.svelte';
 	import Bubbles from '~icons/ui/bubbles';
 	import Diversity1 from '~icons/ui/community';
+	import OpenBook from '~icons/ui/open-book';
 	import Policy from '~icons/ui/privacy';
 	import Balance from '~icons/ui/scales';
 	import Description from '~icons/ui/sheet';
@@ -19,6 +20,12 @@
 </script>
 
 <div class="footer">
+	<Anchor plain {newTab} href={localizeHref('/help')}>
+		<div class="link">
+			<OpenBook height="1.15em" width="1.15em" aria-hidden="true" />
+			<div>{m.help()}</div>
+		</div>
+	</Anchor>
 	<Anchor plain {newTab} href={localizeHref('/credits')}>
 		<div class="link">
 			<Diversity1 height="1.15em" width="1.15em" aria-hidden="true" />

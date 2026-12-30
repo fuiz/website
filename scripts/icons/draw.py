@@ -363,6 +363,8 @@ ICONS = {
     'cloud-off': lambda: crossed_out(CLOUD),
     'cloud-up': lambda: CLOUD-arrow(12.2,18,12.2,7,w=2.5,hl=4.8,hw=9,r=.6),
     'cloud-sync': lambda: CLOUD-arrow(9,17.4,9,7.8,w=2,hl=4.2,hw=6.8,r=.4)-arrow(15.6,8.8,15.6,18.4,w=2,hl=4.2,hw=6.8,r=.4),
+        'question-circle': lambda: disc(12, 12, 10) - ask(12, 11.4, 1.12, 2.2),
+    'open-arms': lambda: (disc(12, 4.3, 2.7) + line((3.2, 9.9), (20.8, 9.9), w=BAR) + rect(8.6, 8.4, 15.4, 15.4, .8) + line((10.2, 14), (7.4, 21.4), w=BAR) + line((13.8, 14), (16.6, 21.4), w=BAR)).soft(0, .5),
     'person': lambda: person(12, 2, 1, 22),
     'people': lambda: pair_of_people(),
     'add-person': lambda: person(9, 3.4, .86, 21.2) + plus(19.4, 8, 3.6, 2.4),

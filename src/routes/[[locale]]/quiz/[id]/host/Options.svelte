@@ -12,6 +12,7 @@
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import { checkGame } from '$lib/game/connection';
 	import { lastGameOptions, openGame, rememberGameOptions } from '$lib/gameOptions';
+	import HelpTip from '$lib/help/HelpTip.svelte';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -317,6 +318,11 @@
 						<Switch id="teams" bind:checked={options.teams}>
 							<GroupsOutline height="1.2em" width="1.2em" />
 							{m.teams()}
+							{#snippet help()}
+								<HelpTip id="teams" about={m.teams()} to="/help/teams" link={m.how_teams_work()}
+									>{m.help_teams()}</HelpTip
+								>
+							{/snippet}
 						</Switch>
 						{#if options.teams}
 							<div class="more" in:fly={arriving}>
@@ -343,6 +349,11 @@
 						>
 							<PhoneAndroidOutline height="1.2em" width="1.2em" />
 							{m.questions_on_players_devices()}
+							{#snippet help()}
+								<HelpTip id="devices" about={m.questions_on_players_devices()}
+									>{m.help_questions_on_devices()}</HelpTip
+								>
+							{/snippet}
 						</Switch>
 						{#if options.teams}<p class="why" in:fly={arriving}>{m.always_on_with_teams()}</p>{/if}
 						<Switch id="leaderboard" bind:checked={options.leaderboard}>
@@ -361,6 +372,9 @@
 						<Switch id="auto_advance" bind:checked={options.autoAdvance}>
 							<StopwatchPlay height="1.2em" width="1.2em" />
 							{m.auto_advance()}
+							{#snippet help()}
+								<HelpTip id="auto-advance" about={m.auto_advance()}>{m.help_auto_advance()}</HelpTip>
+							{/snippet}
 						</Switch>
 						<SymbolSetSelect id="symbols" bind:value={options.symbols} />
 					</Card>

@@ -12,6 +12,7 @@ const USER_FACING_ATTRS = new Set(['title', 'alt', 'placeholder', 'aria-label'])
 const IGNORED_PATHS = [
 	'src/routes/[[locale]]/privacy',
 	'src/routes/[[locale]]/terms',
+	'src/routes/[[locale]]/help',
 	'src/routes/[[locale]]/demo',
 	'src/lib/paraglide',
 	'src/paraglide'

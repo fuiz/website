@@ -29,7 +29,8 @@
 		focus = false,
 		leaves = true,
 		onsubmit,
-		children
+		children,
+		help
 	}: {
 		title: string;
 		/** What the button says. */
@@ -43,6 +44,8 @@
 		onsubmit: () => void;
 		/** The field. */
 		children: Snippet;
+		/** Where to read more, under the button. Nothing moves to make room for it. */
+		help?: Snippet;
 	} = $props();
 
 	let form = $state<HTMLFormElement>();
@@ -145,6 +148,7 @@
 						</span>
 					</span>
 				</FancyButton>
+				{#if help}<div class="help">{@render help()}</div>{/if}
 			</div>
 		</form>
 		</main>
@@ -248,6 +252,18 @@
 		position: relative;
 	}
 
+	.submit {
+		position: relative;
+	}
+
+	.help {
+		position: absolute;
+		inset-inline: 0;
+		top: calc(100% + 1em);
+		font-size: 1rem;
+		text-align: center;
+	}
+
 	/* Beside the word, which stays where it is */
 	.spinner {
 		position: absolute;
@@ -282,7 +298,8 @@
 	/* A phone on its side with its keyboard up has room for little else than the field and
 	   the button. */
 	@media (max-height: 17em) {
-		header {
+		header,
+		.help {
 			display: none;
 		}
 

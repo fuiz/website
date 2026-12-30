@@ -15,6 +15,7 @@
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
+	import HelpLink from '$lib/help/HelpLink.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import { listNames } from '$lib/listNames';
 	import * as m from '$lib/paraglide/messages.js';
@@ -443,6 +444,9 @@
 								class="template"
 								onclick={() => downloadSpreadsheetTemplate('Fuiz')}>{m.spreadsheet_template()}</button
 							>
+							<div class="how">
+								<HelpLink to="/help/spreadsheets">{m.how_to_fill_in()}</HelpLink>
+							</div>
 						{/snippet}
 					</OverflowMenu>
 				</div>
@@ -802,6 +806,11 @@
 		width: max-content;
 		margin-inline-start: 0.4em;
 		font-size: 0.9em;
+	}
+
+	.how {
+		margin-top: 0.45em;
+		color: var(--on-surface);
 	}
 
 	/* Reads as part of the sentence before it */
