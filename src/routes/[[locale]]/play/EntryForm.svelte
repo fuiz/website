@@ -265,16 +265,13 @@
 	}
 
 	.submit :global(button:disabled .front) {
-		transition-delay: 0ms, var(--wait), var(--wait);
+		transition-delay: 0ms, var(--wait);
 	}
 
 	/* A form that takes over from another one sending goes on from there. */
 	@starting-style {
 		.submit :global(button:disabled .front) {
 			background-color: var(--primary);
-			box-shadow:
-				inset 0 0 0 0.1em transparent,
-				inset 0 -0.1em color-mix(in srgb, var(--primary) 80%, black);
 		}
 
 		.submit :global(button:disabled .back) {

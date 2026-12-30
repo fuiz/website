@@ -47,19 +47,18 @@
 		background: var(--btn-deep, var(--primary-deep));
 		border-radius: 0.7em;
 		transform: translateY(0);
+		box-sizing: border-box;
 		width: 100%;
 		height: 100%;
+		/* Left showing below the front, also while that is pressed down */
+		padding-bottom: var(--btn-lip, 0.1em);
 	}
 
 	.front {
 		display: block;
 		background: var(--btn-bg, var(--primary));
-		padding: 0.1em;
-		/* Its bottom edge, with the back below it. Not a border, which would end halfway
-		   around the corners. */
-		box-shadow:
-			inset 0 0 0 0.1em var(--btn-outline, transparent),
-			inset 0 -0.1em var(--btn-deep, var(--primary-deep));
+		padding: 0.1em 0.1em calc(0.1em - var(--btn-lip, 0.1em));
+		box-shadow: inset 0 0 0 0.1em var(--btn-outline, transparent);
 		border-radius: 0.7em;
 		box-sizing: border-box;
 		color: var(--btn-fg, #ffffff);

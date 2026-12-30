@@ -4,6 +4,7 @@
 	import EmptyAnswerButton from '$lib/game/EmptyAnswerButton.svelte';
 	import TextAnswerButton from '$lib/game/TextAnswerButton.svelte';
 	import { limits } from '$lib/limits';
+	import { formatNumber } from '$lib/numbers';
 	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
 	import { symbolSets } from '$lib/symbols';
@@ -12,7 +13,7 @@
 	import PhoneFrame from './PhoneFrame.svelte';
 	import WrittenField from './WrittenField.svelte';
 
-	/** The big screen with a question to write on it, and a phone that shows it as it is written. */
+	/** The big screen with a question to write on it, and a phone to answer it on. */
 	let {
 		question = $bindable(),
 		example
@@ -28,6 +29,10 @@
 	);
 	let fit = $derived(fitMetrics(written.map(({ text }) => text)));
 	let untouched = $derived(isExample(question, example));
+
+	let picked = $state<number>();
+	/** Not once there is nothing left of it to pick */
+	let chosen = $derived(written.find(({ index }) => index === picked)?.index);
 
 	function answer(index: number, text: string) {
 		question = { ...question, answers: question.answers.with(index, text) };
@@ -67,6 +72,13 @@
 							oninput={(value) => answer(index, value)}
 						/>
 					</span>
+					{#if chosen === index}
+						<span
+							class="count"
+							aria-hidden="true"
+							in:scale={{ start: 0.5, duration: isStill() ? 0 : 220 }}>{formatNumber(1)}</span
+						>
+					{/if}
 				</label>
 			{/each}
 		</div>
@@ -75,8 +87,18 @@
 		<PhoneFrame question={question.title}>
 			<div class={['tiles', { symbols: written.length === 0 }]}>
 				{#each written as { text, index } (index)}
-					<div class="tile" in:scale={{ start: 0.9, duration: isStill() ? 0 : 220 }}>
-						<TextAnswerButton {index} answerText={text} correct={undefined} {fit} />
+					<div
+						class={['tile', { passed: chosen !== undefined && chosen !== index }]}
+						in:scale={{ start: 0.9, duration: isStill() ? 0 : 220 }}
+					>
+						<TextAnswerButton
+							{index}
+							answerText={text}
+							correct={undefined}
+							{fit}
+							pressed={chosen === index}
+							onclick={() => (picked = chosen === index ? undefined : index)}
+						/>
 					</div>
 				{:else}
 					{#each question.answers.keys() as index (index)}
@@ -89,10 +111,21 @@
 </div>
 
 <style>
+	/* The phone stands on the corner of the screen, half of it over the edge. */
 	.maker {
+		--phone-width: calc(var(--phone-height) / 2);
+		position: relative;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) var(--phone-width);
-		gap: var(--gap);
+		padding-inline-end: calc(var(--phone-width) / 2);
+	}
+
+	.phone {
+		position: absolute;
+		inset-block-end: -1.8rem;
+		inset-inline-end: 0;
+		width: var(--phone-width);
+		height: min(var(--phone-height), 100% - 1.2rem);
+		font-size: calc(var(--phone-height) / 26);
 	}
 
 	.screen {
@@ -101,6 +134,7 @@
 		box-sizing: border-box;
 		min-width: 0;
 		padding: 0.9em;
+		padding-inline-end: calc(var(--phone-width) / 2 + 0.9em);
 		border: 1px solid var(--outline);
 		border-radius: 1rem;
 		background: var(--surface-raised);
@@ -189,6 +223,20 @@
 		min-width: 0;
 	}
 
+	/* How many picked it, as the big screen says once everyone has. */
+	.count {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 1.5em;
+		height: 1.5em;
+		border-radius: 50%;
+		background: #fff;
+		color: var(--btn-deep);
+		font-weight: 700;
+		line-height: 1;
+	}
+
 	.tiles {
 		--fit-max: 1.5em;
 		display: grid;
@@ -232,6 +280,11 @@
 	.tile {
 		container: tile / size;
 		min-height: 0;
+		transition: opacity var(--quick) var(--ease-out);
+	}
+
+	.tile.passed {
+		opacity: 0.45;
 	}
 
 	.tile > :global(*) {
@@ -244,7 +297,7 @@
 
 	@media (width <= 43.75rem) {
 		.maker {
-			grid-template-columns: minmax(0, 1fr);
+			padding: 0;
 		}
 
 		/* The visitor is holding one. */

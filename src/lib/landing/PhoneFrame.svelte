@@ -6,23 +6,24 @@
 	let { question, children }: { question: string; children: Snippet } = $props();
 </script>
 
-<div class="phone" inert aria-hidden="true">
-	<div class="question" dir="auto"><FitText text={question || ' '} contained={false} /></div>
+<div class="phone">
+	<!-- Said by the big screen already -->
+	<div class="question" dir="auto" aria-hidden="true"><FitText text={question || ' '} contained={false} /></div>
 	<div class="answers">{@render children()}</div>
 </div>
 
 <style>
 	.phone {
-		--edge: color-mix(in srgb, var(--on-surface) 38%, var(--surface));
+		--body: var(--palette-dark);
 		box-sizing: border-box;
 		min-width: 0;
 		height: 100%;
 		display: flex;
 		flex-direction: column;
-		padding: 0.3em;
-		border: 0.4em solid var(--palette-dark);
+		padding: 0.45em;
+		border: 0.28em solid var(--body);
 		border-radius: 1.6em;
-		background: var(--surface-raised);
+		background: var(--surface);
 		container-type: size;
 		line-height: 1.25;
 	}
@@ -30,13 +31,13 @@
 	/* Its dark edge would be lost on a dark page. */
 	@media screen and (prefers-color-scheme: dark) {
 		:global(html:not([data-theme='light'])) .phone {
-			border-color: var(--edge);
+			--body: color-mix(in srgb, var(--on-surface) 38%, var(--surface));
 		}
 	}
 
 	@media screen {
 		:global(html[data-theme='dark']) .phone {
-			border-color: var(--edge);
+			--body: color-mix(in srgb, var(--on-surface) 38%, var(--surface));
 		}
 	}
 
@@ -45,7 +46,7 @@
 		--fit-height: 24cqh;
 		--fit-max: 1em;
 		--fit-min: 0.6em;
-		padding: 0.5em 0.3em;
+		padding: 0.8em 0.2em 0.7em;
 		font-weight: 600;
 		text-wrap: balance;
 	}

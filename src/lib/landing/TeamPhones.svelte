@@ -6,14 +6,13 @@
 	import PhoneFrame from './PhoneFrame.svelte';
 
 	/**
-	 * A team with the same question, each phone with only some of the answers on it. The first two
-	 * have all of them between them, for where there is no room for the third.
+	 * A team with the same question, each phone with only some of the answers on it, and all of them
+	 * between the two.
 	 */
 	const answers = [m.example_koala(), m.example_cat(), m.example_sloth(), m.example_bat()];
 	const team = [
 		[0, 1],
-		[2, 3],
-		[0, 2]
+		[2, 3]
 	];
 
 	const symbols = symbolSets.garden.symbols;
@@ -25,7 +24,7 @@
 	};
 </script>
 
-<div class="team">
+<div class="team" inert aria-hidden="true">
 	{#each team as known, player (player)}
 		<div class="member">
 			<PhoneFrame question={m.example_question()}>
@@ -48,13 +47,13 @@
 <style>
 	.team {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 12em));
+		grid-template-columns: repeat(2, minmax(0, 11.5em));
 		justify-content: end;
 		gap: var(--gap);
 	}
 
 	.member {
-		aspect-ratio: 0.56;
+		aspect-ratio: 0.5;
 	}
 
 	.answers {
@@ -93,17 +92,6 @@
 
 	.answer.known > :global(svg) {
 		font-size: min(1.7em, 34cqw);
-	}
-
-	/* Two that can be read rather than three that can't. */
-	@media (width <= 68rem) {
-		.team {
-			grid-template-columns: repeat(2, minmax(0, 12em));
-		}
-
-		.member:nth-child(3) {
-			display: none;
-		}
 	}
 
 	@media (width <= 43.75rem) {

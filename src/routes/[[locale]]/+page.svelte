@@ -166,7 +166,9 @@
 
 <style>
 	.home {
-		--phone-width: 14.5em;
+		--button-width: 14.5em;
+		/* A little less than the screen it stands on */
+		--phone-height: clamp(15.8rem, 100svh - 24rem, min(34rem, 46vw));
 		/* Between things side by side */
 		--gap: 1.4rem;
 		box-sizing: border-box;
@@ -262,9 +264,8 @@
 		white-space: nowrap;
 	}
 
-	/* As wide as the phone below it. */
 	.button {
-		width: var(--phone-width);
+		width: var(--button-width);
 	}
 
 	.label {
@@ -361,7 +362,7 @@
 	/* A small laptop or a tablet */
 	@media (width <= 68rem) {
 		.home {
-			--phone-width: 12.5em;
+			--button-width: 12.5em;
 		}
 
 		h1,

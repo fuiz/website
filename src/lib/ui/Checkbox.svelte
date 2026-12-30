@@ -38,7 +38,7 @@
 				in:scale={{ easing: cubicOut, duration, start: 0.5 }}
 				out:scale={{ easing: cubicOut, duration: duration / 2, start: 0.5 }}
 			>
-				<Check height="100%" />
+				<Check height="100%" width="100%" />
 			</span>
 		{/if}
 	</span>
@@ -75,10 +75,15 @@
 	}
 
 	.fill {
+		display: block;
 		height: 100%;
-		padding: 0.1em;
+		padding: 0.05em;
 		box-sizing: border-box;
 		color: var(--fill);
+	}
+
+	.fill > :global(svg) {
+		display: block;
 	}
 
 	/* Twice, to be noticed; it doesn't go on while the question is being written */

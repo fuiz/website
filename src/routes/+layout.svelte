@@ -600,6 +600,7 @@
 		--btn-deep: currentcolor;
 		/* As light as the page, so nothing else would show where it ends */
 		--btn-outline: currentcolor;
+		--btn-lip: 0em;
 		--btn-fg: currentcolor;
 	}
 

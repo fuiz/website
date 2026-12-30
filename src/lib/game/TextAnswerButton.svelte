@@ -13,6 +13,7 @@
 		correct,
 		count = undefined,
 		fit = undefined,
+		pressed = undefined,
 		onclick
 	}: {
 		index: number;
@@ -21,6 +22,8 @@
 		/** How many chose it, for screen readers: the chart says so to everyone else. */
 		count?: number | undefined;
 		fit?: FitMetrics;
+		/** For an answer that stays picked until pressed again. */
+		pressed?: boolean;
 		/** Left out on the big screen, where the answers are only shown. */
 		onclick?: (() => void) | undefined;
 	} = $props();
@@ -31,7 +34,7 @@
 </script>
 
 <div class="root" data-keep="answer-{index}" data-appear={onclick ? undefined : index} style:--opacity={opacity}>
-	<FancyButton type="button" active={onclick !== undefined} {onclick} palette={index} height="100%">
+	<FancyButton type="button" active={onclick !== undefined} {onclick} {pressed} palette={index} height="100%">
 		<span class="row" data-spoken>
 			<span class="icon">
 				<symbol.icon title={symbol.label()} height="1em" width="1em" />
