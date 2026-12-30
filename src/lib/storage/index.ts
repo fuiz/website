@@ -13,6 +13,7 @@ import {
 	mapIdlessSlidesMediaSync
 } from '../types';
 import { toSorted } from '../util';
+import { BackupSignedOut } from './interface';
 import { rememberKept } from './keptBoth';
 import {
 	addCreationLocal,
@@ -206,12 +207,27 @@ async function attempt(copy: () => Promise<void>): Promise<void> {
 	}
 }
 
+/** How a version fared on its way to the backup: `done` only once it is there */
+export type BackupOutcome = 'done' | 'failed' | 'signedOut';
+
 /**
- * Copies something already saved on this device to the backup, if there is one. Nobody waits
- * for it, as the network can take long, and the next sync makes up for one that fails.
+ * Copies something already saved on this device to the backup, if there is one. Nobody has to
+ * wait for it, as the network can take long, and the next sync makes up for one that fails.
  */
-function backUp({ remote }: Database, send: (remote: RemoteSync) => Promise<void>): void {
-	if (remote) void attempt(() => send(remote));
+function backUp(
+	{ remote }: Database,
+	send: (remote: RemoteSync) => Promise<void>
+): Promise<BackupOutcome> | undefined {
+	return (
+		remote &&
+		send(remote).then(
+			() => 'done',
+			(error: unknown) => {
+				console.error('Failed to back up', error);
+				return error instanceof BackupSignedOut ? 'signedOut' : 'failed';
+			}
+		)
+	);
 }
 
 /** The same for a report, of which one thing is sent at a time. */
@@ -220,7 +236,7 @@ function backUpReport(
 	database: Database,
 	send: (remote: RemoteSync) => Promise<void>
 ): void {
-	backUp(database, (remote) => sending(uniqueId, () => send(remote)));
+	void backUp(database, (remote) => sending(uniqueId, () => send(remote)));
 }
 
 function coalesceMediaReference(
@@ -429,7 +445,7 @@ export async function updateCreation(
 /**
  * Saves a quiz over the version it was made from, called `replaces`. Says when that is no longer
  * the one stored, as another tab saved the quiz too, and then leaves it alone. A version given as
- * `aside` stays as a quiz of its own, whose name comes back.
+ * `aside` stays as a quiz of its own, whose name comes back. So does how the backup of it goes.
  */
 export async function replaceCreation(
 	id: CreationId,
@@ -437,26 +453,31 @@ export async function replaceCreation(
 	database: Database,
 	replaces: Mark,
 	aside?: ExportedFuiz
-): Promise<{ done: boolean; kept?: string }> {
+): Promise<{ done: boolean; kept?: string; backup?: Promise<BackupOutcome> | undefined }> {
 	const { internal, images } = internalizeFuiz(newSlide);
 	const copy = aside && (await asCopy(internalizeFuiz(aside).internal, database.local));
 	if (!(await replaceCreationLocal(id, internal, database.local, images, replaces, copy))) {
 		return { done: false };
 	}
-	backUp(database, (remote) =>
+	const backup = backUp(database, (remote) =>
 		settleHere(id, newSlide.uniqueId, remote, database.local, { editing: true, atHand: images })
 	);
 	// It goes to the backup with the next sync
 	if (copy) rememberKept({ id, title: copy.config.title });
-	return { done: true, kept: copy?.config.title };
+	return { done: true, kept: copy?.config.title, backup };
 }
 
 /**
  * Gets what was changed on another device since a quiz was last here, for an editor that was
- * opened without a sync before it. The editor hears of it like of any other change.
+ * opened without a sync before it. The editor hears of it like of any other change. What was
+ * changed only here is sent there.
  */
-export function catchUpWithBackup({ uniqueId }: ExportedFuiz, id: CreationId, database: Database) {
-	backUp(database, (remote) =>
+export function catchUpWithBackup(
+	{ uniqueId }: ExportedFuiz,
+	id: CreationId,
+	database: Database
+): Promise<BackupOutcome> | undefined {
+	return backUp(database, (remote) =>
 		settleHere(id, uniqueId, remote, database.local, { there: 'unknown' })
 	);
 }

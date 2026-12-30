@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { dateFormatter } from '$lib/dates';
+	import { shortDate } from '$lib/dates';
 	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -21,20 +21,6 @@
 	} = $props();
 
 	let sorted = $derived(toSorted(creations, (a, b) => b.lastEdited - a.lastEdited));
-
-	const sameYear: { month: 'short'; day: 'numeric' } = { month: 'short', day: 'numeric' };
-	const diffYear: { year: 'numeric'; month: 'numeric'; day: 'numeric' } = {
-		year: 'numeric',
-		month: 'numeric',
-		day: 'numeric'
-	};
-
-	function dateToString(date: Date): string {
-		const now = new Date();
-		return dateFormatter(now.getFullYear() === date.getFullYear() ? sameYear : diffYear).format(
-			date
-		);
-	}
 </script>
 
 {#if sorted.length > 0}
@@ -48,7 +34,7 @@
 					<div class="title" dir="auto">{title}</div>
 					<div class="desc">
 						<time datetime={new Date(lastEdited).toISOString()}>
-							{dateToString(new Date(lastEdited))}
+							{shortDate(lastEdited)}
 						</time>
 						· {m.slides_count({ count: slidesCount })}
 					</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { env } from '$env/dynamic/public';
@@ -9,18 +10,25 @@
 		isExample,
 		quizFrom
 	} from '$lib/landing/firstQuestion';
+	import { mayHaveQuizzes, noteOwnQuizzes, OWN_SHOWN } from '$lib/landing/ownQuizzes';
 	import QuestionMaker from '$lib/landing/QuestionMaker.svelte';
 	import QuestionTypes from '$lib/landing/QuestionTypes.svelte';
 	import TeamPhones from '$lib/landing/TeamPhones.svelte';
+	import YourQuizzes from '$lib/landing/YourQuizzes.svelte';
 	import Footer from '$lib/layout/Footer.svelte';
 	import MainHeader from '$lib/layout/MainHeader.svelte';
 	import Anchor from '$lib/navigation/Anchor.svelte';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
+	import type { Database } from '$lib/storage';
+	import type { Creation } from '$lib/types';
 	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
+	import SavedWhere from '$lib/ui/SavedWhere.svelte';
+	import { toSorted } from '$lib/util';
 	import DrawingPencil from '~icons/ui/drawing-pencil';
 	import type { Snapshot } from './$types';
+	import { galleryCache } from './create/galleryCache';
 	import OnlinePublised from './library/OnlinePublised.svelte';
 
 	let { data } = $props();
@@ -49,12 +57,41 @@
 	/** A double click makes one quiz, not two. */
 	let making = false;
 
+	/** The quizzes in this browser, those last worked on first */
+	let own = $state.raw(newestFirst(galleryCache.status?.creations));
+	let db = $state.raw<Database | undefined>(galleryCache.status?.db);
+	/** Whether they are backed up is still being asked */
+	let asking = $state(true);
+
+	function newestFirst(creations: Creation[] | undefined) {
+		return creations && toSorted(creations, (a, b) => b.lastEdited - a.lastEdited);
+	}
+
+	// Whoever has quizzes finds them here instead of what the site is about
+	onMount(async () => {
+		try {
+			if (!(await mayHaveQuizzes())) return;
+			const { getLocalCreations, loadDatabase, loadLocalOnly } = await import('$lib/storage');
+			own = newestFirst(await getLocalCreations(await loadLocalOnly(), own, OWN_SHOWN)) ?? [];
+			// Not under the hands of somebody who has started on something
+			noteOwnQuizzes(own.length, scrollY === 0 && isExample(question, example));
+			if (own.length === 0) return;
+			db = await loadDatabase();
+			asking = false;
+		} catch (error) {
+			console.error('Failed to read the quizzes', error);
+			if (!own?.length) noteOwnQuizzes(0);
+		}
+	});
+
 	/**
-	 * With a question written, straight on to the editor with it. Otherwise the link goes to the
-	 * quizzes there are, as it does without any script.
+	 * Straight on to the editor, with the question written here or, for whoever has quizzes
+	 * already, an empty one. Otherwise the link goes to where they are kept, as it does without
+	 * any script.
 	 */
 	async function create(event: MouseEvent) {
-		if (isExample(question, example)) return;
+		const isReturning = !!document.documentElement.dataset.quizzes;
+		if (!isReturning && isExample(question, example)) return;
 		if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
 		event.preventDefault();
 		if (making) return;
@@ -67,7 +104,7 @@
 					lastEdited: Date.now(),
 					uniqueId: generateUuid(),
 					versionId: 0,
-					config: quizFrom(question)
+					config: isReturning ? { title: m.untitled(), slides: [] } : quizFrom(question)
 				},
 				await loadDatabase()
 			);
@@ -91,7 +128,6 @@
 
 {#snippet createButton()}
 	<div class="create">
-		<span class="free">{m.free_no_account()}</span>
 		<div class="button">
 			<FancyAnchorButton href={resolve(localizeHref('/create'))} onclick={create}>
 				<span class="label">
@@ -106,8 +142,24 @@
 <div class="home">
 	<MainHeader showLibrary={data.showLibrary} selfHosted={data.selfHosted} />
 	<main>
-		<section class="first">
-			<h1>{m.home_title()}</h1>
+		<!-- Which of the two shows is known before there is any script: see ownQuizzes.ts -->
+		<section class="yours">
+			<div class="heading">
+				<h1>{m.your_quizzes()}</h1>
+				<a href={resolve(localizeHref('/create'))}>{m.all_quizzes()}</a>
+				{@render createButton()}
+			</div>
+			{#if notSaved}
+				<div class="problem" role="alert"><ErrorMessage errorMessage={m.quiz_not_saved()} /></div>
+			{/if}
+			<YourQuizzes creations={own} />
+			<SavedWhere {db} {asking} />
+		</section>
+		<section class="first newcomer">
+			<div class="title">
+				<h1>{m.home_title()}</h1>
+				{#if !data.selfHosted}<p>{m.what_fuiz_is()}</p>{/if}
+			</div>
 			<div class="maker"><QuestionMaker bind:question {example} /></div>
 			{@render createButton()}
 			{#if notSaved}
@@ -237,8 +289,47 @@
 		}
 	}
 
-	h1 {
+	.yours,
+	:global([data-quizzes]) .newcomer {
+		display: none;
+	}
+
+	:global([data-quizzes]) .yours {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap);
+		padding-top: 1.1em;
+	}
+
+	.yours + :global(.newcomer + section) {
+		padding-top: 5em;
+	}
+
+	.yours .heading {
+		align-items: center;
+		gap: 0.6em 1.4em;
+		margin: 0;
+	}
+
+	.yours h1 {
+		font-size: 2.8em;
+	}
+
+	/* Beside the button, rather than beside the heading */
+	.yours .heading a:not(.create *) {
+		margin-inline-start: auto;
+	}
+
+	.title {
 		grid-area: title;
+	}
+
+	.title p {
+		margin: 0.5em 0 0;
+		color: var(--on-surface-variant);
+		font-size: 1.25em;
+		font-weight: 500;
+		text-wrap: balance;
 	}
 
 	.maker {
@@ -255,13 +346,6 @@
 		grid-area: create;
 		display: flex;
 		align-items: center;
-		gap: 1.2em;
-	}
-
-	.free {
-		color: var(--on-surface-variant);
-		font-weight: 500;
-		white-space: nowrap;
 	}
 
 	.button {
@@ -370,19 +454,12 @@
 			font-size: 3em;
 		}
 
-		/* The button, and under it what it costs. */
-		.create {
-			flex-direction: column-reverse;
-			gap: 0.4em;
-		}
-
+		/* As tall as the button's line beside it */
 		.last .create {
-			min-height: 0;
+			min-height: 3.3em;
 		}
 
-		/* Level with the button, not with what is under it too. */
-		.first h1 {
-			align-self: start;
+		.last h2 {
 			margin-top: 0.06em;
 		}
 	}
@@ -402,6 +479,19 @@
 			font-size: min(2em, 9vw);
 		}
 
+		.yours h1 {
+			font-size: min(2.1em, 9vw);
+		}
+
+		/* On the line of the heading, or at the start of its own */
+		.yours .heading a:not(.create *) {
+			margin-inline-start: 0;
+		}
+
+		.yours .create {
+			flex: 1 0 100%;
+		}
+
 		.first {
 			display: flex;
 			flex-direction: column;
@@ -412,6 +502,10 @@
 
 		.button {
 			width: 100%;
+		}
+
+		.title p {
+			font-size: 1.1em;
 		}
 
 		.teams,

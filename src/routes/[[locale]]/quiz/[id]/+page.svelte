@@ -11,6 +11,7 @@
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import { openedFrom } from '$lib/listPlace';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
+	import BackLink from '$lib/navigation/BackLink.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { lintProblemMessages } from '$lib/question-types/lintMessages';
@@ -143,6 +144,7 @@
 	{const problems = $derived(lintProblemMessages(addIds(fuiz.config)))}
 	<TypicalPage>
 		<div class="wrapper">
+			<nav><BackLink href={resolve(localizeHref('/create'))}>{m.your_quizzes()}</BackLink></nav>
 			<div class="split">
 				<aside class="panel">
 					<div class="panel-thumb" data-transition="cover">
@@ -247,6 +249,10 @@
 		max-width: 78ch;
 		margin: 1em auto;
 		padding: 0 0.6em;
+	}
+
+	nav {
+		margin-bottom: 0.6em;
 	}
 
 	.split {

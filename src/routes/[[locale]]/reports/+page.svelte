@@ -8,6 +8,7 @@
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import { captureList, type ListPlace, returnTo } from '$lib/listPlace';
+	import BackLink from '$lib/navigation/BackLink.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import {
@@ -107,6 +108,7 @@
 {:else}
 	<TypicalPage>
 		<div class="wrapper">
+			<nav><BackLink href={resolve(localizeHref('/create'))}>{m.your_quizzes()}</BackLink></nav>
 			<h1>{m.reports()}</h1>
 			{#if reports.length === 0}
 				<EmptyState icon={Bars} title={m.no_reports_title()} detail={m.no_reports_detail()}>

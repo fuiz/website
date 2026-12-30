@@ -37,16 +37,14 @@
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import OverflowMenu from '$lib/ui/OverflowMenu.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
+	import SavedWhere from '$lib/ui/SavedWhere.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import { isNotUndefined, isolate, toSorted } from '$lib/util';
 	import DeleteOutline from '~icons/ui/bin';
 	import Books from '~icons/ui/books';
 	import SelectAllIcon from '~icons/ui/checkboxes';
 	import Close from '~icons/ui/close';
-	import CloudDoneOutline from '~icons/ui/cloud-check';
-	import CloudOffOutline from '~icons/ui/cloud-off';
 	import CloudSyncOutline from '~icons/ui/cloud-sync';
-	import BackupOutline from '~icons/ui/cloud-up';
 	import Download from '~icons/ui/download';
 	import DrawingPencil from '~icons/ui/drawing-pencil';
 	import FolderOpenOutline from '~icons/ui/folder';
@@ -60,6 +58,7 @@
 		pendingCreations = $bindable(),
 		term = $bindable(''),
 		reports = [],
+		asking = false,
 		syncing = false,
 		syncFailed = false,
 		signedOut = false,
@@ -73,6 +72,8 @@
 		/** What is searched for */
 		term?: string;
 		reports?: [ReportId, InternalReport][];
+		/** Whether it isn't known yet if there is a backup */
+		asking?: boolean;
 		syncing?: boolean;
 		syncFailed?: boolean;
 		signedOut?: boolean;
@@ -120,11 +121,6 @@
 	let notSaved = $state(false);
 	/** What else went wrong just now */
 	let failure = $state<string>();
-
-	const backupProvider = $derived(
-		db.availableProviders.find(({ provider }) => provider.name === db.remote?.name)?.provider
-	);
-	const here = () => window.location.pathname + window.location.search;
 
 	/** A double click makes one quiz, not two. */
 	let making = false;
@@ -271,8 +267,6 @@
 		await clearSelection();
 	}
 
-	let logoutDialog = $state<ConfirmationDialog>();
-
 	let fileInput = $state<HTMLInputElement>();
 	let dragDepth = $state(0);
 
@@ -418,14 +412,9 @@
 	<div
 		class={['page', { dragging: dragDepth > 0 }]}
 	>
-		<header class="hero">
-			<h1>{m.create_title()}</h1>
-			<p class="tagline">{m.create_desc()}</p>
-		</header>
-
 		<section class="recent">
-			<div class={['recent-header', { selecting, bare: !creations.length }]}>
-				<h2 class={{ 'sr-only': !creations.length }} tabindex="-1" bind:this={heading}>{m.recent_fuizzes()}</h2>
+			<div class={['recent-header', { selecting }]}>
+				<h1 tabindex="-1" bind:this={heading}>{m.your_quizzes()}</h1>
 				<div class="actions">
 					{#if reports.length}
 						<!-- Reports live on each quiz's own page; this catches the ones whose quiz was
@@ -437,30 +426,6 @@
 							<Refresh />
 						</IconButton>
 					{/if}
-					{#each db.availableProviders as { provider } (provider.name)}
-						{#if db.remote?.name === provider.name}
-							{#if syncing}
-								<span class="syncing-icon" role="img" title={m.syncing()} aria-label={m.syncing()}>
-									<CloudSyncOutline />
-								</span>
-							{:else}
-								<IconButton
-									alt={syncFailed
-										? m.log_out()
-										: m.backed_up_to({ provider: provider.displayName })}
-									onclick={() => logoutDialog?.open()}>
-									{#if syncFailed}<CloudOffOutline />{:else}<CloudDoneOutline />{/if}
-								</IconButton>
-							{/if}
-						{:else}
-							<IconButton
-								alt={m.backup_to({ provider: provider.displayName })}
-								onclick={() => provider.login(here())}
-							>
-								<BackupOutline />
-							</IconButton>
-						{/if}
-					{/each}
 					<div class="action">
 						<OverflowMenu
 							id="import-menu"
@@ -539,6 +504,7 @@
 					</div>
 				</div>
 			</div>
+			<SavedWhere {db} {asking} {syncing} {syncFailed} {signedOut} {onsync} />
 			{#if searchable}
 				<search>
 					<Textfield
@@ -567,19 +533,6 @@
 			{#if problems.withoutPictures.length > 0}
 				<p class="problem" role="alert">
 					{m.files_missing_images({ files: listNames(problems.withoutPictures) })}
-				</p>
-			{/if}
-			{#if syncFailed && db.remote}
-				<p class="problem" role="alert">
-					{#if signedOut}
-						{m.backup_signed_out({ provider: db.remote.displayName })}
-						<button type="button" class="retry" onclick={() => backupProvider?.login(here())}>
-							{m.log_in_again()}
-						</button>
-					{:else}
-						{m.backup_failed({ provider: db.remote.displayName })}
-						<button type="button" class="retry" onclick={onsync}>{m.retry()}</button>
-					{/if}
 				</p>
 			{/if}
 			<p class={kept.length ? 'said' : 'sr-only'} role="status">
@@ -671,14 +624,6 @@
 	onConfirm={() => deleteQuizzes(idsToDelete)}
 />
 
-<ConfirmationDialog
-	bind:this={logoutDialog}
-	title={m.log_out_confirm_title()}
-	message={m.log_out_confirm_message()}
-	confirmText={m.log_out()}
-	onConfirm={() => db.remote?.logout(here())}
-/>
-
 <style>
 	/*
 	 * Takes no room of its own: the bar reaches up from here over the buttons above, so the
@@ -699,11 +644,6 @@
 
 	.selbar-wrap.open {
 		opacity: 1;
-	}
-
-	/* Without the label beside them, while there are no quizzes */
-	.recent-header .actions {
-		margin-inline-start: auto;
 	}
 
 	.recent-header.selecting {
@@ -791,33 +731,7 @@
 		position: relative;
 		max-width: 90ch;
 		margin: 0 auto;
-		padding: 0 0.6em 2em;
-	}
-
-	.hero {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.5em;
-		padding: 2em 0 1.5em;
-		text-align: center;
-	}
-
-	.hero h1 {
-		margin: 0;
-		font-family: var(--alternative-font);
-		font-size: clamp(min(2em, 9.6vw), 5vw, 2.75em);
-		line-height: 1.1;
-		letter-spacing: -0.01em;
-		text-wrap: balance;
-	}
-
-	.tagline {
-		margin: 0;
-		text-wrap: balance;
-		max-width: 50ch;
-		opacity: 0.75;
-		line-height: 1.4;
+		padding: 1em 0.6em 2em;
 	}
 
 	.recent {
@@ -843,22 +757,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	.retry {
-		padding: 0.1em 0.2em;
-		border: none;
-		border-radius: 0.3em;
-		background: none;
-		font: inherit;
-		font-weight: 700;
-		color: inherit;
-		text-decoration: underline;
-		cursor: pointer;
-	}
-
-	.retry:focus-visible {
-		outline: 2px solid currentColor;
-	}
-
 	.busy {
 		width: 1.2em;
 		height: 1.2em;
@@ -881,12 +779,11 @@
 		margin-inline-end: 0.2em;
 	}
 
-	.recent-header h2 {
-		font-family: var(--main-font);
-		font-size: 1em;
-		font-weight: 700;
+	h1 {
 		margin: 0;
-		opacity: 0.65;
+		font-family: var(--alternative-font);
+		font-size: 1.6em;
+		line-height: 1.2;
 		outline: none;
 	}
 
@@ -926,7 +823,7 @@
 			gap: 0.25em 0.4em;
 		}
 
-		.recent-header h2 {
+		h1 {
 			margin-inline-end: auto;
 		}
 
@@ -943,13 +840,13 @@
 			visibility: hidden;
 		}
 
-		.recent-header:not(.bare)::after {
+		.recent-header::after {
 			content: '';
 			flex-basis: 100%;
 			order: 1;
 		}
 
-		.recent-header:not(.bare) .action {
+		.recent-header .action {
 			order: 2;
 			/* The longer label gets the wider button, so both stay on one line */
 			flex: 1 0 auto;
@@ -964,23 +861,8 @@
 			column-gap: 0.25em;
 		}
 
-		.recent-header h2 {
-			font-size: 0.9em;
-		}
-	}
-
-	.syncing-icon {
-		display: inline-flex;
-		animation: pulse 1.4s ease-in-out infinite;
-	}
-
-	@keyframes pulse {
-		0%,
-		100% {
-			opacity: 1;
-		}
-		50% {
-			opacity: 0.4;
+		h1 {
+			font-size: 1.4em;
 		}
 	}
 

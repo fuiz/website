@@ -11,7 +11,6 @@
 	"untitled": "Novo quiz",
 	"start_blank": "Criar novo",
 	"open_file": "Importar",
-	"recent_fuizzes": "Recentes",
 	"delete_forever": "Confirmar exclusão",
 	"delete_confirm": "Excluir",
 	"cancel": "Cancelar",
@@ -611,8 +610,7 @@
 	"submitted_title": "Enviado para análise",
 	"submitted_desc": "O seu quiz será analisado no GitLab. Ele aparecerá na biblioteca assim que for aprovado.",
 	"browse_library": "Explorar a biblioteca",
-	"connect_gitlab_title": "Conecte o GitLab para publicar",
-	"connect_gitlab_desc": "Os quizzes da biblioteca ficam em um repositório aberto no GitLab. Ao publicar, o seu quiz é enviado para análise lá, com a sua conta. Uma conta gratuita é suficiente.",
+	"connect_gitlab_title": "Coloque seu quiz na biblioteca",
 	"whats_your_name": "Qual é o seu nome?",
 	"find_your_team": "Encontre sua equipe!",
 	"your_teammates": "Sua equipe",
@@ -719,7 +717,7 @@
 	"search_all_languages": "Buscar em todos os idiomas",
 	"library_quiz_missing": "Este quiz não está na biblioteca",
 	"files_missing_images": "Algumas imagens não estavam em {files}. Importe o arquivo .zip baixado para mantê-las.",
-	"backed_up_to": "Backup feito no {provider}. Sair",
+	"backed_up_to": "Backup feito no {provider}",
 	"backup_failed": "Não foi possível fazer backup de tudo no {provider}. Seus quizzes ainda estão neste dispositivo.",
 	"quizzes_imported": "Importado: {titles}",
 	"pin_position": "Seu marcador está a {x}% da esquerda e {y}% do topo",
@@ -761,7 +759,6 @@
 		}
 	],
 	"wrong_pick_cancels": "Cada opção errada anula uma certa",
-	"free_no_account": "Grátis, sem conta",
 	"players_counted": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -821,5 +818,18 @@
 	"remove_image": "Remover imagem",
 	"find_image": "Buscar imagem",
 	"no_images_found": "Nenhuma imagem encontrada",
-	"previous": "Anterior"
+	"previous": "Anterior",
+	"saved_in_browser": "Seus quizzes ficam salvos apenas neste navegador",
+	"saved_in_browser_detail": "Limpar os dados dele apaga os quizzes, e outros dispositivos não conseguem abri-los.",
+	"backup_detail": "Seus quizzes e relatórios são copiados para o seu {provider} e mantidos atualizados lá. Entre em outro dispositivo para abri-los nele também. O Fuiz não consegue ver seus outros arquivos.",
+	"continue_to": "Continuar para o {name}",
+	"all_quizzes": "Todos os quizzes",
+	"saving": "Salvando…",
+	"saved_here": "Salvo neste navegador",
+	"saved_to": "Salvo no {provider}",
+	"saved_only_here": "Só neste navegador",
+	"not_saved": "Não salvo",
+	"saved_everywhere": "Cada alteração é salva neste navegador e no seu {provider}.",
+	"what_fuiz_is": "Um jogo de quiz gratuito, mantido por uma organização sem fins lucrativos",
+	"library_on_gitlab": "A biblioteca fica no GitLab, então você precisa de uma conta gratuita lá. Depois de entrar, você volta para cá, e nada é enviado até você confirmar."
 }

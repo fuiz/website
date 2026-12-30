@@ -16,6 +16,8 @@
 	import CreationsPicker from '$lib/ui/CreationsPicker.svelte';
 	import Publish from './Publish.svelte';
 
+	let { data } = $props();
+
 	function parseIntOrNull(str: string | null): number | null {
 		if (str === null) {
 			return null;
@@ -50,7 +52,7 @@
 		<Loading />
 	{:then { creation }}
 		{#if creation}
-			<Publish {creation} {id} />
+			<Publish {creation} {id} account={data.account} others={data.others} />
 		{:else}
 			<MissingQuiz />
 		{/if}

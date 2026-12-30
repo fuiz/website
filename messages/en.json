@@ -11,7 +11,6 @@
 	"untitled": "New Quiz",
 	"start_blank": "Create New",
 	"open_file": "Import",
-	"recent_fuizzes": "Recent",
 	"delete_forever": "Confirm Delete",
 	"delete_confirm": "Delete",
 	"cancel": "Cancel",
@@ -228,7 +227,7 @@
 	"log_out": "Log Out",
 	"log_out_confirm_title": "Log out?",
 	"log_out_confirm_message": "Your local creations will stay on this device, but they'll no longer sync with the cloud.",
-	"backup_to": "Backup to {provider}",
+	"backup_to": "Back up to {provider}",
 	"syncing": "Syncing…",
 	"refresh_creations": "Refresh",
 	"choose_teammates": "Choose Your Teammates",
@@ -614,8 +613,7 @@
 	"submitted_title": "Submitted for review",
 	"submitted_desc": "A maintainer will review it on GitLab. It appears in the library once it's approved.",
 	"browse_library": "Browse the library",
-	"connect_gitlab_title": "Connect GitLab to publish",
-	"connect_gitlab_desc": "Library quizzes live in an open GitLab repository. When you publish, your quiz is sent there for review under your account. A free account works.",
+	"connect_gitlab_title": "Put your quiz in the library",
 	"whats_your_name": "What's your name?",
 	"find_your_team": "Find your team!",
 	"your_teammates": "Your teammates",
@@ -722,7 +720,7 @@
 	"search_all_languages": "Search in all languages",
 	"library_quiz_missing": "This quiz isn't in the library",
 	"files_missing_images": "Some images weren't in {files}. Importing the downloaded .zip keeps them.",
-	"backed_up_to": "Backed up to {provider}. Log out",
+	"backed_up_to": "Backed up to {provider}",
 	"backup_failed": "Couldn't back up everything to {provider}. Your quizzes are still on this device.",
 	"quizzes_imported": "Imported {titles}",
 	"pin_position": "Your pin is {x}% from the left and {y}% from the top",
@@ -764,7 +762,6 @@
 		}
 	],
 	"wrong_pick_cancels": "Each wrong pick cancels out a right one",
-	"free_no_account": "Free, no account",
 	"players_counted": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -824,5 +821,18 @@
 	"remove_image": "Remove Image",
 	"find_image": "Find Image",
 	"no_images_found": "No images found",
-	"previous": "Previous"
+	"previous": "Previous",
+	"saved_in_browser": "Your quizzes are saved only in this browser",
+	"saved_in_browser_detail": "Clearing its data deletes them, and other devices can't open them.",
+	"backup_detail": "Your quizzes and reports are copied to your {provider}, and kept up to date there. Log in on another device to open them there too. Fuiz can't see your other files.",
+	"continue_to": "Continue to {name}",
+	"all_quizzes": "All quizzes",
+	"saving": "Saving…",
+	"saved_here": "Saved in this browser",
+	"saved_to": "Saved to {provider}",
+	"saved_only_here": "Only in this browser",
+	"not_saved": "Not saved",
+	"saved_everywhere": "Every change is saved in this browser and to your {provider}.",
+	"what_fuiz_is": "A free quiz game run by a nonprofit",
+	"library_on_gitlab": "The library is kept on GitLab, so you need a free account there. After you log in you're back here, and nothing is sent until you submit."
 }

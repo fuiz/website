@@ -11,7 +11,6 @@
 	"untitled": "Sans titre",
 	"start_blank": "Nouveau quiz",
 	"open_file": "Ouvrir un fichier",
-	"recent_fuizzes": "Quiz récents",
 	"delete_forever": "Supprimer pour toujours ?",
 	"delete_confirm": "Supprimer",
 	"cancel": "Annuler",
@@ -628,8 +627,7 @@
 	"submitted_title": "Envoyé pour vérification",
 	"submitted_desc": "Un responsable le vérifiera sur GitLab. Il apparaîtra dans la bibliothèque une fois approuvé.",
 	"browse_library": "Parcourir la bibliothèque",
-	"connect_gitlab_title": "Connectez GitLab pour publier",
-	"connect_gitlab_desc": "Les quiz de la bibliothèque sont dans un dépôt GitLab ouvert. Quand vous publiez, votre quiz y est envoyé pour vérification avec votre compte. Un compte gratuit suffit.",
+	"connect_gitlab_title": "Mettez votre quiz dans la bibliothèque",
 	"whats_your_name": "Comment vous appelez-vous ?",
 	"find_your_team": "Trouvez votre équipe !",
 	"your_teammates": "Votre équipe",
@@ -736,7 +734,7 @@
 	"search_all_languages": "Rechercher dans toutes les langues",
 	"library_quiz_missing": "Ce quiz n'est pas dans la bibliothèque",
 	"files_missing_images": "Il manquait des images dans {files}. Ouvrez le fichier .zip téléchargé pour les conserver.",
-	"backed_up_to": "Sauvegardé sur {provider}. Déconnexion",
+	"backed_up_to": "Sauvegardé sur {provider}",
 	"backup_failed": "Impossible de tout sauvegarder sur {provider}. Vos quiz sont toujours sur cet appareil.",
 	"quizzes_imported": "Ouvert : {titles}",
 	"pin_position": "Votre épingle est à {x} % de la gauche et {y} % du haut",
@@ -778,7 +776,6 @@
 		}
 	],
 	"wrong_pick_cancels": "Chaque mauvais choix annule un bon choix",
-	"free_no_account": "Gratuit, sans compte",
 	"players_counted": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -838,5 +835,18 @@
 	"remove_image": "Retirer l'image",
 	"find_image": "Chercher une image",
 	"no_images_found": "Aucune image trouvée",
-	"previous": "Précédent"
+	"previous": "Précédent",
+	"saved_in_browser": "Vos quiz sont enregistrés uniquement dans ce navigateur",
+	"saved_in_browser_detail": "Effacer ses données les supprime, et les autres appareils ne peuvent pas les ouvrir.",
+	"backup_detail": "Vos quiz et vos rapports sont copiés sur votre {provider} et y restent à jour. Connectez-vous sur un autre appareil pour les y ouvrir aussi. Fuiz ne peut pas voir vos autres fichiers.",
+	"continue_to": "Continuer vers {name}",
+	"all_quizzes": "Tous les quiz",
+	"saving": "Enregistrement…",
+	"saved_here": "Enregistré dans ce navigateur",
+	"saved_to": "Enregistré sur {provider}",
+	"saved_only_here": "Seulement dans ce navigateur",
+	"not_saved": "Non enregistré",
+	"saved_everywhere": "Chaque modification est enregistrée dans ce navigateur et sur votre {provider}.",
+	"what_fuiz_is": "Un jeu de quiz gratuit, géré par une organisation à but non lucratif",
+	"library_on_gitlab": "La bibliothèque se trouve sur GitLab : il vous y faut un compte gratuit. Une fois connecté, vous revenez ici, et rien n'est envoyé avant votre validation."
 }

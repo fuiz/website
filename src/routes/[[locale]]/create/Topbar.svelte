@@ -4,9 +4,10 @@
 	import { resolve } from '$app/paths';
 	import { limits, type ShareResult } from '$lib/clientOnly';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
-	import Logo from '$lib/media/Logo.svelte';
+	import BackLink from '$lib/navigation/BackLink.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
+	import type { Database } from '$lib/storage';
 	import CopyOutcome from '$lib/ui/CopyOutcome.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
@@ -17,6 +18,8 @@
 	import LiveTv from '~icons/ui/screen-play';
 	import Share from '~icons/ui/share';
 	import Undo from '~icons/ui/undo';
+	import SaveNote from './SaveNote.svelte';
+	import type { SaveState } from './saveState';
 
 	let {
 		title = $bindable(),
@@ -27,7 +30,10 @@
 		ondownload,
 		showPublish,
 		showShare,
-		history
+		history,
+		saved,
+		db,
+		onretry
 	}: {
 		title: string;
 		id: number;
@@ -41,6 +47,11 @@
 		showPublish?: boolean;
 		showShare?: boolean;
 		history: { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void };
+		/** Where the changes are by now */
+		saved: SaveState | undefined;
+		db: Database;
+		/** Tries the backup again */
+		onretry: () => void;
 	} = $props();
 
 	let outcome = $state<CopyOutcome>();
@@ -81,17 +92,13 @@
 
 <header class="topbar">
 	<div class="start">
-	<!-- Read ahead, while pointed at, the quizzes would lack what is typed next -->
-	<a
-		class="brand"
-		href={resolve(localizeHref('/create'))}
-		title={m.your_quizzes()}
-		aria-label={m.your_quizzes()}
-		data-sveltekit-preload-data="false"
-		data-sveltekit-preload-code="hover"
-	>
-		<Logo height={36} />
-	</a>
+		<!-- Read ahead, while pointed at, the quizzes would lack what is typed next -->
+		<div data-sveltekit-preload-data="false" data-sveltekit-preload-code="hover">
+			<BackLink href={resolve(localizeHref('/create'))}>
+				<span class="back">{m.your_quizzes()}</span>
+			</BackLink>
+		</div>
+		<SaveNote state={saved} {db} {onretry} />
 	</div>
 
 	<div class="title-wrap" data-transition="title">
@@ -206,11 +213,9 @@
 		z-index: 1;
 	}
 
-	.brand {
-		display: inline-flex;
-		color: inherit;
-		text-decoration: none;
-		flex-shrink: 0;
+	.start {
+		font-weight: 600;
+		white-space: nowrap;
 	}
 
 	/* As much at either side, for the title to be right over the question */
@@ -229,7 +234,7 @@
 
 	.title-wrap {
 		--field-weight: 600;
-		flex: 0 1 40ch;
+		flex: 0 1 36ch;
 		min-width: 12ch;
 	}
 
@@ -296,7 +301,17 @@
 		}
 	}
 
-	/* Keeps the buttons beside the logo on the narrower phones. */
+	/* The arrow alone, still read out in full: the buttons need the room */
+	@media (max-width: 30em) {
+		.back {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+	}
+
 	@media (max-width: 25em) {
 		.host-label {
 			padding: 0;
@@ -311,10 +326,6 @@
 	@media (max-width: 21em) {
 		.topbar {
 			column-gap: 0.2em;
-		}
-
-		.brand {
-			zoom: 0.85;
 		}
 
 		.host-wrap {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { ShareResult } from '$lib/clientOnly';
-	import { dateFormatter } from '$lib/dates';
+	import { shortDate } from '$lib/dates';
 	import { longPress } from '$lib/longPress';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -58,22 +58,6 @@
 
 	/** One whose title was cleared still needs something to be called. */
 	let title = $derived(givenTitle.trim() || m.untitled());
-
-	const same_year: { month: 'short'; day: 'numeric' } = { month: 'short', day: 'numeric' };
-	const diff_year: { year: 'numeric'; month: 'numeric'; day: 'numeric' } = {
-		year: 'numeric',
-		month: 'numeric',
-		day: 'numeric'
-	};
-
-	function dateToString(date: Date): string {
-		const currentDate = new Date();
-		if (currentDate.getFullYear() === date.getFullYear()) {
-			return dateFormatter(same_year).format(date);
-		} else {
-			return dateFormatter(diff_year).format(date);
-		}
-	}
 
 	let outcome = $state<CopyOutcome>();
 	let menuWrap = $state<HTMLDivElement>();
@@ -151,7 +135,7 @@
 					<span class="name" dir="auto" {title} data-transition="title">{title}</span>
 				</span>
 				<span class="desc">
-					<time datetime={new Date(lastEdited).toISOString()}>{dateToString(new Date(lastEdited))}</time> •
+					<time datetime={new Date(lastEdited).toISOString()}>{shortDate(lastEdited)}</time> •
 					<span>{m.slides_count({ count: slidesCount })}</span>
 				</span>
 			</a>
@@ -232,6 +216,7 @@
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
 		overflow: hidden;
+		text-wrap: pretty;
 		min-height: 1.6em;
 		/* Where the name runs against the page, its three dots reach a little past the line */
 		padding-inline-end: 0.25em;

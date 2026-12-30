@@ -11,7 +11,6 @@
 	"untitled": "Senza titolo",
 	"start_blank": "Nuovo quiz",
 	"open_file": "Apri file",
-	"recent_fuizzes": "Quiz recenti",
 	"delete_forever": "Eliminare per sempre?",
 	"delete_confirm": "Elimina",
 	"cancel": "Annulla",
@@ -237,7 +236,7 @@
 	"log_out": "Esci",
 	"log_out_confirm_title": "Disconnettersi?",
 	"log_out_confirm_message": "Le tue creazioni locali resteranno su questo dispositivo, ma non saranno più sincronizzate con il cloud.",
-	"backup_to": "Backup su {provider}",
+	"backup_to": "Fai il backup su {provider}",
 	"syncing": "Sincronizzazione…",
 	"refresh_creations": "Aggiorna",
 	"choose_teammates": "Scegli i tuoi compagni di squadra",
@@ -619,8 +618,7 @@
 	"submitted_title": "Inviato per la revisione",
 	"submitted_desc": "Un responsabile lo esaminerà su GitLab. Comparirà nella libreria dopo l'approvazione.",
 	"browse_library": "Sfoglia la libreria",
-	"connect_gitlab_title": "Collega GitLab per pubblicare",
-	"connect_gitlab_desc": "I quiz della libreria si trovano in un repository GitLab aperto. Quando pubblichi, il quiz viene inviato lì per la revisione con il tuo account. Basta un account gratuito.",
+	"connect_gitlab_title": "Metti il tuo quiz nella libreria",
 	"whats_your_name": "Come ti chiami?",
 	"find_your_team": "Trova la tua squadra!",
 	"your_teammates": "La tua squadra",
@@ -722,7 +720,7 @@
 	"search_all_languages": "Cerca in tutte le lingue",
 	"library_quiz_missing": "Questo quiz non è nella libreria",
 	"files_missing_images": "Alcune immagini mancavano in {files}. Apri il file .zip scaricato per conservarle.",
-	"backed_up_to": "Backup eseguito su {provider}. Esci",
+	"backed_up_to": "Backup eseguito su {provider}",
 	"backup_failed": "Impossibile eseguire il backup di tutto su {provider}. I tuoi quiz sono ancora su questo dispositivo.",
 	"quizzes_imported": "Aperto: {titles}",
 	"pin_position": "Il tuo segnaposto è al {x}% da sinistra e al {y}% dall'alto",
@@ -764,7 +762,6 @@
 		}
 	],
 	"wrong_pick_cancels": "Ogni scelta sbagliata ne annulla una giusta",
-	"free_no_account": "Gratis, senza account",
 	"players_counted": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -824,5 +821,18 @@
 	"remove_image": "Rimuovi immagine",
 	"find_image": "Cerca immagine",
 	"no_images_found": "Nessuna immagine trovata",
-	"previous": "Precedente"
+	"previous": "Precedente",
+	"saved_in_browser": "I tuoi quiz sono salvati solo in questo browser",
+	"saved_in_browser_detail": "Se cancelli i suoi dati vengono eliminati, e gli altri dispositivi non possono aprirli.",
+	"backup_detail": "I tuoi quiz e i tuoi report vengono copiati sul tuo {provider} e tenuti aggiornati. Accedi da un altro dispositivo per aprirli anche lì. Fuiz non può vedere gli altri tuoi file.",
+	"continue_to": "Continua su {name}",
+	"all_quizzes": "Tutti i quiz",
+	"saving": "Salvataggio…",
+	"saved_here": "Salvato in questo browser",
+	"saved_to": "Salvato su {provider}",
+	"saved_only_here": "Solo in questo browser",
+	"not_saved": "Non salvato",
+	"saved_everywhere": "Ogni modifica viene salvata in questo browser e sul tuo {provider}.",
+	"what_fuiz_is": "Un gioco a quiz gratuito, gestito da un’organizzazione senza scopo di lucro",
+	"library_on_gitlab": "La libreria si trova su GitLab, quindi lì ti serve un account gratuito. Dopo l'accesso torni qui, e non viene inviato nulla finché non confermi."
 }

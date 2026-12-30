@@ -4,12 +4,12 @@
 	import { page } from '$app/state';
 	import { addIds } from '$lib/ids';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
+	import BackLink from '$lib/navigation/BackLink.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime.js';
 	import { lintProblemMessages, onlyProblemSlide } from '$lib/question-types/lintMessages';
 	import { type ExportedFuiz } from '$lib/storage';
-	import { type Base64Media, type FullOnlineFuiz, getMedia } from '$lib/types';
-	import ArrowBack from '~icons/ui/arrow-left';
+	import { type Base64Media, type FullOnlineFuiz, getMedia, type PublishedFuiz } from '$lib/types';
 	import type { PublishingState } from '../../api/library/publish-stream/types';
 	import { publishDraft } from './draft';
 	import PublishForm from './PublishForm.svelte';
@@ -18,10 +18,16 @@
 
 	let {
 		creation = $bindable(),
-		id
+		id,
+		account,
+		others
 	}: {
 		creation: ExportedFuiz;
 		id: number;
+		/** Who is signed in to publish */
+		account: { name: string } | undefined;
+		/** A few from the library, to show this one among */
+		others: PublishedFuiz[];
 	} = $props();
 
 	/**
@@ -52,6 +58,11 @@
 	let confirmed = $state<string[]>(kept?.confirmed ?? []);
 	let accountName = $state(kept?.accountName);
 
+	untrack(() => {
+		// The name of an account signed in before goes with it; a typed one stays
+		if (account && (!author || author === accountName)) author = accountName = account.name;
+	});
+
 	$effect(() => {
 		if (prUrl) draft.forget();
 		else draft.keepFields({ author, language: lang, subjects, grades, confirmed, accountName });
@@ -60,12 +71,6 @@
 	let loginUrl = $derived(
 		`${resolve('/api/git/login')}?provider=gitlab&return=${encodeURIComponent(page.url.pathname + page.url.search)}`
 	);
-
-	let gitAuthStatus = $state<{
-		authenticated: boolean;
-		provider: string | null;
-		user?: { username: string; name: string };
-	}>();
 
 	let prUrl = $state<string>();
 
@@ -95,22 +100,6 @@
 		const index = steps.findIndex((step) => step.state === publishingState);
 		if (index === -1) return { label: m.submit_for_review(), value: undefined };
 		return { label: steps[index].label(), value: index / steps.length };
-	});
-
-	$effect(() => {
-		fetch('/api/git/status')
-			.then((res) => res.json())
-			.then((status) => {
-				gitAuthStatus = status;
-				if (!status.authenticated || !status.user) return;
-				// The name of an account signed in before goes with it; a typed one stays
-				if (!author || author === accountName) {
-					author = accountName = status.user.name || status.user.username;
-				}
-			})
-			.catch((err) => {
-				console.error('Failed to check Git auth status:', err);
-			});
 	});
 
 	/** Each slide image once, first slide first */
@@ -223,22 +212,23 @@
 <TypicalPage>
 	<section class="page">
 		<header class="head">
-			<nav class="crumbs">
-				<a href={resolve(localizeHref(`/quiz/${id}/edit`))}>
-					<ArrowBack height="1.1em" width="1.1em" />
-					{m.back_to_editor()}
-				</a>
+			<nav>
+				<BackLink href={resolve(localizeHref(`/quiz/${id}/edit`))}>{m.back_to_editor()}</BackLink>
 			</nav>
-			{#if !prUrl && !(gitAuthStatus && !gitAuthStatus.authenticated)}
+			{#if !prUrl && account}
 				<h1>{m.publish_to_library()}</h1>
 				<p class="lede">{m.publish_lede()}</p>
 			{/if}
 		</header>
 		{#if prUrl}
 			<PublishSubmitted {prUrl} title={creation.config.title} />
-		{:else if gitAuthStatus && !gitAuthStatus.authenticated}
+		{:else if !account}
 			<PublishLoginRequired
 				gitLoginUrl={loginUrl}
+				title={creation.config.title}
+				slidesCount={creation.config.slides.length}
+				{cover}
+				{others}
 			/>
 		{:else}
 			<PublishForm
@@ -279,37 +269,6 @@
 		flex-direction: column;
 		gap: 1em;
 		margin-bottom: 1.5em;
-	}
-
-	.crumbs a {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35em;
-		padding-block: 0.3em;
-		padding-inline: 0.4em 0.6em;
-		margin-inline-start: -0.4em;
-		border-radius: 0.5em;
-		color: inherit;
-		text-decoration: none;
-		opacity: 0.8;
-		transition:
-			background var(--quick) var(--ease-out),
-			opacity var(--quick) var(--ease-out);
-	}
-
-	.crumbs a:where(:hover, :focus-visible) {
-		background: var(--hover);
-		opacity: 1;
-	}
-
-	.crumbs a:focus-visible {
-		outline: 2px solid var(--primary-ink);
-		outline-offset: 1px;
-	}
-
-	/* back points the other way where text runs right to left */
-	.crumbs a:dir(rtl) :global(svg) {
-		transform: scaleX(-1);
 	}
 
 	h1 {

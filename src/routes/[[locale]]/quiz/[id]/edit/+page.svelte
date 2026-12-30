@@ -8,6 +8,7 @@
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import {
+		type BackupOutcome,
 		type CreationId,
 		catchUpWithBackup,
 		type Database,
@@ -26,6 +27,9 @@
 		exportedFuiz: ExportedFuiz;
 		config: GenericFuizConfig<Base64Media | undefined>;
 		db: Database;
+		/** Whether it isn't known yet if there is a backup */
+		asking: boolean;
+		backup?: Promise<BackupOutcome> | undefined;
 	};
 
 	type Status = 'loading' | 'failure' | 'blocked' | Loaded;
@@ -33,7 +37,7 @@
 	function statusOf(read: Read): Status {
 		if (read === 'blocked') return 'blocked';
 		if (!read) return 'failure';
-		return { ...read, config: addIds(read.exportedFuiz.config) };
+		return { ...read, asking: true, config: addIds(read.exportedFuiz.config) };
 	}
 
 	let shown = untrack(() => data.quiz.read);
@@ -47,8 +51,9 @@
 		const db = await loadDatabase();
 		if (read !== (await data.quiz.read) || typeof status === 'string') return;
 		status.db = db;
+		status.asking = false;
 		await tick();
-		catchUpWithBackup(read.exportedFuiz, read.id, db);
+		status.backup = catchUpWithBackup(read.exportedFuiz, read.id, db);
 	}
 
 	$effect(() => {
@@ -79,6 +84,8 @@
 			bind:exportedFuiz={status.exportedFuiz}
 			bind:config={status.config}
 			db={status.db}
+			asking={status.asking}
+			backup={status.backup}
 			showPublish={data.showPublish}
 			showShare={data.showShare}
 			initialSlide={(Number(page.url.searchParams.get('slide')) || 1) - 1}

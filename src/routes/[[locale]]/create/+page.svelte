@@ -3,6 +3,7 @@
 	import { env } from '$env/dynamic/public';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
+	import { noteOwnQuizzes } from '$lib/landing/ownQuizzes';
 	import { captureList, type ListPlace, returnTo } from '$lib/listPlace';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
@@ -128,7 +129,7 @@
 			status.pendingCreations = undefined;
 			status.reports = reports;
 		} else {
-			status = { creations, reports, syncing: false, db: local };
+			status = { creations, reports, syncing: false, asking: true, db: local };
 		}
 		status.kept = takeKept();
 		galleryCache.status = status;
@@ -137,6 +138,7 @@
 		const db = await loadDatabase();
 		if (flag.cancelled) return;
 		status.db = db;
+		status.asking = false;
 		status.syncing = !!db.remote;
 		status.syncFailed = false;
 		status.signedOut = false;
@@ -166,6 +168,10 @@
 		});
 	});
 
+	$effect(() => {
+		if (isGallery(status)) noteOwnQuizzes(status.creations.length);
+	});
+
 	const title = m.create_title();
 	const description = m.create_desc();
 </script>
@@ -191,6 +197,7 @@
 		bind:creations={status.creations}
 		bind:pendingCreations={status.pendingCreations}
 		reports={status.reports}
+		asking={status.asking}
 		syncing={status.syncing}
 		syncFailed={status.syncFailed}
 		signedOut={status.signedOut}

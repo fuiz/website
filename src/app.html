@@ -34,6 +34,13 @@
 			} catch {
 				// Storage is blocked, so the page follows the device
 			}
+			try {
+				// Whether there are quizzes in this browser, for the main page: see ownQuizzes.ts
+				const quizzes = localStorage.getItem('quizzes');
+				if (quizzes) document.documentElement.setAttribute('data-quizzes', quizzes);
+			} catch {
+				// Nor are there any then
+			}
 		</script>
 	</head>
 

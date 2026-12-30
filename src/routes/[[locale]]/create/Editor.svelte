@@ -8,6 +8,8 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { describeProblems } from '$lib/question-types/lintMessages';
 	import {
+		type BackupOutcome,
+		catchUpWithBackup,
 		type Database,
 		type EditorMessage,
 		type ExportedFuiz,
@@ -24,6 +26,7 @@
 	import { amend, begin, record, redo, same, undo, whereChanged } from './history';
 	import Main from './Main.svelte';
 	import { applyChange, changeOf } from './mergeTabs';
+	import { saveState } from './saveState';
 	import Topbar from './Topbar.svelte';
 
 	let {
@@ -31,6 +34,8 @@
 		exportedFuiz = $bindable(),
 		config = $bindable(),
 		db,
+		asking,
+		backup,
 		showPublish,
 		showShare,
 		initialSlide = 0
@@ -39,6 +44,10 @@
 		exportedFuiz: ExportedFuiz;
 		config: GenericFuizConfig<Base64Media | undefined>;
 		db: Database;
+		/** Whether it isn't known yet if there is a backup */
+		asking: boolean;
+		/** How it goes to bring the quiz and its backup to the same version, begun on opening it */
+		backup: Promise<BackupOutcome> | undefined;
 		showPublish?: boolean;
 		showShare?: boolean;
 		/** The slide to open on, from 0 */
@@ -55,10 +64,46 @@
 	/** Other tabs with the same quiz open, which hear of what is stored here, and the other way */
 	let tabs: BroadcastChannel | undefined;
 	/** Whether something here isn't stored yet, and since when */
-	let pending = false;
+	let pending = $state(false);
 	let pendingSince = 0;
 	/** How many saves are on their way */
-	let saving = 0;
+	let saving = $state(0);
+
+	/** How many changes are on their way to the backup */
+	let sending = $state(0);
+	/** How the last of them fared */
+	let outcome = $state<BackupOutcome>();
+
+	/** They go there one after the other, so the last one to answer is the latest */
+	async function follow(sent: Promise<BackupOutcome> | undefined) {
+		if (!sent) return;
+		sending++;
+		outcome = await sent;
+		sending--;
+	}
+
+	/** Has the backup looked at again, and sent what it lacks. */
+	const recheck = () => follow(catchUpWithBackup(exportedFuiz, id, db));
+
+	// Nothing was changed yet, so while this goes on there is nothing to say
+	$effect(() => {
+		const opening = backup;
+		untrack(async () => {
+			const found = await opening;
+			// A change made since has its own answer
+			if (sending === 0) outcome ??= found;
+		});
+	});
+
+	let saved = $derived(
+		saveState({
+			unsaved,
+			storing: pending || saving > 0,
+			sending: sending > 0,
+			hasBackup: db.remote ? true : asking ? undefined : false,
+			outcome
+		})
+	);
 	/** Whether another version may be stored by now than the one known here */
 	let behind = false;
 
@@ -117,14 +162,20 @@
 				const storing = updateCreation(id, next, db);
 				tellTabs();
 				await storing;
+				// The page can come back as it was, with the answer to what it sent lost
+				if (db.remote) recheck();
 			} else {
-				const { done, kept } = await replaceCreation(id, next, db, replaces, keeping);
+				const known = db;
+				const { done, kept, backup } = await replaceCreation(id, next, db, replaces, keeping);
 				if (!done) {
 					pending = true;
 					behind = true;
 					return;
 				}
 				title = kept;
+				// The backup may have been found just while this was being stored
+				if (backup || known.remote === db.remote) follow(backup);
+				else recheck();
 				if (aside === keeping) aside = undefined;
 			}
 			know(next, now);
@@ -257,6 +308,8 @@
 		}
 		// Then it has nothing of what was stored here in the meantime
 		if (pending || apart || from) save();
+		// Whoever stored it sends it too, but only the backup knows whether it got there
+		else if (db.remote && sending === 0) recheck();
 	}
 
 	onMount(() => {
@@ -490,6 +543,9 @@
 </script>
 
 <svelte:window
+	ononline={() => {
+		if (outcome === 'failed') recheck();
+	}}
 	onpagehide={() => {
 		// Also when it is on its way: nothing here gets to answer any more
 		if (pending || saving > 0) save(true);
@@ -524,6 +580,9 @@
 		{problems}
 		onproblem={(slide) => main?.showProblem(slide)}
 		{history}
+		{saved}
+		{db}
+		onretry={recheck}
 	/>
 	{#if unsaved || downloadFailed}
 		<div class="problem" role="alert">

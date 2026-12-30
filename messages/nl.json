@@ -11,7 +11,6 @@
 	"untitled": "Naamloos",
 	"start_blank": "Nieuwe quiz",
 	"open_file": "Bestand openen",
-	"recent_fuizzes": "Recente quizzen",
 	"delete_forever": "Voorgoed verwijderen?",
 	"delete_confirm": "Verwijderen",
 	"cancel": "Annuleren",
@@ -228,7 +227,7 @@
 	"log_out": "Uitloggen",
 	"log_out_confirm_title": "Uitloggen?",
 	"log_out_confirm_message": "Je lokale creaties blijven op dit apparaat, maar worden niet meer gesynchroniseerd met de cloud.",
-	"backup_to": "Back-up naar {provider}",
+	"backup_to": "Back-up maken op {provider}",
 	"syncing": "Synchroniseren…",
 	"refresh_creations": "Vernieuwen",
 	"choose_teammates": "Kies je teamgenoten",
@@ -619,8 +618,7 @@
 	"submitted_title": "Ingediend ter controle",
 	"submitted_desc": "Een beheerder bekijkt het op GitLab. Na goedkeuring verschijnt het in de bibliotheek.",
 	"browse_library": "Bibliotheek bekijken",
-	"connect_gitlab_title": "Verbind GitLab om te publiceren",
-	"connect_gitlab_desc": "Bibliotheekquizzen staan in een open GitLab-repository. Als je publiceert, wordt je quiz daar onder jouw account ter controle ingediend. Een gratis account volstaat.",
+	"connect_gitlab_title": "Zet je quiz in de bibliotheek",
 	"whats_your_name": "Hoe heet je?",
 	"find_your_team": "Vind je team!",
 	"your_teammates": "Je teamgenoten",
@@ -727,7 +725,7 @@
 	"search_all_languages": "Zoeken in alle talen",
 	"library_quiz_missing": "Deze quiz staat niet in de bibliotheek",
 	"files_missing_images": "Sommige afbeeldingen zaten niet in {files}. Open het gedownloade zipbestand om ze te behouden.",
-	"backed_up_to": "Back-up staat op {provider}. Uitloggen",
+	"backed_up_to": "Back-up staat op {provider}",
 	"backup_failed": "Niet alles kon worden geback-upt naar {provider}. Je quizzen staan nog op dit apparaat.",
 	"quizzes_imported": "Geopend: {titles}",
 	"pin_position": "Jouw speld staat {x}% van links en {y}% van boven",
@@ -769,7 +767,6 @@
 		}
 	],
 	"wrong_pick_cancels": "Elke foute keuze heft een goede op",
-	"free_no_account": "Gratis, zonder account",
 	"players_counted": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -829,5 +826,18 @@
 	"remove_image": "Afbeelding verwijderen",
 	"find_image": "Afbeelding zoeken",
 	"no_images_found": "Geen afbeeldingen gevonden",
-	"previous": "Vorige"
+	"previous": "Vorige",
+	"saved_in_browser": "Je quizzen worden alleen in deze browser bewaard",
+	"saved_in_browser_detail": "Als je de browsergegevens wist, zijn ze weg. Andere apparaten kunnen ze niet openen.",
+	"backup_detail": "Je quizzen en rapporten worden naar je {provider} gekopieerd en daar bijgehouden. Log in op een ander apparaat om ze ook daar te openen. Fuiz kan je andere bestanden niet zien.",
+	"continue_to": "Verder naar {name}",
+	"all_quizzes": "Alle quizzen",
+	"saving": "Opslaan…",
+	"saved_here": "Bewaard in deze browser",
+	"saved_to": "Bewaard op {provider}",
+	"saved_only_here": "Alleen in deze browser",
+	"not_saved": "Niet opgeslagen",
+	"saved_everywhere": "Elke wijziging wordt bewaard in deze browser en op je {provider}.",
+	"what_fuiz_is": "Een gratis quizspel van een non-profitorganisatie",
+	"library_on_gitlab": "De bibliotheek staat op GitLab, dus je hebt daar een gratis account nodig. Na het inloggen ben je weer hier, en er wordt niets verstuurd tot je het indient."
 }

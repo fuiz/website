@@ -10,6 +10,7 @@
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import { openedFrom } from '$lib/listPlace';
+	import BackLink from '$lib/navigation/BackLink.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { downloadResponses, downloadResults } from '$lib/reportFiles';
@@ -106,6 +107,7 @@
 
 			<TypicalPage>
 				<div class="wrapper">
+					<nav><BackLink href={resolve(localizeHref('/reports'))}>{m.all_reports()}</BackLink></nav>
 					<h1 class="sr-only">{pageTitle.trim() || m.untitled()}</h1>
 					<ReportTitle {id} {report} bind:title={pageTitle} />
 					<div class="when">

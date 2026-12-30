@@ -1,44 +1,27 @@
-import { type Actions, redirect } from '@sveltejs/kit';
 import { createGitClient } from '$lib/git/factory';
+import { getReadyMade } from '$lib/landing/readyMade.server';
 import { getAuthenticatedProvider, getTokens } from '../../api/git/gitUtil';
 import type { PageServerLoad } from './$types';
 
 export const prerender = false;
-// Redirects to the login page for crawlers, so there's nothing to index.
+// About the visitor's own quizzes, so there's nothing to index.
 export const _excludeFromSitemap = true;
 
-export const load = (async ({ cookies, url }) => {
-	// Back to this very page after signing in, with the quiz it was opened for
-	const login = `/api/git/login?return=${encodeURIComponent(url.pathname + url.search)}`;
-
-	// Check if user is authenticated with any Git provider
+/**
+ * Who is signed in to publish, if anyone. Nobody is sent off to sign in from here: the page
+ * first says what for, among a few others from the library.
+ */
+export const load = (async ({ cookies, locals }) => {
+	const signedOut = async () => ({ account: undefined, others: await getReadyMade(locals) });
 	const provider = getAuthenticatedProvider(cookies);
-	console.log('[publish load] Provider:', provider);
-
-	if (!provider) {
-		console.log('[publish load] No provider found, redirecting to login');
-		// Not authenticated, redirect to Git login
-		redirect(303, login);
-	}
-
-	const tokens = getTokens(cookies, provider);
-	console.log('[publish load] Tokens:', tokens ? 'present' : 'missing');
-	if (!tokens) {
-		console.log('[publish load] No tokens found, redirecting to login');
-		redirect(303, login);
-	}
-
-	// Verify authentication by getting user info
+	const tokens = provider && getTokens(cookies, provider);
+	if (!provider || !tokens) return signedOut();
 	try {
-		const client = createGitClient(provider, tokens);
-		const user = await client.getCurrentUser();
-		console.log('[publish load] User authenticated:', user.username);
-		return {};
+		const { name, username } = await createGitClient(provider, tokens).getCurrentUser();
+		return { account: { name: name || username }, others: [] };
 	} catch (error) {
-		// Token invalid, redirect to login
-		console.error('[publish load] Token verification failed:', error);
-		redirect(303, login);
+		// The sign-in has run out
+		console.error('Failed to get who is signed in', error);
+		return signedOut();
 	}
 }) satisfies PageServerLoad;
-
-export const actions: Actions = {};

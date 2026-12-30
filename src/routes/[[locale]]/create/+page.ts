@@ -17,7 +17,7 @@ export const load: PageLoad = async () => {
 			getLocalReports(db)
 		]);
 		if (!known) {
-			galleryCache.status = { creations, reports, syncing: false, db };
+			galleryCache.status = { creations, reports, syncing: false, asking: true, db };
 			return;
 		}
 		known.reports = reports;
