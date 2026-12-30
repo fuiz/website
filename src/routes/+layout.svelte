@@ -538,6 +538,12 @@
 		overscroll-behavior-y: none;
 	}
 
+	/* The browser's own colour clashes with some of the answers', or hardly shows on them. */
+	:global([class*='palette-'] :is(input, textarea)::selection) {
+		background: #fff;
+		color: var(--btn-deep);
+	}
+
 	:global(.palette-0) {
 		--btn-bg: var(--btn-bg-0);
 		--btn-deep: var(--btn-deep-0);

@@ -213,9 +213,13 @@
 		color: var(--btn-ink);
 	}
 
-	.answer:focus-within {
-		outline: 3px solid var(--on-surface);
-		outline-offset: 2px;
+	/* Underlined while it is written, like the question */
+	.answer:focus-within .text > :global(.field)::after {
+		content: '';
+		position: absolute;
+		inset-block-end: -0.24em;
+		inset-inline: 0 0.12em;
+		border-bottom: 2px solid;
 	}
 
 	.text {
