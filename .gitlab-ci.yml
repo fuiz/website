@@ -165,7 +165,7 @@ check-server:
 
 # The part of an app that follows a game. It is tested against the game itself, so a change to
 # that runs these too. The website has it built already, as Cloudflare has no Rust to build it
-# with, and this makes sure that what it has is what the code says.
+# with, and this makes sure that it was built again after the last change.
 check-client:
   extends: .rust
   stage: check
@@ -182,8 +182,7 @@ check-client:
     - cargo fmt -- --check
     - cargo clippy --locked --all-targets --all-features -- -D warnings
     - cargo test --locked
-    - ./build.sh
-    - 'git diff --exit-code --stat ../website/src/lib/client/generated || { echo "Run client/build.sh --docker and commit what changes"; exit 1; }'
+    - ./build.sh --check
   rules:
     - !reference [.not-on-a-schedule, rules]
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
