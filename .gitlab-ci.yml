@@ -1,7 +1,5 @@
 # Checks, images and deploys of everything in this repository. Each part has its own
 # jobs, which only run when something in that part changes and wait only for its own checks.
-#
-# fuiz.org itself isn't deployed here: Cloudflare builds it from website/.
 
 stages:
   - check
@@ -29,8 +27,49 @@ variables:
 
 # --- Website ---
 
+# The client as WebAssembly with its types. What needs it gets it as an artifact, in its place
+# in website/.
+build-client:
+  extends: .rust
+  stage: check
+  cache:
+    # What came out, for as long as nothing it is made from changes
+    - key:
+        files_commits:
+          - client
+          - server/game/protocol
+      paths:
+        - website/src/lib/client/generated/
+    # What makes building it again quicker
+    - key: build-client-rust-1.101.0
+      paths:
+        - cargo/
+        - client/target/
+  script:
+    # The last file it writes, so only there when all of it is
+    - test -f website/src/lib/client/generated/types.ts || client/build.sh
+  artifacts:
+    paths:
+      - website/src/lib/client/generated/
+    expire_in: 1 week
+  rules:
+    - !reference [.not-on-a-schedule, rules]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: &website-changes
+        - .gitlab-ci.yml
+        - website/**/*
+        - client/**/*
+        - server/Cargo.toml
+        - server/game/protocol/**/*
+    # On a new branch GitLab counts every file as changed, unless told what to compare it with
+    - if: $CI_COMMIT_BRANCH
+      changes:
+        paths: *website-changes
+        compare_to: refs/heads/main
+
 check-website:
   stage: check
+  needs: [build-client]
   image: oven/bun:alpine
   script:
     - cd website
@@ -40,21 +79,10 @@ check-website:
     - bun scripts/find-untranslated.js || status=1
     - bun scripts/find-unused-messages.js || status=1
     - bun run lint || status=1
+    - bun run check || status=1
     - bun run test || status=1
     - exit $status
-  rules:
-    - !reference [.not-on-a-schedule, rules]
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes:
-        - .gitlab-ci.yml
-        - website/**/*
-    # On a new branch GitLab counts every file as changed, unless told what to compare it with
-    - if: $CI_COMMIT_BRANCH
-      changes:
-        paths:
-          - .gitlab-ci.yml
-          - website/**/*
-        compare_to: refs/heads/main
+  rules: !reference [build-client, rules]
   cache:
     key:
       files:
@@ -66,7 +94,8 @@ check-website:
 
 build-website-image:
   extends: .docker
-  needs:
+  needs: &website-is-ready
+    - build-client
     - check-website
     # Only there when the client changed
     - job: check-client
@@ -77,12 +106,27 @@ build-website-image:
     - docker build --pull -t $CI_REGISTRY_IMAGE/website:$CI_COMMIT_SHORT_SHA -t $CI_REGISTRY_IMAGE/website:latest website
     - docker push $CI_REGISTRY_IMAGE/website:$CI_COMMIT_SHORT_SHA
     - docker push $CI_REGISTRY_IMAGE/website:latest
-  rules:
+  rules: &when-website-changes-on-main
     - !reference [.not-on-a-schedule, rules]
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes:
-        - .gitlab-ci.yml
-        - website/**/*
+      changes: *website-changes
+
+# fuiz.org. Needs the same two variables as the servers' deploys below.
+deploy-website:
+  stage: deploy
+  image: oven/bun:1.4.4
+  needs: *website-is-ready
+  # One at a time, and never an older one after a newer one
+  resource_group: fuiz.org
+  environment:
+    name: fuiz.org
+    url: https://fuiz.org
+  script:
+    - cd website
+    - bun install --frozen-lockfile
+    - bun run build
+    - bunx wrangler deploy
+  rules: *when-website-changes-on-main
 
 # Openverse, where people find pictures for their quizzes, gives out only a few tokens an hour to
 # each address, and on Cloudflare fuiz.org shares its address with many others. So this gets the
@@ -164,8 +208,7 @@ check-server:
 # --- Client ---
 
 # The part of an app that follows a game. It is tested against the game itself, so a change to
-# that runs these too. The website has it built already, as Cloudflare has no Rust to build it
-# with, and this makes sure that it was built again after the last change.
+# that runs these too.
 check-client:
   extends: .rust
   stage: check
@@ -182,7 +225,6 @@ check-client:
     - cargo fmt -- --check
     - cargo clippy --locked --all-targets --all-features -- -D warnings
     - cargo test --locked
-    - ./build.sh --check
   rules:
     - !reference [.not-on-a-schedule, rules]
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -191,7 +233,6 @@ check-client:
         - client/**/*
         - server/game/protocol/**/*
         - server/game/logic/**/*
-        - website/src/lib/client/generated/*
     # On a new branch GitLab counts every file as changed, unless told what to compare it with
     - if: $CI_COMMIT_BRANCH
       changes:

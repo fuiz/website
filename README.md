@@ -29,14 +29,15 @@ cd server && cargo run -p corkboard-server
 ```
 
 ```bash
+client/build.sh
 cd website && bun install && ADAPTER=node bun run dev
 ```
 
-The website needs a `.env.local` with the addresses of the other two. See [its README](website/README.md#developing).
+`client/build.sh` builds the [client](client/README.md#for-the-website) for the website, and only has to run again when that changes. The website needs a `.env.local` with the addresses of the other two. See [its README](website/README.md#developing).
 
 ## Changing it
 
-A change to several parts can be one commit. [`.gitlab-ci.yml`](.gitlab-ci.yml) checks and deploys only the parts that changed, except for fuiz.org itself, which Cloudflare builds from `website/`.
+A change to several parts can be one commit. [`.gitlab-ci.yml`](.gitlab-ci.yml) checks and deploys only the parts that changed.
 
 The server is updated apart from the website, and pages stay open for hours. So a change to what they say to each other has to work with the version before it. All of that is in [`server/game/protocol`](server/game/protocol/), which explains how.
 

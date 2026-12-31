@@ -22,14 +22,14 @@ cargo test
 
 [`tests/games.rs`](tests/games.rs) plays random games on the real engine and checks that whoever followed one from the start sees the same as someone who has just come back. `GAMES=2000 cargo test` plays more of them. After a change to the server's dependencies, `Cargo.lock` here may need `cargo update --workspace`.
 
-## The website's copy
+## For the website
 
-The website is also built where there is no Rust, so it has this as WebAssembly in [`website/src/lib/client/generated`](../website/src/lib/client/generated/). After a change here, build that again:
+The website has this as WebAssembly, in `website/src/lib/client/generated`. That isn't in the repository: CI builds it for every deploy, and you build it before you work on the website.
 
 ```bash
-./build.sh --docker
+./build.sh
 ```
 
-This uses the same compiler as CI, which checks that the copy is up to date. While trying things out, `./build.sh` does without Docker.
+This needs Rust from [rustup](https://rustup.rs/). With `--docker` it needs only Docker. Run it again after a change here or to the protocol, or after pulling one.
 
 It also writes the types in [`src/view.rs`](src/view.rs) down in TypeScript, as `types.ts`. When something there changes, `bun run check` in the website finds every screen that has to follow.

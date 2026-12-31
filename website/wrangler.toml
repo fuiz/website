@@ -16,7 +16,6 @@ preview_urls = true
 # Nothing here is secret: the IDs only say which site is asking, and anyone who signs in sees them
 # in the link. These are, and are set with `bunx wrangler secret put <name>`: AUTH_GOOGLE_SECRET,
 # GITLAB_CLIENT_SECRET, GIT_BOT_TOKEN, GIT_WEBHOOK_SECRET and OPENVERSE_CLIENT_SECRET.
-# Which Bun builds the site is a build variable in Cloudflare's dashboard.
 [vars]
 AUTH_GOOGLE_ID = "130098521103-4nahk6elfefffkkhujlf4hdv73rb7fku.apps.googleusercontent.com"
 AUTH_GOOGLE_REDIRECT_URI = "https://fuiz.org/api/gdrive/callback"

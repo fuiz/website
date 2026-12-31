@@ -22,7 +22,13 @@ See [fuiz/self-hosted](https://gitlab.com/fuiz/self-hosted) for a ready-to-use D
 
 ## Developing
 
-From this folder, after installing dependencies with `bun install`, start a development server with the Node adapter:
+First build the [client](../client/README.md#for-the-website), which follows a live game and is written in Rust. Without Rust, add `--docker`:
+
+```bash
+../client/build.sh
+```
+
+Then, after installing dependencies with `bun install`, start a development server with the Node adapter:
 
 ```bash
 ADAPTER=node bun run dev
