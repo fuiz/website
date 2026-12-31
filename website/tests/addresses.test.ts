@@ -1,11 +1,19 @@
-import { afterEach, describe, expect, it, mock } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { gameSocketUrl, gameUrl, imagesUrl } from '../src/lib/addresses';
 
-const env: Record<string, string> = {};
-mock.module('$env/dynamic/public', () => ({ env }));
-const { gameSocketUrl, gameUrl, imagesUrl } = await import('../src/lib/addresses');
+const { env } = process;
+const names = ['PUBLIC_PLAY_URL', 'PUBLIC_BACKEND_URL', 'PUBLIC_CORKBOARD_URL'];
+const before = names.map((name) => env[name]);
+
+beforeEach(() => {
+	for (const name of names) delete env[name];
+});
 
 afterEach(() => {
-	for (const name of Object.keys(env)) delete env[name];
+	names.forEach((name, i) => {
+		if (before[i] === undefined) delete env[name];
+		else env[name] = before[i];
+	});
 });
 
 describe('addresses', () => {
