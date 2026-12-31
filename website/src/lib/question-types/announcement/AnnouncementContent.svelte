@@ -1,33 +1,15 @@
 <script lang="ts">
+	import type { Coming } from '$lib/client';
 	import * as m from '$lib/paraglide/messages.js';
-	import type { AnswerMode, FreeTextMode, QuestionType, ScaleStyle } from '$lib/types';
 	import Spotlight from './scenes/Spotlight.svelte';
 
 	// The `Unstarted`-phase splash: announces the upcoming question's type (and
 	// points, when notable) with an intro animation.
-	let {
-		questionType,
-		answerMode,
-		scaleStyle,
-		freeTextMode,
-		scored,
-		pointsAwarded
-	}: {
-		questionType: QuestionType;
-		// For multiple choice: whether players pick one or several answers.
-		answerMode?: AnswerMode;
-		// For scales: agreement and NPS are different enough to name apart.
-		scaleStyle?: ScaleStyle;
-		// For free text: word cloud and open ended likewise.
-		freeTextMode?: FreeTextMode;
-		// For pin slides: whether there is a target to aim at.
-		scored?: boolean;
-		pointsAwarded: number;
-	} = $props();
+	let { coming, pointsAwarded }: { coming: Coming; pointsAwarded: number } = $props();
 
 	// Same labels the create sidebar uses for each slide type.
 	const label = $derived.by(() => {
-		switch (questionType) {
+		switch (coming.kind) {
 			case 'MultipleChoice':
 				return m.multiple_choice();
 			case 'TypeAnswer':
@@ -39,45 +21,43 @@
 			case 'Poll':
 				return m.poll();
 			case 'Scale':
-				return scaleStyle === 'Nps' ? m.nps_scale() : m.scale();
+				return coming.style === 'Nps' ? m.nps_scale() : m.scale();
 			case 'Pin':
-				return scored === false ? m.drop_pin() : m.pin_answer();
+				return coming.scored ? m.pin_answer() : m.drop_pin();
 			case 'FreeText':
-				return freeTextMode === 'OpenEnded' ? m.open_ended() : m.word_cloud();
+				return coming.mode === 'OpenEnded' ? m.open_ended() : m.word_cloud();
 			case 'Brainstorm':
 				return m.brainstorm();
-			case 'InfoSlide':
-				return m.info_slide();
 		}
 	});
 
 	// A one-line clarifier under the type label, where the type has a variant
 	// worth naming or scoring worth setting expectations about.
 	const subtext = $derived.by(() => {
-		if (questionType === 'MultipleChoice' && answerMode) {
-			return answerMode === 'MultipleAnswers' ? m.multiple_answers() : m.single_answer();
+		switch (coming.kind) {
+			case 'MultipleChoice':
+				return coming.answer_mode === 'MultipleAnswers' ? m.multiple_answers() : m.single_answer();
+			case 'Pin':
+				return coming.scored ? undefined : m.collect_opinions();
+			case 'Poll':
+			case 'Scale':
+			case 'FreeText':
+			case 'Brainstorm':
+				return m.collect_opinions();
+			default:
+				return undefined;
 		}
-		if (
-			questionType === 'Poll' ||
-			questionType === 'Scale' ||
-			questionType === 'FreeText' ||
-			questionType === 'Brainstorm' ||
-			(questionType === 'Pin' && scored === false)
-		) {
-			return m.collect_opinions();
-		}
-		return undefined;
 	});
 </script>
 
 <div class="announcement">
 	<Spotlight
-		{questionType}
+		questionType={coming.kind}
 		{label}
 		{subtext}
-		{scored}
-		{scaleStyle}
-		{freeTextMode}
+		scored={coming.kind !== 'Pin' || coming.scored}
+		scaleStyle={coming.kind === 'Scale' ? coming.style : undefined}
+		freeTextMode={coming.kind === 'FreeText' ? coming.mode : undefined}
 		{pointsAwarded}
 	/>
 </div>

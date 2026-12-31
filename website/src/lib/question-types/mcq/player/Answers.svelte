@@ -24,9 +24,9 @@
 		questionText: string;
 		name: string;
 		score: number;
-		media: undefined | Media;
+		media: Media | null | undefined;
 		showAnswers: boolean;
-		answers: (TextOrMedia | undefined)[];
+		answers: (TextOrMedia | null | undefined)[];
 		answerMode?: AnswerMode;
 		onanswer?: (answer: number) => void;
 		onarrayanswer?: (answers: number[]) => void;

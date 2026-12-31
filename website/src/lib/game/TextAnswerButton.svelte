@@ -26,7 +26,7 @@
 		index: number;
 		/** For a picture, what describes it */
 		answerText: string;
-		media?: Media | undefined;
+		media?: Media | null | undefined;
 		correct: boolean | undefined;
 		/** How many chose it, for screen readers: the chart says so to everyone else. */
 		count?: number | undefined;

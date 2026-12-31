@@ -43,13 +43,13 @@
 		/** Shown only when the player's answer was not it. */
 		correctAnswer?: string | Snippet | null;
 		/** Why that is right, where the host wrote it down. */
-		explanation?: string | undefined;
+		explanation?: string | null;
 		/** What there was to pick from, where several could be. */
-		choices?: Choice[];
+		choices?: Choice[] | null;
 		/** A wrong order, set against the right one. */
 		order?: PlacedItem[] | undefined;
 		/** The colours and symbols of its items. */
-		symbols?: number[] | undefined;
+		symbols?: number[] | null;
 		/** A quiet line above everything, like the question number. */
 		eyebrow?: string;
 		question?: string;

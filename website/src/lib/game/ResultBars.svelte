@@ -14,7 +14,7 @@
 		/** What the bar is labelled with. */
 		label: string;
 		/** Shown in place of the label, which describes it */
-		media?: Media | undefined;
+		media?: Media | null | undefined;
 		count: number;
 		/** Marks the bar as the right answer; `undefined` means "not scored". */
 		correct?: boolean | undefined;

@@ -74,19 +74,3 @@ export function placeShownAt(place: number, score: number): number {
 			: FIRST_BEAT + BLOCKS * BEAT) + PHONE_MARGIN
 	);
 }
-
-/**
- * The final standings, from each entrant's points on every slide. Those points
- * arrive in no particular order, so ties keep the order of the last scores
- * shown, which is also the order on the players' phones.
- */
-export function finalStandings(
-	results: Record<string, number[]>,
-	lastShown: Standings = []
-): Standings {
-	const shownAt = new Map(lastShown.map(([name], index) => [name, index]));
-	const at = (name: string) => shownAt.get(name) ?? lastShown.length;
-	return Object.entries(results)
-		.map(([name, points]): [string, number] => [name, points.reduce((a, b) => a + b, 0)])
-		.sort((a, b) => b[1] - a[1] || at(a[0]) - at(b[0]) || a[0].localeCompare(b[0]));
-}

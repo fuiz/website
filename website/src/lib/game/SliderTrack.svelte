@@ -37,7 +37,7 @@
 	}: {
 		range: SliderRange;
 		value?: number | undefined;
-		unit?: string | undefined;
+		unit?: string | null;
 		interactive?: boolean;
 		/** Adds buttons for a single step either way, where a step is too small to drag. */
 		fine?: boolean;

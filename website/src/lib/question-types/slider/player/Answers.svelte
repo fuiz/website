@@ -20,9 +20,9 @@
 		questionText: string;
 		name: string;
 		score: number;
-		media: Media | undefined;
+		media: Media | null | undefined;
 		range: SliderRange;
-		unit: string | undefined;
+		unit: string | null | undefined;
 		showAnswers: boolean;
 		onanswer: (value: number) => void;
 	} = $props();

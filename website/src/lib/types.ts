@@ -1,5 +1,24 @@
 import { altOf } from './answers';
+import type { AnswerMode, FreeTextMode, PinShape, ScaleStyle, SliderRange } from './client';
 import type { Presentation } from './presentation.svelte';
+
+// A quiz and a game under way have these in common.
+export type {
+	AnswerMode,
+	BrainstormResults,
+	FreeTextEntry,
+	FreeTextMode,
+	FreeTextResults,
+	PinPoint,
+	PinResults,
+	PinShape,
+	PollResults,
+	ScaleResults,
+	ScaleStyle,
+	SliderRange,
+	SliderResults,
+	SliderValueCount
+} from './client';
 
 export type Base64Media = {
 	Image: {
@@ -35,13 +54,6 @@ export type Media = Base64Media | CorkboardMedia | UrlMedia;
 export type TextOrMedia<T = Media> =
 	| { Text: string; Media?: undefined }
 	| { Media: T; Text?: undefined };
-
-export type AnswerResult = {
-	correct: boolean;
-	count: number;
-};
-
-export type AnswerMode = 'SingleAnswer' | 'MultipleAnswers';
 
 export const DEFAULT_ANSWER_MODE: AnswerMode = 'SingleAnswer';
 
@@ -139,13 +151,6 @@ type QuestionBase<T> = {
 	points_awarded: number;
 };
 
-/** The span a slider covers and the granularity players move it in. */
-export type SliderRange = {
-	min: number;
-	max: number;
-	step: number;
-};
-
 export type GenericIdlessSliderSlide<T> = QuestionBase<T> & {
 	explanation?: string | null;
 	range: SliderRange;
@@ -160,9 +165,6 @@ export type GenericIdlessSliderSlide<T> = QuestionBase<T> & {
 export type IdlessSliderSlide = GenericIdlessSliderSlide<Media | undefined>;
 export type GenericSliderSlide<T> = GenericIdlessSliderSlide<T>;
 export type SliderSlide = GenericSliderSlide<Media | undefined>;
-
-/** `Agreement` is a short opinion scale; `Nps` is the 0-10 Net Promoter Score. */
-export type ScaleStyle = 'Agreement' | 'Nps';
 
 export type ScaleLabels = {
 	low?: string | null;
@@ -202,33 +204,6 @@ export type GenericPollSlide<T> = Modify<
 
 export type PollSlide = GenericPollSlide<Media | undefined>;
 
-/** A point on the slide's image, normalised to `0..1` on both axes. */
-export type PinPoint = {
-	x: number;
-	y: number;
-};
-
-/**
- * The region that earns points on a pin-answer slide.
- *
- * Every coordinate is normalised to `0..1` of the image. Widths and heights are
- * carried independently, so there is no aspect ratio to reconcile: a circle
- * drawn over a wide photo stays a circle when it is drawn again.
- */
-export type PinShape =
-	| {
-			/** An axis-aligned box, anchored at its top-left corner. */
-			Rectangle: { x: number; y: number; width: number; height: number };
-	  }
-	| {
-			/** An axis-aligned ellipse. */
-			Ellipse: { center: PinPoint; radius_x: number; radius_y: number };
-	  }
-	| {
-			/** A freehand outline, implicitly closed from the last point to the first. */
-			Polygon: { points: PinPoint[] };
-	  };
-
 /** The tools the correct-area editor offers, matching the shapes above. */
 export const pinTools = ['Rectangle', 'Ellipse', 'Polygon'] as const;
 
@@ -243,9 +218,6 @@ export type GenericIdlessPinSlide<T> = QuestionBase<T> & {
 export type IdlessPinSlide = GenericIdlessPinSlide<Media | undefined>;
 export type GenericPinSlide<T> = GenericIdlessPinSlide<T>;
 export type PinSlide = GenericPinSlide<Media | undefined>;
-
-/** `WordCloud` piles short entries together; `OpenEnded` lists responses. */
-export type FreeTextMode = 'WordCloud' | 'OpenEnded';
 
 export type GenericIdlessFreeTextSlide<T> = QuestionBase<T> & {
 	mode: FreeTextMode;
@@ -286,74 +258,6 @@ export type GenericIdlessInfoSlide<T> = {
 export type IdlessInfoSlide = GenericIdlessInfoSlide<Media | undefined>;
 export type GenericInfoSlide<T> = GenericIdlessInfoSlide<T>;
 export type InfoSlide = GenericInfoSlide<Media | undefined>;
-
-// --- Result payloads, mirroring the backend's per-slide `Results` structs. ---
-
-export type SliderValueCount = {
-	value: number;
-	count: number;
-};
-
-export type SliderResults = {
-	/** One entry per distinct submitted value, ascending. */
-	distribution: SliderValueCount[];
-	average: number | null;
-	correct_count: number;
-	total_count: number;
-};
-
-export type NpsBreakdown = {
-	promoters: number;
-	passives: number;
-	detractors: number;
-	/** `%promoters - %detractors`, in the conventional -100..100 range. */
-	score: number;
-};
-
-export type ScaleResults = {
-	/** One count per selectable point, aligned with the scale. */
-	counts: number[];
-	average: number | null;
-	total_count: number;
-	nps: NpsBreakdown | null;
-};
-
-export type PollResults = {
-	/** One count per option, aligned with the configured order. */
-	counts: number[];
-	total_count: number;
-};
-
-export type PinResults = {
-	pins: PinPoint[];
-	/** `null` on drop pins, which have nothing to be right about. */
-	correct_count: number | null;
-	total_count: number;
-};
-
-export type FreeTextEntry = {
-	text: string;
-	count: number;
-};
-
-export type FreeTextResults = {
-	/** Distinct entries, most frequent first. */
-	entries: FreeTextEntry[];
-	total_entries: number;
-	total_count: number;
-};
-
-export type BrainstormIdea = {
-	text: string;
-	votes: number;
-};
-
-export type BrainstormResults = {
-	/** The board ranked by votes, ties broken by the order ideas arrived. */
-	ideas: BrainstormIdea[];
-	voter_count: number;
-	contributor_count: number;
-};
 
 export function getTitle<T>(slide: GenericIdlessSlide<T> | GenericSlide<T>): string {
 	return getBody(slide).title;
@@ -638,7 +542,7 @@ export type FuizOptions = {
 	teams?: {
 		size: number;
 		assign_random: boolean;
-	};
+	} | null;
 	/**
 	 * Whether the game moves past host-paced screens on its own, and the
 	 * milliseconds each stays up first. A missing field takes the server's
@@ -656,12 +560,6 @@ export type FuizOptions = {
 	/** How the game looks, on the host's screen and every player's. */
 	presentation?: Presentation;
 };
-
-export type ServerPossiblyHidden<T> =
-	| {
-			Visible: T;
-	  }
-	| 'Hidden';
 
 export type PublishedFuizDB = {
 	id: string;

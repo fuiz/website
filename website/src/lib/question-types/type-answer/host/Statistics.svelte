@@ -29,7 +29,7 @@
 		results: [string, number][];
 		timeLeft?: number;
 		timeStarted?: number;
-		media?: Media | undefined;
+		media?: Media | null | undefined;
 		onlock?: (locked: boolean) => void;
 		onnext?: () => void;
 	} = $props();

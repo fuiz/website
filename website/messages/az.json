@@ -91,6 +91,7 @@
 	"you_were_kicked": "Siz viktorinadan çıxarıldınız",
 	"game_full": "Bu viktorina doludur",
 	"game_locked": "Bu viktorina kilitlidir",
+	"cannot_run_game": "Bu brauzer oyunu işə sala bilmir. Onu yeniləyin və ya başqasını sınayın.",
 	"cannot_join": "Bu viktorinaya qoşula bilməzsiniz",
 	"turn_on_music": "Musiqini aç",
 	"mute_music": "Musiqini susdur",

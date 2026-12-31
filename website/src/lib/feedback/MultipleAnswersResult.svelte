@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { shownAnswer } from '$lib/answers';
+	import type { ChoiceResult } from '$lib/client';
 	import { getRecap, type RecapVerdict } from '$lib/feedback/recap/context';
 	import SmallPicture from '$lib/media/SmallPicture.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -9,7 +10,6 @@
 	} from '$lib/question-types/mcq/shared/correctness';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
 	import Formatted from '$lib/text/Formatted.svelte';
-	import type { AnswerResult, TextOrMedia } from '$lib/types';
 	import Check from '~icons/ui/check';
 	import Close from '~icons/ui/close';
 	import FeedbackSign from './FeedbackSign.svelte';
@@ -18,29 +18,27 @@
 		name,
 		score,
 		questionText,
-		answers,
-		results,
-		answered,
+		choices,
+		picked,
 		explanation
 	}: {
 		name: string;
 		score: number;
 		questionText: string;
-		answers: (TextOrMedia | undefined)[];
-		results: AnswerResult[];
-		answered: number | number[];
+		choices: ChoiceResult[];
+		picked: number[];
 		/** Why those are right, if the host wrote it down. */
-		explanation?: string | undefined;
+		explanation?: string | null;
 	} = $props();
 
 	const recap = getRecap();
-	const review = $derived(getMultipleAnswersReview(answered, results));
+	const review = $derived(getMultipleAnswersReview(picked, choices));
 
 	const rows = $derived(
-		answers.map((answer, index) => ({
-			answer: answer && shownAnswer(answer, index),
-			status: review.statuses[index] ?? 'avoided',
-			correct: results[index]?.correct ?? false
+		choices.map(({ content, correct }, index) => ({
+			answer: shownAnswer(content, index),
+			status: review.statuses[index],
+			correct
 		}))
 	);
 
@@ -99,7 +97,7 @@
 						<div class="badge">
 							{#if row.correct}<Check />{:else}<Close />{/if}
 						</div>
-						<span class="text" dir="auto">{#if row.answer?.media}<SmallPicture media={row.answer.media} />{:else}<Formatted text={row.answer?.text ?? ''} />{/if}</span>
+						<span class="text" dir="auto">{#if row.answer.media}<SmallPicture media={row.answer.media} />{:else}<Formatted text={row.answer.text} />{/if}</span>
 						<span class="tag">{statusTag[row.status]}</span>
 					</li>
 				{/each}

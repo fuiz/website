@@ -91,6 +91,7 @@
 	"you_were_kicked": "Anda dikeluarkan dari kuis",
 	"game_full": "Kuis ini penuh",
 	"game_locked": "Kuis ini terkunci",
+	"cannot_run_game": "Peramban ini tidak dapat menjalankan permainan. Perbarui, atau coba yang lain.",
 	"cannot_join": "Anda tidak dapat bergabung dengan kuis ini",
 	"turn_on_music": "Nyalakan Musik",
 	"mute_music": "Matikan Musik",

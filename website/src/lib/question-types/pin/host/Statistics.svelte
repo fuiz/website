@@ -20,8 +20,8 @@
 		bindableGameInfo: BindableGameInfo;
 		gameInfo: SharedGameInfo;
 		questionText: string;
-		media: Media | undefined;
-		correctShape: PinShape | undefined;
+		media: Media | null | undefined;
+		correctShape: PinShape | null;
 		results: PinResults;
 		onnext?: () => void;
 		onlock?: (locked: boolean) => void;

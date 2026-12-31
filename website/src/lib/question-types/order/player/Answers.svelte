@@ -32,8 +32,8 @@
 		questionText: string;
 		name: string;
 		score: number;
-		media: undefined | Media;
-		axisLabels: { from?: string; to?: string };
+		media: Media | null | undefined;
+		axisLabels: { from?: string | null; to?: string | null };
 		showAnswers: boolean;
 		answers: string[];
 		onanswer: (answer: string[]) => void;

@@ -20,7 +20,7 @@
 		questionText: string;
 		name: string;
 		score: number;
-		media: Media | undefined;
+		media: Media | null | undefined;
 		mode: FreeTextMode;
 		maxEntries: number;
 		maxEntryLength: number;

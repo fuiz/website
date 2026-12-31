@@ -25,7 +25,7 @@
 		timeLeft?: number | null;
 		timeStarted: number | null;
 		answeredCount?: number;
-		media: Media | undefined;
+		media: Media | null | undefined;
 		onlock?: (locked: boolean) => void;
 		onnext?: () => void;
 	} = $props();

@@ -29,7 +29,7 @@
 		/** The order players were given them in, if it is known. */
 		shown?: string[] | undefined;
 		results: [number, number];
-		media: Media | undefined;
+		media: Media | null | undefined;
 		onnext?: () => void;
 		onlock?: (locked: boolean) => void;
 	} = $props();

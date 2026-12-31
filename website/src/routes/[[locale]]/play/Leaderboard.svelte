@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+	import type { ScoreMessage } from '$lib/client';
 	import { formatNumber } from '$lib/numbers';
 	import { medalColors } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
@@ -15,26 +16,25 @@
 	let {
 		name,
 		score,
-		position,
-		behind,
-		next = position,
-		tied = behind === 0,
+		standing,
 		earned = 0,
 		final
 	}: {
 		name: string;
 		score: number;
-		position: number | undefined;
-		/** Points to the next score up. Absent for the leaders, and from older servers. */
-		behind: number | undefined;
-		/** The place that score holds, counted from 1. */
-		next?: number;
-		/** Whether someone else is on the same score. */
-		tied?: boolean;
+		/** Where the player stands, unless the game keeps scores to itself. */
+		standing: ScoreMessage | null;
 		/** Points the question before this screen brought in. */
 		earned?: number | null;
 		final: boolean;
 	} = $props();
+
+	let position = $derived(standing?.position);
+	let behind = $derived(standing?.behind);
+	/** The place of the next score up, as players count them. */
+	let next = $derived(
+		standing?.next_position === undefined ? position : standing.next_position + 1
+	);
 
 	const playerGame = getPlayerGame();
 	const game = playerGame?.code;
@@ -116,7 +116,7 @@
 						})}
 					</p>
 				{/if}
-				{#if tied}
+				{#if standing?.tied}
 					<p class="behind">{m.shared_place()}</p>
 				{/if}
 				{#if !final && behind && next !== undefined}

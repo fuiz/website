@@ -6,12 +6,13 @@ Host live quizzes freely
 
 [![License](https://img.shields.io/gitlab/license/fuiz/fuiz?style=for-the-badge)](LICENSE)
 
-Fuiz is at [fuiz.org](https://fuiz.org/). Its code is here, in two parts:
+Fuiz is at [fuiz.org](https://fuiz.org/). Its code is here, in three parts:
 
 | Folder                | What it is                                                    |
 | --------------------- | ------------------------------------------------------------- |
 | [`website`](website/) | The website, in Svelte                                        |
 | [`server`](server/)   | The game server and the server that keeps pictures, in Rust   |
+| [`client`](client/)   | What an app needs to follow a live game, in Rust. The website has it as WebAssembly |
 
 ## Running it
 
@@ -35,9 +36,9 @@ The website needs a `.env.local` with the addresses of the other two. See [its R
 
 ## Changing it
 
-A change to both parts can be one commit. [`.gitlab-ci.yml`](.gitlab-ci.yml) checks and deploys only the parts that changed, except for fuiz.org itself, which Cloudflare builds from `website/`.
+A change to several parts can be one commit. [`.gitlab-ci.yml`](.gitlab-ci.yml) checks and deploys only the parts that changed, except for fuiz.org itself, which Cloudflare builds from `website/`.
 
-The server is updated apart from the website, and pages stay open for hours. So a change to what they say to each other has to work with the version before it.
+The server is updated apart from the website, and pages stay open for hours. So a change to what they say to each other has to work with the version before it. All of that is in [`server/game/protocol`](server/game/protocol/), which explains how.
 
 ## Status
 

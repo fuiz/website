@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'bun:test';
 import {
-	finalStandings,
 	hasWinner,
 	NAME_DELAY,
 	placeShownAt,
@@ -72,28 +71,6 @@ describe('placeShownAt', () => {
 			for (const { place, score } of below.filter((entry) => entry.place > 2 || entry.score === 0))
 				expect(placeShownAt(place, score)).toBeGreaterThanOrEqual(rest);
 		}
-	});
-});
-
-describe('finalStandings', () => {
-	it('adds up each slide and sorts best first', () => {
-		expect(finalStandings({ a: [1, 0], b: [2, 3], c: [] })).toEqual([
-			['b', 5],
-			['a', 1],
-			['c', 0]
-		]);
-	});
-
-	it('keeps ties in the order last shown, with newcomers after', () => {
-		const shown: [string, number][] = [
-			['z', 5],
-			['b', 5]
-		];
-		expect(finalStandings({ a: [5], b: [5], z: [5] }, shown).map(([name]) => name)).toEqual([
-			'z',
-			'b',
-			'a'
-		]);
 	});
 });
 

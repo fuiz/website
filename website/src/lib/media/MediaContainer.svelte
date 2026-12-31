@@ -9,7 +9,7 @@
 		fit = 'contain',
 		showFallback = true
 	}: {
-		media: Media | undefined;
+		media: Media | null | undefined;
 		align?: string;
 		fit?: string;
 		showFallback?: boolean;

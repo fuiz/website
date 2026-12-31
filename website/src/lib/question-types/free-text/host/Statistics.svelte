@@ -21,7 +21,7 @@
 		questionText: string;
 		mode: FreeTextMode;
 		results: FreeTextResults;
-		media: Media | undefined;
+		media: Media | null | undefined;
 		onnext?: () => void;
 		onlock?: (locked: boolean) => void;
 	} = $props();

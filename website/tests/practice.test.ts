@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'bun:test';
+import type { Answer } from '../src/lib/client';
 import type { IdlessFuizConfig } from '../src/lib/types';
 import {
 	answeredWith,
 	asked,
 	canPractice,
 	mixedUp,
-	type PracticeAnswer,
 	practiceEntry,
 	practiceRun
 } from '../src/routes/[[locale]]/play/practice';
@@ -62,8 +62,8 @@ const slides = [
 ] as unknown as IdlessFuizConfig['slides'];
 const quiz = { title: 'Mixed', slides } as IdlessFuizConfig;
 
-const verdict = (index: number, answer: PracticeAnswer) =>
-	practiceEntry(quiz, index, answer).verdict;
+const entryOf = (index: number, answer: Answer) =>
+	practiceEntry(quiz, index, asked(slides[index]), answer);
 
 describe('which slides are practiced', () => {
 	it('has every kind of slide', () => {
@@ -81,50 +81,50 @@ describe('which slides are practiced', () => {
 
 describe('how an answer does', () => {
 	it.each([
-		[1, 0, 'Correct'],
-		[1, 2, 'Incorrect'],
-		[2, [1, 0], 'Correct'],
-		[2, [0], 'Partial'],
-		[2, [0, 2], 'Incorrect'],
-		[3, ' paris ', 'Correct'],
-		[3, 'Rome', 'Incorrect'],
-		[5, ['a', 'b', 'c'], 'Correct'],
-		[5, ['b', 'a', 'c'], 'Incorrect'],
-		[6, 105, 'Correct'],
-		[6, 105.1, 'Incorrect'],
-		[7, { x: 0.2, y: 0.2 }, 'Correct'],
-		[7, { x: 0.7, y: 0.2 }, 'Incorrect']
-	] as [number, PracticeAnswer, string][])('slide %p with %p is %p', (index, answer, expected) => {
-		expect(verdict(index, answer) as string).toBe(expected);
+		[1, { Pick: 0 }, 'Correct'],
+		[1, { Pick: 2 }, 'Incorrect'],
+		[2, { Picks: [1, 0] }, 'Correct'],
+		[2, { Picks: [0] }, 'Partial'],
+		[2, { Picks: [0, 2] }, 'Incorrect'],
+		[3, { Text: ' paris ' }, 'Correct'],
+		[3, { Text: 'Rome' }, 'Incorrect'],
+		[5, { Texts: ['a', 'b', 'c'] }, 'Correct'],
+		[5, { Texts: ['b', 'a', 'c'] }, 'Incorrect'],
+		[6, { Number: 105 }, 'Correct'],
+		[6, { Number: 105.1 }, 'Incorrect'],
+		[7, { Point: { x: 0.2, y: 0.2 } }, 'Correct'],
+		[7, { Point: { x: 0.7, y: 0.2 } }, 'Incorrect']
+	] as [number, Answer, string][])('slide %p with %p is %p', (index, answer, expected) => {
+		expect(entryOf(index, answer).verdict as string).toBe(expected);
 	});
 
 	it('counts questions as a game does, past the opinions but not the info slides', () => {
-		expect(practiceEntry(quiz, 5, ['a', 'b', 'c']).number).toBe(5);
+		expect(entryOf(5, { Texts: ['a', 'b', 'c'] }).number).toBe(5);
 	});
 
 	it.each([
-		[4, 1, 'B'],
-		[8, { x: 0.5, y: 0.5 }, undefined],
-		[9, 4, '4'],
-		[10, ['fun', 'quick'], 'fun, quick'],
-		[11, ['a park'], 'a park']
+		[4, { Pick: 1 }, 'B'],
+		[8, { Point: { x: 0.5, y: 0.5 } }, null],
+		[9, { Number: 4 }, '4'],
+		[10, { Texts: ['fun', 'quick'] }, 'fun, quick'],
+		[11, { Texts: ['a park'] }, 'a park']
 	] as [
 		number,
-		PracticeAnswer,
-		string | undefined
+		Answer,
+		string | null
 	][])('only keeps an opinion, as on slide %p', (index, answer, words) => {
-		const entry = practiceEntry(quiz, index, answer);
+		const entry = entryOf(index, answer);
 		expect(entry).toMatchObject({ graded: false, verdict: 'Recorded' });
-		expect(entry.answer ?? undefined).toBe(words);
-		expect(entry.correct_answer).toBeUndefined();
+		expect(entry.answer).toBe(words);
+		expect(entry.correct_answer).toBeNull();
 	});
 
 	it('says both answers in words', () => {
-		expect(practiceEntry(quiz, 2, [2, 0])).toMatchObject({
+		expect(entryOf(2, { Picks: [2, 0] })).toMatchObject({
 			answer: 'Two, Four',
 			correct_answer: 'Two, Three'
 		});
-		expect(practiceEntry(quiz, 5, ['b', 'a', 'c'])).toMatchObject({
+		expect(entryOf(5, { Texts: ['b', 'a', 'c'] })).toMatchObject({
 			answer: 'b → a → c',
 			correct_answer: 'a → b → c',
 			explanation: 'Abc'
@@ -134,26 +134,23 @@ describe('how an answer does', () => {
 
 describe('the screens', () => {
 	it('gives nothing away before the answer', () => {
-		const known = ['correct', 'results', 'tolerance', 'correct_area', 'explanation'];
-		for (const index of practiceRun(quiz)) {
-			const shown = asked(slides[index]) ?? {};
-			expect(known.filter((key) => key in shown)).toEqual([]);
+		for (const index of practiceRun(quiz).slice(1)) {
+			expect(asked(slides[index])).toMatchObject({ phase: 'Open', task: { given: null } });
 		}
-		expect(asked(slides[3])).not.toHaveProperty('answers');
+		expect(asked(slides[3])).toMatchObject({ task: { kind: 'TypeAnswer', given: null } });
 	});
 
 	it('has every point of a scale', () => {
-		expect(asked(slides[9])).toMatchObject({ points: [1, 2, 3, 4, 5] });
+		expect(asked(slides[9])).toMatchObject({ task: { points: [1, 2, 3, 4, 5] } });
 	});
 
 	it('shows the right answer with the one that was given', () => {
 		const order = slides[5];
-		const before = asked(order);
-		if (!before) throw new Error('nothing was asked');
-		expect(answeredWith(order, before, ['b', 'a', 'c'])).toMatchObject({
-			Order: 'AnswersResults',
-			answered: ['b', 'a', 'c'],
-			answers: ['a', 'b', 'c']
+		const given = ['b', 'a', 'c'];
+		expect(answeredWith(order, asked(order), { Texts: given })).toMatchObject({
+			phase: 'Results',
+			outcome: { kind: 'Order', given, items: ['a', 'b', 'c'] },
+			explanation: 'Abc'
 		});
 	});
 });

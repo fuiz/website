@@ -33,7 +33,7 @@ function insidePolygon(points: PinPoint[], probe: PinPoint): boolean {
  * A degenerate shape contains nothing, and the safe reading is that nobody scores
  * rather than everybody.
  */
-export function isPinOnTarget(pin: PinPoint | undefined, shape: PinShape | undefined): boolean {
+export function isPinOnTarget(pin: PinPoint | null, shape: PinShape | null): boolean {
 	if (!pin || !shape) return false;
 
 	if ('Rectangle' in shape) {

@@ -18,7 +18,7 @@
 		gameInfo,
 		questionText,
 		answers,
-		answeredCount = undefined,
+		answeredCount,
 		timeLeft = undefined,
 		timeStarted = undefined,
 		media,
@@ -30,10 +30,10 @@
 		questionText: string;
 		answers: (ShownAnswer & { count: number; correct: boolean })[];
 		/** The count last heard while players could pick several, which may miss the last one. */
-		answeredCount?: number | undefined;
+		answeredCount?: number | null;
 		timeLeft?: number;
 		timeStarted?: number;
-		media?: Media | undefined;
+		media?: Media | null | undefined;
 		onlock?: (locked: boolean) => void;
 		onnext?: () => void;
 	} = $props();

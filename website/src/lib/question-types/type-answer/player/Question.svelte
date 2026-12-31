@@ -18,7 +18,7 @@
 		name: string;
 		score: number;
 		questionText: string;
-		media: Media | undefined;
+		media: Media | null | undefined;
 		onanswer: (answer: string) => void;
 	} = $props();
 

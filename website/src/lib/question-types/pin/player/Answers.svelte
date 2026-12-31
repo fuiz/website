@@ -18,7 +18,7 @@
 		questionText: string;
 		name: string;
 		score: number;
-		media: Media | undefined;
+		media: Media | null | undefined;
 		onanswer: (point: PinPoint) => void;
 	} = $props();
 

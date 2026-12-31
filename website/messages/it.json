@@ -109,6 +109,7 @@
 	"you_were_kicked": "L'organizzatore ti ha rimosso dal quiz",
 	"game_full": "Questo quiz è pieno",
 	"game_locked": "Questo quiz è bloccato",
+	"cannot_run_game": "Questo browser non può avviare il gioco. Aggiornalo o provane un altro.",
 	"cannot_join": "Non puoi unirti a questo quiz",
 	"turn_on_music": "Attiva musica",
 	"mute_music": "Disattiva musica",

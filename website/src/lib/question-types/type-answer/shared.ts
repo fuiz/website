@@ -23,11 +23,11 @@ export function answerKey(text: string, caseSensitive: boolean): string {
 }
 
 export function isTypedAnswerCorrect(
-	typed: string | undefined,
-	answers: string[] | undefined,
+	typed: string | null,
+	answers: string[],
 	caseSensitive: boolean
 ): boolean {
-	if (typed === undefined || answers === undefined) return false;
+	if (typed === null) return false;
 	const key = answerKey(typed, caseSensitive);
 	return answers.some((answer) => answerKey(answer, caseSensitive) === key);
 }

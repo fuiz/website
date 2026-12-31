@@ -59,7 +59,7 @@ const sorted = (items: string[]) => toSorted(items, alphabetical).join(THEN);
 export function replyParts(
 	reply: string,
 	correct: string | null | undefined,
-	choices: Choice[] | undefined
+	choices: Choice[] | null | undefined
 ): ReplyPart[] | undefined {
 	if (choices) {
 		// Where the whole reply is one of the choices, that is what was picked.

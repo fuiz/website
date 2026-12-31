@@ -100,6 +100,7 @@
 	"you_were_kicked": "Je bent uit de quiz verwijderd",
 	"game_full": "Deze quiz is vol",
 	"game_locked": "Deze quiz is vergrendeld",
+	"cannot_run_game": "Deze browser kan het spel niet draaien. Werk hem bij of probeer een andere.",
 	"cannot_join": "Je kunt niet deelnemen aan deze quiz",
 	"turn_on_music": "Muziek aanzetten",
 	"mute_music": "Muziek uitzetten",

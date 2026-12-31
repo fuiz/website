@@ -41,7 +41,7 @@
 		title: string;
 		lastEdited: number;
 		slidesCount: number;
-		media: Media | undefined;
+		media: Media | null | undefined;
 		reportCount?: number;
 		selected?: boolean;
 		/** True once anything is selected, so every card keeps its checkbox visible. */

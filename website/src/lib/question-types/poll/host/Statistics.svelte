@@ -22,7 +22,7 @@
 		questionText: string;
 		answers: ShownAnswer[];
 		results: PollResults;
-		media: Media | undefined;
+		media: Media | null | undefined;
 		onnext?: () => void;
 		onlock?: (locked: boolean) => void;
 	} = $props();

@@ -23,11 +23,11 @@
 		gameInfo: SharedGameInfo;
 		questionText: string;
 		range: SliderRange;
-		unit: string | undefined;
+		unit: string | null | undefined;
 		correct: number;
 		tolerance: number;
 		results: SliderResults;
-		media: Media | undefined;
+		media: Media | null | undefined;
 		onnext?: () => void;
 		onlock?: (locked: boolean) => void;
 	} = $props();

@@ -1,5 +1,5 @@
 import type { RecapEntry } from '$lib/feedback/recap/context';
-import type { State } from '.';
+import type { SummaryView } from './fromClient';
 
 /**
  * The end of the last game played in this tab. The server forgets a game soon after it is
@@ -8,7 +8,7 @@ import type { State } from '.';
  */
 export type KeptSummary = {
 	code: string;
-	state: State;
+	summary: SummaryView;
 	recap: RecapEntry[];
 	name?: string;
 	team?: string;
@@ -19,7 +19,8 @@ const KEY = 'last_summary';
 export function readSummary(code: string): KeptSummary | undefined {
 	try {
 		const kept: KeptSummary | null = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
-		return kept?.code === code ? kept : undefined;
+		// The site kept something else here until 2027.
+		return kept?.code === code && kept.summary ? kept : undefined;
 	} catch {
 		return undefined;
 	}

@@ -21,7 +21,7 @@
 		onsubmit
 	}: {
 		questionText: string;
-		answers: (TextOrMedia | undefined)[];
+		answers: (TextOrMedia | null | undefined)[];
 		showAnswers: boolean;
 		onsubmit?: (answers: number[]) => void;
 	} = $props();

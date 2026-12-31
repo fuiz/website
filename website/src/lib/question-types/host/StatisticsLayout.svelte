@@ -27,7 +27,7 @@
 		bindableGameInfo: BindableGameInfo;
 		gameInfo: SharedGameInfo;
 		questionText: string;
-		media?: Media | undefined;
+		media?: Media | null | undefined;
 		onnext?: () => void;
 		onlock?: (locked: boolean) => void;
 		responses?: ResponseSummary;

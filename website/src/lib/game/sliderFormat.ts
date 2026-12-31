@@ -57,11 +57,7 @@ export function snapSliderValue(value: number, range: SliderRange): number {
 const isolate = (number: string, rest: string) => `\u2068\u2066${number}\u2069${rest}\u2069`;
 
 /** Formats a value on `range`, appending the slide's unit when it has one. */
-export function formatSliderValue(
-	value: number,
-	range: SliderRange,
-	unit?: string | undefined
-): string {
+export function formatSliderValue(value: number, range: SliderRange, unit?: string | null): string {
 	// A tolerance or the right answer can be finer than the steps, and has to say so.
 	const digits = Math.max(decimalsFor(range), decimalsOf(value));
 	// Zeros are only told apart in groups from five digits on; a year stays in one piece.

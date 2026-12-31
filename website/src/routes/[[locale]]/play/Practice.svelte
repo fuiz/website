@@ -3,6 +3,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { carryOver } from '$lib/animation/carryOver.svelte';
+	import type { Answer, PlayerView } from '$lib/client';
 	import { addIds } from '$lib/clientOnly';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import { type RecapEntry, setRecap } from '$lib/feedback/recap/context';
@@ -10,21 +11,11 @@
 	import { openedFrom } from '$lib/listPlace';
 	import Crumbs from '$lib/navigation/Crumbs.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { symbolsFrom } from '$lib/question-types/order/shared/symbolsFrom';
 	import { setPractice } from '$lib/question-types/player/practice';
 	import type { IdlessFuizConfig } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
-	import type { State } from '.';
-	import {
-		answeredWith,
-		asked,
-		explanationOf,
-		isOpinion,
-		type PracticeAnswer,
-		practiceEntry,
-		practiceRun
-	} from './practice';
+	import { answeredWith, asked, isOpinion, practiceEntry, practiceRun } from './practice';
 	import SlideScreens from './SlideScreens.svelte';
 	import { loadScreens, type Screens } from './screens';
 
@@ -71,32 +62,20 @@
 		void round;
 		return slide && asked(slide);
 	});
-	let answer = $state.raw<PracticeAnswer>();
+	let answer = $state.raw<Answer>();
 
-	let current = $derived.by((): Extract<State, { Slide: unknown }> | undefined => {
+	let view = $derived.by((): Extract<PlayerView, { kind: 'Slide' }> | undefined => {
 		if (!slide || !question || index === undefined) return undefined;
 		const shown = answer === undefined ? question : answeredWith(slide, question, answer);
-		return (
-			shown && {
-				index,
-				count: config.slides.length,
-				score: 0,
-				Slide: shown,
-				explanation: answer === undefined ? undefined : explanationOf(slide)
-			}
-		);
+		return shown && { kind: 'Slide', index, count: config.slides.length, score: 0, slide: shown };
 	});
 
 	let missed = $derived(entries.filter(({ graded, verdict }) => graded && verdict !== 'Correct'));
 
-	function give(given: PracticeAnswer) {
-		if (index === undefined || answer !== undefined) return;
+	function give(given: Answer) {
+		if (index === undefined || question === undefined || answer !== undefined) return;
 		answer = given;
-		latest = practiceEntry(config, index, given);
-		if (current && 'Order' in current.Slide) {
-			const { answers, shown } = current.Slide;
-			latest.symbols = answers && symbolsFrom(shown, answers);
-		}
+		latest = practiceEntry(config, index, question, given);
 		// Nothing to be told about an opinion, so straight on
 		if (isOpinion(config.slides[index])) next();
 	}
@@ -175,30 +154,13 @@
 <!-- As in a game, a browser that translates pages would translate the questions. -->
 <div class="practice" translate="no">
 	<Announcer>
-		{#if current && screens}
+		{#if view && screens}
 			{#key `${round}:${at}`}
-				<SlideScreens
-					{current}
-					{screens}
-					name={title}
-					showAnswers
-					send={{
-						choice: give,
-						choices: (picked) => give([...new Set(picked)]),
-						text: give,
-						order: give,
-						number: give,
-						point: give,
-						poll: give,
-						entries: give,
-						ideas: give,
-						votes: give
-					}}
-				/>
+				<SlideScreens {view} {screens} name={title} showAnswers onanswer={give} />
 			{/key}
 		{:else if screens && entries.length > 0}
 			{const { Summary } = $derived(screens)}
-			<Summary score={undefined} recap={entries} config={addIds(config)}>
+			<Summary score={null} recap={entries} config={addIds(config)}>
 				{#snippet bar()}
 					<Crumbs parent={title} href={leaveHref} onclick={leave} title={m.practice()} />
 				{/snippet}

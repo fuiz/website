@@ -1,16 +1,19 @@
 <script lang="ts">
+	import type { NameProblem } from '$lib/client';
 	import * as m from '$lib/paraglide/messages.js';
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import EntryForm from './EntryForm.svelte';
+	import { nameProblemText } from './fromClient';
 	import { charactersOver } from './playerName';
 
 	let {
 		sending,
-		errorMessage = '',
+		problem,
 		setName
 	}: {
 		sending: boolean;
-		errorMessage?: string;
+		/** What was wrong with the last one. */
+		problem: NameProblem | null;
 		setName: (name: string) => void;
 	} = $props();
 	let name = $state('');
@@ -32,7 +35,7 @@
 	title={m.whats_your_name()}
 	action={m.lets_start()}
 	{sending}
-	errorMessage={mistake || errorMessage}
+	errorMessage={mistake || (problem ? nameProblemText(problem) : '')}
 	focus
 	onsubmit={submit}
 >

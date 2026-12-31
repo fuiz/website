@@ -43,7 +43,7 @@ describe('typed answers', () => {
 			expect(isTypedAnswerCorrect('Dont', ["Don't"], caseSensitive)).toBe(false);
 		}
 		expect(isTypedAnswerCorrect("don't", ["Don't"], true)).toBe(false);
-		expect(isTypedAnswerCorrect(undefined, ["Don't"], false)).toBe(false);
+		expect(isTypedAnswerCorrect(null, ["Don't"], false)).toBe(false);
 	});
 
 	it('is compared the way the server does it', () => {

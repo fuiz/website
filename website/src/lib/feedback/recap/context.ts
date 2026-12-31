@@ -1,30 +1,14 @@
+import type { RecapEntry as FinishedSlide, Verdict } from '$lib/client';
 import { createOptionalContext } from '$lib/context';
 import type { Choice } from './replyParts';
 
 /** How a player's answer to a finished slide fared. */
-export type RecapVerdict = 'Correct' | 'Partial' | 'Incorrect' | 'Unanswered' | 'Recorded';
+export type RecapVerdict = Verdict;
 
 /** One finished slide from the player's side, for their recap. */
-export type RecapEntry = {
-	index: number;
-	/** The question's number as players count them, from 1. Info slides take none. */
-	number: number;
-	question: string;
-	answer?: string | null;
-	/** The teammate who gave the answer, when it is not the player's own. */
-	answered_by?: string;
-	correct_answer?: string | null;
-	/** Why that is right, absent when the host wrote nothing. */
-	explanation?: string;
-	/** What there was to pick from, added here when the question was seen on this phone. */
-	choices?: Choice[];
-	/** The colours and symbols the items of an order had, in the right order, added here too. */
-	symbols?: number[];
-	/** Whether the slide has a right answer. Polls and other opinion slides do not. */
-	graded: boolean;
-	verdict: RecapVerdict;
-	/** Absent when the game hides scores. */
-	points?: number | null;
+export type RecapEntry = Omit<FinishedSlide, 'choices'> & {
+	/** What there was to pick from, unless this phone wasn't there for the question. */
+	choices: Choice[] | null;
 };
 
 /**

@@ -14,7 +14,7 @@
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import MilitaryTech from '~icons/ui/medal';
 
-	type Score = { points: number; position: number } | undefined;
+	type Score = { points: number; position: number } | null | undefined;
 
 	/**
 	 * The end of the game: the player's placing, then the recap strip grown into
@@ -61,7 +61,11 @@
 					graded,
 					verdict: graded ? (earned > 0 ? 'Correct' : 'Incorrect') : 'Recorded',
 					// A game without a leaderboard sends 0 or 1, not points.
-					points: score ? earned : undefined
+					points: score ? earned : null,
+					answer: null,
+					correct_answer: null,
+					choices: null,
+					symbols: null
 				} satisfies RecapEntry
 			];
 		});

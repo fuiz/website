@@ -24,7 +24,7 @@
 		name: string;
 		score: number;
 		questionText: string;
-		media?: Media | undefined;
+		media?: Media | null | undefined;
 		onsubmit?: () => void;
 		/** The controls. */
 		children: Snippet;

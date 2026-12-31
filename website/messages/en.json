@@ -100,6 +100,7 @@
 	"you_were_kicked": "You were removed from the quiz",
 	"game_full": "This quiz is full",
 	"game_locked": "This quiz is locked",
+	"cannot_run_game": "This browser can't run the game. Update it, or try another one.",
 	"cannot_join": "You can't join this quiz",
 	"turn_on_music": "Turn on Music",
 	"mute_music": "Mute Music",

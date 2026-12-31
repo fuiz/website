@@ -1,32 +1,22 @@
 <script lang="ts">
+	import type { Coming } from '$lib/client';
 	import AnnouncementContent from '$lib/question-types/announcement/AnnouncementContent.svelte';
 	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
-	import type { AnswerMode, FreeTextMode, QuestionType, ScaleStyle } from '$lib/types';
 
 	// Splash for the `Unstarted` phase: announces the upcoming question's type and
 	// scoring before the question is revealed, with an intro animation.
 	let {
 		bindableGameInfo = $bindable(),
 		gameInfo,
-		questionType,
-		answerMode,
-		scaleStyle,
-		freeTextMode,
-		scored,
+		coming,
 		pointsAwarded,
 		onlock,
 		onnext
 	}: {
 		bindableGameInfo: BindableGameInfo;
 		gameInfo: SharedGameInfo;
-		questionType: QuestionType;
-		// Variants worth naming apart on the splash: one answer or several, agreement vs. NPS, word
-		// cloud vs. open ended, and a pin answer vs. an unscored drop pin.
-		answerMode?: AnswerMode;
-		scaleStyle?: ScaleStyle;
-		freeTextMode?: FreeTextMode;
-		scored?: boolean;
+		coming: Coming;
 		pointsAwarded: number;
 		onlock?: (locked: boolean) => void;
 		onnext?: () => void;
@@ -46,7 +36,7 @@
 
 <div class="exit-wrap" out:lift|global>
 	<HostLayout bind:bindableGameInfo {gameInfo} {onlock} {onnext}>
-		<AnnouncementContent {questionType} {answerMode} {scaleStyle} {freeTextMode} {scored} {pointsAwarded} />
+		<AnnouncementContent {coming} {pointsAwarded} />
 	</HostLayout>
 </div>
 

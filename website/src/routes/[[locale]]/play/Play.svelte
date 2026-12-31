@@ -4,7 +4,15 @@
 	import { browser } from '$app/environment';
 	import { env } from '$env/dynamic/public';
 	import { carryOver } from '$lib/animation/carryOver.svelte';
-	import { shownAnswer } from '$lib/answers';
+	import {
+		type Answer,
+		deselectTeammate,
+		loadClient,
+		PlayerSession,
+		type PlayerUpdate,
+		type Presentation,
+		searchTeammate
+	} from '$lib/client';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import Reconnecting from '$lib/feedback/Reconnecting.svelte';
 	import { type RecapEntry, setRecap } from '$lib/feedback/recap/context';
@@ -19,43 +27,20 @@
 		SILENCE_MS
 	} from '$lib/game/connection';
 	import { keepAwake } from '$lib/game/keepAwake';
+	import { addIds } from '$lib/ids';
 	import * as m from '$lib/paraglide/messages.js';
-	import { type Presentation, setPresentation } from '$lib/presentation.svelte';
-	import { symbolsFrom } from '$lib/question-types/order/shared/symbolsFrom';
+	import { setPresentation } from '$lib/presentation.svelte';
 	import { setPlayerGame } from '$lib/question-types/player/game';
 	import { remembered } from '$lib/remembered';
 	import Formatted from '$lib/text/Formatted.svelte';
-	import type { PinPoint } from '$lib/types';
-	import type { IncomingMessage, State } from '.';
 	import ChooseName from './ChooseName.svelte';
+	import { recapFrom, type Screen, screenFrom } from './fromClient';
 	import Join from './Join.svelte';
 	import { forgetSummary, readSummary, writeSummary } from './keptSummary';
-	import { withoutLateAnswer } from './lateAnswer';
-	import {
-		handleBrainstormMessage,
-		handleFreeTextMessage,
-		handleGameMessage,
-		handleInfoSlideMessage,
-		handleMultipleChoiceMessage,
-		handleOrderMessage,
-		handlePinMessage,
-		handlePollMessage,
-		handleScaleMessage,
-		handleSliderMessage,
-		handleTypeAnswerMessage
-	} from './messageHandler';
-	import {
-		arrived,
-		type OwnAnswer,
-		ownAnswer,
-		readOwnAnswer,
-		withOwnAnswer,
-		writeOwnAnswer
-	} from './ownAnswer';
-	import { endsOnPodium, podiumWaits } from './podiumWait';
+	import { readOwnAnswer, writeOwnAnswer } from './ownAnswer';
+	import { hasPodium, podiumWaits } from './podiumWait';
 	import SlideScreens from './SlideScreens.svelte';
 	import { loadScreens, type Screens } from './screens';
-	import { wordDue } from './wordDue';
 
 	/** How long coming back to the game may take before the screen mentions it. */
 	const SLOW_MS = 1_500;
@@ -72,20 +57,43 @@
 		typed?: boolean;
 	} = $props();
 
-	let currentState = $state<State>();
+	let shown = $state.raw<Screen>();
+
+	/** Follows the game: what each message means for the screen, and what to send back. */
+	let session: PlayerSession | undefined;
+
+	/** Names the screen the game is on, so a new one can be told from an update to this one. */
+	let screen = $state('');
+
+	/** Whether the screen is waiting on this player's answer. */
+	let owesAnswer = $state(false);
+
+	/** Whether this question has the player's answer, which brings another screen as well. */
+	let hasAnswered = $state(false);
+
+	/** Puts something on screen, which is what the game is at unless `other` says otherwise. */
+	function show(next: Screen | undefined, other?: string) {
+		shown = next;
+		screen = other ?? session?.screen ?? '';
+		owesAnswer = other === undefined && (session?.owes_answer ?? false);
+		hasAnswered = other === undefined && (session?.has_answered ?? false);
+	}
+
+	/** For when there is no game to show. */
+	function showProblem(problem: string) {
+		session?.give_up();
+		show({ kind: 'Error', problem }, 'Error');
+	}
 
 	/** The game's own screens, which come after the way in. */
 	let screens = $state.raw<Screens>();
 	// They would hold up the word from the server that asks for a name, so they come after it.
 	// A phone that has been in the game before needs them at once.
 	let screensWanted = $derived(
-		currentState !== undefined || (browser && remembered.get(code + '_play') !== undefined)
+		shown !== undefined || (browser && remembered.get(code + '_play') !== undefined)
 	);
 	/** Whether the player is at a code or a name, which need none of them. */
-	let typing = $derived(
-		currentState !== undefined &&
-			('Error' in currentState || ('Game' in currentState && 'NameChoose' in currentState.Game))
-	);
+	let typing = $derived(shown?.kind === 'Error' || shown?.kind === 'NameChoose');
 	$effect(() => {
 		if (!screensWanted) return;
 		return loadScreens(
@@ -98,8 +106,6 @@
 
 	let setName = $state<string>();
 
-	let points = $state<number>();
-
 	let recapEntries = $state<RecapEntry[]>([]);
 
 	setPlayerGame({
@@ -107,7 +113,7 @@
 			return code;
 		},
 		get slideIndex() {
-			return currentState && 'Slide' in currentState ? currentState.index : undefined;
+			return shown?.kind === 'Slide' || shown?.kind === 'Score' ? shown.index : undefined;
 		},
 		// Known from the first question that was marked: a game that keeps its scores to
 		// itself leaves the points out of the recap. Until then there is nothing to show
@@ -127,77 +133,42 @@
 			return recapViewing;
 		},
 		get locked() {
-			return owesAnswer(currentState);
+			return owesAnswer;
 		},
 		get inTeam() {
 			return teammates.length > 0;
 		},
 		view(index) {
-			recapViewing = owesAnswer(currentState) ? undefined : index;
+			recapViewing = owesAnswer ? undefined : index;
 		}
 	});
 
-	/**
-	 * Whether the screen is waiting on this player's answer. Each slide type
-	 * names its answering phase differently, and the type-answer question takes
-	 * answers on the same screen that first shows it.
-	 */
-	function owesAnswer(state: State | undefined): boolean {
-		if (state === undefined || !('Slide' in state)) return false;
-		const slide = state.Slide as Record<string, unknown>;
-		const phase = Object.values(slide)[0];
-		const unanswered = slide.answered === undefined;
-		if ('TypeAnswer' in slide) {
-			return phase === 'QuestionAnnouncement' && slide.accept_answers === true && unanswered;
-		}
-		if ('Brainstorm' in slide) {
-			return (
-				(phase === 'IdeasAnnouncement' && slide.contributed === undefined) ||
-				(phase === 'VotingAnnouncement' && unanswered)
-			);
-		}
-		return phase === 'AnswersAnnouncement' && unanswered;
-	}
-
-	/** Names the screen the game is on, so a new one can be told from an update to this one. */
-	function screenKey(state: State | undefined): string {
-		if (state === undefined) return '';
-		if ('Slide' in state) {
-			const [kind, phase] = Object.entries(state.Slide)[0] ?? [];
-			return `${state.index}:${kind}:${typeof phase === 'string' ? phase : ''}`;
-		}
-		if ('Game' in state) return Object.keys(state.Game)[0] ?? '';
-		return 'Error';
-	}
-
-	let screen = $derived(screenKey(currentState));
-
-	/** Whether this question has the player's answer, which brings another screen as well. */
-	function hasAnswered(state: State | undefined): boolean {
-		if (state === undefined || !('Slide' in state)) return false;
-		const slide = state.Slide as Record<string, unknown>;
-		return Object.values(slide)[0] === 'IdeasAnnouncement'
-			? slide.contributed !== undefined
-			: slide.answered !== undefined;
-	}
-
 	carryOver(
-		() => `${screen}:${hasAnswered(currentState)}`,
-		() => sceneOf(currentState)
+		() => `${screen}:${hasAnswered}`,
+		() => sceneOf(shown)
 	);
 
 	/** A question, the way into the game, or the last scores and the results after them. */
-	function sceneOf(state: State | undefined): number | string | undefined {
-		if (state === undefined || 'Error' in state) return undefined;
-		if ('Slide' in state) return state.index;
-		return 'Summary' in state.Game ? state.Game.Summary.config.slides.length - 1 : 'lobby';
+	function sceneOf(screen: Screen | undefined): number | string | undefined {
+		switch (screen?.kind) {
+			case undefined:
+			case 'Error':
+				return undefined;
+			case 'Slide':
+			case 'Score':
+				return screen.index;
+			case 'Summary':
+				return screen.config.slides.length - 1;
+			default:
+				return 'lobby';
+		}
 	}
 
 	// The form for the code stays while a code typed into it is being tried.
 	// svelte-ignore state_referenced_locally
 	let fromForm = $state(typed);
 	$effect(() => {
-		if (currentState && 'Error' in currentState) fromForm = true;
+		if (shown?.kind === 'Error') fromForm = true;
 	});
 
 	// A slide open from the recap gives way to the game's next screen, and to
@@ -210,7 +181,7 @@
 		});
 	});
 	$effect(() => {
-		if (owesAnswer(currentState)) {
+		if (owesAnswer) {
 			untrack(() => {
 				recapViewing = undefined;
 			});
@@ -221,7 +192,7 @@
 
 	let teammates = $state<string[]>([]);
 
-	let presentation = $state<Presentation>();
+	let presentation = $state.raw<Presentation<string>>();
 	setPresentation(() => presentation);
 
 	let showAnswers = $state(false);
@@ -232,32 +203,6 @@
 
 	/** Whether the summary has to wait for the podium on the host's screen. */
 	let podiumFirst = $state(false);
-
-	/** What there was to pick from on the slide that `entry` sums up, while it is still known. */
-	function choicesOf(state: State | undefined, entry: RecapEntry): RecapEntry['choices'] {
-		if (!state || !('Slide' in state) || state.index !== entry.index) return undefined;
-		if (!('MultipleChoice' in state.Slide) || !state.Slide.results) return undefined;
-		const { answers, results } = state.Slide;
-		return results.map(({ correct }, i) => {
-			const answer = answers?.[i];
-			return { text: '', ...(answer && shownAnswer(answer, i)), correct };
-		});
-	}
-
-	/** The colours the items of an order had there. */
-	function symbolsOf(state: State | undefined, entry: RecapEntry): RecapEntry['symbols'] {
-		if (!state || !('Slide' in state) || state.index !== entry.index) return undefined;
-		if (!('Order' in state.Slide) || state.Slide.Order !== 'AnswersResults') return undefined;
-		const { answers, shown } = state.Slide;
-		return answers && symbolsFrom(shown, answers);
-	}
-
-	/** Adopts a handler's new state, if it produced one. */
-	function apply(result: { newState?: State }) {
-		if (result.newState !== undefined) {
-			currentState = result.newState;
-		}
-	}
 
 	let reconnecting = $state(false);
 	let disconnect = () => {};
@@ -281,44 +226,11 @@
 	/** Whether the game was given up on for want of a connection, which may yet come back. */
 	let unreachable = $state(false);
 
-	// What the player answered on the question being played, for when the page or the
-	// connection has to start over.
-	let kept: OwnAnswer | undefined = browser ? readOwnAnswer() : undefined;
-
-	function keep(answer: OwnAnswer | undefined) {
-		kept = answer;
-		writeOwnAnswer(answer);
-	}
-
-	/** The last answer as it went to the server. */
-	let sentAnswer: string | undefined;
-
-	/** Whether that one may have been lost with the connection. */
-	let unsure = false;
-
-	/** Whether the screen is still from before the connection dropped. */
-	let behind = false;
-
-	/** Whether an answer was given on such a screen, which waits to hear if it is still asked for. */
-	let held = false;
-
-	function doubtAnswer() {
-		unsure = kept !== undefined && !arrived(kept, Date.now());
-	}
-
 	$effect(() => {
-		const answer = ownAnswer(code, currentState, kept, Date.now());
-		if (answer === undefined) return;
-		// Until it goes out it isn't stored: after a refresh it would pass for sent.
-		if (held) kept = answer;
-		else keep(answer);
-	});
-
-	$effect(() => {
-		if (currentState && 'Game' in currentState && 'Summary' in currentState.Game) {
+		if (shown?.kind === 'Summary') {
 			writeSummary({
 				code,
-				state: currentState,
+				summary: shown,
 				recap: recapEntries,
 				name: setName,
 				team: leaderboardName
@@ -329,15 +241,16 @@
 	/** Shows what is left of a game that is over: its results if this tab has them. */
 	function showOver(problem: string) {
 		reconnecting = false;
-		const summary = readSummary(code);
-		if (summary) {
+		const kept = readSummary(code);
+		if (kept) {
 			podiumFirst = false;
-			recapEntries = summary.recap;
-			setName = summary.name;
-			leaderboardName = summary.team ?? '';
-			currentState = summary.state;
+			recapEntries = kept.recap;
+			setName = kept.name;
+			leaderboardName = kept.team ?? '';
+			session?.give_up();
+			show(kept.summary, 'Summary');
 		} else {
-			currentState = { Error: problem };
+			showProblem(problem);
 		}
 	}
 
@@ -349,9 +262,9 @@
 
 	/** Forgets the last game, for a player going from one straight to another. */
 	function startAfresh() {
+		session = undefined;
 		setName = undefined;
-		currentState = undefined;
-		points = undefined;
+		show(undefined);
 		leaderboardName = '';
 		teammates = [];
 		recapEntries = [];
@@ -359,10 +272,6 @@
 		showAnswers = false;
 		podiumFirst = false;
 		everHeard = false;
-		wantedName = undefined;
-		sentAnswer = undefined;
-		unsure = false;
-		held = false;
 	}
 
 	/**
@@ -378,11 +287,8 @@
 		const returning = watcherId !== undefined;
 		let finished = false;
 		let opened = false;
-		// Until the server has said where the game is now, what is on screen is from before
-		// the drop: an answer in it may never have arrived.
-		let stale = attempt > 0;
-		behind = stale;
-		if (!stale) startAfresh();
+		if (attempt === 0) startAfresh();
+		else session?.reconnect();
 		unreachable = false;
 
 		// A weak signal can leave a connection hanging, or open with nothing coming through.
@@ -395,17 +301,15 @@
 			dropped();
 		}, PATIENCE_MS);
 
-		/** Whether the server has said who this player is. */
-		let named = false;
 		/** Whether the server has said what to show. */
-		let settled = false;
+		const settled = () => session?.settled ?? false;
 		let silence: ReturnType<typeof setTimeout> | undefined;
 
 		// The server says nothing to someone without a name once the game is locked, and
 		// nothing to anyone about a game it has forgotten.
 		async function explainSilence() {
 			const status = await checkGame(code);
-			if (intentionallyClosed || handled || finished || settled) return;
+			if (intentionallyClosed || handled || finished || settled()) return;
 			if (status === 'unreachable') {
 				socket.close();
 				dropped();
@@ -418,7 +322,7 @@
 				showOver(returning ? m.game_ended() : m.code_not_exist());
 			} else {
 				reconnecting = false;
-				currentState = { Error: m.game_locked() };
+				showProblem(m.game_locked());
 			}
 		}
 
@@ -432,10 +336,9 @@
 		// A line can die without a word, and an answer gets no reply to miss: this phone would
 		// wait on the same question for the rest of the game.
 		let overdue: ReturnType<typeof setTimeout> | undefined;
-		function expectWord(message: IncomingMessage) {
+		function expectWord(due: number | null) {
 			clearTimeout(overdue);
-			const due = wordDue(message);
-			if (due === undefined) return;
+			if (due === null) return;
 			const waiting = screen;
 			overdue = setTimeout(() => {
 				if (screen === waiting) startAgain();
@@ -444,234 +347,69 @@
 
 		// Coming back is mostly too quick to mention.
 		const slow = setTimeout(() => {
-			if (stale && !handled && !(currentState && 'Error' in currentState)) reconnecting = true;
+			if (attempt > 0 && !settled() && !handled && shown?.kind !== 'Error') reconnecting = true;
 		}, SLOW_MS);
 
-		// Listen for messages
-		socket.addEventListener('message', (event) => {
-			const newMessage: IncomingMessage = JSON.parse(event.data);
+		/** What the server said before there was anything here to understand it. */
+		let early: string[] | undefined = [];
+
+		loadClient().then((loaded) => {
+			if (intentionallyClosed || handled || finished) return;
+			if (loaded !== 'ready') {
+				finished = true;
+				clearTimeout(slow);
+				reconnecting = false;
+				showProblem(loaded === 'unsupported' ? m.cannot_run_game() : m.cannot_connect());
+				socket.close();
+				return;
+			}
+			const missed = early ?? [];
+			early = undefined;
+			for (const text of missed) receive(text);
+		});
+
+		socket.addEventListener('message', ({ data }) => {
 			heard = true;
 			everHeard = true;
+			if (early) early.push(data);
+			else receive(data);
+		});
+
+		function receive(text: string) {
+			if (intentionallyClosed) return;
+			session ??= new PlayerSession(code, readOwnAnswer());
+			const update = session.receive(text, Date.now());
+
 			// Counted from the last word, as a long game's recap may take a slow phone a while.
 			clearTimeout(silence);
-			if (!settled) silence = setTimeout(explainSilence, SILENCE_MS);
-			const shown = currentState;
-			const known = stale ? undefined : currentState;
+			if (!settled()) silence = setTimeout(explainSilence, SILENCE_MS);
 
-			const {
-				index: previousIndex = 0,
-				count: previousCount = 1,
-				score: previousScore = points || 0
-			} = known && 'Slide' in known ? known : {};
-
-			if ('Game' in newMessage) {
-				if ('NameError' in Object(newMessage.Game) || 'NameAssign' in Object(newMessage.Game)) {
-					wantedName = undefined;
-				}
-				const result = handleGameMessage(newMessage.Game, {
-					code,
-					currentState: known,
-					watcherId,
-					previousIndex,
-					previousCount,
-					previousScore
-				});
-
-				if ('NameAssign' in Object(newMessage.Game)) named = true;
-				// Someone coming back is told their team ahead of their name, and only then what
-				// is on: a question, more often than the teams.
-				const early = 'FindTeam' in Object(newMessage.Game) && !named;
-
-				if (result.newState !== undefined && !early) {
-					// Coming back to a game that is over, the podium has been and gone.
-					podiumFirst =
-						endsOnPodium(known, result.newState) || (known === undefined && podiumWaits(code));
-					currentState = result.newState;
-				}
-				if (result.newWatcherId !== undefined) {
-					watcherId = result.newWatcherId;
-					remembered.set(code + '_play', watcherId);
-				}
-				if (result.newSetName !== undefined) {
-					setName = result.newSetName;
-				}
-				if (result.newLeaderboardName !== undefined) {
-					leaderboardName = result.newLeaderboardName;
-				}
-				if (result.newTeammates !== undefined) {
-					teammates = result.newTeammates;
-				}
-				if (result.newPoints !== undefined) {
-					points = result.newPoints;
-				}
-				if (result.newPresentation !== undefined) {
-					presentation = result.newPresentation;
-				}
-				if (result.newShowAnswers !== undefined) {
-					showAnswers = result.newShowAnswers;
-				}
-				if (result.newRecap !== undefined) {
-					const before = recapEntries;
-					recapEntries = result.newRecap.map((entry) => {
-						const { choices, symbols } = before.find(({ index }) => index === entry.index) ?? {};
-						return { ...entry, choices, symbols };
-					});
-				}
-				if (result.recapEntry !== undefined) {
-					const entry = {
-						...result.recapEntry,
-						choices: choicesOf(known, result.recapEntry),
-						symbols: symbolsOf(known, result.recapEntry)
-					};
-					recapEntries = [
-						...recapEntries.filter((existing) => existing.index !== entry.index),
-						entry
-					].sort((a, b) => a.index - b.index);
-				}
-				if (result.shouldMarkFinished) {
-					finished = true;
-					// Back in under a new name, the question can be answered again.
-					if (newMessage.Game === 'Kicked') keep(undefined);
-				}
-				if (result.shouldCloseSocket) {
-					socket.close();
-				}
-			} else if ('MultipleChoice' in newMessage) {
-				const result = handleMultipleChoiceMessage(newMessage.MultipleChoice, {
-					currentState: known,
-					previousIndex,
-					previousCount,
-					previousScore
-				});
-				if (result.newState !== undefined) {
-					currentState = result.newState;
-				}
-			} else if ('TypeAnswer' in newMessage) {
-				const result = handleTypeAnswerMessage(newMessage.TypeAnswer, {
-					currentState: known,
-					previousIndex,
-					previousCount,
-					previousScore
-				});
-				if (result.newState !== undefined) {
-					currentState = result.newState;
-				}
-			} else if ('Order' in newMessage) {
-				apply(
-					handleOrderMessage(newMessage.Order, {
-						currentState: known,
-						previousIndex,
-						previousCount,
-						previousScore
-					})
-				);
-			} else if ('Slider' in newMessage) {
-				apply(
-					handleSliderMessage(newMessage.Slider, {
-						currentState: known,
-						previousIndex,
-						previousCount,
-						previousScore
-					})
-				);
-			} else if ('Scale' in newMessage) {
-				apply(
-					handleScaleMessage(newMessage.Scale, {
-						currentState: known,
-						previousIndex,
-						previousCount,
-						previousScore
-					})
-				);
-			} else if ('Poll' in newMessage) {
-				apply(
-					handlePollMessage(newMessage.Poll, {
-						currentState: known,
-						previousIndex,
-						previousCount,
-						previousScore
-					})
-				);
-			} else if ('Pin' in newMessage) {
-				apply(
-					handlePinMessage(newMessage.Pin, {
-						currentState: known,
-						previousIndex,
-						previousCount,
-						previousScore
-					})
-				);
-			} else if ('FreeText' in newMessage) {
-				apply(
-					handleFreeTextMessage(newMessage.FreeText, {
-						currentState: known,
-						previousIndex,
-						previousCount,
-						previousScore
-					})
-				);
-			} else if ('Brainstorm' in newMessage) {
-				apply(
-					handleBrainstormMessage(newMessage.Brainstorm, {
-						currentState: known,
-						previousIndex,
-						previousCount,
-						previousScore
-					})
-				);
-			} else if ('InfoSlide' in newMessage) {
-				apply(
-					handleInfoSlideMessage(newMessage.InfoSlide, {
-						currentState: known,
-						previousIndex,
-						previousCount,
-						previousScore
-					})
-				);
+			if (update.remember !== null) {
+				watcherId = update.remember;
+				remembered.set(code + '_play', watcherId);
 			}
-
-			if (currentState !== shown && currentState !== undefined) {
-				stale = false;
-				behind = false;
-				if (!settled && !('Error' in currentState)) {
-					// Codes are handed out again: this is a new game, and the last one's results
-					// are no longer what its code stands for. A game that is over sends them anew.
-					forgetSummary(code);
-				}
-				settled = true;
-				clearTimeout(silence);
-				// Nothing can be answered before the screen is the game's own again.
-				reconnecting = false;
-				if ('Game' in currentState && 'NameChoose' in currentState.Game) {
-					// New to this game, whatever an earlier one with the same code left behind
-					keep(undefined);
-					const sent =
-						shown && 'Game' in shown && 'NameChoose' in shown.Game && shown.Game.NameChoose.sending;
-					if (known === undefined && wantedName !== undefined) {
-						// The name got lost with the last connection.
-						requestName(wantedName, true);
-					} else if (known === undefined && sent) {
-						currentState = { Game: { NameChoose: { sending: false, error: m.cannot_connect() } } };
-					}
-				} else if (
-					'Slide' in currentState &&
-					!(known && 'Slide' in known && known.index === currentState.index)
-				) {
-					const asked = owesAnswer(currentState);
-					// It never went out, so the results have to do without it.
-					if (held && !asked) keep(undefined);
-					currentState = withOwnAnswer(code, currentState, kept, Date.now());
-					if ((unsure || held) && asked && !owesAnswer(currentState) && kept && sentAnswer) {
-						keep({ ...kept, at: Date.now() });
-						sendEvent(sentAnswer);
-					}
-					unsure = false;
-				}
-				held = false;
-				currentState = withoutLateAnswer(currentState);
+			if (update.presentation !== null) presentation = update.presentation;
+			if (update.name !== null) setName = update.name;
+			if (update.team !== null) leaderboardName = update.team;
+			if (update.teammates !== null) teammates = update.teammates;
+			if (update.show_answers !== null) showAnswers = update.show_answers;
+			if (update.recap !== null) recapEntries = recapFrom(update.recap);
+			if (update.podium !== null) {
+				podiumFirst =
+					update.podium === 'Starts' || (update.podium === 'MayBeOn' && podiumWaits(code));
 			}
-			expectWord(newMessage);
-		});
+			// Codes are handed out again: this is a new game, and the last one's results are no
+			// longer what its code stands for. A game that is over sends them anew.
+			if (update.joined) forgetSummary(code);
+			// Nothing can be answered before the screen is the game's own again.
+			if (update.view !== null) reconnecting = false;
+			apply(update);
+			if (update.over) {
+				finished = true;
+				socket.close();
+			}
+			expectWord(update.due);
+		}
 
 		let intentionallyClosed = false;
 
@@ -680,7 +418,7 @@
 				// Joining again takes the game back from the other tab.
 				finished = true;
 				reconnecting = false;
-				currentState = { Error: m.open_elsewhere() };
+				showProblem(m.open_elsewhere());
 			}
 			dropped();
 		});
@@ -696,11 +434,11 @@
 				showOver(m.game_ended());
 				return;
 			}
-			doubtAnswer();
+			session?.doubt_answer(Date.now());
 
 			const joined = opened || everHeard;
 			// Behind a notice that the connection is lost, trying again is quiet.
-			const quiet = currentState !== undefined && 'Error' in currentState;
+			const quiet = shown?.kind === 'Error';
 			const attempts = joined && !quiet ? RECONNECT_ATTEMPTS : CONNECT_ATTEMPTS;
 			reconnecting = joined && !quiet;
 
@@ -727,7 +465,7 @@
 				showOver(m.game_ended());
 			} else {
 				reconnecting = false;
-				currentState = { Error: joined ? m.connection_lost_join() : m.cannot_connect() };
+				showProblem(joined ? m.connection_lost_join() : m.cannot_connect());
 				unreachable = true;
 			}
 		}
@@ -790,10 +528,10 @@
 			const away = hiddenAt !== undefined;
 			const glance = hiddenAt !== undefined && Date.now() - hiddenAt < AWAY_MS;
 			hiddenAt = undefined;
-			if (glance || over || reconnecting || currentState === undefined) return;
+			if (glance || over || reconnecting || shown === undefined) return;
 			// An answer from before the phone was put away went out over a good connection.
-			if (!away) doubtAnswer();
-			else if (!behind) unsure = false;
+			if (!away) session?.doubt_answer(Date.now());
+			else session?.trust_answer();
 			disconnect();
 			connectServer(gameCode, 1);
 		});
@@ -804,198 +542,34 @@
 	});
 
 	// Once the game is over there is nothing to stay awake for.
-	let over = $derived(
-		currentState !== undefined &&
-			('Error' in currentState || ('Game' in currentState && 'Summary' in currentState.Game))
-	);
+	let over = $derived(shown?.kind === 'Error' || shown?.kind === 'Summary');
 	$effect(() => {
 		if (!over) return keepAwake();
 	});
 
-	/** The name asked for, until the server has said something about it. */
-	let wantedName: string | undefined;
-
-	/** `again` when the first request got no reply. A second one that doesn't is given up. */
-	function requestName(name: string, again = false) {
-		wantedName = again ? undefined : name;
-		const asking: State = {
-			Game: {
-				NameChoose: {
-					sending: true,
-					error: ''
-				}
-			}
-		};
-		currentState = asking;
-		const request = currentState;
-		const tryAgain = startOver;
-		sendEvent(JSON.stringify({ Unassigned: { NameRequest: name } }));
+	/** Does what came of a message, a name or an answer. */
+	function apply({ view, keep_answer, forget_answer, send }: PlayerUpdate) {
+		if (view !== null) show(screenFrom(view));
+		if (keep_answer !== null) writeOwnAnswer(keep_answer);
+		else if (forget_answer) writeOwnAnswer(null);
+		if (send !== null) sendEvent(send);
 		// Either the name or its reply got lost, or the game was locked meanwhile, which
 		// some servers don't say. A new connection tells which.
-		setTimeout(() => {
-			if (currentState === request) tryAgain();
-		}, SILENCE_MS);
-	}
-
-	function submit(answer: Record<string, unknown>) {
-		sentAnswer = JSON.stringify({ Player: answer });
-		// Sent now, it would count for whatever question the game has got to meanwhile.
-		if (behind) held = true;
-		else sendEvent(sentAnswer);
-	}
-
-	function sendAnswer(index: number) {
-		if (currentState && 'Slide' in currentState && 'MultipleChoice' in currentState.Slide) {
-			currentState = {
-				...currentState,
-				Slide: {
-					...currentState.Slide,
-					answered: index
-				}
-			};
+		if (view?.kind === 'NameChoose' && view.sending) {
+			const request = shown;
+			const tryAgain = startOver;
+			setTimeout(() => {
+				if (shown === request) tryAgain();
+			}, SILENCE_MS);
 		}
-
-		submit({ IndexAnswer: index });
 	}
 
-	function sendIndexArrayAnswer(indices: number[]) {
-		const uniqueIndices = Array.from(new Set(indices));
-
-		if (currentState && 'Slide' in currentState && 'MultipleChoice' in currentState.Slide) {
-			currentState = {
-				...currentState,
-				Slide: {
-					...currentState.Slide,
-					answered: uniqueIndices
-				}
-			};
-		}
-
-		submit({ IndexArrayAnswer: uniqueIndices });
+	function requestName(name: string) {
+		if (session) apply(session.choose_name(name));
 	}
 
-	function sendStringAnswer(text: string) {
-		if (currentState && 'Slide' in currentState && 'TypeAnswer' in currentState.Slide) {
-			currentState = {
-				...currentState,
-				Slide: {
-					...currentState.Slide,
-					answered: text
-				}
-			};
-		}
-
-		submit({ StringAnswer: text });
-	}
-
-	function sendStringArrayAnswer(texts: string[]) {
-		if (currentState && 'Slide' in currentState && 'Order' in currentState.Slide) {
-			currentState = {
-				...currentState,
-				Slide: {
-					...currentState.Slide,
-					answered: texts
-				}
-			};
-		}
-
-		submit({ StringArrayAnswer: texts });
-	}
-
-	function sendNumberAnswer(value: number) {
-		if (
-			currentState &&
-			'Slide' in currentState &&
-			('Slider' in currentState.Slide || 'Scale' in currentState.Slide)
-		) {
-			currentState = {
-				...currentState,
-				Slide: {
-					...currentState.Slide,
-					answered: value
-				}
-			};
-		}
-
-		submit({ NumberAnswer: value });
-	}
-
-	function sendPointAnswer(point: PinPoint) {
-		if (currentState && 'Slide' in currentState && 'Pin' in currentState.Slide) {
-			currentState = {
-				...currentState,
-				Slide: {
-					...currentState.Slide,
-					answered: point
-				}
-			};
-		}
-
-		submit({ PointAnswer: point });
-	}
-
-	function sendPollAnswer(index: number) {
-		if (currentState && 'Slide' in currentState && 'Poll' in currentState.Slide) {
-			currentState = {
-				...currentState,
-				Slide: {
-					...currentState.Slide,
-					answered: index
-				}
-			};
-		}
-
-		submit({ IndexAnswer: index });
-	}
-
-	function sendFreeTextAnswer(entries: string[]) {
-		if (currentState && 'Slide' in currentState && 'FreeText' in currentState.Slide) {
-			currentState = {
-				...currentState,
-				Slide: {
-					...currentState.Slide,
-					answered: entries
-				}
-			};
-		}
-
-		submit({ StringArrayAnswer: entries });
-	}
-
-	function sendBrainstormIdeas(ideas: string[]) {
-		if (currentState && 'Slide' in currentState && 'Brainstorm' in currentState.Slide) {
-			currentState = {
-				...currentState,
-				Slide: {
-					...currentState.Slide,
-					contributed: ideas
-				}
-			};
-		}
-
-		submit({ StringArrayAnswer: ideas });
-	}
-
-	function sendBrainstormVotes(indices: number[]) {
-		if (currentState && 'Slide' in currentState && 'Brainstorm' in currentState.Slide) {
-			currentState = {
-				...currentState,
-				Slide: {
-					...currentState.Slide,
-					answered: indices
-				}
-			};
-		}
-
-		submit({ IndexArrayAnswer: indices });
-	}
-
-	function sendSearchTeammate(query: string) {
-		sendEvent(JSON.stringify({ Player: { SearchTeammate: query } }));
-	}
-
-	function sendDeselectTeammate(name: string) {
-		sendEvent(JSON.stringify({ Player: { DeselectTeammate: name } }));
+	function answer(value: Answer) {
+		if (session) apply(session.answer(value, Date.now()));
 	}
 </script>
 
@@ -1009,26 +583,58 @@
 {/if}
 <!-- Nothing tapped while the connection is down would arrive, so nothing can be. -->
 <div class="notranslate" translate="no" inert={reconnecting}>
-<Announcer prompt={owesAnswer(currentState) ? m.time_to_answer() : ''}>
-{#if currentState === undefined && !fromForm}
+<Announcer prompt={owesAnswer ? m.time_to_answer() : ''}>
+{#if shown === undefined && !fromForm}
 	<Loading />
-{:else if currentState === undefined || 'Error' in currentState}
+{:else if shown === undefined || shown.kind === 'Error'}
 	<!-- Whatever went wrong, the way back is a code: another one, or this one again. -->
-	<Join {code} joining={currentState === undefined} problem={currentState?.Error} />
-{:else if 'Game' in currentState && 'NameChoose' in currentState.Game}
-	{const { sending, error: errorMessage } = $derived(currentState.Game.NameChoose)}
-	<ChooseName setName={requestName} {sending} {errorMessage} />
+	<Join {code} joining={shown === undefined} problem={shown?.problem} />
+{:else if shown.kind === 'NameChoose'}
+	<ChooseName setName={requestName} sending={shown.sending} problem={shown.error} />
 {:else if screens === undefined}
 	<Loading />
-{:else if 'Game' in currentState}
-	{const { AwaitPodium, ChooseTeammates, FindTeam, Summary, WaitingMobile } = $derived(screens)}
-	{const game = $derived(currentState.Game)}
-	{#if 'WaitingScreen' in game}
+{:else}
+	{const { AwaitPodium, ChooseTeammates, FindTeam, Leaderboard, Summary, WaitingMobile } = $derived(screens)}
+	{#if shown.kind === 'Waiting'}
 		<WaitingMobile {name} />
-	{:else if 'Summary' in game}
-		{const { score, points, config } = $derived(game.Summary)}
+	{:else if shown.kind === 'FindTeam'}
+		<FindTeam {name} teamName={shown.team} {teammates} />
+	{:else if shown.kind === 'TeammatePicker'}
+		<ChooseTeammates
+			{name}
+			selected={shown.selected}
+			suggestions={shown.suggestions}
+			notFound={shown.not_found}
+			ownName={setName}
+			max_selection={shown.max_selection}
+			onsearch={(query) => sendEvent(searchTeammate(query))}
+			ondeselect={(teammate) => sendEvent(deselectTeammate(teammate))}
+		/>
+	{:else if shown.kind === 'Slide'}
+		<SlideScreens view={shown} {screens} {name} {showAnswers} onanswer={answer} />
+	{:else if shown.kind === 'Score'}
+		{const { score, standing, index, count } = $derived(shown)}
+		{const final = $derived(index + 1 === count)}
+		{#snippet leaderboard()}
+			<Leaderboard
+				{name}
+				{score}
+				{standing}
+				{final}
+				earned={recapEntries.find((entry) => entry.index === index)?.points}
+			/>
+		{/snippet}
+		{#if final && standing && hasPodium(standing)}
+			<AwaitPodium place={standing.position} {name} {score}>
+				{@render leaderboard()}
+			</AwaitPodium>
+		{:else}
+			{@render leaderboard()}
+		{/if}
+	{:else}
+		{const { score, points, config } = $derived(shown)}
 		{#snippet summary()}
-			<Summary name={setName && name} {score} recap={recapEntries} {points} {config} />
+			<Summary name={setName && name} {score} recap={recapEntries} {points} config={addIds(config)} />
 		{/snippet}
 		{#if podiumFirst && score}
 			<AwaitPodium place={score.position} {name} score={score.points}>
@@ -1037,40 +643,7 @@
 		{:else}
 			{@render summary()}
 		{/if}
-	{:else if 'FindTeam' in game}
-		<FindTeam {name} teamName={game.FindTeam} {teammates} />
-	{:else if 'TeammatePicker' in game}
-		<ChooseTeammates
-			{name}
-			selected={game.TeammatePicker.selected}
-			suggestions={game.TeammatePicker.suggestions}
-			notFound={game.TeammatePicker.notFound}
-			ownName={setName}
-			max_selection={game.TeammatePicker.max_selection}
-			onsearch={sendSearchTeammate}
-			ondeselect={sendDeselectTeammate}
-		/>
 	{/if}
-{:else if 'Slide' in currentState}
-	<SlideScreens
-		current={currentState}
-		{screens}
-		{name}
-		{showAnswers}
-		recap={recapEntries}
-		send={{
-			choice: sendAnswer,
-			choices: sendIndexArrayAnswer,
-			text: sendStringAnswer,
-			order: sendStringArrayAnswer,
-			number: sendNumberAnswer,
-			point: sendPointAnswer,
-			poll: sendPollAnswer,
-			entries: sendFreeTextAnswer,
-			ideas: sendBrainstormIdeas,
-			votes: sendBrainstormVotes
-		}}
-	/>
 {/if}
 </Announcer>
 </div>

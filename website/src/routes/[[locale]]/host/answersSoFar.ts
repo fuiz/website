@@ -1,4 +1,6 @@
-import type { State } from '.';
+import { removeIds } from '$lib/ids';
+import type { FuizConfig } from '$lib/types';
+import type { SummaryView } from './fromClient';
 
 /** What everyone answered on each slide, by the slide's index. */
 export type AnswersSoFar = Record<number, { name: string; answer: string }[]>;
@@ -145,20 +147,43 @@ export const gameEnd = {
  * a page left alone for a while, before the report was saved.
  */
 export const gameResults = {
-	load(code: string): State | undefined {
+	load(code: string): SummaryView | undefined {
 		try {
-			return JSON.parse(sessionStorage.getItem(resultsKey(code)) ?? 'null') ?? undefined;
+			return summaryIn(JSON.parse(sessionStorage.getItem(resultsKey(code)) ?? 'null'));
 		} catch {
 			return undefined;
 		}
 	},
 
-	save(code: string, state: State) {
+	save(code: string, summary: SummaryView) {
 		try {
 			keepInTab(code);
-			sessionStorage.setItem(resultsKey(code), JSON.stringify(state));
+			sessionStorage.setItem(resultsKey(code), JSON.stringify(summary));
 		} catch {
 			// Blocked or full: the results are there until the page closes
 		}
 	}
+};
+
+/** The results that were kept, also by a page from before 2027. */
+function summaryIn(kept: SummaryView | KeptBefore2027 | null): SummaryView | undefined {
+	if (kept === null || 'kind' in kept) return kept ?? undefined;
+	const { config, results, team_mapping, ...rest } = kept.Game.Summary;
+	return {
+		kind: 'Summary',
+		...rest,
+		config: removeIds(config),
+		results: Object.entries(results),
+		team_mapping: Object.entries(team_mapping)
+	};
+}
+
+type KeptBefore2027 = {
+	Game: {
+		Summary: Omit<SummaryView, 'kind' | 'config' | 'results' | 'team_mapping'> & {
+			config: FuizConfig;
+			results: Record<string, number[]>;
+			team_mapping: Record<string, string[]>;
+		};
+	};
 };

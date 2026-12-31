@@ -17,8 +17,8 @@
 		name: string;
 		score: number;
 		title: string;
-		body: string | undefined;
-		media: Media | undefined;
+		body: string | null | undefined;
+		media: Media | null | undefined;
 		/** When the host hides content from phones, players just see the heading. */
 		showAnswers: boolean;
 	} = $props();

@@ -1,3 +1,4 @@
+import type { TeamRoster as Roster } from '$lib/client';
 import { createOptionalContext } from '$lib/context';
 
 export type SharedGameInfo = {
@@ -8,7 +9,7 @@ export type SharedGameInfo = {
 	// used to disable the advance button against duplicate clicks.
 	nextDisabled?: boolean;
 	/** Why the right answer is right, shown with the results. */
-	explanation?: string | undefined;
+	explanation?: string | null;
 };
 
 export type BindableGameInfo = {
@@ -63,12 +64,7 @@ export type HostAutoAdvance = {
 export const [getHostAutoAdvance, setHostAutoAdvance] = createOptionalContext<HostAutoAdvance>();
 
 /** One team and who is on it, as the host's roster list shows it. */
-export type TeamRoster = {
-	/** The team's name, as the team display screen shows it. */
-	name: string;
-	/** Its members, in the order they were assigned to the team. */
-	members: { name: string; connected: boolean }[];
-};
+export type TeamRoster = Roster<string>;
 
 /**
  * Ends the quiz early, for everyone. Takes what to do when there are no results to

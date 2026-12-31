@@ -10,7 +10,7 @@
 		subtitle,
 		aspectRatio = '6 / 5'
 	}: {
-		media: Media | undefined;
+		media: Media | null | undefined;
 		title: string;
 		subtitle?: string;
 		aspectRatio?: string;

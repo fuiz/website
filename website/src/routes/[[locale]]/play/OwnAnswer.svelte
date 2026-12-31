@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { shownAnswer } from '$lib/answers';
+	import type { SlideView } from '$lib/client';
 	import PinBoard from '$lib/game/PinBoard.svelte';
 	import { formatSliderValue } from '$lib/game/sliderFormat';
 	import { isPinOnTarget } from '$lib/question-types/pin/shared/correctness';
-	import Formatted from '$lib/text/Formatted.svelte';
 	import type { TextOrMedia } from '$lib/types';
 	import { isolate } from '$lib/util';
-	import type { State } from '.';
 	import AnswerTile from './AnswerTile.svelte';
 	import OrderTiles from './OrderTiles.svelte';
 
@@ -18,69 +17,74 @@
 		slide,
 		showAnswers
 	}: {
-		slide: Extract<State, { Slide: unknown }>['Slide'];
+		slide: Extract<SlideView, { phase: 'Open' | 'Results' }>;
 		/** Whether the answers may be read on phones before the results. */
 		showAnswers: boolean;
 	} = $props();
 
-	let isOver = $derived(Object.values(slide)[0] === 'AnswersResults');
+	const own = $derived(slide.phase === 'Open' ? slide.task : slide.outcome);
 
 	/** A choice, or nothing where the player has only seen its symbol so far. */
-	function seen(choice: TextOrMedia | undefined, index: number) {
-		return choice && (isOver || showAnswers) ? shownAnswer(choice, index) : undefined;
+	function seen(choice: TextOrMedia | null | undefined, index: number) {
+		return choice && (slide.phase === 'Results' || showAnswers)
+			? shownAnswer(choice, index)
+			: undefined;
 	}
 </script>
 
-{#if 'MultipleChoice' in slide}
-	{#if slide.answered !== undefined}
-		<ul role="list" class="tiles">
-			{#each [slide.answered].flat().toSorted((a, b) => a - b) as index (index)}
-				<li><AnswerTile {index} answer={seen(slide.answers?.[index], index)} mine /></li>
-			{/each}
-		</ul>
+{#snippet words(texts: string[])}
+	<span class="words" data-keep="mine">{texts.map(isolate).join(' · ')}</span>
+{/snippet}
+{#if own.kind === 'MultipleChoice'}
+	{const contents = $derived(own.choices.map((choice) => (choice && 'content' in choice ? choice.content : choice)))}
+	<ul role="list" class="tiles">
+		{#each (own.given ?? []).toSorted((a, b) => a - b) as index (index)}
+			<li><AnswerTile {index} answer={seen(contents[index], index)} mine /></li>
+		{/each}
+	</ul>
+{:else if own.kind === 'Poll'}
+	{#if own.given !== null}
+		<AnswerTile index={own.given} answer={seen(own.choices[own.given], own.given)} mine />
 	{/if}
-{:else if 'Poll' in slide}
-	{#if slide.answered !== undefined}
-		<AnswerTile index={slide.answered} answer={seen(slide.answers?.[slide.answered], slide.answered)} mine />
+{:else if own.kind === 'TypeAnswer'}
+	<span class="words" data-keep="mine">{own.given}</span>
+{:else if own.kind === 'Order'}
+	{const shown = $derived(
+		slide.phase === 'Results' && slide.outcome.kind === 'Order' ? slide.outcome.shown : own.items
+	)}
+	<OrderTiles items={own.given ?? []} {shown} mine />
+{:else if own.kind === 'Slider'}
+	{#if own.given !== null}
+		<span class="words" data-keep="mine">{formatSliderValue(own.given, own.range, own.unit)}</span>
 	{/if}
-{:else if 'TypeAnswer' in slide}
-	<span class="words" data-keep="mine">{slide.answered}</span>
-{:else if 'Order' in slide}
-	<OrderTiles items={slide.answered ?? []} shown={isOver ? slide.shown : slide.answers} mine />
-{:else if 'Slider' in slide}
-	{#if slide.answered !== undefined}
-		<span class="words" data-keep="mine">
-			{formatSliderValue(slide.answered, slide.range ?? { min: 0, max: 100, step: 1 }, slide.unit)}
-		</span>
-	{/if}
-{:else if 'Scale' in slide}
-	{const { answered, points, labels } = $derived(slide)}
-	{const end = $derived(answered === points?.[0] ? labels?.low : answered === points?.at(-1) ? labels?.high : undefined)}
-	<span class="point" data-keep="point-{answered}">{answered}</span>
+{:else if own.kind === 'Scale'}
+	{const { given, points, labels } = $derived(own)}
+	{const end = $derived(given === points[0] ? labels.low : given === points.at(-1) ? labels.high : null)}
+	<span class="point" data-keep="point-{given}">{given}</span>
 	{#if end}<bdi class="end">{end}</bdi>{/if}
-{:else if 'Pin' in slide}
-	{const { correct_area: target, answered } = $derived(slide)}
+{:else if own.kind === 'Pin'}
+	{const target = $derived(slide.phase === 'Results' && slide.outcome.kind === 'Pin' ? slide.outcome.correct_area : null)}
 	<div class="pin">
 		<PinBoard
-			media={slide.media}
-			myPin={answered}
-			shape={target ?? undefined}
-			showShape={Boolean(target) && !isPinOnTarget(answered, target ?? undefined)}
+			media={slide.asked.media}
+			myPin={own.given}
+			shape={target}
+			showShape={target !== null && !isPinOnTarget(own.given, target)}
 			hug
 		/>
 	</div>
-{:else if 'FreeText' in slide}
-	<span class="words" data-keep="mine">{slide.answered?.map(isolate).join(' · ')}</span>
-{:else if 'Brainstorm' in slide}
-	<!-- Their own ideas, unless it is the votes that were just given. -->
-	{const { contributed, answered, ideas } = $derived(slide)}
-	{#if answered !== undefined && (slide.Brainstorm === 'VotingAnnouncement' || contributed === undefined)}
-		{#each answered as picked (picked)}
-			<p data-keep="idea-{picked}"><bdi>{ideas?.[picked] ?? ''}</bdi></p>
-		{/each}
-	{:else}
-		<span class="words" data-keep="mine">{contributed?.map(isolate).join(' · ')}</span>
-	{/if}
+{:else if own.kind === 'FreeText' || own.kind === 'Ideas'}
+	{@render words(own.given ?? [])}
+{:else if own.kind === 'Votes'}
+	{#each own.given ?? [] as picked (picked)}
+		<p data-keep="idea-{picked}"><bdi>{own.ideas[picked]}</bdi></p>
+	{/each}
+{:else if own.ideas !== null}
+	{@render words(own.ideas)}
+{:else}
+	{#each own.votes ?? [] as idea, index (index)}
+		<p><bdi>{idea}</bdi></p>
+	{/each}
 {/if}
 
 <style>

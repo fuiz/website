@@ -24,7 +24,7 @@
 		bindableGameInfo: BindableGameInfo;
 		gameInfo: SharedGameInfo;
 		questionText: string;
-		media: Media | undefined;
+		media: Media | null | undefined;
 		timeLeft: number | null;
 		timeStarted: number | null;
 		answeredCount: number;

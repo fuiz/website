@@ -66,7 +66,11 @@ check-website:
 
 build-website-image:
   extends: .docker
-  needs: [check-website]
+  needs:
+    - check-website
+    # Only there when the client changed
+    - job: check-client
+      optional: true
   before_script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
@@ -114,7 +118,7 @@ openverse-token:
 # --- Game server and image server ---
 
 # The exact Rust version, so a new release can't fail a deploy by itself.
-# Update it here (images and cache keys) and in server/Dockerfile together.
+# Update it here (images and cache keys), in server/Dockerfile and in client/build.sh together.
 .rust:
   image: rust:1.101.0
   variables:
@@ -155,6 +159,44 @@ check-server:
         paths:
           - .gitlab-ci.yml
           - server/**/*
+        compare_to: refs/heads/main
+
+# --- Client ---
+
+# The part of an app that follows a game. It is tested against the game itself, so a change to
+# that runs these too. The website has it built already, as Cloudflare has no Rust to build it
+# with, and this makes sure that what it has is what the code says.
+check-client:
+  extends: .rust
+  stage: check
+  cache:
+    key: client-rust-1.101.0
+    paths:
+      - cargo/
+      - client/target/
+  before_script:
+    - rustc --version && cargo --version
+    - rustup component add rustfmt clippy
+  script:
+    - cd client
+    - cargo fmt -- --check
+    - cargo clippy --locked --all-targets --all-features -- -D warnings
+    - cargo test --locked
+    - ./build.sh
+    - 'git diff --exit-code --stat ../website/src/lib/client/generated || { echo "Run client/build.sh --docker and commit what changes"; exit 1; }'
+  rules:
+    - !reference [.not-on-a-schedule, rules]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: &client-changes
+        - .gitlab-ci.yml
+        - client/**/*
+        - server/game/protocol/**/*
+        - server/game/logic/**/*
+        - website/src/lib/client/generated/*
+    # On a new branch GitLab counts every file as changed, unless told what to compare it with
+    - if: $CI_COMMIT_BRANCH
+      changes:
+        paths: *client-changes
         compare_to: refs/heads/main
 
 # One job for both images: they come from the same builder stage, so the second
@@ -242,6 +284,7 @@ deploy-fuiz-cloudflare:
         - .gitlab-ci.yml
         - server/Cargo.toml
         - server/Cargo.lock
+        - server/game/protocol/**/*
         - server/game/logic/**/*
         - server/game/cloudflare/src/**/*
         - server/game/cloudflare/Cargo.toml

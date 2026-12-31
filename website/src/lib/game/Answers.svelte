@@ -6,7 +6,7 @@
 
 	type Answer = {
 		text: string | undefined;
-		media?: Media | undefined;
+		media?: Media | null | undefined;
 		correct: boolean | undefined;
 		/** How many chose it, once that is known */
 		count?: number | undefined;
@@ -26,7 +26,7 @@
 	type KnownAnswer = {
 		index: number;
 		text: string;
-		media?: Media | undefined;
+		media?: Media | null | undefined;
 		correct: boolean | undefined;
 		count?: number;
 	};

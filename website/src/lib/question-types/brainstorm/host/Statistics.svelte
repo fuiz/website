@@ -19,7 +19,7 @@
 		gameInfo: SharedGameInfo;
 		questionText: string;
 		results: BrainstormResults;
-		media: Media | undefined;
+		media: Media | null | undefined;
 		onnext?: () => void;
 		onlock?: (locked: boolean) => void;
 	} = $props();

@@ -1,36 +1,16 @@
-import { type AnswerMode, type AnswerResult, DEFAULT_ANSWER_MODE } from '$lib/types';
+import type { AnswerMode } from '$lib/types';
 
-function isSingleAnswerCorrect(answered: number | number[], results: AnswerResult[]): boolean {
-	if (Array.isArray(answered)) return false;
-	return results.at(answered)?.correct ?? false;
-}
-
-function areAllAnsweredCorrect(answered: number[], results: AnswerResult[]): boolean {
-	return answered.every((index) => isSingleAnswerCorrect(index, results));
-}
-
-function areAllCorrectAnswered(answered: number[], results: AnswerResult[]): boolean {
-	return results.every((result, index) => !result.correct || answered.includes(index));
-}
-
-function isMultipleAnswersCorrect(answered: number | number[], results: AnswerResult[]): boolean {
-	if (!Array.isArray(answered)) return false;
-	return areAllAnsweredCorrect(answered, results) && areAllCorrectAnswered(answered, results);
-}
+/** Whether each choice is right. */
+type Choices = { correct: boolean }[];
 
 export function isMcqAnswerCorrect(
-	answered: number | number[] | undefined,
-	results: AnswerResult[] | undefined,
-	answerMode: AnswerMode = DEFAULT_ANSWER_MODE
+	picked: number[] | null,
+	choices: Choices,
+	answerMode: AnswerMode
 ): boolean {
-	if (answered === undefined || results === undefined) return false;
-
-	switch (answerMode) {
-		case 'SingleAnswer':
-			return isSingleAnswerCorrect(answered, results);
-		case 'MultipleAnswers':
-			return isMultipleAnswersCorrect(answered, results);
-	}
+	if (picked === null) return false;
+	if (answerMode === 'SingleAnswer') return choices[picked[0]]?.correct ?? false;
+	return choices.every(({ correct }, index) => correct === picked.includes(index));
 }
 
 export type McqAnswerStatus = 'found' | 'missed' | 'wrong' | 'avoided';
@@ -49,16 +29,12 @@ export type MultipleAnswersReview = {
  * so the player can see what they found, missed, and wrongly picked.
  */
 export function getMultipleAnswersReview(
-	answered: number | number[] | undefined,
-	results: AnswerResult[] | undefined
+	picked: number[],
+	choices: Choices
 ): MultipleAnswersReview {
-	const safeResults = results ?? [];
-	const picks = answered === undefined ? [] : Array.isArray(answered) ? answered : [answered];
-
-	const statuses: McqAnswerStatus[] = safeResults.map((result, index) => {
-		const picked = picks.includes(index);
-		if (result.correct) return picked ? 'found' : 'missed';
-		return picked ? 'wrong' : 'avoided';
+	const statuses: McqAnswerStatus[] = choices.map(({ correct }, index) => {
+		if (picked.includes(index)) return correct ? 'found' : 'wrong';
+		return correct ? 'missed' : 'avoided';
 	});
 
 	const count = (status: McqAnswerStatus) => statuses.filter((s) => s === status).length;

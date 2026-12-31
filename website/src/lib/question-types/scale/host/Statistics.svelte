@@ -25,7 +25,7 @@
 		labels: ScaleLabels;
 		style: ScaleStyle;
 		results: ScaleResults;
-		media: Media | undefined;
+		media: Media | null | undefined;
 		onnext?: () => void;
 		onlock?: (locked: boolean) => void;
 	} = $props();

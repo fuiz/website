@@ -36,9 +36,9 @@
 		/** Both at once, for a wrong order. */
 		order?: PlacedItem[] | undefined;
 		/** The colours and symbols of its items. */
-		symbols?: number[] | undefined;
+		symbols?: number[] | null;
 		/** Why that is right, if the host wrote it down. */
-		explanation?: string | undefined;
+		explanation?: string | null;
 	} = $props();
 
 	const recap = getRecap();

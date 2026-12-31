@@ -4,6 +4,14 @@
 	import { env } from '$env/dynamic/public';
 	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import { shownAnswer } from '$lib/answers';
+	import {
+		type AutoAdvanceStatus,
+		type ClosingPodium,
+		type HostScreen,
+		HostSession,
+		loadClient,
+		type Presentation
+	} from '$lib/client';
 	import { getFuizOrigin } from '$lib/clientOnly';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
@@ -19,11 +27,12 @@
 		SILENCE_MS
 	} from '$lib/game/connection';
 	import { keepAwake } from '$lib/game/keepAwake';
-	import { finalStandings, hasWinner, type Standings } from '$lib/game/podium';
+	import { hasWinner } from '$lib/game/podium';
 	import { musicWasOn, openGame } from '$lib/gameOptions';
+	import { addIds } from '$lib/ids';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
-	import { type Presentation, setPresentation } from '$lib/presentation.svelte';
+	import { setPresentation } from '$lib/presentation.svelte';
 	import BrainstormIdeas from '$lib/question-types/brainstorm/host/Ideas.svelte';
 	import BrainstormStatistics from '$lib/question-types/brainstorm/host/Statistics.svelte';
 	import BrainstormVoting from '$lib/question-types/brainstorm/host/Voting.svelte';
@@ -52,43 +61,48 @@
 	import SliderStatistics from '$lib/question-types/slider/host/Statistics.svelte';
 	import TypeAnswerStatistics from '$lib/question-types/type-answer/host/Statistics.svelte';
 	import { remembered } from '$lib/remembered';
-	import { toSorted, zip } from '$lib/util';
-	import {
-		type AutoAdvanceStatus,
-		hostScreenFromState,
-		type IncomingMessage,
-		resultsSlideIndex,
-		type State
-	} from '.';
+	import { toSorted } from '$lib/util';
 	import { type AnswersSoFar, answersSoFar, gameResults } from './answersSoFar';
+	import { responsesFrom, type Screen } from './fromClient';
 	import Leaderboard from './Leaderboard.svelte';
-	import {
-		handleBrainstormMessage,
-		handleFreeTextMessage,
-		handleGameMessage,
-		handleInfoSlideMessage,
-		handleMultipleChoiceMessage,
-		handleOrderMessage,
-		handlePinMessage,
-		handlePollMessage,
-		handleScaleMessage,
-		handleSliderMessage,
-		handleTypeAnswerMessage,
-		isForPlayers,
-		type QuestionMessageResult
-	} from './messageHandler';
 	import Podium from './Podium.svelte';
 	import Question from './Question.svelte';
 	import SlideAnnouncement from './SlideAnnouncement.svelte';
 	import Summary from './Summary.svelte';
 	import Waiting from './Waiting.svelte';
 
-	let currentState = $state<State>();
+	let shown = $state.raw<Screen>();
 
-	// The scores as last shown, and the podium still to be shown over the summary
-	// when the quiz ends on a slide with no scores screen of its own, like a poll.
-	let lastStandings: Standings = [];
-	let closingPodium = $state<{ standings: Standings; index: number; count: number }>();
+	/** Follows the game: what each message means for the screen, and what to send back. */
+	let session: HostSession | undefined;
+
+	/** The screen the host is on, which goes along with each "Next". */
+	let currentScreen = $state.raw<HostScreen>();
+
+	/** The slide whose results are up. */
+	let resultsIndex = $state<number>();
+
+	/** Whether "Next" does anything: not in an empty lobby, nor a second time on one screen. */
+	let canAdvance = $state(false);
+
+	/** Puts what the game is at on screen. */
+	function show(next: Screen, screen: HostScreen | null) {
+		shown = next;
+		currentScreen = screen ?? undefined;
+		resultsIndex = session?.results_index;
+		canAdvance = session?.can_advance ?? false;
+	}
+
+	/** Puts something else there, for when that can't be known any more. */
+	function showInstead(next: Screen | undefined) {
+		shown = next;
+		currentScreen = next?.kind === 'Summary' ? 'Summary' : undefined;
+		resultsIndex = undefined;
+	}
+
+	// The podium still to be shown over the summary when the quiz ends on a slide with no
+	// scores screen of its own, like a poll.
+	let closingPodium = $state.raw<ClosingPodium | null>(null);
 
 	// Who answered the current slide. Dropped whenever the slide changes so it
 	// can never show stale names.
@@ -98,7 +112,7 @@
 	// so it survives an advance; it is re-fetched rather than patched, because
 	// a member dropping raises no event the host could key an update off.
 	let teamRosters = $state<TeamRoster[]>();
-	let presentation = $state<Presentation>();
+	let presentation = $state.raw<Presentation<string>>();
 	setPresentation(() => presentation);
 
 	let teamMode = $state(false);
@@ -116,10 +130,6 @@
 	// log. The live list above can't serve this: it is cleared on each advance,
 	// and the server only joins names to answers while the slide is still up.
 	let capturedResponses = $state<AnswersSoFar>({});
-
-	// The slide we last asked about, so a reply that lands after the host has
-	// advanced is filed against the right question, or dropped.
-	let requestedIndex: number | undefined;
 
 	let timer = $state<number | null>(0);
 	let initialTimer = $state<number | null>(0);
@@ -152,42 +162,6 @@
 		locked: false
 	});
 
-	function applyQuestionResult(result: QuestionMessageResult) {
-		if (result.newState !== undefined) {
-			const before = screenKey;
-			currentState = result.newState;
-			// One more answer to the same slide leaves the list up, for whoever is reading it.
-			if (screenKey !== before) playerResponses = undefined;
-		}
-		if (result.timer !== undefined) {
-			startTimer(result.timer);
-		}
-		if (result.initialTimer !== undefined) {
-			initialTimer = result.initialTimer;
-		}
-	}
-
-	/**
-	 * The podium to show ahead of `next`, if the game is ending without the host
-	 * having seen the final scores. Coming back to a finished game shows none.
-	 */
-	function podiumBefore(next: State): typeof closingPodium {
-		if ('Slide' in next) {
-			if ('Leaderboard' in next.Slide) lastStandings = next.Slide.Leaderboard.current;
-			return undefined;
-		}
-		if (!('Game' in next && 'Summary' in next.Game)) return undefined;
-		if (currentState === undefined || !('Slide' in currentState)) return undefined;
-		// Scores between two questions are no podium, when the quiz is ended on them.
-		const last = currentState.index + 1 === currentState.count;
-		if ('Leaderboard' in currentState.Slide && last) return undefined;
-
-		const { options, results } = next.Game.Summary;
-		const standings = finalStandings(results, lastStandings);
-		if (options.no_leaderboard || !hasWinner(standings)) return undefined;
-		return { standings, index: currentState.index, count: currentState.count };
-	}
-
 	/** Says whether it was sent, which it isn't while there is no connection. */
 	let sendEvent = $state<(data: string) => boolean>(() => false);
 	let closeEvent = $state<() => void>(() => {});
@@ -208,10 +182,7 @@
 	onMount(() => {
 		tabs = new BroadcastChannel('host');
 		tabs.onmessage = ({ data }) => {
-			const over =
-				currentState !== undefined &&
-				('Error' in currentState || currentScreen === 'Summary') &&
-				!unreachable;
+			const over = (shown?.kind === 'Error' || currentScreen === 'Summary') && !unreachable;
 			if (data === code && !over) handOver();
 		};
 		return () => tabs?.close();
@@ -221,7 +192,7 @@
 		disconnect();
 		unreachable = false;
 		elsewhere = true;
-		currentState = { Error: m.hosting_in_other_tab() };
+		showInstead({ kind: 'Error', problem: m.hosting_in_other_tab() });
 	}
 
 	/** Whether the server has ever said anything: until then, there is no game to come back to. */
@@ -313,7 +284,8 @@
 		};
 		expectReply();
 		if (attempt === 0) {
-			currentState = undefined;
+			session = undefined;
+			showInstead(undefined);
 			joined = false;
 			capturedResponses = answersSoFar.load(code);
 			bindableGameInfo = {
@@ -322,14 +294,33 @@
 			};
 		} else {
 			// The last "Next" may never have arrived, so it can be pressed again, and so can "End".
-			lastSentScreen = null;
+			session?.reconnect();
+			canAdvance = session?.can_advance ?? false;
 			leave = undefined;
 		}
 
-		// Listen for messages
-		socket.addEventListener('message', (event) => {
+		/** What the server said before there was anything here to understand it. */
+		let early: string[] | undefined = [];
+
+		loadClient().then((loaded) => {
+			if (handled || intentionallyClosed || finished) return;
+			if (loaded !== 'ready') {
+				finished = true;
+				stopWaiting();
+				showInstead({
+					kind: 'Error',
+					problem: loaded === 'unsupported' ? m.cannot_run_game() : m.cannot_connect()
+				});
+				socket.close();
+				return;
+			}
+			const missed = early ?? [];
+			early = undefined;
+			for (const text of missed) receive(text);
+		});
+
+		socket.addEventListener('message', ({ data }) => {
 			if (handled || intentionallyClosed) return;
-			const newMessage: IncomingMessage = JSON.parse(event.data);
 			stopWaiting();
 			joined = true;
 			askedResults = false;
@@ -337,101 +328,71 @@
 			spokeAt = Math.min(spokeAt, heardAt);
 			reconnecting = false;
 			unreachable = false;
+			if (early) early.push(data);
+			else receive(data);
+		});
+
+		function receive(text: string) {
+			if (handled || intentionallyClosed) return;
+			session ??= new HostSession();
+			const update = session.receive(text);
 
 			// Codes come round again, and this one is someone else's game by now.
-			if (isForPlayers(newMessage)) {
+			if (update.not_ours) {
 				handled = true;
 				remembered.forget(code + '_host');
 				if (openGame.get() === code) openGame.forget();
-				currentState = gameResults.load(code) ?? { Error: m.game_ended() };
+				showInstead(gameResults.load(code) ?? { kind: 'Error', problem: m.game_ended() });
 				socket.close();
 				return;
 			}
 
-			if ('Game' in newMessage) {
-				const result = handleGameMessage(newMessage.Game, {
-					code,
-					currentState,
-					watcherId,
-					bindableGameInfo
-				});
-				if (result.newState !== undefined) {
-					closingPodium = podiumBefore(result.newState);
-					if ('WaitingScreen' in newMessage.Game) {
-						answersSoFar.forget(code);
-						capturedResponses = {};
-					}
-					currentState = result.newState;
-				}
-				if (result.newWatcherId !== undefined) {
-					watcherId = result.newWatcherId;
-					remembered.set(code + '_host', watcherId);
-				}
-				if (result.newLockStatus !== undefined) {
-					bindableGameInfo.locked = result.newLockStatus;
-				}
-				if (result.newPresentation !== undefined) {
-					presentation = result.newPresentation;
-				}
-				if (result.newTeamMode !== undefined) {
-					teamMode = result.newTeamMode;
-				}
-				if (result.newAutoAdvance !== undefined) {
-					autoAdvance = result.newAutoAdvance;
-					autoAdvanceEndsAt = performance.now() + (autoAdvance.next?.remaining ?? 0);
-				}
-				if (result.teamsFormed) {
-					teamsFormed = true;
-					// The lobby and the team display are the same `HostScreen`, so
-					// advancing from one to the other leaves `currentScreen`
-					// untouched and the duplicate-click guard below latched on. The
-					// screen did move; let the next advance through.
-					lastSentScreen = null;
-				}
-				if (result.newTeamRosters !== undefined) {
-					teamRosters = result.newTeamRosters;
-					leaveWithoutResults();
-				}
-				if (result.shouldMarkFinished) {
-					finished = true;
-					if (openGame.get() === code) openGame.forget();
-					if (result.newState !== undefined) gameResults.save(code, result.newState);
-				}
-				if (result.shouldCloseSocket) {
-					socket.close();
-				}
-				if (result.newPlayerResponses !== undefined) {
-					playerResponses = result.newPlayerResponses;
-					// Only file it if the room is still on the slide we asked about.
-					if (requestedIndex !== undefined && resultsSlideIndex(currentState) === requestedIndex) {
-						capturedResponses[requestedIndex] = result.newPlayerResponses;
-						answersSoFar.save(code, requestedIndex, result.newPlayerResponses);
-					}
-				}
-			} else if ('MultipleChoice' in newMessage) {
-				applyQuestionResult(
-					handleMultipleChoiceMessage(newMessage.MultipleChoice, { currentState })
-				);
-			} else if ('TypeAnswer' in newMessage) {
-				applyQuestionResult(handleTypeAnswerMessage(newMessage.TypeAnswer, { currentState }));
-			} else if ('Order' in newMessage) {
-				applyQuestionResult(handleOrderMessage(newMessage.Order, { currentState }));
-			} else if ('Slider' in newMessage) {
-				applyQuestionResult(handleSliderMessage(newMessage.Slider, { currentState }));
-			} else if ('Scale' in newMessage) {
-				applyQuestionResult(handleScaleMessage(newMessage.Scale, { currentState }));
-			} else if ('Poll' in newMessage) {
-				applyQuestionResult(handlePollMessage(newMessage.Poll, { currentState }));
-			} else if ('Pin' in newMessage) {
-				applyQuestionResult(handlePinMessage(newMessage.Pin, { currentState }));
-			} else if ('FreeText' in newMessage) {
-				applyQuestionResult(handleFreeTextMessage(newMessage.FreeText, { currentState }));
-			} else if ('Brainstorm' in newMessage) {
-				applyQuestionResult(handleBrainstormMessage(newMessage.Brainstorm, { currentState }));
-			} else if ('InfoSlide' in newMessage) {
-				applyQuestionResult(handleInfoSlideMessage(newMessage.InfoSlide, { currentState }));
+			if (update.remember !== null) {
+				watcherId = update.remember;
+				remembered.set(code + '_host', watcherId);
 			}
-		});
+			if (update.presentation !== null) presentation = update.presentation;
+			if (update.locked !== null) bindableGameInfo.locked = update.locked;
+			if (update.team_mode !== null) teamMode = update.team_mode;
+			if (update.teams_formed) teamsFormed = true;
+			if (update.auto_advance !== null) {
+				autoAdvance = update.auto_advance;
+				autoAdvanceEndsAt = performance.now() + (autoAdvance.next?.remaining ?? 0);
+			}
+			if (update.rosters !== null) {
+				teamRosters = update.rosters;
+				leaveWithoutResults();
+			}
+			if (update.fresh) {
+				answersSoFar.forget(code);
+				capturedResponses = {};
+			}
+			if (update.view !== null) {
+				closingPodium = update.podium;
+				// One more answer to the same slide leaves the list up, for whoever is reading it.
+				if (update.moved) playerResponses = undefined;
+				show(update.view, update.screen);
+				if (update.over && update.view.kind === 'Summary') gameResults.save(code, update.view);
+			}
+			if (update.timer !== null) {
+				startTimer(update.timer.lasts);
+				initialTimer = update.timer.lasts;
+			}
+			if (update.responses !== null) {
+				const { index, list } = update.responses;
+				playerResponses = responsesFrom(list);
+				// Not once the game has moved on from the slide this was asked about.
+				if (index !== null) {
+					capturedResponses[index] = playerResponses;
+					answersSoFar.save(code, index, playerResponses);
+				}
+			}
+			if (update.over) {
+				finished = true;
+				if (openGame.get() === code) openGame.forget();
+				socket.close();
+			}
+		}
 
 		let intentionallyClosed = false;
 
@@ -448,7 +409,7 @@
 			if (intentionallyClosed || handled || finished) return;
 			// Behind a notice that the connection is lost, trying again is quiet.
 			const quiet = unreachable;
-			if (!quiet && currentState && 'Error' in currentState) return;
+			if (!quiet && shown?.kind === 'Error') return;
 			handled = true;
 
 			const attempts = joined && !quiet ? RECONNECT_ATTEMPTS : CONNECT_ATTEMPTS;
@@ -471,11 +432,17 @@
 			reconnecting = false;
 			if (status === 'over') {
 				unreachable = false;
-				currentState = gameResults.load(code) ?? {
-					Error: joined ? m.game_ended() : m.code_not_exist()
-				};
+				showInstead(
+					gameResults.load(code) ?? {
+						kind: 'Error',
+						problem: joined ? m.game_ended() : m.code_not_exist()
+					}
+				);
 			} else if (!quiet) {
-				currentState = { Error: joined ? m.connection_closed() : m.cannot_connect() };
+				showInstead({
+					kind: 'Error',
+					problem: joined ? m.connection_closed() : m.cannot_connect()
+				});
 				unreachable = true;
 			}
 		}
@@ -548,9 +515,6 @@
 		return () => clearInterval(checking);
 	});
 
-	// The screen the host is currently viewing, sent with each "Next" so the
-	// server can ignore a duplicate click made before the new screen rendered.
-	let currentScreen = $derived(hostScreenFromState(currentState));
 	let screenKey = $derived(JSON.stringify(currentScreen));
 
 	let screensShown = 0;
@@ -561,7 +525,7 @@
 
 	carryOver(
 		() => screenKey,
-		() => (currentState && 'Slide' in currentState ? currentState.index : undefined)
+		() => (shown?.kind === 'Slide' || shown?.kind === 'Leaderboard' ? shown.index : undefined)
 	);
 
 	/** Nobody can have read a screen this new, so pressing "Next" was meant for the one before:
@@ -573,22 +537,6 @@
 		void closingPodium;
 		shownAt = performance.now();
 	});
-
-	// Serialized screen of the last "Next" we sent. While the live screen still
-	// equals it, the click hasn't taken effect yet, so "Next" stays disabled.
-	let lastSentScreen = $state<string | null>(null);
-
-	// Nor can the game start before anyone has joined.
-	let lobbyEmpty = $derived(
-		currentState !== undefined &&
-			'Game' in currentState &&
-			'WaitingScreen' in currentState.Game &&
-			currentState.Game.WaitingScreen.length === 0
-	);
-
-	let nextDisabled = $derived(
-		lobbyEmpty || (lastSentScreen !== null && screenKey === lastSentScreen)
-	);
 
 	// Every screen has its own "Next", so pressing one from the keyboard loses the button that
 	// was pressed. The next screen's takes over, to press again without finding it first.
@@ -618,25 +566,25 @@
 		if (currentScreen === 'Lobby' && performance.now() - formedAt < 1000) return;
 		byKeyboard = document.activeElement?.matches('button:focus-visible') ?? false;
 		if (closingPodium) {
-			closingPodium = undefined;
+			closingPodium = null;
 			return;
 		}
-		if (nextDisabled || currentScreen === undefined) return;
-		if (!sendEvent(JSON.stringify({ Host: { Next: currentScreen } }))) return;
+		const next = session?.next();
+		if (!next || !sendEvent(next)) return;
 		expectReply();
-		lastSentScreen = screenKey;
+		session?.advanced();
+		canAdvance = false;
 	}
 
 	function onrequestresponses() {
-		requestedIndex = resultsSlideIndex(currentState);
-		sendEvent(JSON.stringify({ Host: 'RequestResponses' }));
+		if (session) sendEvent(session.request_responses());
 	}
 
 	// Pull each slide's answers as its results screen comes up, whether or not
 	// the host opens the list. Waiting for a click would lose the answers of
 	// every slide they clicked past, and this is the last chance to ask.
 	$effect(() => {
-		const index = resultsSlideIndex(currentState);
+		const index = resultsIndex;
 		if (index === undefined || capturedResponses[index] !== undefined) return;
 		untrack(() => onrequestresponses());
 	});
@@ -647,15 +595,15 @@
 	setHostResponses({
 		request: () => onrequestresponses(),
 		get list() {
-			const index = resultsSlideIndex(currentState);
 			const answers =
-				playerResponses ?? (index === undefined ? undefined : capturedResponses[index]);
+				playerResponses ??
+				(resultsIndex === undefined ? undefined : capturedResponses[resultsIndex]);
 			return answers && toSorted(answers, (a, b) => byName(a.name, b.name));
 		}
 	});
 
 	function onrequestteamrosters() {
-		sendEvent(JSON.stringify({ Host: 'RequestTeamRosters' }));
+		if (session) sendEvent(session.request_team_rosters());
 	}
 
 	/** How much longer than its other answers the results of a quiz ended early may take. */
@@ -680,17 +628,12 @@
 	setHostEnd((exit) => {
 		// The quiz is over already, and its results are behind the podium.
 		if (closingPodium) {
-			closingPodium = undefined;
+			closingPodium = null;
 			return;
 		}
-		const sent = sendEvent(JSON.stringify({ Host: 'End' }));
+		const sent = session !== undefined && sendEvent(session.end());
 		// With no question finished there are no results either.
-		const finished =
-			currentState !== undefined &&
-			'Slide' in currentState &&
-			(currentState.index > 0 ||
-				'Leaderboard' in currentState.Slide ||
-				resultsSlideIndex(currentState) !== undefined);
+		const finished = session?.has_results ?? false;
 		if (!sent || !finished) {
 			// Nothing is left to come back to.
 			if (sent && openGame.get() === code) openGame.forget();
@@ -724,7 +667,7 @@
 			// The countdown stops at once; switching back on waits for the
 			// server to say when the next advance is.
 			autoAdvance = { running, next: null };
-			sendEvent(JSON.stringify({ Host: { AutoAdvance: running } }));
+			if (session) sendEvent(session.auto_advance(running));
 		},
 		get countdown() {
 			const next = autoAdvance.next;
@@ -735,11 +678,11 @@
 	});
 
 	function onlock(e: boolean) {
-		sendEvent(JSON.stringify({ Host: { Lock: e } }));
+		if (session) sendEvent(session.lock(e));
 	}
 
 	function onkick(name: string) {
-		sendEvent(JSON.stringify({ Host: { Kick: name } }));
+		if (session) sendEvent(session.kick(name));
 	}
 
 	function onkeydown(e: KeyboardEvent) {
@@ -788,561 +731,365 @@
 <!-- Nothing pressed while the connection is down would arrive, so nothing can be. -->
 <div class="notranslate" translate="no" inert={reconnecting}>
 <Announcer>
-{#if currentState === undefined}
+{#if shown === undefined}
 	<Loading />
-{:else if 'Error' in currentState}
-	<ErrorPage title={currentState.Error} retry={unreachable || elsewhere} />
-{:else if 'Game' in currentState}
-	{#if 'WaitingScreen' in currentState.Game}
-		<Waiting
-			{onnext}
-			{onlock}
-			{onkick}
-			{code}
-			{nextDisabled}
-			players={currentState.Game.WaitingScreen}
-			bind:bindableGameInfo
-		/>
-	{:else if closingPodium}
-		<Podium
-			{onnext}
-			{onlock}
-			bind:bindableGameInfo
-			gameInfo={{
-				gameCode: code,
-				questionIndex: closingPodium.index,
-				questionTotalCount: closingPodium.count,
-				nextDisabled: false
-			}}
-			standings={closingPodium.standings}
-		/>
-	{:else if 'Summary' in currentState.Game}
-		{const { stats, player_count, config, options, results, team_mapping } =
-			$derived(currentState.Game.Summary)}
-		<Summary
-			{stats}
-			{player_count}
-			{config}
-			{options}
-			{results}
-			{team_mapping}
-			{code}
-			{capturedResponses}
-			origin={getFuizOrigin(code)}
-		/>
-	{/if}
-{:else if 'Slide' in currentState}
-	{const { Slide: slide, index, count } = $derived(currentState)}
+{:else if shown.kind === 'Error'}
+	<ErrorPage title={shown.problem} retry={unreachable || elsewhere} />
+{:else if shown.kind === 'Lobby'}
+	<Waiting
+		{onnext}
+		{onlock}
+		{onkick}
+		{code}
+		nextDisabled={!canAdvance}
+		players={shown.names}
+		bind:bindableGameInfo
+	/>
+{:else if closingPodium}
+	<Podium
+		{onnext}
+		{onlock}
+		bind:bindableGameInfo
+		gameInfo={{
+			gameCode: code,
+			questionIndex: closingPodium.index,
+			questionTotalCount: closingPodium.count,
+			nextDisabled: false
+		}}
+		standings={closingPodium.standings}
+	/>
+{:else if shown.kind === 'Summary'}
+	{const { stats, player_count, config, options, results, team_mapping } = $derived(shown)}
+	<Summary
+		{stats}
+		{player_count}
+		config={addIds(config)}
+		{options}
+		results={Object.fromEntries(results)}
+		team_mapping={Object.fromEntries(team_mapping)}
+		{code}
+		{capturedResponses}
+		origin={getFuizOrigin(code)}
+	/>
+{:else}
+	{const { index, count } = $derived(shown)}
 	{const gameInfo = $derived({
 		gameCode: code,
 		questionIndex: index,
 		questionTotalCount: count,
-		nextDisabled,
-		explanation: currentState.explanation
+		nextDisabled: !canAdvance,
+		explanation: shown.kind === 'Slide' && shown.slide.phase === 'Results' ? shown.slide.explanation : null
 	})}
-	{#if 'Leaderboard' in slide && index + 1 === count && hasWinner(slide.Leaderboard.current)}
-		<Podium
-			{onnext}
-			{onlock}
-			bind:bindableGameInfo
-			{gameInfo}
-			standings={slide.Leaderboard.current}
-		/>
-	{:else if 'Leaderboard' in slide}
-		<Leaderboard
-			{onnext}
-			{onlock}
-			bind:bindableGameInfo
-			{gameInfo}
-			current={slide.Leaderboard.current}
-			prior={slide.Leaderboard.prior}
-			leaves={closingPodium === undefined}
-		/>
-	{:else if 'MultipleChoice' in slide}
-		{const {
-			MultipleChoice: kind,
-			question,
-			media,
-			answers,
-			answered_count: answeredCount,
-			results
-		} = $derived(slide)}
-		{#if kind === 'SlideAnnouncement'}
+	{#if shown.kind === 'Leaderboard'}
+		{const { current, prior } = $derived(shown.leaderboard)}
+		{#if index + 1 === count && hasWinner(current)}
+			<Podium
+				{onnext}
+				{onlock}
+				bind:bindableGameInfo
+				{gameInfo}
+				standings={current}
+			/>
+		{:else}
+			<Leaderboard
+				{onnext}
+				{onlock}
+				bind:bindableGameInfo
+				{gameInfo}
+				{current}
+				{prior}
+				leaves={closingPodium === null}
+			/>
+		{/if}
+	{:else}
+		{const slide = $derived(shown.slide)}
+		{#if slide.phase === 'Announced'}
 			<SlideAnnouncement
 				{onnext}
 				{onlock}
 				bind:bindableGameInfo
 				{gameInfo}
-				questionType="MultipleChoice"
-				answerMode={slide.answer_mode}
-				pointsAwarded={slide.points_awarded ?? 0}
+				coming={slide.coming}
+				pointsAwarded={slide.points_awarded}
 			/>
-		{:else if kind === 'QuestionAnnouncement'}
+		{:else if slide.phase === 'Asked'}
 			<Question
 				{onnext}
 				{onlock}
 				bind:bindableGameInfo
-				{media}
 				{gameInfo}
+				media={slide.media}
 				timeStarted={initialTimer}
-				questionText={question || ''}
+				questionText={slide.question}
 			/>
-		{:else if kind === 'AnswersAnnouncement'}
-			<QuestionAnswers
+		{:else if slide.phase === 'Open'}
+			{const {
+				task,
+				answered_count: answeredCount,
+				asked: { question: questionText, media }
+			} = $derived(slide)}
+			{#if task.kind === 'MultipleChoice'}
+				<QuestionAnswers
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					answers={task.choices.map((choice, i) => (choice ? shownAnswer(choice, i) : undefined))}
+					timeLeft={timer}
+					timeStarted={initialTimer}
+					{answeredCount}
+					{media}
+				/>
+			{:else if task.kind === 'TypeAnswer'}
+				<FreeTextAnswers
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					mode="OpenEnded"
+					maxEntries={1}
+					timeLeft={timer}
+					timeStarted={initialTimer}
+					{answeredCount}
+					{media}
+				/>
+			{:else if task.kind === 'Order'}
+				<OrderAnswers
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					answers={task.items}
+					axis_labels={{ from: task.axis_labels.from ?? '', to: task.axis_labels.to ?? '' }}
+					timeLeft={timer}
+					timeStarted={initialTimer}
+					{answeredCount}
+					{media}
+				/>
+			{:else if task.kind === 'Slider'}
+				<SliderAnswers
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					range={task.range}
+					unit={task.unit}
+					timeLeft={timer}
+					timeStarted={initialTimer}
+					{answeredCount}
+					{media}
+				/>
+			{:else if task.kind === 'Scale'}
+				<ScaleAnswers
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					points={task.points}
+					labels={task.labels}
+					style={task.style}
+					timeLeft={timer}
+					timeStarted={initialTimer}
+					{answeredCount}
+					{media}
+				/>
+			{:else if task.kind === 'Poll'}
+				<PollAnswers
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					answers={task.choices.map(shownAnswer)}
+					timeLeft={timer}
+					timeStarted={initialTimer}
+					{answeredCount}
+					{media}
+				/>
+			{:else if task.kind === 'Pin'}
+				<PinAnswers
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					timeLeft={timer}
+					timeStarted={initialTimer}
+					{answeredCount}
+					{media}
+				/>
+			{:else if task.kind === 'FreeText'}
+				<FreeTextAnswers
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					mode={task.mode}
+					maxEntries={task.max_entries}
+					timeLeft={timer}
+					timeStarted={initialTimer}
+					{answeredCount}
+					{media}
+				/>
+			{:else if task.kind === 'Ideas'}
+				<BrainstormIdeas
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					ideas={task.ideas}
+					timeLeft={timer}
+					timeStarted={initialTimer}
+					{answeredCount}
+					{media}
+				/>
+			{:else}
+				<BrainstormVoting
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					ideas={task.ideas}
+					maxVotes={task.max_votes}
+					timeLeft={timer}
+					timeStarted={initialTimer}
+					{answeredCount}
+				/>
+			{/if}
+		{:else if slide.phase === 'Results'}
+			{const { outcome, asked: { question: questionText, media } } = $derived(slide)}
+			{#if outcome.kind === 'MultipleChoice'}
+				<QuestionStatistics
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					answers={outcome.choices.map(({ content, correct, count }, i) => ({
+						...shownAnswer(content, i),
+						correct,
+						count
+					}))}
+					answeredCount={outcome.answer_mode === 'MultipleAnswers' ? outcome.answered_count : null}
+					{media}
+				/>
+			{:else if outcome.kind === 'TypeAnswer'}
+				<TypeAnswerStatistics
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					caseSensitive={outcome.case_sensitive}
+					answers={outcome.answers}
+					results={outcome.results}
+					{media}
+				/>
+			{:else if outcome.kind === 'Order'}
+				<OrderStatistics
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					answers={outcome.items}
+					shown={outcome.shown}
+					results={outcome.results}
+					axis_labels={{ from: outcome.axis_labels.from ?? '', to: outcome.axis_labels.to ?? '' }}
+					{media}
+				/>
+			{:else if outcome.kind === 'Slider'}
+				<SliderStatistics
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					range={outcome.range}
+					unit={outcome.unit}
+					correct={outcome.correct}
+					tolerance={outcome.tolerance}
+					results={outcome.results}
+					{media}
+				/>
+			{:else if outcome.kind === 'Scale'}
+				<ScaleStatistics
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					points={outcome.points}
+					labels={outcome.labels}
+					style={outcome.style}
+					results={outcome.results}
+					{media}
+				/>
+			{:else if outcome.kind === 'Poll'}
+				<PollStatistics
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					answers={outcome.choices.map(shownAnswer)}
+					results={outcome.results}
+					{media}
+				/>
+			{:else if outcome.kind === 'Pin'}
+				<PinStatistics
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					correctShape={outcome.correct_area}
+					results={outcome.results ?? { pins: [], correct_count: null, total_count: 0 }}
+					{media}
+				/>
+			{:else if outcome.kind === 'FreeText'}
+				<FreeTextStatistics
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					mode={outcome.mode}
+					results={outcome.results ?? { entries: [], total_entries: 0, total_count: 0 }}
+					{media}
+				/>
+			{:else}
+				<BrainstormStatistics
+					{onnext}
+					{onlock}
+					bind:bindableGameInfo
+					{gameInfo}
+					{questionText}
+					results={outcome.results}
+					{media}
+				/>
+			{/if}
+		{:else}
+			<InfoSlideContent
 				{onnext}
 				{onlock}
 				bind:bindableGameInfo
 				{gameInfo}
-				questionText={question || ''}
-				answers={(answers || []).map((answer, i) => answer && shownAnswer(answer, i))}
+				title={slide.title}
+				body={slide.body}
+				media={slide.media}
 				timeLeft={timer}
 				timeStarted={initialTimer}
-				answeredCount={answeredCount || 0}
-				{media}
-			/>
-		{:else if kind === 'AnswersResults'}
-			<QuestionStatistics
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				answers={zip(answers || [], results || []).map(([answer, answerResult], i) => ({
-					text: '',
-					...(answer && shownAnswer(answer, i)),
-					count: answerResult.count,
-					correct: answerResult.correct
-				}))}
-				answeredCount={slide.answer_mode === 'MultipleAnswers' ? answeredCount : undefined}
-				{media}
 			/>
 		{/if}
-	{:else if 'TypeAnswer' in slide}
-		{const {
-			TypeAnswer: kind,
-			question,
-			media,
-			answers,
-			results,
-			case_sensitive: caseSensitive
-		} = $derived(slide)}
-		{#if kind === 'SlideAnnouncement'}
-			<SlideAnnouncement
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionType="TypeAnswer"
-				pointsAwarded={slide.points_awarded ?? 0}
-			/>
-		{:else if kind === 'QuestionAnnouncement' && !slide.accept_answers}
-			<Question
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{media}
-				{gameInfo}
-				timeStarted={initialTimer}
-				questionText={question || ''}
-			/>
-		{:else if kind === 'QuestionAnnouncement'}
-			<FreeTextAnswers
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				mode="OpenEnded"
-				maxEntries={1}
-				timeLeft={timer}
-				timeStarted={initialTimer}
-				answeredCount={slide.answered_count}
-				{media}
-			/>
-		{:else if kind === 'AnswersResults'}
-			<TypeAnswerStatistics
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				caseSensitive={caseSensitive ?? false}
-				questionText={question || ''}
-				answers={answers || []}
-				results={results || []}
-				{media}
-			/>
-		{/if}
-	{:else if 'Order' in slide}
-		{const { Order: kind, question, media, answers, results, axis_labels, answered_count } = $derived(slide)}
-		{#if kind === 'SlideAnnouncement'}
-			<SlideAnnouncement
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionType="Order"
-				pointsAwarded={slide.points_awarded ?? 0}
-			/>
-		{:else if kind === 'QuestionAnnouncement'}
-			<Question
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{media}
-				{gameInfo}
-				timeStarted={initialTimer}
-				questionText={question || ''}
-			/>
-		{:else if kind === 'AnswersAnnouncement'}
-			<OrderAnswers
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				answers={answers || []}
-				timeLeft={timer}
-				timeStarted={initialTimer}
-				answeredCount={answered_count}
-				{media}
-				axis_labels={{
-					from: axis_labels?.from || '',
-					to: axis_labels?.to || ''
-				}}
-			/>
-		{:else if kind === 'AnswersResults'}
-			<OrderStatistics
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				answers={answers || []}
-				shown={slide.shown}
-				results={results || [0, 0]}
-				axis_labels={{
-					from: axis_labels?.from || '',
-					to: axis_labels?.to || ''
-				}}
-				{media}
-			/>
-		{/if}
-	{:else if 'Slider' in slide}
-		{const { Slider: kind, question, media, range, unit, correct, tolerance, results } = $derived(slide)}
-		{#if kind === 'SlideAnnouncement'}
-			<SlideAnnouncement
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionType="Slider"
-				pointsAwarded={slide.points_awarded ?? 0}
-			/>
-		{:else if kind === 'QuestionAnnouncement'}
-			<Question
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{media}
-				{gameInfo}
-				timeStarted={initialTimer}
-				questionText={question || ''}
-			/>
-		{:else if kind === 'AnswersAnnouncement'}
-			<SliderAnswers
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				range={range ?? { min: 0, max: 100, step: 1 }}
-				{unit}
-				timeLeft={timer}
-				timeStarted={initialTimer}
-				answeredCount={slide.answered_count ?? 0}
-				{media}
-			/>
-		{:else if kind === 'AnswersResults'}
-			<SliderStatistics
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				range={range ?? { min: 0, max: 100, step: 1 }}
-				{unit}
-				correct={correct ?? 0}
-				tolerance={tolerance ?? 0}
-				results={results ?? {
-					distribution: [],
-					average: null,
-					correct_count: 0,
-					total_count: 0
-				}}
-				{media}
-			/>
-		{/if}
-	{:else if 'Scale' in slide}
-		{const { Scale: kind, question, media, points, labels, style, results } = $derived(slide)}
-		{#if kind === 'SlideAnnouncement'}
-			<SlideAnnouncement
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionType="Scale"
-				scaleStyle={style}
-				pointsAwarded={slide.points_awarded ?? 0}
-			/>
-		{:else if kind === 'QuestionAnnouncement'}
-			<Question
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{media}
-				{gameInfo}
-				timeStarted={initialTimer}
-				questionText={question || ''}
-			/>
-		{:else if kind === 'AnswersAnnouncement'}
-			<ScaleAnswers
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				points={points ?? []}
-				labels={labels ?? {}}
-				style={style ?? 'Agreement'}
-				timeLeft={timer}
-				timeStarted={initialTimer}
-				answeredCount={slide.answered_count ?? 0}
-				{media}
-			/>
-		{:else if kind === 'AnswersResults'}
-			<ScaleStatistics
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				points={points ?? []}
-				labels={labels ?? {}}
-				style={style ?? 'Agreement'}
-				results={results ?? { counts: [], average: null, total_count: 0, nps: null }}
-				{media}
-			/>
-		{/if}
-	{:else if 'Poll' in slide}
-		{const { Poll: kind, question, media, answers, results } = $derived(slide)}
-		{#if kind === 'SlideAnnouncement'}
-			<SlideAnnouncement
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionType="Poll"
-				pointsAwarded={slide.points_awarded ?? 0}
-			/>
-		{:else if kind === 'QuestionAnnouncement'}
-			<Question
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{media}
-				{gameInfo}
-				timeStarted={initialTimer}
-				questionText={question || ''}
-			/>
-		{:else if kind === 'AnswersAnnouncement'}
-			<PollAnswers
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				answers={(answers ?? []).map(shownAnswer)}
-				timeLeft={timer}
-				timeStarted={initialTimer}
-				answeredCount={slide.answered_count ?? 0}
-				{media}
-			/>
-		{:else if kind === 'AnswersResults'}
-			<PollStatistics
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				answers={(answers ?? []).map(shownAnswer)}
-				results={results ?? { counts: [], total_count: 0 }}
-				{media}
-			/>
-		{/if}
-	{:else if 'Pin' in slide}
-		{const { Pin: kind, question, media, correct_area, results, scored } = $derived(slide)}
-		{#if kind === 'SlideAnnouncement'}
-			<SlideAnnouncement
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionType="Pin"
-				{scored}
-				pointsAwarded={slide.points_awarded ?? 0}
-			/>
-		{:else if kind === 'QuestionAnnouncement'}
-			<Question
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{media}
-				{gameInfo}
-				timeStarted={initialTimer}
-				questionText={question || ''}
-			/>
-		{:else if kind === 'AnswersAnnouncement'}
-			<PinAnswers
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				{media}
-				timeLeft={timer}
-				timeStarted={initialTimer}
-				answeredCount={slide.answered_count ?? 0}
-			/>
-		{:else if kind === 'AnswersResults'}
-			<PinStatistics
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				{media}
-				correctShape={correct_area}
-				results={results ?? { pins: [], correct_count: null, total_count: 0 }}
-			/>
-		{/if}
-	{:else if 'FreeText' in slide}
-		{const { FreeText: kind, question, media, mode, results } = $derived(slide)}
-		{#if kind === 'SlideAnnouncement'}
-			<SlideAnnouncement
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionType="FreeText"
-				freeTextMode={mode}
-				pointsAwarded={slide.points_awarded ?? 0}
-			/>
-		{:else if kind === 'QuestionAnnouncement'}
-			<Question
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{media}
-				{gameInfo}
-				timeStarted={initialTimer}
-				questionText={question || ''}
-			/>
-		{:else if kind === 'AnswersAnnouncement'}
-			<FreeTextAnswers
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				mode={mode ?? 'WordCloud'}
-				maxEntries={slide.max_entries ?? 1}
-				timeLeft={timer}
-				timeStarted={initialTimer}
-				answeredCount={slide.answered_count ?? 0}
-				{media}
-			/>
-		{:else if kind === 'AnswersResults'}
-			<FreeTextStatistics
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				mode={mode ?? 'WordCloud'}
-				results={results ?? { entries: [], total_entries: 0, total_count: 0 }}
-				{media}
-			/>
-		{/if}
-	{:else if 'Brainstorm' in slide}
-		{const { Brainstorm: kind, question, media, ideas, results } = $derived(slide)}
-		{#if kind === 'SlideAnnouncement'}
-			<SlideAnnouncement
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionType="Brainstorm"
-				pointsAwarded={slide.points_awarded ?? 0}
-			/>
-		{:else if kind === 'QuestionAnnouncement'}
-			<Question
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{media}
-				{gameInfo}
-				timeStarted={initialTimer}
-				questionText={question || ''}
-			/>
-		{:else if kind === 'IdeasAnnouncement'}
-			<BrainstormIdeas
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				ideas={ideas ?? []}
-				timeLeft={timer}
-				timeStarted={initialTimer}
-				answeredCount={slide.answered_count ?? 0}
-				{media}
-			/>
-		{:else if kind === 'VotingAnnouncement'}
-			<BrainstormVoting
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				ideas={ideas ?? []}
-				maxVotes={slide.max_votes ?? 1}
-				timeLeft={timer}
-				timeStarted={initialTimer}
-				answeredCount={slide.answered_count ?? 0}
-			/>
-		{:else if kind === 'AnswersResults'}
-			<BrainstormStatistics
-				{onnext}
-				{onlock}
-				bind:bindableGameInfo
-				{gameInfo}
-				questionText={question || ''}
-				results={results ?? { ideas: [], voter_count: 0, contributor_count: 0 }}
-				{media}
-			/>
-		{/if}
-	{:else if 'InfoSlide' in slide}
-		<InfoSlideContent
-			{onnext}
-			{onlock}
-			bind:bindableGameInfo
-			{gameInfo}
-			title={slide.title ?? ''}
-			body={slide.body}
-			media={slide.media}
-			timeLeft={timer}
-			timeStarted={initialTimer}
-		/>
 	{/if}
 {/if}
 </Announcer>

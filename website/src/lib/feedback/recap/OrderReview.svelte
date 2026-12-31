@@ -18,7 +18,7 @@
 	}: {
 		items: PlacedItem[];
 		/** The colour and symbol each item had while it was being sorted, if that is known. */
-		symbols?: number[] | undefined;
+		symbols?: number[] | null;
 	} = $props();
 
 	const look = getLook();

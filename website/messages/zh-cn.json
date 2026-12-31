@@ -91,6 +91,7 @@
 	"you_were_kicked": "你已被移出问答",
 	"game_full": "该问答已满",
 	"game_locked": "该问答已锁定",
+	"cannot_run_game": "此浏览器无法运行游戏。请更新浏览器或换一个试试。",
 	"cannot_join": "你无法加入该问答",
 	"turn_on_music": "打开音乐",
 	"mute_music": "关闭音乐",

@@ -35,13 +35,13 @@
 		onpick,
 		ondraw
 	}: {
-		media: Media | undefined;
+		media: Media | null | undefined;
 		/** Everyone else's pins. */
 		pins?: PinPoint[];
 		/** The region that earns points, when the slide has one. */
-		shape?: PinShape | undefined;
+		shape?: PinShape | null;
 		/** This viewer's own pin, drawn prominently. */
-		myPin?: PinPoint | undefined;
+		myPin?: PinPoint | null;
 		/** Whether tapping the image places `myPin`. */
 		interactive?: boolean;
 		/** Whether to reveal the target. */
@@ -300,7 +300,7 @@
 
 	/** The pin under the finger, and where it was before, for a touch that becomes a zoom. */
 	let placing:
-		| { pointer: number; before: PinPoint | undefined; held: Held | undefined }
+		| { pointer: number; before: PinPoint | null | undefined; held: Held | undefined }
 		| undefined;
 
 	/** Where a pin was taken by its head: how far its tip is from the finger, and where that was. */
@@ -339,7 +339,7 @@
 		if (!placing) return;
 		const { before } = placing;
 		placing = undefined;
-		onpick?.(before);
+		onpick?.(before ?? undefined);
 	}
 
 	function handlePointerMove(event: PointerEvent) {

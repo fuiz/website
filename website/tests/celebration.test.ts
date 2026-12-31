@@ -8,7 +8,12 @@ function entries(...slides: (RecapVerdict | 'poll')[]): RecapEntry[] {
 		number: index + 1,
 		question: '',
 		graded: slide !== 'poll',
-		verdict: slide === 'poll' ? 'Recorded' : slide
+		verdict: slide === 'poll' ? 'Recorded' : slide,
+		answer: null,
+		correct_answer: null,
+		choices: null,
+		symbols: null,
+		points: null
 	}));
 }
 

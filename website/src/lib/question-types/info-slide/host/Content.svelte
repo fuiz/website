@@ -25,8 +25,8 @@
 		bindableGameInfo: BindableGameInfo;
 		gameInfo: SharedGameInfo;
 		title: string;
-		body: string | undefined;
-		media: Media | undefined;
+		body: string | null | undefined;
+		media: Media | null | undefined;
 		timeLeft: number | null;
 		timeStarted: number | null;
 		onlock?: (locked: boolean) => void;

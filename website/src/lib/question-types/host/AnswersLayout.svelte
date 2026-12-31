@@ -29,7 +29,7 @@
 		timeStarted: number | null;
 		/** Left out while it isn't known. */
 		answeredCount: number | undefined;
-		media: Media | undefined;
+		media: Media | null | undefined;
 		/** The text's scale when it doesn't fit at any size and the screen has to scroll. */
 		tooLong?: number | undefined;
 		/** The size of the smallest text to read, in em; see `shrinkToFit`. */
