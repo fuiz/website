@@ -560,7 +560,8 @@ export function handleOrderMessage(
 	}
 
 	if ('AnswersResults' in order) {
-		const { index, count, question, media, axis_labels, answers, results } = order.AnswersResults;
+		const { index, count, question, media, axis_labels, answers, shown, results } =
+			order.AnswersResults;
 		return {
 			newState: {
 				index: index ?? context.previousIndex,
@@ -572,6 +573,11 @@ export function handleOrderMessage(
 					question: question ?? previous_state?.question,
 					media: media ?? previous_state?.media,
 					answers,
+					shown:
+						shown ??
+						(previous_state?.Order === 'AnswersResults'
+							? previous_state.shown
+							: previous_state?.answers),
 					results,
 					answered: previous_state?.answered,
 					axis_labels: {

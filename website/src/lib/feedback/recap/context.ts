@@ -18,6 +18,8 @@ export type RecapEntry = {
 	explanation?: string;
 	/** What there was to pick from, added here when the question was seen on this phone. */
 	choices?: Choice[];
+	/** The colours and symbols the items of an order had, in the right order, added here too. */
+	symbols?: number[];
 	/** Whether the slide has a right answer. Polls and other opinion slides do not. */
 	graded: boolean;
 	verdict: RecapVerdict;

@@ -8,8 +8,9 @@
 	import Card from '$lib/ui/Card.svelte';
 	import { isolate } from '$lib/util';
 	import type { RecapVerdict } from './context';
+	import OrderReview from './OrderReview.svelte';
 	import RecapDot from './RecapDot.svelte';
-	import { type Choice, picks, replyParts } from './replyParts';
+	import { type Choice, type PlacedItem, picks, placedIn, replyParts } from './replyParts';
 	import { verdictLabel } from './verdict';
 
 	/**
@@ -27,6 +28,8 @@
 		correctAnswer,
 		explanation,
 		choices,
+		order,
+		symbols,
 		eyebrow,
 		question,
 		points,
@@ -43,6 +46,10 @@
 		explanation?: string | undefined;
 		/** What there was to pick from, where several could be. */
 		choices?: Choice[];
+		/** A wrong order, set against the right one. */
+		order?: PlacedItem[] | undefined;
+		/** The colours and symbols of its items. */
+		symbols?: number[] | undefined;
 		/** A quiet line above everything, like the question number. */
 		eyebrow?: string;
 		question?: string;
@@ -54,6 +61,13 @@
 
 	let showCorrect = $derived(
 		correctAnswer !== undefined && correctAnswer !== null && verdict !== 'Correct'
+	);
+
+	let placedItems = $derived(
+		order ??
+			(verdict === 'Incorrect' && typeof answer === 'string' && typeof correctAnswer === 'string'
+				? placedIn(answer, correctAnswer)
+				: undefined)
 	);
 
 	let parts = $derived(
@@ -94,7 +108,12 @@
 	{/if}
 	<!-- A missed slide has no answer to show, and some answers have no words,
 	     like a pin on a picture; the verdict says enough for both. -->
-	{#if verdict !== 'Unanswered' && answer !== undefined && answer !== null}
+	{#if placedItems}
+		{#if answeredBy !== undefined}
+			<div class="tag">{m.answer_from({ name: isolate(answeredBy) })}</div>
+		{/if}
+		<OrderReview items={placedItems} {symbols} />
+	{:else if verdict !== 'Unanswered' && answer !== undefined && answer !== null}
 		<div class="line">
 			<RecapDot {verdict} label={verdictLabel(verdict)} />
 			<div class="given" data-spoken>
@@ -113,7 +132,7 @@
 			</div>
 		</div>
 	{/if}
-	{#if showCorrect && correctAnswer}
+	{#if showCorrect && correctAnswer && !placedItems}
 		<div class="line" data-appear>
 			<RecapDot verdict="Correct" label={verdictLabel('Correct')} />
 			<div class="given" data-spoken>
@@ -194,11 +213,6 @@
 	/* Several accepted answers, one under the other. */
 	.value > :global(p + p) {
 		margin-block-start: 0.2em;
-	}
-
-	.value :global(ol) {
-		margin: 0;
-		padding-inline-start: 1.4em;
 	}
 
 	.explanation {

@@ -68,6 +68,7 @@
 			correctAnswer={entry.correct_answer}
 			explanation={entry.explanation}
 			choices={entry.choices}
+			symbols={entry.symbols}
 			points={entry.graded ? entry.points : undefined}
 			footer
 		/>

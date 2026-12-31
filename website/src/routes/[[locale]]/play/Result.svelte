@@ -3,6 +3,7 @@
 	import FeedbackSign from '$lib/feedback/FeedbackSign.svelte';
 	import { getRecap, type RecapVerdict } from '$lib/feedback/recap/context';
 	import RecapCard from '$lib/feedback/recap/RecapCard.svelte';
+	import type { PlacedItem } from '$lib/feedback/recap/replyParts';
 	import * as m from '$lib/paraglide/messages.js';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
 	import Formatted from '$lib/text/Formatted.svelte';
@@ -16,6 +17,8 @@
 		isExact = true,
 		children,
 		correctAnswer,
+		order,
+		symbols,
 		explanation
 	}: {
 		name: string;
@@ -30,6 +33,10 @@
 		children: Snippet;
 		/** What would have been right, shown only when the player wasn't, or not quite. */
 		correctAnswer?: Snippet;
+		/** Both at once, for a wrong order. */
+		order?: PlacedItem[] | undefined;
+		/** The colours and symbols of its items. */
+		symbols?: number[] | undefined;
 		/** Why that is right, if the host wrote it down. */
 		explanation?: string | undefined;
 	} = $props();
@@ -80,6 +87,8 @@
 					eyebrow={questionText}
 					answer={answered ? children : undefined}
 					{correctAnswer}
+					{order}
+					{symbols}
 					{explanation}
 				/>
 			{/if}

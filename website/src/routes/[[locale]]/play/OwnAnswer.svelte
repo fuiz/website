@@ -2,13 +2,13 @@
 	import { shownAnswer } from '$lib/answers';
 	import PinBoard from '$lib/game/PinBoard.svelte';
 	import { formatSliderValue } from '$lib/game/sliderFormat';
-	import { getTextDirection } from '$lib/paraglide/runtime';
 	import { isPinOnTarget } from '$lib/question-types/pin/shared/correctness';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import type { TextOrMedia } from '$lib/types';
 	import { isolate } from '$lib/util';
 	import type { State } from '.';
 	import AnswerTile from './AnswerTile.svelte';
+	import OrderTiles from './OrderTiles.svelte';
 
 	/**
 	 * What the player answered, looking the same while waiting for the others as in the results.
@@ -46,14 +46,7 @@
 {:else if 'TypeAnswer' in slide}
 	<span class="words" data-keep="mine">{slide.answered}</span>
 {:else if 'Order' in slide}
-	<!-- The numbers stay on the side of the page the list is on, whichever way the answers run. -->
-	<ol dir={getTextDirection()}>
-		{#each slide.answered ?? [] as item, index (index)}
-			<li data-keep="item-{index}">
-				<bdi class={{ 'in-place': isOver && slide.answers?.[index] === item }}><Formatted text={item} /></bdi>
-			</li>
-		{/each}
-	</ol>
+	<OrderTiles items={slide.answered ?? []} shown={isOver ? slide.shown : slide.answers} mine />
 {:else if 'Slider' in slide}
 	{#if slide.answered !== undefined}
 		<span class="words" data-keep="mine">
@@ -105,16 +98,6 @@
 	.tiles li {
 		display: flex;
 		max-width: 100%;
-	}
-
-	/* An item that was put right isn't crossed out with the others: a box like this doesn't take
-	   over the line. */
-	.in-place {
-		display: inline-block;
-		/* Beside its number from the first line on. */
-		vertical-align: top;
-		max-width: 100%;
-		font-weight: 600;
 	}
 
 	/* What moves needs a box of its own, with room around the words for the colour it had. */

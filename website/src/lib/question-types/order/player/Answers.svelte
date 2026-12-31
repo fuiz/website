@@ -216,13 +216,12 @@
 					{const symbol = $derived(symbolFor(look.symbols, item.id))}
 					<li
 						class={['item', { held: drag?.from === index }]}
-						data-keep="item-{index}"
 						style:translate={shifts ? `0 ${shifts[index]}px` : undefined}
 						animate:flip={{ duration: prefersReducedMotion.current ? 0 : 200 }}
 					>
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
 						<!-- The arrows beside it do the same from the keyboard. -->
-						<div class="tile" onpointerdown={(event) => grab(event, index)}>
+						<div class="tile" data-keep="answer-{item.id}" onpointerdown={(event) => grab(event, index)}>
 							<FancyButton active={false} palette={item.id} height="100%">
 								<span class="tile-content" data-spoken>
 									<span class="icon">

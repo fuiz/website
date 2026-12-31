@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { shownAnswer } from '$lib/answers';
 	import type { RecapEntry } from '$lib/feedback/recap/context';
+	import { placed } from '$lib/feedback/recap/replyParts';
 	import { formatSliderValue } from '$lib/game/sliderFormat';
-	import { getTextDirection } from '$lib/paraglide/runtime';
 	import { isMcqAnswerCorrect } from '$lib/question-types/mcq/shared/correctness';
+	import { symbolsFrom } from '$lib/question-types/order/shared/symbolsFrom';
 	import { isPinOnTarget } from '$lib/question-types/pin/shared/correctness';
 	import { isTypedAnswerCorrect } from '$lib/question-types/type-answer/shared';
 	import Formatted from '$lib/text/Formatted.svelte';
@@ -63,6 +64,7 @@
 		TypeAnswerQuestion,
 		AwaitPodium,
 		Leaderboard,
+		OrderTiles,
 		OwnAnswer,
 		AnswerTile,
 		Question,
@@ -189,7 +191,7 @@
 		</Result>
 	{/if}
 {:else if 'Order' in slide}
-	{const { Order: kind, question, answers, media, answered, axis_labels } = $derived(slide)}
+	{const { Order: kind, question, answers, media, answered, axis_labels, shown } = $derived(slide)}
 	{#if kind === 'SlideAnnouncement'}
 		<SlideAnnouncement {name} {score} questionType="Order" pointsAwarded={slide.points_awarded ?? 0} />
 	{:else if kind === 'QuestionAnnouncement'}
@@ -219,14 +221,12 @@
 			correct={answered === undefined || answers === undefined
 				? false
 				: answers.length === answered.length && zip(answers, answered).every(([a, b]) => a === b)}
+			order={answered && answers && placed(answered, answers)}
+			symbols={answers && symbolsFrom(shown, answers)}
 		>
 			{@render ownAnswerShown()}
 			{#snippet correctAnswer()}
-				<ol dir={getTextDirection()}>
-					{#each answers ?? [] as item, i (i)}
-						<li><bdi><Formatted text={item} /></bdi></li>
-					{/each}
-				</ol>
+				<OrderTiles items={answers ?? []} {shown} />
 			{/snippet}
 		</Result>
 	{/if}

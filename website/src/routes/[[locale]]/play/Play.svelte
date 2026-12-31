@@ -21,6 +21,7 @@
 	import { keepAwake } from '$lib/game/keepAwake';
 	import * as m from '$lib/paraglide/messages.js';
 	import { type Presentation, setPresentation } from '$lib/presentation.svelte';
+	import { symbolsFrom } from '$lib/question-types/order/shared/symbolsFrom';
 	import { setPlayerGame } from '$lib/question-types/player/game';
 	import { remembered } from '$lib/remembered';
 	import Formatted from '$lib/text/Formatted.svelte';
@@ -241,6 +242,14 @@
 			const answer = answers?.[i];
 			return { text: '', ...(answer && shownAnswer(answer, i)), correct };
 		});
+	}
+
+	/** The colours the items of an order had there. */
+	function symbolsOf(state: State | undefined, entry: RecapEntry): RecapEntry['symbols'] {
+		if (!state || !('Slide' in state) || state.index !== entry.index) return undefined;
+		if (!('Order' in state.Slide) || state.Slide.Order !== 'AnswersResults') return undefined;
+		const { answers, shown } = state.Slide;
+		return answers && symbolsFrom(shown, answers);
 	}
 
 	/** Adopts a handler's new state, if it produced one. */
@@ -503,13 +512,17 @@
 				}
 				if (result.newRecap !== undefined) {
 					const before = recapEntries;
-					recapEntries = result.newRecap.map((entry) => ({
-						...entry,
-						choices: before.find(({ index }) => index === entry.index)?.choices
-					}));
+					recapEntries = result.newRecap.map((entry) => {
+						const { choices, symbols } = before.find(({ index }) => index === entry.index) ?? {};
+						return { ...entry, choices, symbols };
+					});
 				}
 				if (result.recapEntry !== undefined) {
-					const entry = { ...result.recapEntry, choices: choicesOf(known, result.recapEntry) };
+					const entry = {
+						...result.recapEntry,
+						choices: choicesOf(known, result.recapEntry),
+						symbols: symbolsOf(known, result.recapEntry)
+					};
 					recapEntries = [
 						...recapEntries.filter((existing) => existing.index !== entry.index),
 						entry

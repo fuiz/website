@@ -189,6 +189,7 @@
 						correctAnswer={selected.correct_answer ??
 							(selected.graded && selectedSlide ? fullCorrectAnswer : undefined)}
 						choices={selected.choices ?? choicesOf(selectedSlide)}
+						symbols={selected.symbols}
 						explanation={selected.explanation}
 						points={selected.graded ? selected.points : undefined}
 						footer

@@ -20,6 +20,7 @@ export { default as AwaitPodium } from './AwaitPodium.svelte';
 export { default as ChooseTeammates } from './ChooseTeammates.svelte';
 export { default as FindTeam } from './FindTeam.svelte';
 export { default as Leaderboard } from './Leaderboard.svelte';
+export { default as OrderTiles } from './OrderTiles.svelte';
 export { default as OwnAnswer } from './OwnAnswer.svelte';
 export { default as Question } from './Question.svelte';
 export { default as Recorded } from './Recorded.svelte';

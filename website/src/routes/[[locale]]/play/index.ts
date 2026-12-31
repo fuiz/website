@@ -93,6 +93,8 @@ type SlideState =
 			question?: string;
 			media?: Media;
 			answers?: string[];
+			/** The order they were given in, once `answers` has the right one. */
+			shown?: string[];
 			results?: [number, number];
 			axis_labels?: {
 				from?: string;
@@ -418,6 +420,8 @@ export type OrderSlideIncomingMessage =
 				explanation?: string;
 				index?: number | null;
 				count?: number | null;
+				/** The order they were given to players in */
+				shown?: string[] | null;
 				question?: string | null;
 				media?: Media | null;
 				axis_labels?: {

@@ -184,7 +184,9 @@ export function answeredWith(
 		return { ...known, TypeAnswer: 'AnswersResults', answers } as SlideState;
 	}
 	if ('Order' in slide) {
-		return { ...known, Order: 'AnswersResults', answers: slide.Order.answers } as SlideState;
+		const shown = 'Order' in before ? before.answers : undefined;
+		const { answers } = slide.Order;
+		return { ...known, Order: 'AnswersResults', answers, shown } as SlideState;
 	}
 	if ('Slider' in slide) {
 		const { correct, tolerance } = slide.Slider;

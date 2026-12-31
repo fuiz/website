@@ -10,6 +10,7 @@
 	import { openedFrom } from '$lib/listPlace';
 	import Crumbs from '$lib/navigation/Crumbs.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import { symbolsFrom } from '$lib/question-types/order/shared/symbolsFrom';
 	import { setPractice } from '$lib/question-types/player/practice';
 	import type { IdlessFuizConfig } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
@@ -92,6 +93,10 @@
 		if (index === undefined || answer !== undefined) return;
 		answer = given;
 		latest = practiceEntry(config, index, given);
+		if (current && 'Order' in current.Slide) {
+			const { answers, shown } = current.Slide;
+			latest.symbols = answers && symbolsFrom(shown, answers);
+		}
 		// Nothing to be told about an opinion, so straight on
 		if (isOpinion(config.slides[index])) next();
 	}

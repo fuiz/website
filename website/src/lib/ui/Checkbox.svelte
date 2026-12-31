@@ -58,6 +58,7 @@
 	}
 
 	.box {
+		position: relative;
 		display: block;
 		height: 100%;
 		width: auto;
@@ -74,9 +75,10 @@
 		background: currentcolor;
 	}
 
+	/* Laid over the box: inside it, Safari makes the box as wide as a drawing without a size. */
 	.fill {
-		display: block;
-		height: 100%;
+		position: absolute;
+		inset: 0;
 		padding: 0.05em;
 		box-sizing: border-box;
 		color: var(--fill);
