@@ -63,8 +63,8 @@ Game limits from [settings.rs](game/logic/src/settings.rs) can be overridden wit
 
 CI publishes both servers as Docker images:
 
-- `registry.gitlab.com/fuiz/game-backend/fuiz-server`
-- `registry.gitlab.com/fuiz/game-backend/corkboard-server`
+- `registry.gitlab.com/fuiz/fuiz/fuiz-server`
+- `registry.gitlab.com/fuiz/fuiz/corkboard-server`
 
 [fuiz/self-hosted](https://gitlab.com/fuiz/self-hosted) runs them together with the website behind Caddy.
 

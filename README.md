@@ -4,7 +4,7 @@ Host live quizzes freely
 
 <img src="website/static/favicon.svg" width="128" height="128" alt="Fuiz icon">
 
-[![License](https://img.shields.io/gitlab/license/fuiz/website?style=for-the-badge)](LICENSE)
+[![License](https://img.shields.io/gitlab/license/fuiz/fuiz?style=for-the-badge)](LICENSE)
 
 Fuiz is at [fuiz.org](https://fuiz.org/). Its code is here, in two parts:
 

@@ -32,7 +32,7 @@
 			<div>{m.about_fuiz()}</div>
 		</div>
 	</Anchor>
-	<Anchor plain href="https://gitlab.com/fuiz/website">
+	<Anchor plain href="https://gitlab.com/fuiz/fuiz">
 		<div class="link">
 			<Balance height="1.15em" width="1.15em" aria-hidden="true" />
 			<!-- i18n-ignore -->

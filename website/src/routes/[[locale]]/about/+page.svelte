@@ -122,7 +122,7 @@
 						<Anchor href="https://gitlab.com/fuiz/self-hosted">{m.run_your_own()}</Anchor>
 					</li>
 					<li>
-						<Anchor href="https://gitlab.com/fuiz/website/-/graphs/main"
+						<Anchor href="https://gitlab.com/fuiz/fuiz/-/graphs/main"
 							>{m.all_contributors()}</Anchor
 						>
 					</li>
