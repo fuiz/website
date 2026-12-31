@@ -5,6 +5,7 @@
 	import ChevronLeft from '~icons/ui/chevron-left';
 	import ChevronRight from '~icons/ui/chevron-right';
 	import Search from '~icons/ui/search';
+	import FoundImage from './FoundImage.svelte';
 	import { fetchPicture, type PictureRequest } from './findPicture';
 	import { pictureRows } from './pictureRows';
 	import type { FoundPicture, FoundPictures } from './pictureSearch';
@@ -31,8 +32,8 @@
 	let found = $state.raw<FoundPictures & { words: string; page: number }>();
 	let loading = $state(false);
 	let failed = $state(false);
-	/** Some are no longer where they were */
-	let gone = $state.raw<FoundPicture[]>([]);
+	/** Which came and which didn't, of those that are no longer waited for */
+	let settled = $state.raw(new Map<FoundPicture, boolean>());
 	let last: AbortController | undefined;
 
 	export async function open(next: PictureRequest) {
@@ -70,7 +71,7 @@
 			if (!response.ok) throw new Error(`Failed to search: ${response.status}`);
 			const result: FoundPictures = await response.json();
 			if (last !== current) return;
-			gone = [];
+			settled = new Map();
 			found = { ...result, words: wanted, page };
 		} catch (error) {
 			if (last !== current || current.signal.aborted) return;
@@ -93,7 +94,15 @@
 	/** Stands in for pictures that are on their way */
 	const COMING = [1.5, 1.3, 0.8, 1.5, 1.5, 0.7, 1.8, 1.3, 1.3, 1.5, 1.5, 0.9];
 
-	let shown = $derived(found?.pictures.filter((picture) => !gone.includes(picture)) ?? []);
+	/**
+	 * Those that didn't come are left out once none is waited for: the others move up then, and
+	 * should do so only once, not under the hand of someone picking one.
+	 */
+	let shown = $derived.by(() => {
+		const pictures = found?.pictures ?? [];
+		if (!pictures.every((picture) => settled.has(picture))) return pictures;
+		return pictures.filter((picture) => settled.get(picture));
+	});
 	/** Very long and very tall ones lose a little, or they would leave the others no room */
 	const within = (shape: number) => Math.min(2.6, Math.max(0.6, shape));
 	const percent = (part: number) => `${part * 100}%`;
@@ -119,6 +128,7 @@
 				search(1);
 			}}
 		>
+			<Search height="1.1em" width="1.1em" aria-hidden="true" />
 			<input
 				bind:this={input}
 				type="search"
@@ -132,9 +142,12 @@
 					if (event.key === 'Enter' && composes(event)) event.preventDefault();
 				}}
 			/>
-			<button type="submit" aria-label={m.search()} title={m.search()}>
-				<Search height="1.15em" width="1.15em" />
-			</button>
+			<!-- Nothing is sent to another site until it is asked for, unlike other searches -->
+			{#if words.trim() && words.trim() !== found?.words}
+				<button type="submit" aria-label={m.search()} title={m.search()}>
+					<ChevronRight class="turn" height="1.3em" width="1.3em" />
+				</button>
+			{/if}
 		</form>
 		{#if suggestions.length}
 			<div class="suggestions">
@@ -174,11 +187,10 @@
 									aria-label={picture.title || m.find_image()}
 									onclick={() => pick(picture)}
 								>
-									<img
+									<FoundImage
 										src={picture.small}
-										referrerpolicy="origin"
-										alt=""
-										onerror={() => (gone = [...gone, picture])}
+										loaded={settled.get(picture) ?? false}
+										onsettle={(came) => (settled = new Map([...settled, [picture, came]]))}
 									/>
 									{#if picture.title}<span class="title"><bdi>{picture.title}</bdi></span>{/if}
 								</button>
@@ -263,9 +275,18 @@
 		display: flex;
 	}
 
+	/* As the other search fields are */
 	.search {
+		position: relative;
 		display: flex;
 		align-items: center;
+	}
+
+	.search > :global(svg) {
+		position: absolute;
+		inset-inline-start: 0.75em;
+		opacity: 0.68;
+		pointer-events: none;
 	}
 
 	.search:focus-within {
@@ -276,7 +297,8 @@
 		appearance: none;
 		flex: 1;
 		min-width: 0;
-		padding: 0.4em 0 0.4em 0.7em;
+		padding-block: 0.35em;
+		padding-inline: 2.3em 0.7em;
 		border: none;
 		outline: none;
 		background: none;
@@ -306,13 +328,17 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 2em;
-		height: 2em;
-		margin: 0.2em;
+		flex: none;
+		width: 1.6em;
+		height: 1.6em;
+		margin-inline-end: 0.25em;
 		padding: 0;
 		border-radius: 0.45em;
-		background: var(--on-surface);
-		color: var(--surface);
+		background: var(--hover);
+	}
+
+	.search button:hover {
+		background: var(--selected);
 	}
 
 	.suggestions {
@@ -395,14 +421,6 @@
 		outline: 3px solid var(--on-surface);
 	}
 
-	img {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
 	.title {
 		position: absolute;
 		inset: auto 0 0;
@@ -458,7 +476,7 @@
 		cursor: default;
 	}
 
-	.foot :global(.turn:dir(rtl)) {
+	:is(.foot, .search) :global(.turn:dir(rtl)) {
 		transform: scaleX(-1);
 	}
 </style>
