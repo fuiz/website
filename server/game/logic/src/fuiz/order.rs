@@ -6,6 +6,8 @@
 //! to match the correct ordering, and scoring is based on how close
 //! their arrangement is to the correct order.
 
+pub use fuiz_protocol::slides::order::Phase;
+use fuiz_protocol::slides::{Question, order as protocol};
 use std::time::Duration;
 
 use crate::tick::{Rng, Tick};
@@ -13,7 +15,7 @@ use crate::time::Timestamp;
 use garde::Validate;
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_with::DurationMilliSeconds;
 
 use crate::{
@@ -32,21 +34,6 @@ use super::{
     },
     media::Media,
 };
-
-/// Lifecycle phases for an order slide.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize, Deserialize)]
-#[repr(u8)]
-pub enum Phase {
-    /// Initial state before the slide has started.
-    #[default]
-    Unstarted,
-    /// Displaying the question without items to order.
-    Question,
-    /// Showing shuffled items and accepting player arrangements.
-    Answers,
-    /// Displaying results with the correct order and statistics.
-    AnswersResults,
-}
 
 impl super::common::Phase for Phase {
     fn next(self) -> Option<Self> {
@@ -72,6 +59,15 @@ pub struct AxisLabels {
     /// Label for the end/right end of the ordering axis
     #[garde(length(chars, max = ctx.order.max_label_length))]
     to: Option<String>,
+}
+
+impl<'a> From<&'a AxisLabels> for protocol::AxisLabels<&'a str> {
+    fn from(AxisLabels { from, to }: &'a AxisLabels) -> Self {
+        Self {
+            from: from.as_deref(),
+            to: to.as_deref(),
+        }
+    }
 }
 
 /// Configuration for an order question slide
@@ -166,139 +162,18 @@ impl SlideConfig {
     }
 }
 
-/// Messages sent to the listeners to update their pre-existing state with the slide state
-#[derive(Debug, Serialize, Clone)]
-pub enum UpdateMessage<'a> {
-    /// Announces the upcoming question's type and scoring before the question
-    /// itself is shown (the `Unstarted` phase). Players see an intro animation.
-    SlideAnnouncement {
-        /// Index of the current slide (0-based)
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Maximum points awarded for a correct answer
-        points_awarded: u64,
-        /// Duration of the intro before the question is shown, or `None` for
-        /// host-paced (the host must advance manually)
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Announcement of the question without its answers
-    QuestionAnnouncement {
-        /// Index of the slide (0-indexing)
-        index: usize,
-        /// Total count of slides
-        count: usize,
-        /// Question text (i.e. what's being asked)
-        question: &'a str,
-        /// Accompanying media
-        media: Option<&'a Media>,
-        /// Time before answers will be released, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Announcement of the question with its answers
-    AnswersAnnouncement {
-        /// Labels for the axis
-        axis_labels: &'a AxisLabels,
-        /// Answers in a shuffled order
-        answers: &'a [String],
-        /// Time where players can answer the question, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// (HOST ONLY): Number of players who answered the question
-    AnswersCount(usize),
-    /// Results of the game including correct answers and statistics of how many they got chosen
-    AnswersResults {
-        /// Correct answers
-        answers: &'a [String],
-        /// Statistics of how many players got it right and wrong
-        results: (usize, usize),
-        /// Why the right answer is right, absent when the host wrote nothing
-        #[serde(skip_serializing_if = "Option::is_none")]
-        explanation: Option<&'a str>,
-    },
-}
+/// What is new, for those who follow the slide.
+pub type UpdateMessage<'a> = protocol::UpdateMessage<&'a str>;
+
+/// All there is to the slide, for those who have just connected.
+pub type SyncMessage<'a> = protocol::SyncMessage<&'a str>;
 
 /// Scheduled phase-transition alarm for order slides.
 pub type AlarmMessage = ProceedFromSlideIntoSlide<Phase>;
 
-/// Messages sent to the listeners who lack preexisting state to synchronize their state.
-///
-/// See [`UpdateMessage`] for explaination of these fields.
-#[derive(Debug, Serialize, Clone)]
-pub enum SyncMessage<'a> {
-    /// Synchronizes the slide-announcement intro phase (`Unstarted`)
-    SlideAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Maximum points awarded for a correct answer
-        points_awarded: u64,
-        /// Duration of the intro before the question is shown, or `None` for
-        /// host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Announcement of the question without its answers
-    QuestionAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// Optional media content accompanying the question
-        media: Option<&'a Media>,
-        /// Remaining time for the question to be displayed without its answers, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Announcement of the question with its answers
-    AnswersAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// Labels for the ordering axis
-        axis_labels: &'a AxisLabels,
-        /// Optional media content accompanying the question
-        media: Option<&'a Media>,
-        /// Items to be ordered in shuffled arrangement
-        answers: &'a [String],
-        /// Time where players can answer the question, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Number of players who have answered so far
-        answered_count: usize,
-    },
-    /// Results of the game including correct answers and statistics of how many they got chosen
-    AnswersResults {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text that was asked
-        question: &'a str,
-        /// Labels for the ordering axis
-        axis_labels: &'a AxisLabels,
-        /// Optional media content that accompanied the question
-        media: Option<&'a Media>,
-        /// Items in the correct order
-        answers: &'a [String],
-        /// Items in the order they were dealt, which is what the screens colour
-        /// them by
-        shown: &'a [String],
-        /// Statistics: (correct_count, incorrect_count)
-        results: (usize, usize),
-        /// Why the right answer is right, absent when the host wrote nothing
-        #[serde(skip_serializing_if = "Option::is_none")]
-        explanation: Option<&'a str>,
-    },
+/// Items as they are in messages.
+fn texts(items: &[String]) -> Vec<&str> {
+    items.iter().map(String::as_str).collect()
 }
 
 impl_slide_core!(State, Phase);
@@ -353,7 +228,7 @@ impl AnswerHandler<Vec<String>> for State {
             let correct_count = self.correct_count();
             watchers.announce(
                 &UpdateMessage::AnswersResults {
-                    answers: &self.config.answers,
+                    answers: texts(&self.config.answers),
                     results: (correct_count, self.user_answers.len() - correct_count),
                     explanation: self.config.explanation.as_deref(),
                 }
@@ -388,13 +263,13 @@ impl PhasedSlide<Vec<String>> for State {
                 self.start_timer_at(tick.now());
 
                 watchers.announce(
-                    &UpdateMessage::QuestionAnnouncement {
+                    &UpdateMessage::QuestionAnnouncement(Question {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref(),
+                        media: self.config.media.as_ref().map(Into::into),
                         duration: self.config.introduce_question,
-                    }
+                    })
                     .into(),
                     &tunnel_finder,
                 );
@@ -440,8 +315,8 @@ impl PhasedSlide<Vec<String>> for State {
 
                 watchers.announce(
                     &UpdateMessage::AnswersAnnouncement {
-                        axis_labels: &self.config.axis_labels,
-                        answers: &self.shuffled_answers,
+                        axis_labels: (&self.config.axis_labels).into(),
+                        answers: texts(&self.shuffled_answers),
                         duration: self.config.time_limit,
                     }
                     .into(),
@@ -584,23 +459,23 @@ impl State {
                     .introduce_slide
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
             },
-            Phase::Question => SyncMessage::QuestionAnnouncement {
+            Phase::Question => SyncMessage::QuestionAnnouncement(Question {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .introduce_question
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
-            },
+            }),
             Phase::Answers => SyncMessage::AnswersAnnouncement {
                 index,
                 count,
                 question: &self.config.title,
-                axis_labels: &self.config.axis_labels,
-                media: self.config.media.as_ref(),
-                answers: &self.shuffled_answers,
+                axis_labels: (&self.config.axis_labels).into(),
+                media: self.config.media.as_ref().map(Into::into),
+                answers: texts(&self.shuffled_answers),
                 duration: self
                     .config
                     .time_limit
@@ -611,10 +486,10 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                axis_labels: &self.config.axis_labels,
-                media: self.config.media.as_ref(),
-                answers: &self.config.answers,
-                shown: &self.shuffled_answers,
+                axis_labels: (&self.config.axis_labels).into(),
+                media: self.config.media.as_ref().map(Into::into),
+                answers: texts(&self.config.answers),
+                shown: texts(&self.shuffled_answers),
                 results: {
                     let correct_count = self.correct_count();
                     (correct_count, self.user_answers.len() - correct_count)

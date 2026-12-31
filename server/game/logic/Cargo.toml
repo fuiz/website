@@ -18,6 +18,8 @@ serializable = []
 [dependencies]
 # Configuration
 figment = { version = "0.10", optional = true } # Composable configuration library
+fuiz-protocol = { path = "../protocol" } # What is said to and by the apps
+
 # Core serialization and data structures
 enum-map = { version = "3", features = [
     "serde",

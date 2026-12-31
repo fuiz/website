@@ -8,10 +8,18 @@
 use std::fmt::Debug;
 use std::time::Duration;
 
+pub use fuiz_protocol::{
+    HostScreen, IncomingGhostMessage, IncomingHostMessage, IncomingMessage, IncomingPlayerMessage,
+    IncomingUnassignedMessage,
+    game::{AutoAdvanceStatus, JoinError, MetainfoMessage, NextAdvance},
+    slides::SlidePosition,
+};
 use garde::Validate;
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use serde_with::DurationMilliSeconds;
+
+use fuiz_protocol::game as protocol;
 
 use crate::tick::Tick;
 use crate::{
@@ -145,29 +153,6 @@ struct PendingAutoAdvance {
     delay: Duration,
 }
 
-/// Auto-advance as the host's controls show it.
-#[derive(Debug, Clone, Copy, Serialize)]
-pub struct AutoAdvanceStatus {
-    /// Whether auto-advance is on.
-    running: bool,
-    /// The advance counting down on the current screen, if any.
-    next: Option<NextAdvance>,
-}
-
-/// A countdown to an automatic "Next", for [`AutoAdvanceStatus`].
-#[derive(Debug, Clone, Copy, Serialize)]
-pub struct NextAdvance {
-    /// The screen being advanced past. The host compares it against its own
-    /// screen, so a countdown never shows on a screen it doesn't belong to.
-    screen: HostScreen,
-    /// Time left before the game advances.
-    #[serde(with = "serde_with::As::<DurationMilliSeconds<u64>>")]
-    remaining: Duration,
-    /// The full length of the countdown.
-    #[serde(with = "serde_with::As::<DurationMilliSeconds<u64>>")]
-    delay: Duration,
-}
-
 /// Alarm that advances a host-paced screen once its [`AutoAdvance`] delay
 /// runs out: a "Next" the game issues to itself.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -221,6 +206,35 @@ pub struct Presentation {
     #[garde(custom(|value: &Option<String>, _| validate_presentation_value(value.as_deref())))]
     pub symbols: Option<String>,
 }
+
+impl<'a> From<&'a Presentation> for protocol::Presentation<&'a str> {
+    fn from(Presentation { symbols }: &'a Presentation) -> Self {
+        Self {
+            symbols: symbols.as_deref(),
+        }
+    }
+}
+
+/// What is new about the game, for those who are in it.
+pub type UpdateMessage<'a> = protocol::UpdateMessage<&'a str, &'a Fuiz, &'a Options>;
+
+/// All there is to the game, for those who have just connected.
+pub type SyncMessage<'a> = protocol::SyncMessage<&'a str, &'a Fuiz, &'a Options>;
+
+/// How the game went, for the end of it.
+pub type SummaryMessage<'a> = protocol::SummaryMessage<&'a Fuiz, &'a Options>;
+
+/// The scores and what they were before.
+pub type LeaderboardMessage<'a> = protocol::LeaderboardMessage<&'a str>;
+
+/// What one player answered.
+pub type PlayerResponse<'a> = protocol::PlayerResponse<&'a str>;
+
+/// Who is in one team.
+pub type TeamRoster<'a> = protocol::TeamRoster<&'a str>;
+
+/// One of a team.
+pub type TeamMember<'a> = protocol::TeamMember<&'a str>;
 
 /// Global configuration options for the game session
 ///
@@ -350,259 +364,14 @@ impl Debug for Game {
     }
 }
 
-/// Messages received from different types of participants
-///
-/// This enum categorizes incoming messages based on the sender's role,
-/// ensuring that only appropriate messages are processed from each
-/// participant type.
-#[derive(Debug, Deserialize, Serialize, Clone)]
-pub enum IncomingMessage {
-    /// Messages from disconnected clients trying to reconnect
-    Ghost(IncomingGhostMessage),
-    /// Messages from the game host
-    Host(IncomingHostMessage),
-    /// Messages from unassigned connections (not yet players)
-    Unassigned(IncomingUnassignedMessage),
-    /// Messages from active players
-    Player(IncomingPlayerMessage),
-}
-
-impl IncomingMessage {
-    /// Validates that a message matches the sender's participant type
-    ///
-    /// This ensures that participants can only send messages appropriate
-    /// for their current role in the game session.
-    ///
-    /// # Arguments
-    ///
-    /// * `sender_kind` - The type of participant sending the message
-    ///
-    /// # Returns
-    ///
-    /// `true` if the message type matches the sender type, `false` otherwise
-    fn follows(&self, sender_kind: ValueKind) -> bool {
-        matches!(
-            (self, sender_kind),
-            (IncomingMessage::Host(_), ValueKind::Host)
-                | (IncomingMessage::Player(_), ValueKind::Player)
-                | (IncomingMessage::Unassigned(_), ValueKind::Unassigned)
-        )
-    }
-}
-
-/// Messages that can be sent by active players
-#[derive(Debug, Deserialize, Serialize, Clone)]
-pub enum IncomingPlayerMessage {
-    /// Answer selected by index (for single-answer multiple choice questions)
-    IndexAnswer(usize),
-    /// Multiple answers selected by indices (for multi-answer multiple choice questions)
-    IndexArrayAnswer(Vec<usize>),
-    /// Text answer submitted (for type answer questions)
-    StringAnswer(String),
-    /// Array of strings submitted (for order, word cloud and brainstorm questions)
-    StringArrayAnswer(Vec<String>),
-    /// A numeric value submitted (for slider and scale questions)
-    NumberAnswer(f64),
-    /// A point on the slide's image, normalised to `0.0..=1.0` on both axes
-    /// (for pin answer and drop pin questions)
-    PointAnswer {
-        /// Horizontal position as a fraction of the image width.
-        x: f64,
-        /// Vertical position as a fraction of the image height.
-        y: f64,
-    },
-    /// Substring search for a teammate. Sent while the player is on the
-    /// preference-mode picker; the server resolves matches and responds with
-    /// either [`UpdateMessage::TeammateSelected`] or
-    /// [`UpdateMessage::TeammateSuggestions`].
-    SearchTeammate(String),
-    /// Remove an exact name from the player's selected-teammates list.
-    DeselectTeammate(String),
-}
-
-/// Messages that can be sent by unassigned connections
-#[derive(Debug, Deserialize, Serialize, Clone)]
-pub enum IncomingUnassignedMessage {
-    /// Request to set a specific name and become a player
-    NameRequest(String),
-}
-
-/// Messages that can be sent by disconnected clients trying to reconnect
-#[derive(Debug, Deserialize, Serialize, Clone)]
-pub enum IncomingGhostMessage {
-    /// Request a new ID assignment
-    DemandId,
-    /// Attempt to reclaim a specific existing ID
-    ClaimId(Id),
-}
-
-/// The host-facing screen a "Next" command was issued from.
-///
-/// Echoed back by the client so the server can ignore a stale "Next", e.g.
-/// an impatient double-click made before the new screen rendered, which would
-/// otherwise advance the slide twice (the answering window getting skipped).
-/// A "Next" is acted on only when its screen still matches the live game state
-/// (see [`Game::current_host_screen`]).
-#[derive(Debug, Deserialize, Serialize, Clone, Copy, PartialEq, Eq)]
-pub enum HostScreen {
-    /// Pre-game lobby (waiting screen or team display).
-    Lobby,
-    /// A question slide, tagged with the slide's own phase. Each slide type
-    /// carries its own [`Phase`](crate::fuiz::common::Phase) so question types
-    /// are free to define their phases independently.
-    Slide(SlidePosition),
-    /// The post-question leaderboard for the slide at `index`.
-    Leaderboard {
-        /// Index of the slide whose leaderboard is shown.
-        index: usize,
-    },
-    /// The final summary screen.
-    Summary,
-}
-
-/// A slide's host-facing position: its index plus its own phase. One variant
-/// per question type, mirroring [`AlarmMessage`] so each type keeps its own
-/// `Phase` rather than collapsing into a shared enum.
-#[derive(Debug, Deserialize, Serialize, Clone, Copy, PartialEq, Eq)]
-pub enum SlidePosition {
-    /// A multiple-choice slide at `index` showing `phase`.
-    MultipleChoice {
-        /// Index of the slide being shown.
-        index: usize,
-        /// The slide's current phase.
-        phase: multiple_choice::Phase,
-    },
-    /// A type-answer slide at `index` showing `phase`.
-    TypeAnswer {
-        /// Index of the slide being shown.
-        index: usize,
-        /// The slide's current phase.
-        phase: type_answer::Phase,
-    },
-    /// An order slide at `index` showing `phase`.
-    Order {
-        /// Index of the slide being shown.
-        index: usize,
-        /// The slide's current phase.
-        phase: order::Phase,
-    },
-    /// A slider slide at `index` showing `phase`.
-    Slider {
-        /// Index of the slide being shown.
-        index: usize,
-        /// The slide's current phase.
-        phase: slider::Phase,
-    },
-    /// A scale slide at `index` showing `phase`.
-    Scale {
-        /// Index of the slide being shown.
-        index: usize,
-        /// The slide's current phase.
-        phase: scale::Phase,
-    },
-    /// A poll slide at `index` showing `phase`.
-    Poll {
-        /// Index of the slide being shown.
-        index: usize,
-        /// The slide's current phase.
-        phase: poll::Phase,
-    },
-    /// A pin slide at `index` showing `phase`.
-    Pin {
-        /// Index of the slide being shown.
-        index: usize,
-        /// The slide's current phase.
-        phase: pin::Phase,
-    },
-    /// A free-text slide at `index` showing `phase`.
-    FreeText {
-        /// Index of the slide being shown.
-        index: usize,
-        /// The slide's current phase.
-        phase: free_text::Phase,
-    },
-    /// A brainstorm slide at `index` showing `phase`.
-    Brainstorm {
-        /// Index of the slide being shown.
-        index: usize,
-        /// The slide's current phase.
-        phase: brainstorm::Phase,
-    },
-    /// An info slide at `index` showing `phase`.
-    InfoSlide {
-        /// Index of the slide being shown.
-        index: usize,
-        /// The slide's current phase.
-        phase: info_slide::Phase,
-    },
-}
-
-/// Messages that can be sent by the game host
-#[derive(Debug, Deserialize, Serialize, Clone)]
-pub enum IncomingHostMessage {
-    /// Advance the screen identified by `HostScreen` to the next phase/slide.
-    /// Carries the host's current screen so a stale duplicate is ignored.
-    Next(HostScreen),
-    /// Jump to a specific slide by index
-    Index(usize),
-    /// Lock or unlock the game to new participants
-    Lock(bool),
-    /// Switch auto-advance on (`true`) or off (`false`). Holds until switched
-    /// again; the host's own "Next" keeps working either way.
-    AutoAdvance(bool),
-    /// Remove a player by their assigned name. Their watcher is dropped, so a
-    /// reconnect comes back as a fresh unnamed participant rather than the
-    /// kicked one.
-    Kick(String),
-    /// Ask for who answered the current slide and what they said.
-    ///
-    /// Pulled rather than pushed, so the traffic stays on the host's own socket
-    /// and off every player's. The host asks once per results screen, because
-    /// the join between names and answers is only available while the slide is
-    /// still up, and the end-of-game response log needs every slide's answers.
-    RequestResponses,
-    /// Ask who is on each team.
-    ///
-    /// Pulled for the same reason as [`Self::RequestResponses`], and pulled
-    /// repeatedly rather than sent once: teams keep changing after they form,
-    /// as late joiners are dealt onto them and kicked players drop off.
-    RequestTeamRosters,
-    /// End the quiz early: everyone goes to the final results, covering the
-    /// questions whose answers were shown. A question still under way is dropped.
-    End,
-}
-
-/// One player's answer to the current slide, for the host's response list.
-#[derive(Debug, Serialize, Clone)]
-pub struct PlayerResponse<'a> {
-    /// The player's name.
-    pub name: &'a str,
-    /// What they answered, phrased by the slide that asked.
-    pub answer: String,
-    /// In a brainstorm, `answer` holds the votes, or the ideas of someone who
-    /// didn't vote. This has both, each under its own name.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub brainstorm: Option<crate::fuiz::brainstorm::TakenPart>,
-}
-
-/// One team's membership, for the host's roster view.
-#[derive(Debug, Serialize, Clone)]
-pub struct TeamRoster<'a> {
-    /// The team's name.
-    pub name: &'a str,
-    /// Its members, in the order they take turns.
-    pub members: Vec<TeamMember<'a>>,
-}
-
-/// One member of a team, for [`TeamRoster`].
-#[derive(Debug, Serialize, Clone)]
-pub struct TeamMember<'a> {
-    /// The player's name.
-    pub name: &'a str,
-    /// Whether they currently hold a socket. A member who drops stays on the
-    /// roster, so the host sees a team playing short rather than a team that
-    /// silently shrank.
-    pub connected: bool,
+/// Whether a message is one that this kind of participant can send.
+fn may_send(sender: ValueKind, message: &IncomingMessage) -> bool {
+    matches!(
+        (message, sender),
+        (IncomingMessage::Host(_), ValueKind::Host)
+            | (IncomingMessage::Player(_), ValueKind::Player)
+            | (IncomingMessage::Unassigned(_), ValueKind::Unassigned)
+    )
 }
 
 /// Outcome of a reconnection attempt via [`Game::update_session`].
@@ -617,212 +386,6 @@ pub enum Reconnect {
     Reclaimed,
     /// No watcher held this id; the caller should admit a fresh participant.
     NotFound,
-}
-
-/// Update messages sent to participants about game state changes
-///
-/// These messages inform participants about changes that affect their
-/// view or interaction with the game.
-#[derive(Debug, Serialize, Clone)]
-pub enum UpdateMessage<'a> {
-    /// Assign a unique ID to a participant
-    IdAssign(Id),
-    /// A player joined the waiting screen; host-only incremental event.
-    /// Carries just the one name, not a full `WaitingScreen` roster.
-    PlayerJoined(&'a str),
-    /// A player left the waiting screen; host-only incremental event.
-    PlayerLeft(&'a str),
-    /// Sent to a participant just before they are forcibly removed by the host
-    Kicked,
-    /// Sent just before the connection is closed because the participant could
-    /// not join: the game is locked or at maximum players. The client should
-    /// surface the reason and stop reconnecting.
-    CannotJoin(watcher::Error),
-    /// Update the team display screen with every team name
-    TeamDisplay(Vec<&'a str>),
-    /// (HOST ONLY): who answered the current slide, and what they answered.
-    /// Sent in reply to [`IncomingHostMessage::RequestResponses`].
-    ///
-    /// Every answer on file, never a sample: this backs the end-of-game response
-    /// export, where a dropped row is a missing answer rather than a longer
-    /// screen. One entry per player bounds it.
-    PlayerResponses(Vec<PlayerResponse<'a>>),
-    /// (HOST ONLY): auto-advance was switched, or a countdown started.
-    AutoAdvance(AutoAdvanceStatus),
-    /// (HOST ONLY): who is on each team, and which of them are still connected.
-    /// Sent in reply to [`IncomingHostMessage::RequestTeamRosters`].
-    TeamRosters(Vec<TeamRoster<'a>>),
-    /// Prompt the participant to choose a name
-    NameChoose,
-    /// Confirm a name assignment
-    NameAssign(&'a str),
-    /// Report an error with name validation
-    NameError(names::Error),
-    /// Send leaderboard information
-    Leaderboard {
-        /// The leaderboard data to display
-        leaderboard: LeaderboardMessage<'a>,
-    },
-    /// Send individual score information
-    Score {
-        /// The player's score information
-        score: Option<ScoreMessage>,
-    },
-    /// Send game summary information
-    Summary(SummaryMessage<'a>),
-    /// Inform player to find a team (team games only)
-    FindTeam(&'a str),
-    /// (PLAYER ONLY): the names of the others on the player's team, sent ahead
-    /// of [`UpdateMessage::FindTeam`].
-    Teammates(Vec<&'a str>),
-    /// Confirm a teammate was added to the player's selection (response to
-    /// [`IncomingPlayerMessage::SearchTeammate`] when exactly one match found).
-    TeammateSelected {
-        /// The matched player's full name.
-        name: &'a str,
-    },
-    /// Disambiguation list of up to five names matching the query (response to
-    /// [`IncomingPlayerMessage::SearchTeammate`] when 0 or 2+ matches).
-    TeammateSuggestions {
-        /// Up to five candidate names, alphabetically sorted.
-        suggestions: Vec<&'a str>,
-    },
-    /// Confirm a teammate was removed (response to
-    /// [`IncomingPlayerMessage::DeselectTeammate`]).
-    TeammateDeselected {
-        /// The removed name.
-        name: &'a str,
-    },
-    /// (PLAYER ONLY): the slide that just finished, for the player's recap.
-    RecapEntry(RecapEntry<'a>),
-}
-
-/// Sync messages sent to participants to synchronize their view with game state
-///
-/// These messages are sent when participants connect or when their view
-/// needs to be completely synchronized with the current game state.
-#[derive(Debug, Serialize, Clone)]
-pub enum SyncMessage<'a> {
-    /// (HOST ONLY) Sync the lobby with every player's name, in join order.
-    /// Incremental updates flow via [`UpdateMessage::PlayerJoined`] /
-    /// [`UpdateMessage::PlayerLeft`].
-    WaitingScreen(Vec<&'a str>),
-    /// Sync the lobby for everyone else, who are shown how many have joined but
-    /// not who: names reach the host alone, the same as `PlayerJoined` does.
-    WaitingCount(usize),
-    /// Sync team display screen with every team name
-    TeamDisplay(Vec<&'a str>),
-    /// Sync leaderboard view with position information
-    Leaderboard {
-        /// Current slide index
-        index: usize,
-        /// Total number of slides
-        count: usize,
-        /// The leaderboard data to display
-        leaderboard: LeaderboardMessage<'a>,
-    },
-    /// Sync individual score view with position information
-    Score {
-        /// Current slide index
-        index: usize,
-        /// Total number of slides
-        count: usize,
-        /// The player's score information
-        score: Option<ScoreMessage>,
-    },
-    /// Sync metadata about the game state
-    Metainfo(MetainfoMessage),
-    /// How the game looks. Sent before anything else, to everyone, so that no
-    /// screen is drawn without it.
-    Presentation(&'a Presentation),
-    /// Sync game summary information
-    Summary(SummaryMessage<'a>),
-    /// Participant is not allowed to join
-    NotAllowed,
-    /// Sync team finding information
-    FindTeam(&'a str),
-    /// Sync the preference-mode teammate picker.
-    TeammatePicker {
-        /// Maximum number of teammates this player may select.
-        max_selection: usize,
-        /// Names this player has already selected.
-        selected: Vec<&'a str>,
-    },
-    /// (PLAYER ONLY): every finished slide, for the player's recap.
-    Recap(Vec<RecapEntry<'a>>),
-}
-
-/// Summary information sent at the end of the game
-///
-/// This enum provides different views of the game results depending
-/// on whether the recipient is a player or the host.
-///
-/// `config` is borrowed from the live `Game` so that broadcasting the summary
-/// to every recipient doesn't deep-clone the entire slide list per send.
-#[derive(Debug, Serialize, Clone)]
-pub enum SummaryMessage<'a> {
-    /// Summary for individual players
-    Player {
-        /// Player's final score information
-        score: Option<ScoreMessage>,
-        /// Points earned on each question
-        points: Vec<u64>,
-        /// The game configuration that was played
-        config: &'a Fuiz,
-    },
-    /// Summary for the game host with detailed statistics
-    Host {
-        /// Statistics for each question: (correct_count, total_count)
-        stats: Vec<(usize, usize)>,
-        /// Total number of players who participated
-        player_count: usize,
-        /// Final results: (name, points) for all players
-        results: Vec<(String, Vec<u64>)>,
-        /// Team composition mapping: (team_name, \[player_names\])
-        team_mapping: Vec<(String, Vec<String>)>,
-        /// The game configuration that was played
-        config: &'a Fuiz,
-        /// Game options that were used
-        options: &'a Options,
-    },
-}
-
-/// Metadata information about the game state
-///
-/// This provides contextual information that participants need
-/// to understand their current status and available actions.
-#[derive(Debug, Serialize, Clone)]
-pub enum MetainfoMessage {
-    /// Information for the game host
-    Host {
-        /// Whether the game is locked to new participants
-        locked: bool,
-        /// Whether this is a team game. Sent on every host sync because
-        /// `TeamDisplay` only reaches the host while that screen is up, which
-        /// leaves a host who reloaded mid-game with no other way to tell.
-        teams: bool,
-        /// Whether auto-advance is on, and the countdown on this screen.
-        auto_advance: AutoAdvanceStatus,
-    },
-    /// Information for players
-    Player {
-        /// Player's current total score
-        score: u64,
-        /// Whether answers will be shown after questions
-        show_answers: bool,
-    },
-}
-
-/// Leaderboard data structure for display
-///
-/// Contains both current standings and previous round standings
-/// for comparison and ranking visualization.
-#[derive(Debug, Serialize, Clone)]
-pub struct LeaderboardMessage<'a> {
-    /// Current leaderboard standings, whole and in descending score order
-    pub current: Vec<(&'a str, u64)>,
-    /// Previous round's standings for comparison
-    pub prior: Vec<(&'a str, u64)>,
 }
 
 // Convenience methods
@@ -1421,7 +984,7 @@ impl Game {
     /// Tells a participant how the game looks, ahead of their first screen.
     fn send_presentation<F: TunnelFinder>(&self, watcher: Id, tunnel_finder: F) {
         Watchers::send_state(
-            &SyncMessage::Presentation(&self.options.presentation).into(),
+            &SyncMessage::Presentation((&self.options.presentation).into()).into(),
             watcher,
             tunnel_finder,
         );
@@ -1751,7 +1314,7 @@ impl Game {
             return;
         };
 
-        if !message.follows(watcher_kind) {
+        if !may_send(watcher_kind, &message) {
             return;
         }
 
@@ -1790,7 +1353,7 @@ impl Game {
             // the lock, so it needs telling like anyone who arrives after it.
             IncomingMessage::Unassigned(_) if self.locked => {
                 Watchers::send_message(
-                    &UpdateMessage::CannotJoin(watcher::Error::Locked).into(),
+                    &UpdateMessage::CannotJoin(JoinError::Locked).into(),
                     watcher_id,
                     tunnel_finder,
                 );
@@ -1835,7 +1398,7 @@ impl Game {
                 if self.options.random_names.is_none() =>
             {
                 if let Err(e) = self.assign_player_name(watcher_id, &s, tick.now(), &tunnel_finder) {
-                    Watchers::send_message(&UpdateMessage::NameError(e).into(), watcher_id, tunnel_finder);
+                    Watchers::send_message(&UpdateMessage::NameError(e.into()).into(), watcher_id, tunnel_finder);
                 }
             }
             IncomingMessage::Player(IncomingPlayerMessage::SearchTeammate(query)) => {
@@ -2430,7 +1993,7 @@ impl Game {
             }
             Value::Unassigned if self.locked => {
                 Watchers::send_message(
-                    &UpdateMessage::CannotJoin(watcher::Error::Locked).into(),
+                    &UpdateMessage::CannotJoin(JoinError::Locked).into(),
                     watcher_id,
                     tunnel_finder,
                 );
@@ -2955,22 +2518,22 @@ mod tests {
     }
 
     #[test]
-    fn test_incoming_message_follows() {
+    fn test_who_may_send_a_message() {
         // Test IncomingMessage::follows method
         let host_msg = IncomingMessage::Host(IncomingHostMessage::Next(HostScreen::Lobby));
-        assert!(host_msg.follows(crate::watcher::ValueKind::Host));
-        assert!(!host_msg.follows(crate::watcher::ValueKind::Player));
-        assert!(!host_msg.follows(crate::watcher::ValueKind::Unassigned));
+        assert!(may_send(crate::watcher::ValueKind::Host, &host_msg));
+        assert!(!may_send(crate::watcher::ValueKind::Player, &host_msg));
+        assert!(!may_send(crate::watcher::ValueKind::Unassigned, &host_msg));
 
         let player_msg = IncomingMessage::Player(IncomingPlayerMessage::IndexAnswer(0));
-        assert!(player_msg.follows(crate::watcher::ValueKind::Player));
-        assert!(!player_msg.follows(crate::watcher::ValueKind::Host));
-        assert!(!player_msg.follows(crate::watcher::ValueKind::Unassigned));
+        assert!(may_send(crate::watcher::ValueKind::Player, &player_msg));
+        assert!(!may_send(crate::watcher::ValueKind::Host, &player_msg));
+        assert!(!may_send(crate::watcher::ValueKind::Unassigned, &player_msg));
 
         let unassigned_msg = IncomingMessage::Unassigned(IncomingUnassignedMessage::NameRequest("test".to_string()));
-        assert!(unassigned_msg.follows(crate::watcher::ValueKind::Unassigned));
-        assert!(!unassigned_msg.follows(crate::watcher::ValueKind::Host));
-        assert!(!unassigned_msg.follows(crate::watcher::ValueKind::Player));
+        assert!(may_send(crate::watcher::ValueKind::Unassigned, &unassigned_msg));
+        assert!(!may_send(crate::watcher::ValueKind::Host, &unassigned_msg));
+        assert!(!may_send(crate::watcher::ValueKind::Player, &unassigned_msg));
     }
 
     #[test]
@@ -4219,7 +3782,7 @@ mod tests {
     #[test]
     fn test_update_message_serialization() {
         // Test various UpdateMessage variants
-        let id_assign = UpdateMessage::IdAssign(crate::watcher::Id::new());
+        let id_assign = UpdateMessage::IdAssign(crate::watcher::Id::new().into());
         let json = serde_json::to_string(&id_assign).unwrap();
         assert!(json.contains("IdAssign"));
 
@@ -4919,7 +4482,7 @@ mod tests {
         // This test ensures the enum variants exist and can be constructed
         assert!(matches!(ghost_msg, IncomingMessage::Ghost(_)));
 
-        let claim_msg = IncomingMessage::Ghost(IncomingGhostMessage::ClaimId(crate::watcher::Id::new()));
+        let claim_msg = IncomingMessage::Ghost(IncomingGhostMessage::ClaimId(crate::watcher::Id::new().into()));
         assert!(matches!(claim_msg, IncomingMessage::Ghost(_)));
     }
 
@@ -5172,11 +4735,8 @@ mod tests {
 
         // Test state message for slide state
         let state_msg = game.state_message(test_now(), player_id, crate::watcher::ValueKind::Player, tunnel_finder);
-        // The message will be one of the slide-specific sync messages (MultipleChoice, TypeAnswer, or Order)
-        assert!(matches!(
-            state_msg,
-            crate::SyncMessage::MultipleChoice(_) | crate::SyncMessage::TypeAnswer(_) | crate::SyncMessage::Order(_)
-        ));
+        // The message will be one of the slide-specific sync messages of whichever kind it is
+        assert!(matches!(state_msg, crate::SyncMessage::Slide(_)));
     }
 
     #[test]

@@ -539,7 +539,7 @@ fn replay_handles_ghost_reconnects() {
     session.record(Event::Rejoined(player));
     session.record(Event::Received(
         player,
-        IncomingMessage::Ghost(IncomingGhostMessage::ClaimId(player)),
+        IncomingMessage::Ghost(IncomingGhostMessage::ClaimId(player.into())),
     ));
 
     let rebuilt = session.rebuild(quiz(1), options(), host);

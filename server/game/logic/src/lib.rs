@@ -27,65 +27,11 @@ pub mod time;
 pub mod wal;
 pub mod watcher;
 
-/// Messages sent to synchronize state between players and hosts
-///
-/// This enum represents all possible synchronization messages that can be
-/// sent to keep game state consistent across all connected clients.
-#[derive(Debug, Serialize, Clone, derive_more::From)]
-pub enum SyncMessage<'a> {
-    /// General game synchronization messages
-    Game(game::SyncMessage<'a>),
-    /// Multiple choice question synchronization
-    MultipleChoice(fuiz::multiple_choice::SyncMessage<'a>),
-    /// Type answer question synchronization
-    TypeAnswer(fuiz::type_answer::SyncMessage<'a>),
-    /// Order question synchronization
-    Order(fuiz::order::SyncMessage<'a>),
-    /// Slider question synchronization
-    Slider(fuiz::slider::SyncMessage<'a>),
-    /// Scale (agreement / NPS) question synchronization
-    Scale(fuiz::scale::SyncMessage<'a>),
-    /// Poll synchronization
-    Poll(fuiz::poll::SyncMessage<'a>),
-    /// Pin (pin answer / drop pin) question synchronization
-    Pin(fuiz::pin::SyncMessage<'a>),
-    /// Free-text (word cloud / open ended) question synchronization
-    FreeText(fuiz::free_text::SyncMessage<'a>),
-    /// Brainstorm synchronization
-    Brainstorm(fuiz::brainstorm::SyncMessage<'a>),
-    /// Info slide synchronization
-    InfoSlide(fuiz::info_slide::SyncMessage<'a>),
-}
+/// Everything there is to what is on screen, for whoever has just connected.
+pub type SyncMessage<'a> = fuiz_protocol::SyncMessage<&'a str, &'a fuiz::config::Fuiz, &'a game::Options>;
 
-/// Messages sent to update specific aspects of the game state
-///
-/// Update messages are used to notify clients about changes that affect
-/// their local view of the game, such as score updates or new questions.
-#[derive(Debug, Serialize, Clone, derive_more::From)]
-pub enum UpdateMessage<'a> {
-    /// General game update messages
-    Game(game::UpdateMessage<'a>),
-    /// Multiple choice question updates
-    MultipleChoice(fuiz::multiple_choice::UpdateMessage<'a>),
-    /// Type answer question updates
-    TypeAnswer(fuiz::type_answer::UpdateMessage<'a>),
-    /// Order question updates
-    Order(fuiz::order::UpdateMessage<'a>),
-    /// Slider question updates
-    Slider(fuiz::slider::UpdateMessage<'a>),
-    /// Scale (agreement / NPS) question updates
-    Scale(fuiz::scale::UpdateMessage<'a>),
-    /// Poll updates
-    Poll(fuiz::poll::UpdateMessage<'a>),
-    /// Pin (pin answer / drop pin) question updates
-    Pin(fuiz::pin::UpdateMessage<'a>),
-    /// Free-text (word cloud / open ended) question updates
-    FreeText(fuiz::free_text::UpdateMessage<'a>),
-    /// Brainstorm updates
-    Brainstorm(fuiz::brainstorm::UpdateMessage<'a>),
-    /// Info slide updates
-    InfoSlide(fuiz::info_slide::UpdateMessage<'a>),
-}
+/// Something new, for everyone who was there already.
+pub type UpdateMessage<'a> = fuiz_protocol::UpdateMessage<&'a str, &'a fuiz::config::Fuiz, &'a game::Options>;
 
 /// Alarm messages for timed events in different question types
 ///

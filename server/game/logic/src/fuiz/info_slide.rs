@@ -8,6 +8,8 @@
 //! Nothing is scored, but the slide still records a zero for every player when
 //! it ends so per-slide point arrays stay aligned with the slide indices.
 
+use fuiz_protocol::slides::info_slide as protocol;
+pub use fuiz_protocol::slides::info_slide::Phase;
 use std::time::Duration;
 
 use garde::Validate;
@@ -33,17 +35,6 @@ use super::{
     },
     media::Media,
 };
-
-/// Lifecycle phases for an info slide.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize, Deserialize)]
-#[repr(u8)]
-pub enum Phase {
-    /// Initial state before the slide has been shown.
-    #[default]
-    Unstarted,
-    /// The slide is on screen. Terminal: the next step leaves the slide.
-    Content,
-}
 
 impl super::common::Phase for Phase {
     fn next(self) -> Option<Self> {
@@ -102,52 +93,14 @@ impl SlideConfig {
     }
 }
 
-/// Messages sent to listeners to update their pre-existing info-slide state.
-#[derive(Debug, Serialize, Clone)]
-pub enum UpdateMessage<'a> {
-    /// Puts the slide on screen
-    ContentAnnouncement {
-        /// Index of the current slide (0-based)
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The heading shown at the top of the slide
-        title: &'a str,
-        /// Body copy shown under the heading
-        body: Option<&'a str>,
-        /// Accompanying media
-        media: Option<&'a Media>,
-        /// Time before the game moves on, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-}
+/// What is new, for those who follow the slide.
+pub type UpdateMessage<'a> = protocol::UpdateMessage<&'a str>;
+
+/// All there is to the slide, for those who have just connected.
+pub type SyncMessage<'a> = protocol::SyncMessage<&'a str>;
 
 /// Scheduled advance alarm for info slides.
 pub type AlarmMessage = ProceedFromSlideIntoSlide<Phase>;
-
-/// Messages sent to listeners who lack pre-existing info-slide state.
-///
-/// See [`UpdateMessage`] for an explanation of these fields.
-#[derive(Debug, Serialize, Clone)]
-pub enum SyncMessage<'a> {
-    /// Synchronizes the on-screen slide
-    ContentAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The heading shown at the top of the slide
-        title: &'a str,
-        /// Body copy shown under the heading
-        body: Option<&'a str>,
-        /// Accompanying media
-        media: Option<&'a Media>,
-        /// Remaining time before the game moves on, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-}
 
 impl_slide_core!(State, Phase);
 
@@ -226,7 +179,7 @@ impl PhasedSlide<()> for State {
                         count,
                         title: &self.config.title,
                         body: self.config.body.as_deref(),
-                        media: self.config.media.as_ref(),
+                        media: self.config.media.as_ref().map(Into::into),
                         duration: self.config.duration,
                     }
                     .into(),
@@ -284,7 +237,7 @@ impl State {
             count,
             title: &self.config.title,
             body: self.config.body.as_deref(),
-            media: self.config.media.as_ref(),
+            media: self.config.media.as_ref().map(Into::into),
             duration: match self.state() {
                 // Not on screen yet, so the full duration is still ahead.
                 Phase::Unstarted => self.config.duration,

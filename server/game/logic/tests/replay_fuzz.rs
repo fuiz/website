@@ -396,7 +396,7 @@ fn run(seed: u64, steps: usize) -> Result<Vec<u8>, String> {
                 None => continue,
             },
             32..34 => match pick(&mut rng, &known) {
-                Some(id) => Event::Received(id, IncomingMessage::Ghost(IncomingGhostMessage::ClaimId(id))),
+                Some(id) => Event::Received(id, IncomingMessage::Ghost(IncomingGhostMessage::ClaimId(id.into()))),
                 None => continue,
             },
             34..60 => match pick(&mut rng, &players) {

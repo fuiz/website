@@ -179,7 +179,7 @@ impl Game {
     /// the game turned them away.
     async fn admit(&self, event: Event, session: &WebSocketTunnel) -> Result<()> {
         if let Some(Err(error)) = self.record(event).await? {
-            session.send_message(&game::UpdateMessage::CannotJoin(error).into());
+            session.send_message(&game::UpdateMessage::CannotJoin(error.into()).into());
             session.close_tunnel();
         }
 
@@ -423,7 +423,7 @@ impl DurableObject for Game {
                         close_connections_with_tag_except_one(&self.state, &watcher_id, &ws);
                         let session = WebSocketTunnel(ws);
 
-                        session.send_message(&game::UpdateMessage::IdAssign(watcher_id).into());
+                        session.send_message(&game::UpdateMessage::IdAssign(watcher_id.into()).into());
 
                         self.admit(Event::Joined(watcher_id), &session).await?;
 
@@ -436,7 +436,7 @@ impl DurableObject for Game {
 
                         let session = WebSocketTunnel(ws);
 
-                        session.send_message(&game::UpdateMessage::IdAssign(watcher_id).into());
+                        session.send_message(&game::UpdateMessage::IdAssign(watcher_id.into()).into());
 
                         self.admit(Event::Rejoined(watcher_id), &session).await?;
                     }
@@ -463,12 +463,13 @@ impl DurableObject for Game {
                 // reclaiming it and handing out a fresh one. That lookup reads
                 // game state the log does not carry, so the branch is resolved
                 // here and only the resulting event is recorded.
-                let known = matches!(ghost_message, game::IncomingGhostMessage::ClaimId(id)
-                    if self.borrow_game().is_some_and(|game| game.watchers.has_watcher(id)));
+                let known = match ghost_message {
+                    game::IncomingGhostMessage::ClaimId(id) => Some(watcher::Id::from(id))
+                        .filter(|id| self.borrow_game().is_some_and(|game| game.watchers.has_watcher(*id))),
+                    game::IncomingGhostMessage::DemandId => None,
+                };
 
-                if let game::IncomingGhostMessage::ClaimId(id) = ghost_message
-                    && known
-                {
+                if let Some(id) = known {
                     close_connections_with_tag(&self.state, &id);
                     ws.serialize_attachment(id)?;
 
@@ -480,7 +481,7 @@ impl DurableObject for Game {
                     ws.serialize_attachment(new_id)?;
 
                     let session = WebSocketTunnel(ws);
-                    session.send_message(&game::UpdateMessage::IdAssign(new_id).into());
+                    session.send_message(&game::UpdateMessage::IdAssign(new_id.into()).into());
 
                     self.admit(Event::Joined(new_id), &session).await?;
                 }

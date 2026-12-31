@@ -10,6 +10,8 @@
 //!
 //! Both collect opinions, so no answer is correct and no points are awarded.
 
+pub use fuiz_protocol::slides::free_text::{EntryCount, Mode, Phase, Results};
+use fuiz_protocol::slides::{Question, free_text as protocol};
 use std::time::Duration;
 
 use garde::Validate;
@@ -39,21 +41,6 @@ use super::{
     media::Media,
 };
 
-/// Lifecycle phases for a free-text slide.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize, Deserialize)]
-#[repr(u8)]
-pub enum Phase {
-    /// Initial state before the slide has started.
-    #[default]
-    Unstarted,
-    /// Displaying the question without the input.
-    Question,
-    /// Accepting entries from players.
-    Answers,
-    /// Displaying the collected entries.
-    AnswersResults,
-}
-
 impl super::common::Phase for Phase {
     fn next(self) -> Option<Self> {
         match self {
@@ -63,16 +50,6 @@ impl super::common::Phase for Phase {
             Self::AnswersResults => None,
         }
     }
-}
-
-/// Which flavour of free-text collection this slide runs.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Mode {
-    /// Short entries piled into a word cloud, matched case-insensitively.
-    #[default]
-    WordCloud,
-    /// Longer responses listed verbatim.
-    OpenEnded,
 }
 
 /// Configuration for a free-text slide
@@ -156,159 +133,14 @@ impl SlideConfig {
     }
 }
 
-/// One collected entry and how many players said it.
-#[derive(Debug, Clone, Serialize)]
-pub struct EntryCount {
-    /// The entry as it will be displayed.
-    pub text: String,
-    /// How many players submitted it.
-    pub count: usize,
-}
+/// What is new, for those who follow the slide.
+pub type UpdateMessage<'a> = protocol::UpdateMessage<&'a str>;
 
-/// Aggregated results for a free-text slide.
-#[derive(Debug, Clone, Serialize)]
-pub struct Results {
-    /// Distinct entries, most frequent first.
-    pub entries: Vec<EntryCount>,
-    /// Total number of entries submitted, before deduplication.
-    pub total_entries: usize,
-    /// Number of players who submitted at least one entry.
-    pub total_count: usize,
-}
-
-/// Messages sent to listeners to update their pre-existing free-text state.
-#[derive(Debug, Serialize, Clone)]
-pub enum UpdateMessage<'a> {
-    /// Announces the upcoming question's type and scoring (the `Unstarted` phase).
-    SlideAnnouncement {
-        /// Index of the current slide (0-based)
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Points awarded (zero for opinion slides)
-        points_awarded: u64,
-        /// Duration of the intro, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Which flavour of collection is coming up
-        mode: Mode,
-    },
-    /// Announces the question without the input
-    QuestionAnnouncement {
-        /// Index of the current slide (0-based)
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// Optional media content accompanying the question
-        media: Option<&'a Media>,
-        /// Time before the input appears, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Opens the submission window
-    AnswersAnnouncement {
-        /// Time before submission closes, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Which flavour of collection this is
-        mode: Mode,
-        /// How many entries a single player may submit
-        max_entries: usize,
-        /// Maximum length of a single entry
-        max_entry_length: usize,
-    },
-    /// (HOST ONLY) Reports the number of players who have submitted
-    AnswersCount(usize),
-    /// Shows the collected entries
-    AnswersResults {
-        /// Which flavour of collection this was
-        mode: Mode,
-        /// Every distinct entry, for the host's screen. Absent for everyone
-        /// else, who are shown only that their own answer was recorded.
-        results: Option<Results>,
-    },
-}
+/// All there is to the slide, for those who have just connected.
+pub type SyncMessage<'a> = protocol::SyncMessage<&'a str>;
 
 /// Scheduled phase-transition alarm for free-text slides.
 pub type AlarmMessage = ProceedFromSlideIntoSlide<Phase>;
-
-/// Messages sent to listeners who lack pre-existing free-text state.
-///
-/// See [`UpdateMessage`] for an explanation of these fields.
-#[derive(Debug, Serialize, Clone)]
-pub enum SyncMessage<'a> {
-    /// Synchronizes the slide-announcement intro phase (`Unstarted`)
-    SlideAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Points awarded (zero for opinion slides)
-        points_awarded: u64,
-        /// Remaining intro time, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Which flavour of collection is coming up
-        mode: Mode,
-    },
-    /// Synchronizes the question announcement phase
-    QuestionAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// Optional media content accompanying the question
-        media: Option<&'a Media>,
-        /// Remaining time before the input appears, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Synchronizes the submission phase
-    AnswersAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// Optional media content accompanying the question
-        media: Option<&'a Media>,
-        /// Remaining submission time, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Which flavour of collection this is
-        mode: Mode,
-        /// How many entries a single player may submit
-        max_entries: usize,
-        /// Maximum length of a single entry
-        max_entry_length: usize,
-        /// Number of players who have already submitted
-        answered_count: usize,
-        /// (PLAYER ONLY): what this player has put in, absent until they have
-        #[serde(skip_serializing_if = "Option::is_none")]
-        own_entries: Option<&'a [String]>,
-    },
-    /// Synchronizes the results phase
-    AnswersResults {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text that was asked
-        question: &'a str,
-        /// Optional media content that accompanied the question
-        media: Option<&'a Media>,
-        /// Which flavour of collection this was
-        mode: Mode,
-        /// Every distinct entry, for the host's screen. Absent for everyone
-        /// else, who are shown only that their own answer was recorded.
-        results: Option<Results>,
-    },
-}
 
 impl_slide_core!(State, Phase);
 
@@ -420,13 +252,13 @@ impl PhasedSlide<Vec<String>> for State {
                 // that opens the input carries neither, so a zero-length
                 // intro must not be allowed to swallow it.
                 watchers.announce(
-                    &UpdateMessage::QuestionAnnouncement {
+                    &UpdateMessage::QuestionAnnouncement(Question {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref(),
+                        media: self.config.media.as_ref().map(Into::into),
                         duration: self.config.introduce_question,
-                    }
+                    })
                     .into(),
                     &tunnel_finder,
                 );
@@ -608,21 +440,21 @@ impl State {
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
                 mode: self.config.mode,
             },
-            Phase::Question => SyncMessage::QuestionAnnouncement {
+            Phase::Question => SyncMessage::QuestionAnnouncement(Question {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .introduce_question
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
-            },
+            }),
             Phase::Answers => SyncMessage::AnswersAnnouncement {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .time_limit
@@ -634,13 +466,13 @@ impl State {
                 own_entries: self
                     .user_answers
                     .get(&watcher_id)
-                    .map(|(entries, _)| entries.as_slice()),
+                    .map(|(entries, _)| entries.iter().map(String::as_str).collect()),
             },
             Phase::AnswersResults => SyncMessage::AnswersResults {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 mode: self.config.mode,
                 results: matches!(watcher_kind, ValueKind::Host).then(|| self.results()),
             },

@@ -191,10 +191,10 @@ async fn watch(
                     match (watcher_id, message) {
                         (None, IncomingMessage::Ghost(request)) => {
                             let id = match request {
-                                IncomingGhostMessage::ClaimId(id) => id,
+                                IncomingGhostMessage::ClaimId(id) => id.into(),
                                 IncomingGhostMessage::DemandId => {
                                     let id = Id::from_rng(&mut tick::SecureRng);
-                                    session.send_message(&UpdateMessage::IdAssign(id).into());
+                                    session.send_message(&UpdateMessage::IdAssign(id.into()).into());
                                     id
                                 }
                             };
@@ -205,7 +205,7 @@ async fn watch(
                             match data.game_manager.attach(game_id, id, &session) {
                                 Err(_) => break,
                                 Ok(Err(error)) => {
-                                    session.send_message(&UpdateMessage::CannotJoin(error).into());
+                                    session.send_message(&UpdateMessage::CannotJoin(error.into()).into());
                                     session.clone().close();
                                 }
                                 Ok(Ok(())) => {}

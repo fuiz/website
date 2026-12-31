@@ -879,7 +879,7 @@ mod tests {
             // Unit-test shim: pick any existing variant so the type checks;
             // the test asserts on the dispatcher via `send_answers_count`
             // override below, not by inspecting the constructed message.
-            crate::UpdateMessage::Game(crate::game::UpdateMessage::IdAssign(Id::new()))
+            crate::UpdateMessage::Game(crate::game::UpdateMessage::IdAssign(Id::new().into()))
         }
         fn send_answers_count<F: TunnelFinder>(&self, count: usize, _watchers: &Watchers, _tunnel_finder: F) {
             self.last_count_tick.set(Some(count));

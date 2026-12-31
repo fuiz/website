@@ -42,24 +42,15 @@ pub enum TextOrMedia {
     Text(#[garde(length(chars, max = ctx.answer_text.max_length))] String),
 }
 
-/// Borrowed view of [`TextOrMedia`] for outgoing messages.
-///
-/// Constructed via [`TextOrMedia::as_ref`]. Serialises identically to
-/// [`TextOrMedia`] (the variant tags and contents are the same), but holds
-/// references into the slide config rather than owning copies.
-#[derive(Debug, Serialize, Clone, Copy)]
-pub enum TextOrMediaRef<'a> {
-    /// Media content (images, etc.)
-    Media(&'a Media),
-    /// Plain text content
-    Text(&'a str),
-}
+/// Borrowed view of [`TextOrMedia`] for outgoing messages, from
+/// [`TextOrMedia::as_ref`].
+pub type TextOrMediaRef<'a> = fuiz_protocol::TextOrMedia<&'a str>;
 
 impl TextOrMedia {
     /// Returns a borrowed view of this value for use in outgoing messages.
     pub fn as_ref(&self) -> TextOrMediaRef<'_> {
         match self {
-            Self::Media(m) => TextOrMediaRef::Media(m),
+            Self::Media(m) => TextOrMediaRef::Media(m.into()),
             Self::Text(t) => TextOrMediaRef::Text(t),
         }
     }
@@ -480,24 +471,18 @@ impl SlideState {
         count: usize,
     ) -> SyncMessage<'_> {
         match self {
-            Self::MultipleChoice(s) => SyncMessage::MultipleChoice(s.state_message(
-                now,
-                watcher_id,
-                watcher_kind,
-                team_manager,
-                tunnel_finder,
-                index,
-                count,
-            )),
-            Self::TypeAnswer(s) => SyncMessage::TypeAnswer(s.state_message(now, watcher_kind, index, count)),
-            Self::Order(s) => SyncMessage::Order(s.state_message(now, index, count)),
-            Self::Slider(s) => SyncMessage::Slider(s.state_message(now, index, count)),
-            Self::Scale(s) => SyncMessage::Scale(s.state_message(now, index, count)),
-            Self::Poll(s) => SyncMessage::Poll(s.state_message(now, index, count)),
-            Self::Pin(s) => SyncMessage::Pin(s.state_message(now, watcher_kind, index, count)),
-            Self::FreeText(s) => SyncMessage::FreeText(s.state_message(now, watcher_id, watcher_kind, index, count)),
-            Self::Brainstorm(s) => SyncMessage::Brainstorm(s.state_message(now, watcher_id, index, count)),
-            Self::InfoSlide(s) => SyncMessage::InfoSlide(s.state_message(now, index, count)),
+            Self::MultipleChoice(s) => s
+                .state_message(now, watcher_id, watcher_kind, team_manager, tunnel_finder, index, count)
+                .into(),
+            Self::TypeAnswer(s) => s.state_message(now, watcher_kind, index, count).into(),
+            Self::Order(s) => s.state_message(now, index, count).into(),
+            Self::Slider(s) => s.state_message(now, index, count).into(),
+            Self::Scale(s) => s.state_message(now, index, count).into(),
+            Self::Poll(s) => s.state_message(now, index, count).into(),
+            Self::Pin(s) => s.state_message(now, watcher_kind, index, count).into(),
+            Self::FreeText(s) => s.state_message(now, watcher_id, watcher_kind, index, count).into(),
+            Self::Brainstorm(s) => s.state_message(now, watcher_id, index, count).into(),
+            Self::InfoSlide(s) => s.state_message(now, index, count).into(),
         }
     }
 
@@ -629,6 +614,8 @@ impl SlideState {
 #[cfg_attr(coverage_nightly, coverage(off))]
 mod tests {
     use super::*;
+    use fuiz_protocol::slides;
+
     use crate::tick::testing::TestTick;
     use crate::time::test_now;
     use crate::{
@@ -916,7 +903,7 @@ mod tests {
         let message = state.state_message(test_now(), Id::new(), ValueKind::Player, None, tunnel_finder, 0, 1);
 
         match message {
-            SyncMessage::MultipleChoice(_) => {}
+            SyncMessage::Slide(slides::SyncMessage::MultipleChoice(_)) => {}
             _ => panic!("Expected MultipleChoice sync message"),
         }
     }
@@ -930,7 +917,7 @@ mod tests {
         let message = state.state_message(test_now(), Id::new(), ValueKind::Player, None, tunnel_finder, 0, 1);
 
         match message {
-            SyncMessage::TypeAnswer(_) => {}
+            SyncMessage::Slide(slides::SyncMessage::TypeAnswer(_)) => {}
             _ => panic!("Expected TypeAnswer sync message"),
         }
     }
@@ -944,7 +931,7 @@ mod tests {
         let message = state.state_message(test_now(), Id::new(), ValueKind::Player, None, tunnel_finder, 0, 1);
 
         match message {
-            SyncMessage::Order(_) => {}
+            SyncMessage::Slide(slides::SyncMessage::Order(_)) => {}
             _ => panic!("Expected Order sync message"),
         }
     }
@@ -1237,18 +1224,26 @@ mod tests {
     fn every_new_slide_syncs_under_its_own_message_kind() {
         let tunnel_finder = create_mock_tunnel_finder();
         let checks: Vec<SyncCase> = vec![
-            (create_test_slider_config(), |m| matches!(m, SyncMessage::Slider(_))),
-            (create_test_scale_config(), |m| matches!(m, SyncMessage::Scale(_))),
-            (create_test_poll_config(), |m| matches!(m, SyncMessage::Poll(_))),
-            (create_test_pin_config(), |m| matches!(m, SyncMessage::Pin(_))),
+            (create_test_slider_config(), |m| {
+                matches!(m, SyncMessage::Slide(slides::SyncMessage::Slider(_)))
+            }),
+            (create_test_scale_config(), |m| {
+                matches!(m, SyncMessage::Slide(slides::SyncMessage::Scale(_)))
+            }),
+            (create_test_poll_config(), |m| {
+                matches!(m, SyncMessage::Slide(slides::SyncMessage::Poll(_)))
+            }),
+            (create_test_pin_config(), |m| {
+                matches!(m, SyncMessage::Slide(slides::SyncMessage::Pin(_)))
+            }),
             (create_test_free_text_config(), |m| {
-                matches!(m, SyncMessage::FreeText(_))
+                matches!(m, SyncMessage::Slide(slides::SyncMessage::FreeText(_)))
             }),
             (create_test_brainstorm_config(), |m| {
-                matches!(m, SyncMessage::Brainstorm(_))
+                matches!(m, SyncMessage::Slide(slides::SyncMessage::Brainstorm(_)))
             }),
             (create_test_info_slide_config(), |m| {
-                matches!(m, SyncMessage::InfoSlide(_))
+                matches!(m, SyncMessage::Slide(slides::SyncMessage::InfoSlide(_)))
             }),
         ];
 

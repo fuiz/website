@@ -5,6 +5,8 @@
 //! free text responses. The system supports multiple acceptable answers
 //! and uses fuzzy matching to determine correctness.
 
+use fuiz_protocol::slides::type_answer as protocol;
+pub use fuiz_protocol::slides::type_answer::Phase;
 use std::{
     collections::{HashMap, HashSet},
     time::Duration,
@@ -15,7 +17,7 @@ use crate::time::Timestamp;
 use garde::Validate;
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_with::DurationMilliSeconds;
 use unicode_normalization::UnicodeNormalization;
 
@@ -36,21 +38,6 @@ use super::{
     },
     media::Media,
 };
-
-/// Lifecycle phases for a type-answer slide.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize, Deserialize)]
-#[repr(u8)]
-pub enum Phase {
-    /// Initial state before the slide has started.
-    #[default]
-    Unstarted,
-    /// Displaying the question without accepting answers.
-    Question,
-    /// Accepting answers from players.
-    Answers,
-    /// Displaying results with correct answers and statistics.
-    AnswersResults,
-}
 
 impl super::common::Phase for Phase {
     fn next(self) -> Option<Self> {
@@ -160,116 +147,14 @@ impl SlideConfig {
     }
 }
 
-/// Messages sent to the listeners to update their pre-existing state with the slide state
-#[derive(Debug, Serialize, Clone)]
-pub enum UpdateMessage<'a> {
-    /// Announces the upcoming question's type and scoring before the question
-    /// itself is shown (the `Unstarted` phase). Players see an intro animation.
-    SlideAnnouncement {
-        /// Index of the current slide (0-based)
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Maximum points awarded for a correct answer
-        points_awarded: u64,
-        /// Duration of the intro before the question is shown, or `None` for
-        /// host-paced (the host must advance manually)
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Announcement of the question without its answers
-    QuestionAnnouncement {
-        /// Index of the slide (0-indexing)
-        index: usize,
-        /// Total count of slides
-        count: usize,
-        /// Question text (i.e. what's being asked)
-        question: &'a str,
-        /// Accompanying media
-        media: Option<&'a Media>,
-        /// Time before answers will be released, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Accept answers from players
-        accept_answers: bool,
-    },
-    /// (HOST ONLY): Number of players who answered the question
-    AnswersCount(usize),
-    /// Results of the game including correct answers and statistics of how many they got chosen
-    AnswersResults {
-        /// Correct answers
-        answers: Vec<String>,
-        /// Statistics of how many times each answer was chosen
-        results: Vec<(&'a str, usize)>,
-        /// Case-sensitive check for answers
-        case_sensitive: bool,
-        /// Why the right answer is right, absent when the host wrote nothing
-        #[serde(skip_serializing_if = "Option::is_none")]
-        explanation: Option<&'a str>,
-    },
-}
+/// What is new, for those who follow the slide.
+pub type UpdateMessage<'a> = protocol::UpdateMessage<&'a str>;
+
+/// All there is to the slide, for those who have just connected.
+pub type SyncMessage<'a> = protocol::SyncMessage<&'a str>;
 
 /// Scheduled phase-transition alarm for type-answer slides.
 pub type AlarmMessage = ProceedFromSlideIntoSlide<Phase>;
-
-/// Messages sent to the listeners who lack preexisting state to synchronize their state.
-///
-/// See [`UpdateMessage`] for explaination of these fields.
-#[derive(Debug, Serialize, Clone)]
-pub enum SyncMessage<'a> {
-    /// Synchronizes the slide-announcement intro phase (`Unstarted`)
-    SlideAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Maximum points awarded for a correct answer
-        points_awarded: u64,
-        /// Duration of the intro before the question is shown, or `None` for
-        /// host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Announcement of the question without its answers
-    QuestionAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// Optional media content accompanying the question
-        media: Option<&'a Media>,
-        /// Remaining time for the question to be displayed without its answers, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Whether to accept text answers from players
-        accept_answers: bool,
-        /// Number of players who have answered so far, once answers are open
-        #[serde(skip_serializing_if = "Option::is_none")]
-        answered_count: Option<usize>,
-    },
-    /// Results of the game including correct answers and statistics of how many they got chosen
-    AnswersResults {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text that was asked
-        question: &'a str,
-        /// Optional media content that accompanied the question
-        media: Option<&'a Media>,
-        /// Correct answers for this question
-        answers: Vec<String>,
-        /// Statistics of player submissions: (answer_text, count)
-        results: Vec<(&'a str, usize)>,
-        /// Whether the answer matching was case-sensitive
-        case_sensitive: bool,
-        /// Why the right answer is right, absent when the host wrote nothing
-        #[serde(skip_serializing_if = "Option::is_none")]
-        explanation: Option<&'a str>,
-    },
-}
 
 /// Characters kept of a player's answer, unless an accepted answer is longer.
 const MAX_ANSWER_LENGTH: usize = 500;
@@ -466,7 +351,7 @@ impl PhasedSlide<String> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref(),
+                        media: self.config.media.as_ref().map(Into::into),
                         duration: self.config.introduce_question,
                         accept_answers: false,
                     }
@@ -498,7 +383,7 @@ impl PhasedSlide<String> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref(),
+                        media: self.config.media.as_ref().map(Into::into),
                         duration: self.config.time_limit,
                         accept_answers: true,
                     }
@@ -616,7 +501,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .introduce_question
@@ -628,7 +513,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .time_limit
@@ -640,7 +525,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 answers: self.shown_answers(),
                 results: self.results_for(watcher_kind),
                 case_sensitive: self.config.case_sensitive,

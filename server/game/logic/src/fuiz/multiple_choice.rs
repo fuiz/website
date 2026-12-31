@@ -5,6 +5,8 @@
 //! options, allowing players to select one correct answer. The module handles
 //! timing, scoring, answer validation, and result presentation.
 
+pub use fuiz_protocol::slides::multiple_choice::{AnswerChoiceResult, AnswerMode, Phase, PossiblyHidden};
+use fuiz_protocol::slides::{Question, multiple_choice as protocol};
 use std::time::Duration;
 
 use crate::tick::Tick;
@@ -32,31 +34,6 @@ use super::{
     config::{TextOrMedia, TextOrMediaRef},
     media::Media,
 };
-
-/// Controls whether a multiple choice question accepts a single answer or multiple answers
-#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
-pub enum AnswerMode {
-    /// Players pick one answer; full time-based points if correct (default behavior)
-    #[default]
-    SingleAnswer,
-    /// Players pick multiple answers; graduated scoring based on correct/wrong ratio
-    MultipleAnswers,
-}
-
-/// Lifecycle phases for a multiple-choice slide.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize, Deserialize)]
-#[repr(u8)]
-pub enum Phase {
-    /// Initial state before the slide has started.
-    #[default]
-    Unstarted,
-    /// Displaying the question without answer options.
-    Question,
-    /// Revealing answer options and accepting player selections.
-    Answers,
-    /// Displaying results with correct answers and statistics.
-    AnswersResults,
-}
 
 impl super::common::Phase for Phase {
     fn next(self) -> Option<Self> {
@@ -158,158 +135,14 @@ impl SlideConfig {
     }
 }
 
-/// Utility type for conditionally hiding content based on viewer permissions
-///
-/// This enum allows content to be visible to some participants (like hosts)
-/// while being hidden from others (like players) until the appropriate time.
-#[derive(Debug, Serialize, Clone)]
-pub enum PossiblyHidden<T> {
-    /// Content is visible to the recipient
-    Visible(T),
-    /// Content is hidden from the recipient
-    Hidden,
-}
+/// What is new, for those who follow the slide.
+pub type UpdateMessage<'a> = protocol::UpdateMessage<&'a str>;
 
-/// Update messages sent to participants during multiple choice questions
-///
-/// These messages inform participants about changes in the question state,
-/// such as when new phases begin or when results become available.
-/// They are sent to participants who already have some context about the slide.
-#[derive(Debug, Serialize, Clone)]
-pub enum UpdateMessage<'a> {
-    /// Announces the upcoming question's type and scoring before the question
-    /// itself is shown (the `Unstarted` phase). Players see an intro animation.
-    SlideAnnouncement {
-        /// Index of the current slide (0-based)
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Maximum points awarded for a correct answer
-        points_awarded: u64,
-        /// Duration of the intro before the question is shown, or `None` for
-        /// host-paced (the host must advance manually)
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Whether the question accepts single or multiple answer selections
-        answer_mode: AnswerMode,
-    },
-    /// Announces the question without revealing answer options
-    QuestionAnnouncement {
-        /// Index of the current slide (0-based)
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// Optional media content accompanying the question
-        media: Option<&'a Media>,
-        /// Duration before answer options will be revealed, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Announces the answer options for player selection
-    AnswersAnnouncement {
-        /// Duration before the answering phase ends, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Answer options (may be hidden from some participants)
-        answers: Vec<PossiblyHidden<TextOrMediaRef<'a>>>,
-        /// Whether the question accepts single or multiple answer selections
-        answer_mode: AnswerMode,
-    },
-    /// (HOST ONLY) Reports the number of players who have submitted answers
-    AnswersCount(usize),
-    /// Shows the results with correct answers and response statistics
-    AnswersResults {
-        /// All answer options for the question
-        answers: Vec<TextOrMediaRef<'a>>,
-        /// Results showing correctness and selection statistics
-        results: Vec<AnswerChoiceResult>,
-        /// Why the right answer is right, absent when the host wrote nothing
-        #[serde(skip_serializing_if = "Option::is_none")]
-        explanation: Option<&'a str>,
-    },
-}
+/// All there is to the slide, for those who have just connected.
+pub type SyncMessage<'a> = protocol::SyncMessage<&'a str>;
 
 /// Scheduled phase-transition alarm for multiple-choice slides.
 pub type AlarmMessage = ProceedFromSlideIntoSlide<Phase>;
-
-/// Synchronization messages for participants joining during multiple choice questions
-///
-/// These messages provide complete state information to participants who
-/// connect or reconnect during a question, allowing them to synchronize
-/// their view with the current state. Similar to UpdateMessage but includes
-/// additional context needed for synchronization.
-#[derive(Debug, Serialize, Clone)]
-pub enum SyncMessage<'a> {
-    /// Synchronizes the slide-announcement intro phase (`Unstarted`)
-    SlideAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Maximum points awarded for a correct answer
-        points_awarded: u64,
-        /// Duration of the intro before the question is shown, or `None` for
-        /// host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Whether the question accepts single or multiple answer selections
-        answer_mode: AnswerMode,
-    },
-    /// Synchronizes the question announcement phase
-    QuestionAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// Optional media content accompanying the question
-        media: Option<&'a Media>,
-        /// Remaining time before answer options will be revealed, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Synchronizes the answer selection phase
-    AnswersAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// Optional media content accompanying the question
-        media: Option<&'a Media>,
-        /// Remaining time before the answering phase ends, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Answer options (may be hidden from some participants)
-        answers: Vec<PossiblyHidden<TextOrMediaRef<'a>>>,
-        /// Number of players who have already answered
-        answered_count: usize,
-        /// Whether the question accepts single or multiple answer selections
-        answer_mode: AnswerMode,
-    },
-    /// Results of the game including correct answers and statistics of how many they got chosen
-    AnswersResults {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text that was asked
-        question: &'a str,
-        /// Optional media content that accompanied the question
-        media: Option<&'a Media>,
-        /// All answer options for the question
-        answers: Vec<TextOrMediaRef<'a>>,
-        /// Results showing correctness and selection statistics
-        results: Vec<AnswerChoiceResult>,
-        /// Why the right answer is right, absent when the host wrote nothing
-        #[serde(skip_serializing_if = "Option::is_none")]
-        explanation: Option<&'a str>,
-    },
-}
 
 /// Represents a single answer option in a multiple choice question
 ///
@@ -324,18 +157,6 @@ pub struct AnswerChoice {
     /// The content of this answer choice (text or media)
     #[garde(dive)]
     pub content: TextOrMedia,
-}
-
-/// Contains correctness information and statistics for an answer choice
-///
-/// This struct is used in results display to show whether each answer
-/// option was correct and how many players selected it.
-#[derive(Debug, Serialize, Clone)]
-pub struct AnswerChoiceResult {
-    /// Whether this answer choice was correct
-    correct: bool,
-    /// Number of players who selected this answer choice
-    count: usize,
 }
 
 impl_slide_core!(State, Phase);
@@ -478,13 +299,13 @@ impl PhasedSlide<Vec<usize>> for State {
                 self.start_timer_at(tick.now());
 
                 watchers.announce(
-                    &UpdateMessage::QuestionAnnouncement {
+                    &UpdateMessage::QuestionAnnouncement(Question {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref(),
+                        media: self.config.media.as_ref().map(Into::into),
                         duration: self.config.introduce_question,
-                    }
+                    })
                     .into(),
                     &tunnel_finder,
                 );
@@ -766,21 +587,21 @@ impl State {
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
                 answer_mode: self.config.answer_mode,
             },
-            Phase::Question => SyncMessage::QuestionAnnouncement {
+            Phase::Question => SyncMessage::QuestionAnnouncement(Question {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .introduce_question
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
-            },
+            }),
             Phase::Answers => SyncMessage::AnswersAnnouncement {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .time_limit
@@ -802,7 +623,7 @@ impl State {
                     index,
                     count,
                     question: &self.config.title,
-                    media: self.config.media.as_ref(),
+                    media: self.config.media.as_ref().map(Into::into),
                     answers: self.config.answers.iter().map(|a| a.content.as_ref()).collect_vec(),
                     results: self
                         .config

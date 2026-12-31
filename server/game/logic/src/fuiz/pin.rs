@@ -12,6 +12,8 @@
 //! clamped rather than rejected; a pin dropped a pixel off the edge is still
 //! a pin.
 
+pub use fuiz_protocol::slides::pin::{Phase, Results};
+use fuiz_protocol::slides::{Question, pin as protocol};
 use std::time::Duration;
 
 use garde::Validate;
@@ -39,21 +41,6 @@ use super::{
     media::Media,
 };
 
-/// Lifecycle phases for a pin slide.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize, Deserialize)]
-#[repr(u8)]
-pub enum Phase {
-    /// Initial state before the slide has started.
-    #[default]
-    Unstarted,
-    /// Displaying the question without the pinnable image.
-    Question,
-    /// Showing the image and accepting pins.
-    Answers,
-    /// Displaying every pin, and the target when there is one.
-    AnswersResults,
-}
-
 impl super::common::Phase for Phase {
     fn next(self) -> Option<Self> {
         match self {
@@ -75,6 +62,12 @@ pub struct Point {
     pub x: f64,
     /// Vertical position as a fraction of the image height.
     pub y: f64,
+}
+
+impl From<Point> for protocol::Point {
+    fn from(Point { x, y }: Point) -> Self {
+        Self { x, y }
+    }
 }
 
 impl Point {
@@ -135,6 +128,26 @@ pub enum Shape {
         #[garde(length(min = 3, max = ctx.pin.max_polygon_points))]
         points: Vec<Point>,
     },
+}
+
+impl From<&Shape> for protocol::Shape {
+    fn from(shape: &Shape) -> Self {
+        match shape {
+            &Shape::Rectangle { x, y, width, height } => Self::Rectangle { x, y, width, height },
+            &Shape::Ellipse {
+                center,
+                radius_x,
+                radius_y,
+            } => Self::Ellipse {
+                center: center.into(),
+                radius_x,
+                radius_y,
+            },
+            Shape::Polygon { points } => Self::Polygon {
+                points: points.iter().copied().map(Into::into).collect(),
+            },
+        }
+    }
 }
 
 impl Shape {
@@ -274,146 +287,14 @@ impl SlideConfig {
     }
 }
 
-/// Aggregated results for a pin slide.
-#[derive(Debug, Clone, Serialize)]
-pub struct Results {
-    /// Individual pins, capped at the configured reporting limit so a very
-    /// large room doesn't ship a megabyte of coordinates.
-    pub pins: Vec<Point>,
-    /// Number of players who pinned inside the target, or `None` for drop pins.
-    pub correct_count: Option<usize>,
-    /// Number of players who pinned at all.
-    pub total_count: usize,
-}
+/// What is new, for those who follow the slide.
+pub type UpdateMessage<'a> = protocol::UpdateMessage<&'a str>;
 
-/// Messages sent to listeners to update their pre-existing pin state.
-#[derive(Debug, Serialize, Clone)]
-pub enum UpdateMessage<'a> {
-    /// Announces the upcoming question's type and scoring (the `Unstarted` phase).
-    SlideAnnouncement {
-        /// Index of the current slide (0-based)
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Maximum points awarded for a pin inside the target
-        points_awarded: u64,
-        /// Duration of the intro, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Whether this slide has a target to aim at
-        scored: bool,
-    },
-    /// Announces the question without the pinnable image
-    QuestionAnnouncement {
-        /// Index of the current slide (0-based)
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// The image players will pin on
-        media: Option<&'a Media>,
-        /// Time before pinning opens, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Opens the pinning window
-    AnswersAnnouncement {
-        /// Time before pinning closes, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Whether this slide has a target to aim at
-        scored: bool,
-    },
-    /// (HOST ONLY) Reports the number of players who have pinned
-    AnswersCount(usize),
-    /// Shows every pin, and the target when there is one
-    AnswersResults {
-        /// The region that earned points, or `None` for drop pins
-        correct_area: Option<&'a Shape>,
-        /// Every player pin, for the host's map. Absent for everyone else,
-        /// whose screen shows only their own pin against the target.
-        results: Option<Results>,
-        /// Why the right answer is right, absent when the host wrote nothing
-        #[serde(skip_serializing_if = "Option::is_none")]
-        explanation: Option<&'a str>,
-    },
-}
+/// All there is to the slide, for those who have just connected.
+pub type SyncMessage<'a> = protocol::SyncMessage<&'a str>;
 
 /// Scheduled phase-transition alarm for pin slides.
 pub type AlarmMessage = ProceedFromSlideIntoSlide<Phase>;
-
-/// Messages sent to listeners who lack pre-existing pin state.
-///
-/// See [`UpdateMessage`] for an explanation of these fields.
-#[derive(Debug, Serialize, Clone)]
-pub enum SyncMessage<'a> {
-    /// Synchronizes the slide-announcement intro phase (`Unstarted`)
-    SlideAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Maximum points awarded for a pin inside the target
-        points_awarded: u64,
-        /// Remaining intro time, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Whether this slide has a target to aim at
-        scored: bool,
-    },
-    /// Synchronizes the question announcement phase
-    QuestionAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// The image players will pin on
-        media: Option<&'a Media>,
-        /// Remaining time before pinning opens, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Synchronizes the pinning phase
-    AnswersAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// The image players pin on
-        media: Option<&'a Media>,
-        /// Remaining pinning time, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Whether this slide has a target to aim at
-        scored: bool,
-        /// Number of players who have already pinned
-        answered_count: usize,
-    },
-    /// Synchronizes the results phase
-    AnswersResults {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text that was asked
-        question: &'a str,
-        /// The image players pinned on
-        media: Option<&'a Media>,
-        /// The region that earned points, or `None` for drop pins
-        correct_area: Option<&'a Shape>,
-        /// Every player pin, for the host's map. Absent for everyone else,
-        /// whose screen shows only their own pin against the target.
-        results: Option<Results>,
-        /// Why the right answer is right, absent when the host wrote nothing
-        #[serde(skip_serializing_if = "Option::is_none")]
-        explanation: Option<&'a str>,
-    },
-}
 
 impl_slide_core!(State, Phase);
 
@@ -480,7 +361,7 @@ impl AnswerHandler<Point> for State {
                     // Someone still typing their name would lose that screen.
                     (kind != ValueKind::Unassigned).then(|| {
                         UpdateMessage::AnswersResults {
-                            correct_area: self.config.correct_area.as_ref(),
+                            correct_area: self.config.correct_area.as_ref().map(Into::into),
                             results: matches!(kind, ValueKind::Host).then(|| results.clone()),
                             explanation: self.config.explanation.as_deref(),
                         }
@@ -521,13 +402,13 @@ impl PhasedSlide<Point> for State {
                 // that opens the input carries neither, so a zero-length
                 // intro must not be allowed to swallow it.
                 watchers.announce(
-                    &UpdateMessage::QuestionAnnouncement {
+                    &UpdateMessage::QuestionAnnouncement(Question {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref(),
+                        media: self.config.media.as_ref().map(Into::into),
                         duration: self.config.introduce_question,
-                    }
+                    })
                     .into(),
                     &tunnel_finder,
                 );
@@ -641,7 +522,11 @@ impl State {
     /// carry a copy of a payload only the host's map draws.
     fn results(&self) -> Results {
         Results {
-            pins: self.user_answers.values().map(|(point, _)| *point).collect_vec(),
+            pins: self
+                .user_answers
+                .values()
+                .map(|(point, _)| (*point).into())
+                .collect_vec(),
             correct_count: self.config.correct_area.as_ref().map(|_| self.correct_count()),
             total_count: self.user_answers.len(),
         }
@@ -688,21 +573,21 @@ impl State {
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
                 scored: self.config.correct_area.is_some(),
             },
-            Phase::Question => SyncMessage::QuestionAnnouncement {
+            Phase::Question => SyncMessage::QuestionAnnouncement(Question {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .introduce_question
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
-            },
+            }),
             Phase::Answers => SyncMessage::AnswersAnnouncement {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .time_limit
@@ -714,8 +599,8 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
-                correct_area: self.config.correct_area.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
+                correct_area: self.config.correct_area.as_ref().map(Into::into),
                 results: matches!(watcher_kind, ValueKind::Host).then(|| self.results()),
                 explanation: self.config.explanation.as_deref(),
             },

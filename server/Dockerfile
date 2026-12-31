@@ -6,6 +6,7 @@ WORKDIR /app
 
 # Copy manifests first for dependency caching
 COPY Cargo.toml Cargo.lock ./
+COPY game/protocol/Cargo.toml game/protocol/Cargo.toml
 COPY game/logic/Cargo.toml game/logic/Cargo.toml
 COPY game/server/Cargo.toml game/server/Cargo.toml
 COPY game/cloudflare/Cargo.toml game/cloudflare/Cargo.toml
@@ -14,9 +15,10 @@ COPY corkboard/server/Cargo.toml corkboard/server/Cargo.toml
 COPY corkboard/cloudflare/Cargo.toml corkboard/cloudflare/Cargo.toml
 
 # Create stub source files so cargo can resolve the workspace and cache dependencies
-RUN mkdir -p game/logic/src game/server/src game/cloudflare/src \
+RUN mkdir -p game/protocol/src game/logic/src game/server/src game/cloudflare/src \
              corkboard/logic/src corkboard/server/src corkboard/cloudflare/src \
              game/logic/tests && \
+    echo '//! stub' > game/protocol/src/lib.rs && \
     echo '//! stub' > game/logic/src/lib.rs && \
     printf '//! stub\nfn main() {}\n' > game/server/src/main.rs && \
     echo '//! stub' > game/cloudflare/src/lib.rs && \

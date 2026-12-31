@@ -13,6 +13,8 @@
 //! awarded; the slide still records a zero for every player so per-slide point
 //! arrays stay aligned with the slide indices.
 
+pub use fuiz_protocol::slides::scale::{NpsBreakdown, Phase, Results, Style};
+use fuiz_protocol::slides::{Question, scale as protocol};
 use std::time::Duration;
 
 use garde::Validate;
@@ -39,21 +41,6 @@ use super::{
     media::Media,
 };
 
-/// Lifecycle phases for a scale slide.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize, Deserialize)]
-#[repr(u8)]
-pub enum Phase {
-    /// Initial state before the slide has started.
-    #[default]
-    Unstarted,
-    /// Displaying the question without the scale.
-    Question,
-    /// Showing the scale and accepting player ratings.
-    Answers,
-    /// Displaying the distribution of ratings.
-    AnswersResults,
-}
-
 impl super::common::Phase for Phase {
     fn next(self) -> Option<Self> {
         match self {
@@ -63,16 +50,6 @@ impl super::common::Phase for Phase {
             Self::AnswersResults => None,
         }
     }
-}
-
-/// Which flavour of scale this slide presents.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Style {
-    /// A short opinion scale between two opposing labels.
-    #[default]
-    Agreement,
-    /// The 0-10 Net Promoter Score scale, reported with NPS statistics.
-    Nps,
 }
 
 /// Labels shown beneath the ends (and optionally the middle) of the scale.
@@ -88,6 +65,16 @@ pub struct Labels {
     /// Label under the highest point, e.g. "Strongly agree".
     #[garde(length(chars, max = ctx.scale.max_label_length))]
     pub high: Option<String>,
+}
+
+impl<'a> From<&'a Labels> for protocol::Labels<&'a str> {
+    fn from(Labels { low, mid, high }: &'a Labels) -> Self {
+        Self {
+            low: low.as_deref(),
+            mid: mid.as_deref(),
+            high: high.as_deref(),
+        }
+    }
 }
 
 /// Configuration for a scale slide
@@ -199,168 +186,14 @@ impl SlideConfig {
     }
 }
 
-/// Net Promoter Score breakdown, present only on [`Style::Nps`] slides.
-#[derive(Debug, Clone, Copy, Serialize)]
-pub struct NpsBreakdown {
-    /// Ratings of 9 or 10.
-    pub promoters: usize,
-    /// Ratings of 7 or 8.
-    pub passives: usize,
-    /// Ratings of 6 or below.
-    pub detractors: usize,
-    /// `%promoters - %detractors`, in the conventional -100..100 range.
-    pub score: f64,
-}
+/// What is new, for those who follow the slide.
+pub type UpdateMessage<'a> = protocol::UpdateMessage<&'a str>;
 
-/// Aggregated results for a scale slide.
-#[derive(Debug, Clone, Serialize)]
-pub struct Results {
-    /// One count per selectable point, ascending and aligned with the scale.
-    pub counts: Vec<usize>,
-    /// Mean rating, or `None` when nobody answered.
-    pub average: Option<f64>,
-    /// Number of players who answered.
-    pub total_count: usize,
-    /// NPS breakdown, present only for [`Style::Nps`].
-    pub nps: Option<NpsBreakdown>,
-}
-
-/// Messages sent to listeners to update their pre-existing scale state.
-#[derive(Debug, Serialize, Clone)]
-pub enum UpdateMessage<'a> {
-    /// Announces the upcoming question's type and scoring (the `Unstarted` phase).
-    SlideAnnouncement {
-        /// Index of the current slide (0-based)
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Points awarded (zero for opinion slides)
-        points_awarded: u64,
-        /// Duration of the intro, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Which flavour of scale is coming up
-        style: Style,
-    },
-    /// Announces the question without the scale
-    QuestionAnnouncement {
-        /// Index of the current slide (0-based)
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// Optional media content accompanying the question
-        media: Option<&'a Media>,
-        /// Time before the scale appears, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Reveals the scale and opens the answering window
-    AnswersAnnouncement {
-        /// Time before the answering window closes, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Every selectable point, ascending
-        points: Vec<i64>,
-        /// Labels shown beneath the scale
-        labels: &'a Labels,
-        /// Which flavour of scale this is
-        style: Style,
-    },
-    /// (HOST ONLY) Reports the number of players who have submitted ratings
-    AnswersCount(usize),
-    /// Shows the distribution of ratings
-    AnswersResults {
-        /// Every selectable point, ascending
-        points: Vec<i64>,
-        /// Labels shown beneath the scale
-        labels: &'a Labels,
-        /// Which flavour of scale this is
-        style: Style,
-        /// Aggregated player ratings
-        results: Results,
-    },
-}
+/// All there is to the slide, for those who have just connected.
+pub type SyncMessage<'a> = protocol::SyncMessage<&'a str>;
 
 /// Scheduled phase-transition alarm for scale slides.
 pub type AlarmMessage = ProceedFromSlideIntoSlide<Phase>;
-
-/// Messages sent to listeners who lack pre-existing scale state.
-///
-/// See [`UpdateMessage`] for an explanation of these fields.
-#[derive(Debug, Serialize, Clone)]
-pub enum SyncMessage<'a> {
-    /// Synchronizes the slide-announcement intro phase (`Unstarted`)
-    SlideAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Points awarded (zero for opinion slides)
-        points_awarded: u64,
-        /// Remaining intro time, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Which flavour of scale is coming up
-        style: Style,
-    },
-    /// Synchronizes the question announcement phase
-    QuestionAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// Optional media content accompanying the question
-        media: Option<&'a Media>,
-        /// Remaining time before the scale appears, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Synchronizes the answering phase
-    AnswersAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// Optional media content accompanying the question
-        media: Option<&'a Media>,
-        /// Remaining answering time, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// Every selectable point, ascending
-        points: Vec<i64>,
-        /// Labels shown beneath the scale
-        labels: &'a Labels,
-        /// Which flavour of scale this is
-        style: Style,
-        /// Number of players who have already answered
-        answered_count: usize,
-    },
-    /// Synchronizes the results phase
-    AnswersResults {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text that was asked
-        question: &'a str,
-        /// Optional media content that accompanied the question
-        media: Option<&'a Media>,
-        /// Every selectable point, ascending
-        points: Vec<i64>,
-        /// Labels shown beneath the scale
-        labels: &'a Labels,
-        /// Which flavour of scale this is
-        style: Style,
-        /// Aggregated player ratings
-        results: Results,
-    },
-}
 
 impl_slide_core!(State, Phase);
 
@@ -407,7 +240,7 @@ impl AnswerHandler<i64> for State {
             watchers.announce(
                 &UpdateMessage::AnswersResults {
                     points: self.config.points(),
-                    labels: &self.config.labels,
+                    labels: (&self.config.labels).into(),
                     style: self.config.style,
                     results: self.results(),
                 }
@@ -446,13 +279,13 @@ impl PhasedSlide<i64> for State {
                 // that opens the input carries neither, so a zero-length
                 // intro must not be allowed to swallow it.
                 watchers.announce(
-                    &UpdateMessage::QuestionAnnouncement {
+                    &UpdateMessage::QuestionAnnouncement(Question {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref(),
+                        media: self.config.media.as_ref().map(Into::into),
                         duration: self.config.introduce_question,
-                    }
+                    })
                     .into(),
                     &tunnel_finder,
                 );
@@ -492,7 +325,7 @@ impl PhasedSlide<i64> for State {
                     &UpdateMessage::AnswersAnnouncement {
                         duration: self.config.time_limit,
                         points: self.config.points(),
-                        labels: &self.config.labels,
+                        labels: (&self.config.labels).into(),
                         style: self.config.style,
                     }
                     .into(),
@@ -650,27 +483,27 @@ impl State {
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
                 style: self.config.style,
             },
-            Phase::Question => SyncMessage::QuestionAnnouncement {
+            Phase::Question => SyncMessage::QuestionAnnouncement(Question {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .introduce_question
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
-            },
+            }),
             Phase::Answers => SyncMessage::AnswersAnnouncement {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .time_limit
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
                 points: self.config.points(),
-                labels: &self.config.labels,
+                labels: (&self.config.labels).into(),
                 style: self.config.style,
                 answered_count: get_answered_count(self),
             },
@@ -678,9 +511,9 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 points: self.config.points(),
-                labels: &self.config.labels,
+                labels: (&self.config.labels).into(),
                 style: self.config.style,
                 results: self.results(),
             },

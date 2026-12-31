@@ -5,6 +5,8 @@
 //! nothing is correct, no points are awarded, but the slide still records a zero
 //! for every player so per-slide point arrays stay aligned with slide indices.
 
+pub use fuiz_protocol::slides::poll::{Phase, Results};
+use fuiz_protocol::slides::{Question, poll as protocol};
 use std::time::Duration;
 
 use garde::Validate;
@@ -32,21 +34,6 @@ use super::{
     config::{TextOrMedia, TextOrMediaRef},
     media::Media,
 };
-
-/// Lifecycle phases for a poll slide.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize, Deserialize)]
-#[repr(u8)]
-pub enum Phase {
-    /// Initial state before the slide has started.
-    #[default]
-    Unstarted,
-    /// Displaying the question without the options.
-    Question,
-    /// Showing the options and accepting votes.
-    Answers,
-    /// Displaying how the votes fell.
-    AnswersResults,
-}
 
 impl super::common::Phase for Phase {
     fn next(self) -> Option<Self> {
@@ -123,131 +110,14 @@ impl SlideConfig {
     }
 }
 
-/// Aggregated results for a poll slide.
-#[derive(Debug, Clone, Serialize)]
-pub struct Results {
-    /// One count per option, aligned with the configured order.
-    pub counts: Vec<usize>,
-    /// Number of players who voted.
-    pub total_count: usize,
-}
+/// What is new, for those who follow the slide.
+pub type UpdateMessage<'a> = protocol::UpdateMessage<&'a str>;
 
-/// Messages sent to listeners to update their pre-existing poll state.
-#[derive(Debug, Serialize, Clone)]
-pub enum UpdateMessage<'a> {
-    /// Announces the upcoming question's type and scoring (the `Unstarted` phase).
-    SlideAnnouncement {
-        /// Index of the current slide (0-based)
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Points awarded (zero for opinion slides)
-        points_awarded: u64,
-        /// Duration of the intro, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Announces the question without the options
-    QuestionAnnouncement {
-        /// Index of the current slide (0-based)
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// Optional media content accompanying the question
-        media: Option<&'a Media>,
-        /// Time before the options appear, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Reveals the options and opens voting
-    AnswersAnnouncement {
-        /// Time before voting closes, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// The options players vote between
-        answers: Vec<TextOrMediaRef<'a>>,
-    },
-    /// (HOST ONLY) Reports the number of players who have voted
-    AnswersCount(usize),
-    /// Shows how the votes fell
-    AnswersResults {
-        /// The options players voted between
-        answers: Vec<TextOrMediaRef<'a>>,
-        /// Aggregated votes
-        results: Results,
-    },
-}
+/// All there is to the slide, for those who have just connected.
+pub type SyncMessage<'a> = protocol::SyncMessage<&'a str>;
 
 /// Scheduled phase-transition alarm for poll slides.
 pub type AlarmMessage = ProceedFromSlideIntoSlide<Phase>;
-
-/// Messages sent to listeners who lack pre-existing poll state.
-///
-/// See [`UpdateMessage`] for an explanation of these fields.
-#[derive(Debug, Serialize, Clone)]
-pub enum SyncMessage<'a> {
-    /// Synchronizes the slide-announcement intro phase (`Unstarted`)
-    SlideAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Points awarded (zero for opinion slides)
-        points_awarded: u64,
-        /// Remaining intro time, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Synchronizes the question announcement phase
-    QuestionAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// Optional media content accompanying the question
-        media: Option<&'a Media>,
-        /// Remaining time before the options appear, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Synchronizes the voting phase
-    AnswersAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text being asked
-        question: &'a str,
-        /// Optional media content accompanying the question
-        media: Option<&'a Media>,
-        /// Remaining voting time, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// The options players vote between
-        answers: Vec<TextOrMediaRef<'a>>,
-        /// Number of players who have already voted
-        answered_count: usize,
-    },
-    /// Synchronizes the results phase
-    AnswersResults {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The question text that was asked
-        question: &'a str,
-        /// Optional media content that accompanied the question
-        media: Option<&'a Media>,
-        /// The options players voted between
-        answers: Vec<TextOrMediaRef<'a>>,
-        /// Aggregated votes
-        results: Results,
-    },
-}
 
 impl_slide_core!(State, Phase);
 
@@ -327,13 +197,13 @@ impl PhasedSlide<usize> for State {
                 // that opens the input carries neither, so a zero-length
                 // intro must not be allowed to swallow it.
                 watchers.announce(
-                    &UpdateMessage::QuestionAnnouncement {
+                    &UpdateMessage::QuestionAnnouncement(Question {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref(),
+                        media: self.config.media.as_ref().map(Into::into),
                         duration: self.config.introduce_question,
-                    }
+                    })
                     .into(),
                     &tunnel_finder,
                 );
@@ -495,21 +365,21 @@ impl State {
                     .introduce_slide
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
             },
-            Phase::Question => SyncMessage::QuestionAnnouncement {
+            Phase::Question => SyncMessage::QuestionAnnouncement(Question {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .introduce_question
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
-            },
+            }),
             Phase::Answers => SyncMessage::AnswersAnnouncement {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .time_limit
@@ -521,7 +391,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 answers: self.answers(),
                 results: self.results(),
             },

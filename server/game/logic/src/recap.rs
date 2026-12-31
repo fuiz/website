@@ -4,6 +4,7 @@
 //! moves on. The recap keeps what a player needs to look back at a finished
 //! slide: what was asked, what they answered, and what was right.
 
+pub use fuiz_protocol::game::Verdict;
 use rustc_hash::FxHashMap;
 #[cfg(feature = "serializable")]
 use serde::Deserialize;
@@ -11,22 +12,8 @@ use serde::Serialize;
 
 use crate::{time::Timestamp, watcher::Id};
 
-/// How one answer fared.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "serializable", derive(Deserialize))]
-pub enum Verdict {
-    /// Fully right.
-    Correct,
-    /// Earned some of the points but not all, like a multiple-answer question
-    /// with one choice missed.
-    Partial,
-    /// Earned nothing.
-    Incorrect,
-    /// The player gave no answer.
-    Unanswered,
-    /// An answer to an opinion slide: there is nothing to be right about.
-    Recorded,
-}
+/// One slide of a player's recap, as sent to that player.
+pub type RecapEntry<'a> = fuiz_protocol::game::RecapEntry<&'a str>;
 
 /// What one player answered on one slide.
 #[derive(Debug, Clone)]
@@ -65,35 +52,6 @@ pub struct SlideRecap {
     pub(crate) graded: bool,
     /// Every answer on file, by the player who gave it.
     pub(crate) answers: FxHashMap<Id, GivenAnswer>,
-}
-
-/// One slide of a player's recap, as sent to that player.
-#[derive(Debug, Serialize, Clone)]
-pub struct RecapEntry<'a> {
-    /// The slide's position in the quiz.
-    pub index: usize,
-    /// The question's number as players count them, from 1.
-    pub number: usize,
-    /// What was asked.
-    pub question: &'a str,
-    /// What the player answered, absent when they did not.
-    pub answer: Option<&'a str>,
-    /// The teammate who gave that answer, absent when it is the player's own.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub answered_by: Option<&'a str>,
-    /// The right answer, absent when the slide has none to name.
-    pub correct_answer: Option<&'a str>,
-    /// Why that is right, absent when the host wrote nothing.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub explanation: Option<&'a str>,
-    /// Whether the slide has a right answer, so a player who skipped a poll
-    /// is not counted as missing a question.
-    pub graded: bool,
-    /// How the player's answer fared.
-    pub verdict: Verdict,
-    /// Points earned on the slide, absent when the game hides scores. In a team
-    /// game these are the team's.
-    pub points: Option<u64>,
 }
 
 impl SlideRecap {

@@ -1,0 +1,22 @@
+[package]
+name = "fuiz-protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# Describes what an app shows of this in TypeScript. Only client/build.sh needs it.
+ts = ["dep:ts-rs"]
+
+# Every app has this in it too, so it stays small: no rules of the game, only what is said.
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_with = { version = "3", default-features = false }
+uuid = { version = "1", features = ["serde"] }
+ts-rs = { version = "12", default-features = false, features = ["serde-compat", "no-serde-warnings"], optional = true }
+
+[dev-dependencies]
+serde_json = "1.0"
+
+[lints]
+workspace = true

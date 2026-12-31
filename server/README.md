@@ -8,6 +8,7 @@ The game server and the image server of Fuiz, in Rust: real-time quiz games with
 
 | Crate                                | Description                                 |
 | ------------------------------------ | ------------------------------------------- |
+| [`game/protocol`](game/protocol/)    | What the server and the apps say to each other |
 | [`game/logic`](game/logic/)          | Core game engine library (WASM compatible)  |
 | [`game/server`](game/server/)        | Self-hostable game server (actix-web)       |
 | [`game/cloudflare`](game/cloudflare/)| Serverless deployment on Cloudflare Workers |

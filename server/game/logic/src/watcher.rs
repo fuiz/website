@@ -56,6 +56,19 @@ impl Id {
     }
 }
 
+/// Messages have it as a plain UUID, for apps that know nothing of games.
+impl From<Id> for Uuid {
+    fn from(Id(id): Id) -> Self {
+        id
+    }
+}
+
+impl From<Uuid> for Id {
+    fn from(id: Uuid) -> Self {
+        Self(id)
+    }
+}
+
 impl Display for Id {
     /// Formats the ID as a UUID string
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -229,7 +242,7 @@ impl From<WatchersSerde> for Watchers {
 }
 
 /// Errors that can occur when managing watchers
-#[derive(Error, Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Error, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
     /// The game has reached the maximum number of allowed players
     #[error("maximum number of players reached")]
@@ -237,6 +250,15 @@ pub enum Error {
     /// The game is locked, so no new participants may join
     #[error("game is locked")]
     Locked,
+}
+
+impl From<Error> for fuiz_protocol::game::JoinError {
+    fn from(error: Error) -> Self {
+        match error {
+            Error::MaximumPlayers => Self::MaximumPlayers,
+            Error::Locked => Self::Locked,
+        }
+    }
 }
 
 impl Watchers {
@@ -641,7 +663,7 @@ mod tests {
 
     // Mock UpdateMessage for testing
     fn mock_update_message() -> UpdateMessage<'static> {
-        UpdateMessage::Game(crate::game::UpdateMessage::IdAssign(Id::new()))
+        UpdateMessage::Game(crate::game::UpdateMessage::IdAssign(Id::new().into()))
     }
 
     // Mock SyncMessage for testing

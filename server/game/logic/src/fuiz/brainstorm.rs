@@ -9,6 +9,8 @@
 //! awarded; the slide still records a zero for every player so per-slide point
 //! arrays stay aligned with slide indices.
 
+pub use fuiz_protocol::slides::brainstorm::{IdeaResult, Phase, Results, TakenPart};
+use fuiz_protocol::slides::{Question, brainstorm as protocol};
 use std::time::Duration;
 
 use garde::Validate;
@@ -39,23 +41,6 @@ use super::{
     },
     media::Media,
 };
-
-/// Lifecycle phases for a brainstorm slide.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize, Deserialize)]
-#[repr(u8)]
-pub enum Phase {
-    /// Initial state before the slide has started.
-    #[default]
-    Unstarted,
-    /// Displaying the prompt without the idea input.
-    Question,
-    /// Collecting ideas from players.
-    Ideas,
-    /// Voting on the collected ideas.
-    Voting,
-    /// Displaying the board ranked by votes.
-    AnswersResults,
-}
 
 impl super::common::Phase for Phase {
     fn next(self) -> Option<Self> {
@@ -166,15 +151,6 @@ pub struct State {
     core: SlideCore<Phase>,
 }
 
-/// What one player did in a brainstorm, for the host's list of answers.
-#[derive(Debug, Serialize, Clone)]
-pub struct TakenPart {
-    /// The ideas they gave.
-    pub ideas: Vec<String>,
-    /// The ideas they voted for.
-    pub votes: Vec<String>,
-}
-
 impl SlideConfig {
     /// An idea as the board keeps it.
     fn trimmed_idea(&self, idea: &str) -> String {
@@ -201,180 +177,14 @@ impl SlideConfig {
     }
 }
 
-/// One idea on the board and how many votes it drew.
-#[derive(Debug, Clone, Serialize)]
-pub struct IdeaResult {
-    /// The idea as it was contributed.
-    pub text: String,
-    /// How many votes it drew.
-    pub votes: usize,
-}
+/// What is new, for those who follow the slide.
+pub type UpdateMessage<'a> = protocol::UpdateMessage<&'a str>;
 
-/// Aggregated results for a brainstorm slide.
-#[derive(Debug, Clone, Serialize)]
-pub struct Results {
-    /// The board ranked by votes, ties broken by the order ideas arrived.
-    pub ideas: Vec<IdeaResult>,
-    /// Number of players who cast at least one vote.
-    pub voter_count: usize,
-    /// Number of players who contributed at least one idea.
-    pub contributor_count: usize,
-}
-
-/// Messages sent to listeners to update their pre-existing brainstorm state.
-#[derive(Debug, Serialize, Clone)]
-pub enum UpdateMessage<'a> {
-    /// Announces the upcoming slide's type and scoring (the `Unstarted` phase).
-    SlideAnnouncement {
-        /// Index of the current slide (0-based)
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Points awarded (zero for opinion slides)
-        points_awarded: u64,
-        /// Duration of the intro, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Announces the prompt without the idea input
-    QuestionAnnouncement {
-        /// Index of the current slide (0-based)
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The prompt being brainstormed
-        question: &'a str,
-        /// Optional media content accompanying the prompt
-        media: Option<&'a Media>,
-        /// Time before the idea input appears, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Opens the idea-collection window
-    IdeasAnnouncement {
-        /// Time before idea collection closes, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// How many ideas a single player may contribute
-        max_ideas: usize,
-        /// Maximum length of an idea
-        max_idea_length: usize,
-    },
-    /// (HOST ONLY) A new idea landed on the board
-    IdeaAdded(&'a str),
-    /// (HOST ONLY) Reports the number of players who have submitted or voted
-    AnswersCount(usize),
-    /// Opens voting on the collected board
-    VotingAnnouncement {
-        /// Time before voting closes, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// The board, in the order ideas arrived
-        ideas: Vec<&'a str>,
-        /// How many votes a single player may cast
-        max_votes: usize,
-    },
-    /// Shows the board ranked by votes
-    AnswersResults {
-        /// Aggregated votes
-        results: Results,
-    },
-}
+/// All there is to the slide, for those who have just connected.
+pub type SyncMessage<'a> = protocol::SyncMessage<&'a str>;
 
 /// Scheduled phase-transition alarm for brainstorm slides.
 pub type AlarmMessage = ProceedFromSlideIntoSlide<Phase>;
-
-/// Messages sent to listeners who lack pre-existing brainstorm state.
-///
-/// See [`UpdateMessage`] for an explanation of these fields.
-#[derive(Debug, Serialize, Clone)]
-pub enum SyncMessage<'a> {
-    /// Synchronizes the slide-announcement intro phase (`Unstarted`)
-    SlideAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// Points awarded (zero for opinion slides)
-        points_awarded: u64,
-        /// Remaining intro time, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Synchronizes the prompt announcement phase
-    QuestionAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The prompt being brainstormed
-        question: &'a str,
-        /// Optional media content accompanying the prompt
-        media: Option<&'a Media>,
-        /// Remaining time before the idea input appears, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-    },
-    /// Synchronizes the idea-collection phase
-    IdeasAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The prompt being brainstormed
-        question: &'a str,
-        /// Optional media content accompanying the prompt
-        media: Option<&'a Media>,
-        /// Remaining collection time, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// The board so far, in the order ideas arrived
-        ideas: Vec<&'a str>,
-        /// How many ideas a single player may contribute
-        max_ideas: usize,
-        /// Maximum length of an idea
-        max_idea_length: usize,
-        /// (PLAYER ONLY): how many ideas on the board are this player's, absent
-        /// until they have contributed
-        #[serde(skip_serializing_if = "Option::is_none")]
-        own_ideas: Option<usize>,
-        /// Number of players who have already contributed
-        answered_count: usize,
-    },
-    /// Synchronizes the voting phase
-    VotingAnnouncement {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The prompt being brainstormed
-        question: &'a str,
-        /// Optional media content accompanying the prompt
-        media: Option<&'a Media>,
-        /// Remaining voting time, or `None` for host-paced
-        #[serde(with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-        duration: Option<Duration>,
-        /// The board, in the order ideas arrived
-        ideas: Vec<&'a str>,
-        /// How many votes a single player may cast
-        max_votes: usize,
-        /// Number of players who have already voted
-        answered_count: usize,
-    },
-    /// Synchronizes the results phase
-    AnswersResults {
-        /// Index of the current slide
-        index: usize,
-        /// Total number of slides in the game
-        count: usize,
-        /// The prompt that was brainstormed
-        question: &'a str,
-        /// Optional media content that accompanied the prompt
-        media: Option<&'a Media>,
-        /// Aggregated votes
-        results: Results,
-    },
-}
 
 impl_slide_core!(State, Phase);
 
@@ -552,13 +362,13 @@ impl State {
         // collection carries neither, so a zero-length intro must not be
         // allowed to swallow it.
         watchers.announce(
-            &UpdateMessage::QuestionAnnouncement {
+            &UpdateMessage::QuestionAnnouncement(Question {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self.config.introduce_question,
-            }
+            })
             .into(),
             &tunnel_finder,
         );
@@ -811,21 +621,21 @@ impl State {
                     .introduce_slide
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
             },
-            Phase::Question => SyncMessage::QuestionAnnouncement {
+            Phase::Question => SyncMessage::QuestionAnnouncement(Question {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .introduce_question
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
-            },
+            }),
             Phase::Ideas => SyncMessage::IdeasAnnouncement {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .idea_time_limit
@@ -843,7 +653,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 duration: self
                     .config
                     .vote_time_limit
@@ -856,7 +666,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref(),
+                media: self.config.media.as_ref().map(Into::into),
                 results: self.results(),
             },
         }
@@ -1167,7 +977,7 @@ mod tests {
     fn results_are_empty_when_nobody_contributed() {
         let state = config().to_state();
         let results = state.results();
-        assert!(results.ideas.is_empty());
+        assert_eq!(results.ideas, []);
         assert_eq!(results.contributor_count, 0);
     }
 

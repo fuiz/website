@@ -114,7 +114,7 @@ pub struct Names {
 }
 
 /// Errors that can occur during name validation and assignment
-#[derive(Error, Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Error, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
     /// The requested name is already in use by another player
     #[error("name already in-use")]
@@ -131,6 +131,18 @@ pub enum Error {
     /// The name exceeds the maximum allowed length
     #[error("name is too long")]
     TooLong,
+}
+
+impl From<Error> for fuiz_protocol::game::NameError {
+    fn from(error: Error) -> Self {
+        match error {
+            Error::Used => Self::Used,
+            Error::Assigned => Self::Assigned,
+            Error::Empty => Self::Empty,
+            Error::Sinful => Self::Sinful,
+            Error::TooLong => Self::TooLong,
+        }
+    }
 }
 
 /// Key of a name in the prefix index. The lowercased name alone would let

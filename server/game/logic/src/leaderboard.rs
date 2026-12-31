@@ -4,6 +4,7 @@
 //! tracking points earned by players/teams across multiple questions,
 //! maintaining leaderboards, and providing score summaries and statistics.
 
+pub use fuiz_protocol::game::ScoreMessage;
 #[cfg(test)]
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
@@ -97,29 +98,6 @@ fn with_positions(scores_descending: &[(Id, u64)]) -> impl Iterator<Item = (Id, 
             }
             Some((*id, *points, *position))
         })
-}
-
-/// Score information for a player or team
-///
-/// Contains the player's current score and their position in the leaderboard.
-/// This information is sent to players so they can see their performance.
-#[derive(Debug, Serialize, Clone, Copy)]
-pub struct ScoreMessage {
-    /// Total points earned by the player or team
-    pub points: u64,
-    /// Current position in the leaderboard, counted from 0 and shared by
-    /// everyone on the same score
-    pub position: usize,
-    /// Points separating them from the next score up. Absent for the leaders.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub behind: Option<u64>,
-    /// The position of whoever has that next score up, which a tie can put
-    /// more than one above theirs. Absent for the leaders.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub next_position: Option<usize>,
-    /// Whether someone else is on the same score
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub tied: bool,
 }
 
 type CorrectnessSlideSummary = (usize, usize);

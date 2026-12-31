@@ -30,6 +30,14 @@ impl Media {
     }
 }
 
+impl<'a> From<&'a Media> for fuiz_protocol::Media<&'a str> {
+    fn from(media: &'a Media) -> Self {
+        match media {
+            Media::Image(Image::Corkboard { id, alt }) => Self::Image(fuiz_protocol::Image::Corkboard { id, alt }),
+        }
+    }
+}
+
 /// Represents different types of image content
 ///
 /// This enum defines the various sources and types of images that can
