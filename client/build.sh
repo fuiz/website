@@ -23,9 +23,14 @@ rustup target add wasm32-unknown-unknown 2>/dev/null || true
 if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen $bindgen" ]; then
 	cargo install --locked wasm-bindgen-cli --version "$bindgen"
 fi
+# Cargo names what it builds after the full path of a crate outside this folder, as the protocol
+# is, and that changes the result. So it goes through a link that is called the same everywhere.
+repo=/tmp/fuiz-client-build
+ln -sfn "$(cd .. && pwd)" "$repo"
 # Where the code lies on this computer is none of the page's business.
-RUSTFLAGS="--remap-path-prefix=$(pwd)=client --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo" \
-	cargo build --locked --release --features web --lib --target wasm32-unknown-unknown
+RUSTFLAGS="--remap-path-prefix=$(cd .. && pwd)=fuiz --remap-path-prefix=$repo=fuiz --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo" \
+	cargo build --locked --release --features web --lib --target wasm32-unknown-unknown \
+	--manifest-path "$repo/client/Cargo.toml" --target-dir "${CARGO_TARGET_DIR:-target}"
 wasm-bindgen --target web --out-dir "$out" --out-name client \
 	"${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/release/fuiz_client.wasm"
 # The types of what it says, for TypeScript

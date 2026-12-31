@@ -44,7 +44,7 @@ impl PlayerSession {
     pub fn answer(&mut self, #[wasm_bindgen(unchecked_param_type = "Answer")] answer: &JsValue, now: f64) -> JsValue {
         let answer = serde_json::from_str::<serde_json::Value>(&to_json(answer));
         let answer = answer.and_then(crate::view::Answer::deserialize);
-        object(&answer.map(|answer| self.0.answer(answer, now)).unwrap_or_default())
+        object(&answer.map_or_default(|answer| self.0.answer(answer, now)))
     }
 
     #[wasm_bindgen(unchecked_return_type = "PlayerUpdate")]
