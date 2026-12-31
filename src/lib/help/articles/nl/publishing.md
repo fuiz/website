@@ -14,6 +14,8 @@ Open de quiz, dan het menu, en druk op **{publish}**. Kies een vak en een omslag
 
 De auteur mag elke naam hebben. Wat je indient, is openbaar op GitLab, onder je GitLab-account.
 
+Je quiz wordt gepubliceerd onder [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): iedereen mag hem kopiëren, aanpassen en delen als ze de auteur vermelden.
+
 ## Hoe een quiz wordt beoordeeld {#how-a-quiz-is-reviewed}
 
 Een beoordelaar leest de quiz en stelt je misschien een vraag op GitLab. Als de beoordelaar de quiz goedkeurt, verschijnt hij in [de bibliotheek](/library). Iedereen kan de quiz dan vinden, presenteren en kopiëren.

@@ -484,6 +484,7 @@
 	"clear_filters": "Filtrləri təmizlə",
 	"cover_image": "Üz qabığı şəkli",
 	"publish_lede": "Moderator təsdiqlədikdən sonra hər kəs onu kitabxanada tapa, keçirə və kopyalaya bilər.",
+	"publish_agree": "Testim bunların hamısına uyğundur və onu {license} lisenziyası ilə dərc edirəm: adımı göstərməklə hər kəs onu kopyalaya, dəyişə və paylaşa bilər.",
 	"how_it_appears": "Kitabxanada necə görünür",
 	"need_subject": "Ən azı bir fənn seçin",
 	"optional": "istəyə bağlı",

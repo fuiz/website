@@ -14,6 +14,8 @@ Otwórz quiz, potem jego menu i naciśnij **{publish}**. Wybierz przedmiot i ok�
 
 Nazwa autora może być dowolna. To, co wyślesz, jest publiczne na GitLabie, na twoim koncie GitLab.
 
+Quiz jest publikowany na licencji [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): każdy może go kopiować, zmieniać i udostępniać, jeśli poda autora.
+
 ## Jak quiz jest sprawdzany {#how-a-quiz-is-reviewed}
 
 Osoba sprawdzająca czyta quiz i może zadać ci pytanie na GitLabie. Gdy zatwierdzi quiz, pojawia się on w [bibliotece](/library). Każdy może wtedy znaleźć, poprowadzić i skopiować quiz.

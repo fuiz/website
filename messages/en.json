@@ -623,6 +623,7 @@
 	"clear_filters": "Clear filters",
 	"cover_image": "Cover image",
 	"publish_lede": "Once a maintainer approves it, anyone can find, host and copy it from the library.",
+	"publish_agree": "My quiz meets all of this, and I publish it under {license}: anyone may copy, change and share it if they credit me.",
 	"how_it_appears": "How it appears in the library",
 	"need_subject": "Pick at least one subject",
 	"optional": "optional",

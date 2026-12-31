@@ -6,8 +6,8 @@ export type PublishDraft = {
 	language: string;
 	subjects: string[];
 	grades: string[];
-	/** The guidelines ticked off */
-	confirmed: string[];
+	/** To the guidelines and the license */
+	agreed: boolean;
 	/** The name taken from the account that was signed in, rather than typed */
 	accountName?: string;
 };

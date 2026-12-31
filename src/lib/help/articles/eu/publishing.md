@@ -14,6 +14,8 @@ Ireki quiza, gero haren menua, eta sakatu **{publish}** botoia. Aukeratu irakasg
 
 Egileak edozein izen izan dezake. Bidaltzen duzuna publikoa da GitLaben, zure GitLabeko kontuarekin.
 
+Zure galdetegia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) lizentziarekin argitaratzen da: edonork kopiatu, aldatu eta partekatu dezake, egilea aipatuz gero.
+
 ## Nola berrikusten den quiz bat {#how-a-quiz-is-reviewed}
 
 Berrikusle batek quiza irakurtzen du, eta baliteke GitLaben zuri zerbait galdetzea. Berrikusleak quiza onartzen duenean, [liburutegian](/library) agertzen da. Orduan, edonork aurki, antola eta kopia dezake quiza.

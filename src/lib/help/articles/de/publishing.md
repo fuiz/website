@@ -14,6 +14,8 @@ Die Fragen und Antworten müssen richtig, für andere nützlich und für jedes A
 
 Der Name des Autors ist frei wählbar. Was du einreichst, ist auf GitLab öffentlich, unter deinem GitLab-Konto.
 
+Dein Quiz wird unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) veröffentlicht: Alle dürfen es kopieren, ändern und teilen, wenn sie den Autor nennen.
+
 ## Wie ein Quiz geprüft wird {#how-a-quiz-is-reviewed}
 
 Ein Prüfer liest das Quiz und stellt dir vielleicht auf GitLab eine Frage. Wenn der Prüfer das Quiz freigibt, erscheint es in [der Bibliothek](/library). Dann kann jeder das Quiz finden, hosten und kopieren.

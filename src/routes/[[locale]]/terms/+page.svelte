@@ -66,12 +66,23 @@
 
 		<h2 id="section-4">4. User-Generated Content</h2>
 		<p>
-			You retain ownership of any quiz content you create. By publishing a quiz to the public
-			library, you grant Beyond Expiry a non-exclusive, worldwide, royalty-free license to host,
-			display, and distribute that content through the platform. You may request removal of your
-			published content at any time by contacting us. Once removed, it no longer appears in the
-			library, but it may remain in the public history of the library on GitLab and in copies that
-			other people have made.
+			You keep ownership of any quiz content you create. When you publish a quiz to the public
+			library, you license it to everyone under
+			<Anchor href="https://creativecommons.org/licenses/by/4.0/"
+				>Creative Commons Attribution 4.0 (CC BY 4.0)</Anchor
+			>: anyone, including Beyond Expiry, may copy, change, and share it if they credit you. Images
+			and other material you did not make keep their own license.
+		</p>
+		<p>
+			Publish only what is yours or what you are allowed to share this way. You can ask us to remove
+			your quiz at any time. It then no longer appears in the library, but it may remain in the
+			public history of the library on GitLab, and the license for copies already made cannot be
+			taken back.
+		</p>
+		<p>
+			Quizzes that show no license in the library were published before this one was introduced.
+			They stay under the terms they were published with, which only allow us to host, display, and
+			distribute them.
 		</p>
 		<p>
 			You are solely responsible for the content you create and publish. Content submitted to the

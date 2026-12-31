@@ -14,6 +14,8 @@ Buka kuis, lalu menunya, dan tekan **{publish}**. Pilih mata pelajaran dan sampu
 
 Nama penulis boleh apa saja. Yang Anda kirim terlihat oleh umum di GitLab, di bawah akun GitLab Anda.
 
+Kuis Anda diterbitkan dengan lisensi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): siapa pun boleh menyalin, mengubah, dan membagikannya asalkan mencantumkan nama penulis.
+
 ## Cara kuis ditinjau {#how-a-quiz-is-reviewed}
 
 Seorang peninjau membaca kuis dan mungkin mengajukan pertanyaan kepada Anda di GitLab. Setelah peninjau menyetujuinya, kuis muncul di [perpustakaan](/library). Siapa pun lalu bisa menemukan, menyelenggarakan, dan menyalin kuis itu.

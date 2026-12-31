@@ -620,6 +620,7 @@
 	"clear_filters": "Limpar filtros",
 	"cover_image": "Imagem de capa",
 	"publish_lede": "Assim que o seu quiz for aprovado, qualquer pessoa poderá encontrá-lo, iniciar uma partida ou fazer uma cópia pela biblioteca.",
+	"publish_agree": "Meu quiz atende a tudo isso, e eu o publico sob a licença {license}: qualquer pessoa pode copiar, alterar e compartilhar, desde que me cite.",
 	"how_it_appears": "Como o quiz aparece na biblioteca",
 	"need_subject": "Escolha pelo menos um assunto",
 	"optional": "opcional",

@@ -628,6 +628,7 @@
 	"clear_filters": "Filters wissen",
 	"cover_image": "Omslagafbeelding",
 	"publish_lede": "Zodra een beheerder het goedkeurt, kan iedereen het vinden, presenteren en kopiëren in de bibliotheek.",
+	"publish_agree": "Mijn quiz voldoet hieraan en ik publiceer hem onder {license}: iedereen mag hem kopiëren, aanpassen en delen als ze mijn naam vermelden.",
 	"how_it_appears": "Zo ziet het eruit in de bibliotheek",
 	"need_subject": "Kies minstens één vak",
 	"optional": "optioneel",

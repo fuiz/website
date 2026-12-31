@@ -628,6 +628,7 @@
 	"clear_filters": "Filter zurücksetzen",
 	"cover_image": "Titelbild",
 	"publish_lede": "Sobald es geprüft und freigegeben ist, kann es jede Person in der Bibliothek finden, hosten und kopieren.",
+	"publish_agree": "Mein Quiz erfüllt das alles, und ich veröffentliche es unter {license}: Alle dürfen es kopieren, ändern und teilen, wenn sie mich nennen.",
 	"how_it_appears": "So erscheint es in der Bibliothek",
 	"need_subject": "Wähle mindestens ein Fach",
 	"optional": "optional",

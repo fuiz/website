@@ -637,6 +637,7 @@
 	"clear_filters": "Quitar filtros",
 	"cover_image": "Imagen de portada",
 	"publish_lede": "Cuando una persona responsable lo apruebe, cualquiera podrá encontrarlo, presentarlo y copiarlo desde la biblioteca.",
+	"publish_agree": "Mi quiz cumple todo esto y lo publico con la licencia {license}: cualquiera puede copiarlo, modificarlo y compartirlo si me cita como autor.",
 	"how_it_appears": "Así aparece en la biblioteca",
 	"need_subject": "Elige al menos una materia",
 	"optional": "opcional",

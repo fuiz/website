@@ -14,6 +14,8 @@ Ouvrez le quiz, puis son menu, et appuyez sur **{publish}**. Choisissez une mati
 
 L’auteur peut porter n’importe quel nom. Ce que vous envoyez est public sur GitLab, sous votre compte GitLab.
 
+Votre quiz est publié sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) : tout le monde peut le copier, le modifier et le partager en citant l’auteur.
+
 ## Comment un quiz est vérifié {#how-a-quiz-is-reviewed}
 
 Un responsable lit le quiz et peut vous poser une question sur GitLab. Quand le responsable approuve le quiz, celui-ci apparaît dans [la bibliothèque](/library). Tout le monde peut alors trouver, animer et copier le quiz.

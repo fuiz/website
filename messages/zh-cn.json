@@ -484,6 +484,7 @@
 	"clear_filters": "清除筛选",
 	"cover_image": "封面图片",
 	"publish_lede": "维护者批准后，任何人都可以在题库中找到、主持和复制它。",
+	"publish_agree": "我的测验符合以上所有要求，并以 {license} 许可发布：任何人只要注明我的名字，都可以复制、修改和分享。",
 	"how_it_appears": "在题库中的样子",
 	"need_subject": "至少选择一个科目",
 	"optional": "可选",

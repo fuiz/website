@@ -5,7 +5,6 @@
 	import { fitTransparent } from '$lib/media/fitTransparent';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Base64Media } from '$lib/types';
-	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import AddPhotoAlternateOutline from '~icons/ui/add-picture';
 
 	/**
@@ -60,7 +59,7 @@
 </script>
 
 <div class="group">
-	<SectionLabel as="span">{m.cover_image()}</SectionLabel>
+	<span class="name">{m.cover_image()}</span>
 	<div class="choices" role="radiogroup" aria-label={m.cover_image()}>
 		{#each choices as image, i (i + image.Image.Base64.data.slice(-32))}
 			<button
@@ -99,6 +98,10 @@
 		gap: 0.4em;
 	}
 
+	.name {
+		font-weight: 700;
+	}
+
 	.choices {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -117,6 +120,17 @@
 		font: inherit;
 		cursor: pointer;
 		outline: none;
+		position: relative;
+	}
+
+	/* Over the picture, so that the row stays in line with what is above it. The faint line
+	   keeps a white picture apart from the page. */
+	.choice::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-surface) 14%, transparent);
 		transition: box-shadow var(--quick) var(--ease-out);
 	}
 
@@ -127,29 +141,26 @@
 		object-fit: cover;
 	}
 
-	/* An inset ring keeps the tiles flush with the column edges */
-	.choice.selected {
-		box-shadow: inset 0 0 0 2px var(--on-surface);
+	.choice.selected::after {
+		box-shadow:
+			inset 0 0 0 3px var(--on-surface),
+			inset 0 0 0 5px var(--surface);
 	}
 
-	.choice:focus-visible,
-	.upload:focus-within {
-		box-shadow: inset 0 0 0 2px var(--primary);
+	.choice:focus-visible::after,
+	.upload:focus-within::after {
+		box-shadow:
+			inset 0 0 0 3px var(--primary),
+			inset 0 0 0 5px var(--surface);
 	}
 
 	.upload {
-		position: relative;
 		display: grid;
 		place-items: center;
-		box-sizing: border-box;
-		border: 1px dashed var(--outline);
-		background: none;
-		opacity: 0.75;
 	}
 
 	.upload:hover {
-		opacity: 1;
-		border-color: var(--on-surface);
+		background: color-mix(in srgb, var(--on-surface) 6%, var(--surface-container-high));
 	}
 
 	.upload input {

@@ -56,7 +56,7 @@
 	let subjects = $state<string[]>(kept?.subjects ?? []);
 	let grades = $state<string[]>(kept?.grades ?? []);
 	let lang = $state<string>(kept?.language ?? getLocale());
-	let confirmed = $state<string[]>(kept?.confirmed ?? []);
+	let agreed = $state(kept?.agreed ?? false);
 	let accountName = $state(kept?.accountName);
 
 	untrack(() => {
@@ -66,7 +66,7 @@
 
 	$effect(() => {
 		if (prUrl) draft.forget();
-		else draft.keepFields({ author, language: lang, subjects, grades, confirmed, accountName });
+		else draft.keepFields({ author, language: lang, subjects, grades, agreed, accountName });
 	});
 
 	let loginUrl = $derived(
@@ -81,7 +81,7 @@
 
 	let publishingState = $state<PublishingState | null>(null);
 
-	/** True from the moment the checklist is confirmed until the publish ends either way. */
+	/** True from the moment the form is submitted until the publish ends either way. */
 	let publishing = $state(false);
 
 	const steps: { state: PublishingState; label: () => string }[] = [
@@ -221,9 +221,6 @@
 		/>
 	{/snippet}
 	<section class="page">
-		{#if !prUrl && account}
-			<p class="lede">{m.publish_lede()}</p>
-		{/if}
 		{#if prUrl}
 			<PublishSubmitted {prUrl} title={creation.config.title} />
 		{:else if !account}
@@ -251,7 +248,7 @@
 				bind:lang
 				bind:subjects
 				bind:grades
-				bind:confirmed
+				bind:agreed
 				onSubmit={publish}
 			/>
 		{/if}
@@ -261,12 +258,5 @@
 <style>
 	.page {
 		padding-block: 0.6em 2em;
-	}
-
-	.lede {
-		margin: 0 0 1.5em;
-		max-width: 60ch;
-		opacity: 0.75;
-		line-height: 1.4;
 	}
 </style>

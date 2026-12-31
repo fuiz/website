@@ -14,6 +14,8 @@ Viktorinanı, sonra onun menyusunu açın və **{publish}** düyməsini basın. 
 
 Müəllif istənilən adla göstərilə bilər. Göndərdikləriniz GitLab-da sizin GitLab hesabınızla hamıya açıq olur.
 
+Testiniz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) lisenziyası ilə dərc olunur: müəllifin adını göstərməklə hər kəs onu kopyalaya, dəyişə və paylaşa bilər.
+
 ## Viktorina necə yoxlanılır {#how-a-quiz-is-reviewed}
 
 Moderator viktorinanı oxuyur və GitLab-da sizə sual verə bilər. Moderator viktorinanı təsdiqlədikdə, o, [kitabxanada](/library) görünür. Bundan sonra hər kəs viktorinanı tapa, keçirə və kopyalaya bilər.

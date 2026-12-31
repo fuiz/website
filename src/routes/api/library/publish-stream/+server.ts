@@ -11,6 +11,7 @@ import { stringifyToml, urlifyBase64, urlifyImage } from '$lib';
 import type { BaseAI } from '$lib/ai/base';
 import { createGitClient } from '$lib/git/factory';
 import { COMMUNITY_DIRECTORY } from '$lib/libraryPaths';
+import { PUBLISHED_LICENSE } from '$lib/licenses';
 import {
 	type FullOnlineFuiz,
 	getTitle,
@@ -129,7 +130,11 @@ export const GET: RequestHandler = async ({ url, locals, cookies }) => {
 				};
 
 				// Convert to TOML
-				const tomlContent = stringifyToml({ ...withoutKeywords, keywords });
+				const tomlContent = stringifyToml({
+					...withoutKeywords,
+					license: PUBLISHED_LICENSE,
+					keywords
+				});
 
 				// The keywords come out different every time, and trying again after a problem has to
 				// go on with the same submission rather than start another
@@ -191,6 +196,8 @@ export const GET: RequestHandler = async ({ url, locals, cookies }) => {
 **Subjects:** ${fuizConfig.subjects?.join(', ') || 'None'}
 
 **Grades:** ${fuizConfig.grades?.join(', ') || 'None'}
+
+**License:** ${PUBLISHED_LICENSE}, agreed to when submitting
 
 ### Details
 - **Slides:** ${fuizConfig.config.slides.length}

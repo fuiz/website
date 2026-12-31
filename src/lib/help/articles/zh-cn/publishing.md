@@ -14,6 +14,8 @@ words: 公开 共享 社区 投稿 上传 gitlab 登录 账号 注册 提交 审
 
 作者名称可以任意填写。你提交的内容会以你的 GitLab 账号在 GitLab 上公开。
 
+你的测验以 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可发布：任何人只要注明作者，都可以复制、修改和分享。
+
 ## 问答如何审核 {#how-a-quiz-is-reviewed}
 
 审核者会阅读问答，并可能在 GitLab 上向你提问。审核者批准后，问答就会出现在[题库](/library)中。之后任何人都可以找到、主持和复制这个问答。

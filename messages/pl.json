@@ -553,6 +553,7 @@
 	"clear_filters": "Wyczyść filtry",
 	"cover_image": "Obraz okładki",
 	"publish_lede": "Gdy opiekun go zatwierdzi, każdy będzie mógł go znaleźć, poprowadzić i skopiować z biblioteki.",
+	"publish_agree": "Mój quiz spełnia to wszystko i publikuję go na licencji {license}: każdy może go kopiować, zmieniać i udostępniać, jeśli poda autora.",
 	"how_it_appears": "Tak wygląda w bibliotece",
 	"need_subject": "Wybierz co najmniej jeden przedmiot",
 	"optional": "opcjonalnie",

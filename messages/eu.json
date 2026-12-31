@@ -493,6 +493,7 @@
 	"clear_filters": "Garbitu iragazkiak",
 	"cover_image": "Azaleko irudia",
 	"publish_lede": "Arduradun batek onartzen duenean, edonork aurkitu, aurkeztu eta kopiatu ahal izango du liburutegitik.",
+	"publish_agree": "Nire galdetegiak hori guztia betetzen du, eta {license} lizentziarekin argitaratzen dut: edonork kopiatu, aldatu eta partekatu dezake, nire izena aipatuz gero.",
 	"how_it_appears": "Horrela agertzen da liburutegian",
 	"need_subject": "Aukeratu gutxienez irakasgai bat",
 	"optional": "aukerakoa",

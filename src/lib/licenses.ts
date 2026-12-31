@@ -3,6 +3,9 @@
  * ("CC BY-SA 4.0", "CC0 1.0", "Public domain", ...)
  */
 
+/** What everything published from Fuiz is under, as the terms and the publish form say */
+export const PUBLISHED_LICENSE = 'CC BY 4.0';
+
 /** "CC BY-SA 3.0", optionally ported to a jurisdiction: "CC BY-SA 3.0 de" */
 const CREATIVE_COMMONS = /^CC (BY(?:-SA|-NC|-ND|-NC-SA|-NC-ND)?) (\d\.\d)(?: ([a-z]{2,3}))?$/i;
 

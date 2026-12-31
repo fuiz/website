@@ -6,7 +6,7 @@ const fields = {
 	language: 'de',
 	subjects: ['Math'],
 	grades: [],
-	confirmed: ['useful']
+	agreed: true
 };
 const image = (data: string) => ({ Image: { Base64: { data, alt: '' } } });
 

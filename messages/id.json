@@ -484,6 +484,7 @@
 	"clear_filters": "Hapus filter",
 	"cover_image": "Gambar sampul",
 	"publish_lede": "Setelah disetujui pengelola, siapa pun dapat menemukan, menyelenggarakan, dan menyalinnya dari perpustakaan.",
+	"publish_agree": "Kuis saya memenuhi semua ini, dan saya menerbitkannya dengan lisensi {license}: siapa pun boleh menyalin, mengubah, dan membagikannya asalkan mencantumkan nama saya.",
 	"how_it_appears": "Tampilannya di perpustakaan",
 	"need_subject": "Pilih setidaknya satu mata pelajaran",
 	"optional": "opsional",
