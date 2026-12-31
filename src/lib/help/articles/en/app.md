@@ -2,11 +2,23 @@ title: Install Fuiz as an app
 description: How to put Fuiz on a home screen or desktop, and which quizzes the app has.
 words: install installing app application pwa home screen dock desktop icon shortcut iphone ipad android mac windows chromebook app store google play offline no internet without wifi
 
-## Add Fuiz to a home screen or desktop {#add-fuiz-to-a-home-screen-or-desktop}
+## Add Fuiz to an iPhone or iPad {#add-fuiz-to-an-iphone-or-ipad}
 
-On an iPhone or iPad, open `fuiz.org` in Safari. Press “Share”, then “Add to Home Screen”.
+[add-to-home-screen]
 
-In Safari on a Mac, open the File menu and press “Add to Dock”.
+Open `fuiz.org` in Safari. Press the button with three lines or three dots beside the address, then **{safari_share}**. If there is a square with an arrow instead, press that.
+
+Press **{safari_home_screen}**. If you don’t see it, scroll down or show more of the list.
+
+Leave **{safari_web_app}** on, and press **{safari_add}**.
+
+## Add Fuiz to a Mac {#add-fuiz-to-a-mac}
+
+[add-to-dock]
+
+Open `fuiz.org` in Safari. In the **{safari_file}** menu, press **{safari_dock}**, then **{safari_add}**. This needs macOS Sonoma or later.
+
+## Install Fuiz from Chrome or Edge {#install-fuiz-from-chrome-or-edge}
 
 In Chrome or Edge, open the menu of the browser. Look for “Install” or “Add to Home screen”.
 

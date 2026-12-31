@@ -2,11 +2,23 @@ title: Instalatu Fuiz aplikazio gisa
 description: Nola jarri Fuiz hasierako pantailan edo mahaigainean, eta zein quiz dituen aplikazioak.
 words: instalatu instalazioa aplikazioa app hasierako pantaila mahaigaina dock ikonoa lasterbidea iphone ipad android mac windows chromebook pwa app store google play internetik gabe konexiorik offline
 
-## Gehitu Fuiz hasierako pantailan edo mahaigainean {#add-fuiz-to-a-home-screen-or-desktop}
+## Gehitu Fuiz iPhone edo iPad batean {#add-fuiz-to-an-iphone-or-ipad}
 
-iPhone edo iPad batean, ireki `fuiz.org` Safarin. Sakatu partekatzeko botoia, eta gero hasierako pantailan gehitzekoa.
+[add-to-home-screen]
 
-Mac bateko Safarin, ireki fitxategien menua (File) eta sakatu Dockean gehitzekoa (Add to Dock).
+Ireki `fuiz.org` Safarin. Sakatu helbidearen ondoan hiru marra edo hiru puntu dituen botoia, eta gero **{safari_share}**. Horren ordez gezi bat duen karratu bat badago, sakatu hori.
+
+Sakatu **{safari_home_screen}**. Ikusten ez baduzu, joan beherago edo erakutsi zerrendaren gainerakoa.
+
+Utzi **{safari_web_app}** aktibatuta, eta sakatu **{safari_add}**.
+
+## Gehitu Fuiz Mac batean {#add-fuiz-to-a-mac}
+
+[add-to-dock]
+
+Ireki `fuiz.org` Safarin. **{safari_file}** menuan, sakatu **{safari_dock}**, eta gero **{safari_add}**. macOS Sonoma edo berriagoa behar da.
+
+## Instalatu Fuiz Chrometik edo Edgetik {#install-fuiz-from-chrome-or-edge}
 
 Chromen edo Edgen, ireki nabigatzailearen menua. Bilatu instalatzeko edo hasierako pantailan gehitzeko aukera.
 

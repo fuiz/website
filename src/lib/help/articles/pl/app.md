@@ -2,11 +2,23 @@ title: Zainstaluj Fuiz jako aplikację
 description: Jak dodać Fuiz do ekranu głównego lub pulpitu i które quizy są w aplikacji.
 words: zainstalować instalacja instalować aplikacja apka program ekran główny początkowy pulpit dock ikona skrót iphone ipad android mac windows chromebook pwa app store google play offline bez internetu
 
-## Dodaj Fuiz do ekranu głównego lub pulpitu {#add-fuiz-to-a-home-screen-or-desktop}
+## Dodaj Fuiz na iPhonie lub iPadzie {#add-fuiz-to-an-iphone-or-ipad}
 
-Na iPhonie lub iPadzie otwórz `fuiz.org` w Safari. Naciśnij przycisk udostępniania, a potem dodawanie do ekranu początkowego.
+[add-to-home-screen]
 
-W Safari na Macu otwórz menu Plik i naciśnij dodawanie do Docka.
+Otwórz `fuiz.org` w Safari. Obok adresu naciśnij przycisk z trzema kreskami lub trzema kropkami, a potem **{safari_share}**. Jeśli zamiast niego jest kwadrat ze strzałką, naciśnij go.
+
+Naciśnij **{safari_home_screen}**. Jeśli tego nie widzisz, przewiń w dół lub pokaż więcej opcji z listy.
+
+Zostaw włączone **{safari_web_app}** i naciśnij **{safari_add}**.
+
+## Dodaj Fuiz na Macu {#add-fuiz-to-a-mac}
+
+[add-to-dock]
+
+Otwórz `fuiz.org` w Safari. W menu **{safari_file}** naciśnij **{safari_dock}**, a potem **{safari_add}**. Potrzebny jest macOS Sonoma lub nowszy.
+
+## Zainstaluj Fuiz z Chrome lub Edge {#install-fuiz-from-chrome-or-edge}
 
 W Chrome lub Edge otwórz menu przeglądarki. Poszukaj opcji instalacji lub dodania do ekranu głównego.
 

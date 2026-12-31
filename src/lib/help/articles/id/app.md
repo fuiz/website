@@ -2,11 +2,23 @@ title: Instal Fuiz sebagai aplikasi
 description: Cara menaruh Fuiz di layar utama atau desktop, dan kuis mana yang ada di aplikasi.
 words: instal install pasang unduh aplikasi app layar utama desktop dock ikon pintasan iphone ipad android mac windows chromebook pwa app store google play offline tanpa internet
 
-## Tambahkan Fuiz ke layar utama atau desktop {#add-fuiz-to-a-home-screen-or-desktop}
+## Tambahkan Fuiz ke iPhone atau iPad {#add-fuiz-to-an-iphone-or-ipad}
 
-Di iPhone atau iPad, buka `fuiz.org` di Safari. Tekan “Bagikan”, lalu “Tambah ke Layar Utama”.
+[add-to-home-screen]
 
-Di Safari pada Mac, buka menu File, lalu tekan “Tambah ke Dock”.
+Buka `fuiz.org` di Safari. Tekan tombol bergambar tiga garis atau tiga titik di samping alamat, lalu **{safari_share}**. Jika yang ada adalah kotak dengan panah, tekan itu.
+
+Tekan **{safari_home_screen}**. Jika tidak terlihat, gulir ke bawah atau tampilkan daftar selengkapnya.
+
+Biarkan **{safari_web_app}** aktif, lalu tekan **{safari_add}**.
+
+## Tambahkan Fuiz ke Mac {#add-fuiz-to-a-mac}
+
+[add-to-dock]
+
+Buka `fuiz.org` di Safari. Di menu **{safari_file}**, tekan **{safari_dock}**, lalu **{safari_add}**. Ini memerlukan macOS Sonoma atau yang lebih baru.
+
+## Instal Fuiz dari Chrome atau Edge {#install-fuiz-from-chrome-or-edge}
 
 Di Chrome atau Edge, buka menu browser. Cari “Instal” atau “Tambahkan ke layar utama”.
 

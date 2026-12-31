@@ -2,11 +2,23 @@ title: ثبّت Fuiz كتطبيق
 description: كيف تضع Fuiz على الشاشة الرئيسية أو سطح المكتب، وأي اختبارات تجدها في التطبيق.
 words: تثبيت تنزيل تطبيق برنامج الشاشة الرئيسية سطح المكتب أيقونة اختصار آيفون آيباد أندرويد ماك ويندوز iphone ipad android pwa متجر app store google play دون إنترنت بدون نت offline
 
-## أضف Fuiz إلى الشاشة الرئيسية أو سطح المكتب {#add-fuiz-to-a-home-screen-or-desktop}
+## أضف Fuiz إلى iPhone أو iPad {#add-fuiz-to-an-iphone-or-ipad}
 
-على iPhone أو iPad، افتح `fuiz.org` في Safari. اضغط على «مشاركة»، ثم «إضافة إلى الشاشة الرئيسية».
+[add-to-home-screen]
 
-في Safari على Mac، افتح قائمة «ملف» واضغط على «إضافة إلى Dock».
+افتح `fuiz.org` في Safari. اضغط على الزر الذي عليه ثلاثة خطوط أو ثلاث نقاط بجانب العنوان، ثم على **{safari_share}**. إذا كان هناك مربع فيه سهم بدلًا منه، فاضغط عليه.
+
+اضغط على **{safari_home_screen}**. إذا لم تجده، فمرّر لأسفل أو اعرض المزيد من القائمة.
+
+اترك **{safari_web_app}** مفعّلًا، واضغط على **{safari_add}**.
+
+## أضف Fuiz إلى Mac {#add-fuiz-to-a-mac}
+
+[add-to-dock]
+
+افتح `fuiz.org` في Safari. في قائمة **{safari_file}**، اضغط على **{safari_dock}**، ثم على **{safari_add}**. يتطلب ذلك macOS Sonoma أو أحدث.
+
+## ثبّت Fuiz من Chrome أو Edge {#install-fuiz-from-chrome-or-edge}
 
 في Chrome أو Edge، افتح قائمة المتصفح. ابحث عن «تثبيت» أو «إضافة إلى الشاشة الرئيسية».
 

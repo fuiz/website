@@ -58,6 +58,8 @@ help from top to bottom. They come from a search, look at the headings, read one
 ## Pictures
 - A real part of the game, made with its own components, in `<div class="shown" inert>`, as a file in `pictures/`. Not a screenshot, which is out of
   date after the next change and only in one language.
+- The exception is a button of a browser, as in "Install Fuiz as an app": those are drawn, with the names that
+  Apple's support pages give them in that language. Look them up there, they change.
 - Only the part that the text is about. One is enough.
 - The same quiz (the planets, the animals) and the same players as on the main page.
 - Nothing is only in a picture: the search and screen readers skip it.

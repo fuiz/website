@@ -2,11 +2,23 @@ title: Installa Fuiz come app
 description: Come mettere Fuiz nella schermata Home o sulla scrivania, e quali quiz ha l’app.
 words: installare installazione app applicazione schermata home dock scrivania desktop icona collegamento iphone ipad android mac windows chromebook pwa app store google play offline senza internet
 
-## Aggiungi Fuiz alla schermata Home o alla scrivania {#add-fuiz-to-a-home-screen-or-desktop}
+## Aggiungi Fuiz a un iPhone o iPad {#add-fuiz-to-an-iphone-or-ipad}
 
-Su un iPhone o iPad, apri `fuiz.org` in Safari. Premi “Condividi”, poi “Aggiungi alla schermata Home”.
+[add-to-home-screen]
 
-In Safari su un Mac, apri il menu File e premi “Aggiungi al Dock”.
+Apri `fuiz.org` in Safari. Premi il pulsante con tre linee o tre puntini accanto all’indirizzo, poi **{safari_share}**. Se al suo posto c’è un quadrato con una freccia, premi quello.
+
+Premi **{safari_home_screen}**. Se non lo vedi, scorri verso il basso o mostra altre voci dell’elenco.
+
+Lascia attivo **{safari_web_app}** e premi **{safari_add}**.
+
+## Aggiungi Fuiz a un Mac {#add-fuiz-to-a-mac}
+
+[add-to-dock]
+
+Apri `fuiz.org` in Safari. Nel menu **{safari_file}**, premi **{safari_dock}**, poi **{safari_add}**. Serve macOS Sonoma o successivo.
+
+## Installa Fuiz da Chrome o Edge {#install-fuiz-from-chrome-or-edge}
 
 In Chrome o Edge, apri il menu del browser. Cerca “Installa” o “Aggiungi a schermata Home”.
 

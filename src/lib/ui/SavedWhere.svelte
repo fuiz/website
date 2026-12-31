@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { online } from 'svelte/reactivity/window';
-	import { onlyHere } from '$lib/browserStorage';
+	import { howToInstall, onlyHere } from '$lib/browserStorage';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import HelpLink from '$lib/help/HelpLink.svelte';
 	import * as m from '$lib/paraglide/messages.js';
@@ -42,6 +42,13 @@
 	let logoutDialog = $state<ConfirmationDialog>();
 </script>
 
+{#snippet installing()}
+	{const how = $derived(howToInstall())}
+	{#if how}
+		<span class="link"><HelpLink to={how}>{m.install_as_app()}</HelpLink></span>
+	{/if}
+{/snippet}
+
 <div class={['saved', { asking: asking && online.current !== false }]} role={syncFailed && online.current !== false ? 'alert' : undefined}>
 	{#if online.current === false}
 		<!-- Whether there is a backup can't be asked now -->
@@ -65,6 +72,7 @@
 				{m.backed_up_to({ provider: backup.displayName })}
 			{/if}
 		</p>
+		{#if !syncFailed && !syncing}{@render installing()}{/if}
 		{#if syncFailed}
 			<div class="action">
 				{#if signedOut}
@@ -84,10 +92,15 @@
 			<strong>{title}</strong>
 			<span class={['detail', { matters }]}>
 				{detail}
-				{#if canBeDeleted}
-					<HelpLink to="/help/saving#when-safari-deletes-your-quizzes">{m.why_deleted()}</HelpLink>
-				{/if}
 			</span>
+			{#if canBeDeleted}
+				<span class="links">
+					<span class="link">
+						<HelpLink to="/help/saving#when-safari-deletes-your-quizzes">{m.why_deleted()}</HelpLink>
+					</span>
+					{@render installing()}
+				</span>
+			{/if}
 		</p>
 		{#if provider}
 			<div class="action">
@@ -172,6 +185,19 @@
 		color: var(--on-surface-variant);
 	}
 
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1em;
+	}
+
+	.link {
+		flex: none;
+		max-width: 100%;
+		font-size: 0.9em;
+		color: var(--on-surface-variant);
+	}
+
 	.failed {
 		color: var(--danger);
 	}
@@ -223,6 +249,14 @@
 
 		.saved:not(:has(.action)) p {
 			flex-basis: 0;
+		}
+
+		/* Under all of it, where the words start */
+		.saved > .link {
+			order: 1;
+			box-sizing: border-box;
+			flex-basis: 100%;
+			padding-inline-start: 2.78em;
 		}
 
 		/* The longest translations take a second line */

@@ -2,11 +2,23 @@ title: Instalar o Fuiz como app
 description: Como colocar o Fuiz na tela inicial ou na área de trabalho, e quais quizzes o app tem.
 words: instalar instalação app aplicativo tela inicial tela de início dock área de trabalho ícone atalho iphone ipad android mac windows chromebook pwa app store google play offline sem internet
 
-## Adicionar o Fuiz à tela inicial ou à área de trabalho {#add-fuiz-to-a-home-screen-or-desktop}
+## Adicionar o Fuiz a um iPhone ou iPad {#add-fuiz-to-an-iphone-or-ipad}
 
-No iPhone ou iPad, abra `fuiz.org` no Safari. Toque em “Compartilhar” e depois em “Adicionar à Tela de Início”.
+[add-to-home-screen]
 
-No Safari em um Mac, abra o menu Arquivo e escolha “Adicionar ao Dock”.
+Abra `fuiz.org` no Safari. Toque no botão com três linhas ou três pontos ao lado do endereço e depois em **{safari_share}**. Se no lugar dele houver um quadrado com uma seta, toque nele.
+
+Toque em **{safari_home_screen}**. Se não aparecer, role para baixo ou mostre mais opções da lista.
+
+Deixe **{safari_web_app}** ativado e toque em **{safari_add}**.
+
+## Adicionar o Fuiz a um Mac {#add-fuiz-to-a-mac}
+
+[add-to-dock]
+
+Abra `fuiz.org` no Safari. No menu **{safari_file}**, escolha **{safari_dock}** e depois **{safari_add}**. É preciso ter o macOS Sonoma ou mais recente.
+
+## Instalar o Fuiz pelo Chrome ou Edge {#install-fuiz-from-chrome-or-edge}
 
 No Chrome ou Edge, abra o menu do navegador. Procure “Instalar” ou “Adicionar à tela inicial”.
 

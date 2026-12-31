@@ -2,11 +2,23 @@ title: Fuiz-i tətbiq kimi quraşdırın
 description: Fuiz-i əsas ekrana və ya iş masasına necə əlavə etmək olar və tətbiqdə hansı viktorinalar var.
 words: quraşdırmaq yükləmək tətbiq proqram əsas ekran iş masası ikon qısayol iphone ipad android mac windows chromebook pwa app store google play internetsiz oflayn offline
 
-## Fuiz-i əsas ekrana və ya iş masasına əlavə edin {#add-fuiz-to-a-home-screen-or-desktop}
+## Fuiz-i iPhone və ya iPad-ə əlavə edin {#add-fuiz-to-an-iphone-or-ipad}
 
-iPhone və ya iPad-də `fuiz.org` ünvanını Safari-də açın. Paylaşma düyməsini, sonra ana ekrana əlavə etməni (Add to Home Screen) basın.
+[add-to-home-screen]
 
-Mac-da Safari-nin File menyusunu açın və Add to Dock seçimini basın.
+Safari-də `fuiz.org` ünvanını açın. Ünvanın yanındakı üç xətli və ya üç nöqtəli düyməni, sonra **{safari_share}** düyməsini basın. Onun yerində oxlu kvadrat varsa, onu basın.
+
+**{safari_home_screen}** düyməsini basın. Görmürsünüzsə, aşağı sürüşdürün və ya siyahının davamını açın.
+
+**{safari_web_app}** açıq qalsın, sonra **{safari_add}** düyməsini basın.
+
+## Fuiz-i Mac-a əlavə edin {#add-fuiz-to-a-mac}
+
+[add-to-dock]
+
+Safari-də `fuiz.org` ünvanını açın. **{safari_file}** menyusunda **{safari_dock}**, sonra **{safari_add}** düyməsini basın. Bunun üçün macOS Sonoma və ya daha yenisi lazımdır.
+
+## Fuiz-i Chrome və ya Edge-dən quraşdırın {#install-fuiz-from-chrome-or-edge}
 
 Chrome və ya Edge-də brauzerin menyusunu açın. Quraşdırma və ya əsas ekrana əlavə etmə seçimini tapın.
 

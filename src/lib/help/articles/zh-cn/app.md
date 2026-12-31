@@ -2,11 +2,23 @@ title: 将 Fuiz 安装为应用
 description: 如何把 Fuiz 放到主屏幕或桌面，以及应用中有哪些问答。
 words: 安装 下载 应用 app 软件 主屏幕 桌面 程序坞 图标 快捷方式 苹果 安卓 iphone ipad android mac windows chromebook pwa 应用商店 app store google play 离线 没有网络 断网 offline
 
-## 把 Fuiz 添加到主屏幕或桌面 {#add-fuiz-to-a-home-screen-or-desktop}
+## 把 Fuiz 添加到 iPhone 或 iPad {#add-fuiz-to-an-iphone-or-ipad}
 
-在 iPhone 或 iPad 上，用 Safari 打开 `fuiz.org`。点按“共享”，再点按“添加到主屏幕”。
+[add-to-home-screen]
 
-在 Mac 的 Safari 中，打开“文件”菜单，点按“添加到程序坞”。
+用 Safari 打开 `fuiz.org`。点按地址旁边带三条线或三个点的按钮，再点按**{safari_share}**。如果那里是一个带箭头的方框，就点按它。
+
+点按**{safari_home_screen}**。如果没有看到，向下滚动或展开更多选项。
+
+让**{safari_web_app}**保持打开，然后点按**{safari_add}**。
+
+## 把 Fuiz 添加到 Mac {#add-fuiz-to-a-mac}
+
+[add-to-dock]
+
+用 Safari 打开 `fuiz.org`。在**{safari_file}**菜单中点按**{safari_dock}**，再点按**{safari_add}**。需要 macOS Sonoma 或更高版本。
+
+## 从 Chrome 或 Edge 安装 Fuiz {#install-fuiz-from-chrome-or-edge}
 
 在 Chrome 或 Edge 中，打开浏览器菜单。找到“安装”或“添加到主屏幕”。
 

@@ -37,6 +37,15 @@ export function daysKept(browser: Browser): number | undefined {
 /** Whether this is Fuiz as an app with quizzes of its own, apart from those in the browser. */
 export const isSeparateApp = (browser: Browser) => isSafari(browser) && browser.isApp;
 
+/** Where the help says how to install Fuiz, for Safari, which has no button of its own for it. */
+export function howToInstall(browser = thisBrowser()): `/help/app#${string}` | undefined {
+	if (!isSafari(browser) || browser.isApp) return undefined;
+	// An iPad says that it is a Mac, but no Mac is touched
+	return navigator.maxTouchPoints > 1
+		? '/help/app#add-fuiz-to-an-iphone-or-ipad'
+		: '/help/app#add-fuiz-to-a-mac';
+}
+
 /** Where quizzes without a backup are, and what can happen to them there. */
 export function onlyHere(browser = thisBrowser()): {
 	title: string;

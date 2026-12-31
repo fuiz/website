@@ -2,11 +2,23 @@ title: Installer Fuiz comme application
 description: Comment mettre Fuiz sur l’écran d’accueil ou le bureau, et quels quiz contient l’application.
 words: installer installation appli application écran d’accueil dock bureau icône raccourci iphone ipad android mac windows chromebook pwa app store google play hors ligne sans internet offline
 
-## Ajouter Fuiz à l’écran d’accueil ou au bureau {#add-fuiz-to-a-home-screen-or-desktop}
+## Ajouter Fuiz à un iPhone ou un iPad {#add-fuiz-to-an-iphone-or-ipad}
 
-Sur un iPhone ou un iPad, ouvrez `fuiz.org` dans Safari. Appuyez sur Partager, puis sur « Sur l’écran d’accueil ».
+[add-to-home-screen]
 
-Dans Safari sur un Mac, ouvrez le menu Fichier et appuyez sur « Ajouter au Dock ».
+Ouvrez `fuiz.org` dans Safari. Appuyez sur le bouton à trois traits ou à trois points à côté de l’adresse, puis sur **{safari_share}**. S’il y a un carré avec une flèche à la place, appuyez dessus.
+
+Appuyez sur **{safari_home_screen}**. Si vous ne le voyez pas, faites défiler la liste ou affichez-en plus.
+
+Laissez **{safari_web_app}** activé et appuyez sur **{safari_add}**.
+
+## Ajouter Fuiz à un Mac {#add-fuiz-to-a-mac}
+
+[add-to-dock]
+
+Ouvrez `fuiz.org` dans Safari. Dans le menu **{safari_file}**, appuyez sur **{safari_dock}**, puis sur **{safari_add}**. Il faut macOS Sonoma ou une version plus récente.
+
+## Installer Fuiz depuis Chrome ou Edge {#install-fuiz-from-chrome-or-edge}
 
 Dans Chrome ou Edge, ouvrez le menu du navigateur. Cherchez « Installer » ou « Ajouter à l’écran d’accueil ».
 

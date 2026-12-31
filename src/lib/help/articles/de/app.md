@@ -2,11 +2,23 @@ title: Fuiz als App installieren
 description: Wie du Fuiz auf den Home-Bildschirm oder Desktop bekommst und welche Quizze die App hat.
 words: installieren installation app anwendung programm home-bildschirm startbildschirm dock desktop symbol verknüpfung iphone ipad android mac windows chromebook pwa app store google play offline ohne internet wlan
 
-## Fuiz zum Home-Bildschirm oder Desktop hinzufügen {#add-fuiz-to-a-home-screen-or-desktop}
+## Fuiz zu einem iPhone oder iPad hinzufügen {#add-fuiz-to-an-iphone-or-ipad}
 
-Öffne auf einem iPhone oder iPad `fuiz.org` in Safari. Drücke auf „Teilen“, dann auf „Zum Home-Bildschirm“.
+[add-to-home-screen]
 
-Öffne in Safari auf einem Mac das Menü „Ablage“ und drücke auf „Zum Dock hinzufügen“.
+Öffne `fuiz.org` in Safari. Drücke neben der Adresse auf den Knopf mit drei Strichen oder drei Punkten, dann auf **{safari_share}**. Wenn dort ein Quadrat mit einem Pfeil ist, drücke darauf.
+
+Drücke auf **{safari_home_screen}**. Wenn du es nicht siehst, scrolle nach unten oder zeige mehr von der Liste an.
+
+Lass **{safari_web_app}** eingeschaltet und drücke auf **{safari_add}**.
+
+## Fuiz zu einem Mac hinzufügen {#add-fuiz-to-a-mac}
+
+[add-to-dock]
+
+Öffne `fuiz.org` in Safari. Drücke im Menü **{safari_file}** auf **{safari_dock}**, dann auf **{safari_add}**. Dafür brauchst du macOS Sonoma oder neuer.
+
+## Fuiz aus Chrome oder Edge installieren {#install-fuiz-from-chrome-or-edge}
 
 Öffne in Chrome oder Edge das Menü des Browsers. Suche nach „Installieren“ oder „Zum Startbildschirm hinzufügen“.
 

@@ -2,11 +2,23 @@ title: Fuiz als app installeren
 description: Hoe je Fuiz op je beginscherm of bureaublad zet, en welke quizzen de app heeft.
 words: installeren installatie app applicatie programma beginscherm startscherm dock bureaublad icoon snelkoppeling iphone ipad android mac windows chromebook pwa app store google play offline zonder internet wifi
 
-## Fuiz op je beginscherm of bureaublad zetten {#add-fuiz-to-a-home-screen-or-desktop}
+## Fuiz op een iPhone of iPad zetten {#add-fuiz-to-an-iphone-or-ipad}
 
-Open op een iPhone of iPad `fuiz.org` in Safari. Druk op Deel en dan op ‘Zet op beginscherm’.
+[add-to-home-screen]
 
-Open in Safari op een Mac het menu Archief en druk op ‘Voeg toe aan Dock’.
+Open `fuiz.org` in Safari. Druk naast het adres op de knop met drie strepen of drie puntjes en dan op **{safari_share}**. Staat daar een vierkant met een pijl, druk dan daarop.
+
+Druk op **{safari_home_screen}**. Zie je dat niet, scrol dan naar beneden of toon meer van de lijst.
+
+Laat **{safari_web_app}** aan staan en druk op **{safari_add}**.
+
+## Fuiz op een Mac zetten {#add-fuiz-to-a-mac}
+
+[add-to-dock]
+
+Open `fuiz.org` in Safari. Druk in het menu **{safari_file}** op **{safari_dock}** en dan op **{safari_add}**. Hiervoor is macOS Sonoma of nieuwer nodig.
+
+## Fuiz installeren vanuit Chrome of Edge {#install-fuiz-from-chrome-or-edge}
 
 Open in Chrome of Edge het menu van de browser. Zoek naar ‘Installeren’ of ‘Toevoegen aan startscherm’.
 
