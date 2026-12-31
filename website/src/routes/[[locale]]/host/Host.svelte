@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { on } from 'svelte/events';
-	import { env } from '$env/dynamic/public';
+	import { gameSocketUrl } from '$lib/addresses';
 	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import { shownAnswer } from '$lib/answers';
 	import {
@@ -255,7 +255,7 @@
 	function connectServer(code: string, attempt = 0) {
 		tabs?.postMessage(code);
 		let watcherId = remembered.get(code + '_host');
-		const socket = new WebSocket(env.PUBLIC_WS_URL + '/watch/' + code + '/' + (watcherId ?? ''));
+		const socket = new WebSocket(gameSocketUrl(code, watcherId ?? ''));
 
 		let finished = false;
 		let spokeAt = Infinity;

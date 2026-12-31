@@ -16,9 +16,7 @@ declare namespace Cloudflare {
 		BUN_VERSION: '1.3.5';
 		PUBLIC_DISPLAY_PLAY_URL: string;
 		PUBLIC_PLAY_URL: string;
-		PUBLIC_BACKEND_URL: string;
-		PUBLIC_WS_URL: string;
-		PUBLIC_CORKBOARD_URL: string;
+		CORKBOARD_URL: string;
 		AUTH_GOOGLE_ID: string;
 		AUTH_GOOGLE_SECRET: string;
 		AUTH_GOOGLE_REDIRECT_URI: string;
@@ -46,9 +44,7 @@ declare namespace NodeJS {
 				| 'BUN_VERSION'
 				| 'PUBLIC_DISPLAY_PLAY_URL'
 				| 'PUBLIC_PLAY_URL'
-				| 'PUBLIC_BACKEND_URL'
-				| 'PUBLIC_WS_URL'
-				| 'PUBLIC_CORKBOARD_URL'
+				| 'CORKBOARD_URL'
 				| 'AUTH_GOOGLE_ID'
 				| 'AUTH_GOOGLE_SECRET'
 				| 'AUTH_GOOGLE_REDIRECT_URI'

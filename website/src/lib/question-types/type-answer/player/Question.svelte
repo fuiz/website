@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { env } from '$env/dynamic/public';
+	import { imagesUrl } from '$lib/addresses';
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
@@ -37,7 +37,7 @@
 		<link
 			rel="preload"
 			as="image"
-			href={env.PUBLIC_CORKBOARD_URL + '/get/' + media.Image.Corkboard.id}
+			href={imagesUrl('/get/' + media.Image.Corkboard.id)}
 		/>
 	{/if}
 </svelte:head>

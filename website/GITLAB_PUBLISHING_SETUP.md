@@ -92,7 +92,7 @@ To create `GIT_BOT_TOKEN`:
 
 ### 5. Database Setup
 
-Run the SQL from `src/schema.sql` to create:
+With SQLite this happens by itself. With D1, run the SQL from `src/schema.sql` to create:
 
 - `fuizzes` - Published fuizzes with metadata
 - `fuizzes_fts` - The full-text search index over them, kept in step by triggers

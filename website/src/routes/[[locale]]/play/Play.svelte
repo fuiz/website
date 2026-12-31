@@ -2,7 +2,7 @@
 	import { tick, untrack } from 'svelte';
 	import { on } from 'svelte/events';
 	import { browser } from '$app/environment';
-	import { env } from '$env/dynamic/public';
+	import { gameSocketUrl } from '$lib/addresses';
 	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import {
 		type Answer,
@@ -280,9 +280,7 @@
 	 */
 	function connectServer(code: string, attempt = 0, last = false) {
 		let watcherId = browser ? remembered.get(code + '_play') : undefined;
-		const socket = new WebSocket(
-			env.PUBLIC_WS_URL + '/watch/' + code + '/' + (watcherId ?? 'none')
-		);
+		const socket = new WebSocket(gameSocketUrl(code, watcherId ?? 'none'));
 		/** Whether this phone has been in the game before, so the code was once right. */
 		const returning = watcherId !== undefined;
 		let finished = false;

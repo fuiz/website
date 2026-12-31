@@ -125,6 +125,8 @@ deploy-website:
     # Pages can be told more by a newer server than they know of, but not the other way round
     - job: deploy-fuiz-cloudflare
       optional: true
+    - job: deploy-corkboard-cloudflare
+      optional: true
   # One at a time, and never an older one after a newer one
   resource_group: fuiz.org
   environment:

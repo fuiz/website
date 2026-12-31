@@ -5,6 +5,7 @@ import { resolve } from '$app/paths';
 import { updated } from '$app/state';
 import { env } from '$env/dynamic/public';
 import { stringifyToml, urlifyBase64 } from '$lib';
+import { gameUrl, imagesUrl } from '$lib/addresses';
 import { findBeside, imageType, isOwnFile, safeFileName } from '$lib/fileNames';
 import { readFuiz } from '$lib/fuizFile';
 import { addIds, removeIds } from '$lib/ids';
@@ -444,7 +445,7 @@ async function playJsonString(
 ): Promise<undefined | string> {
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), START_PATIENCE_MS);
-	const res = await bring(env.PUBLIC_BACKEND_URL + '/add', {
+	const res = await bring(gameUrl('/add'), {
 		method: 'POST',
 		signal: controller.signal,
 		mode: 'cors',
@@ -503,7 +504,7 @@ async function getBackendMedia(
 	// quizzes made before pictures were shrunk as they were added still hold full-size ones
 	formData.append('image', await shrinkImage(await imageRes.blob()));
 
-	const res = await bring(env.PUBLIC_CORKBOARD_URL + '/upload', {
+	const res = await bring(imagesUrl('/upload'), {
 		method: 'POST',
 		mode: 'cors',
 		body: formData

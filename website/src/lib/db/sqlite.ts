@@ -15,6 +15,12 @@ export class SQLiteDatabase extends SqlDatabase {
 		this.db.exec('PRAGMA journal_mode = WAL');
 	}
 
+	/** Makes the tables of a library that is new. One that exists is left as it is. */
+	createTables(schema: string): void {
+		const table = this.db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'fuizzes'").get();
+		if (!table) this.db.exec(schema);
+	}
+
 	protected async all<T>({ sql, params }: Statement): Promise<T[]> {
 		return this.db.prepare(sql).all(...params) as T[];
 	}

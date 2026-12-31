@@ -35,7 +35,10 @@ export async function createDatabase(d1Binding?: D1Database): Promise<BaseDataba
 				return undefined;
 			}
 			const { SQLiteDatabase } = await import('./sqlite');
-			return new SQLiteDatabase(dbPath);
+			const { default: schema } = await import('../../schema.sql?raw');
+			const database = new SQLiteDatabase(dbPath);
+			database.createTables(schema);
+			return database;
 		}
 		default:
 			console.error(`Unknown DB_PROVIDER: ${provider}`);

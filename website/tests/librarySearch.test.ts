@@ -47,6 +47,18 @@ beforeEach(() => {
 const ids = async (term: string, filters = {}, limit = 24, offset = 0) =>
 	(await db.search(term, filters, limit, offset)).results.map((r) => r.id);
 
+describe('a new library', () => {
+	it('gets its tables once, and keeps what is in them', async () => {
+		const path = join(mkdtempSync(join(tmpdir(), 'fuiz-db-')), 'new.db');
+		const fresh = new SQLiteDatabase(path);
+		fresh.createTables(schema);
+		await fresh.upsertFuiz(fuiz('first', { title: 'World History' }));
+		const again = new SQLiteDatabase(path);
+		again.createTables(schema);
+		expect((await again.search('history', {}, 24, 0)).results.map((r) => r.id)).toEqual(['first']);
+	});
+});
+
 describe('ftsQuery', () => {
 	it('requires every word and lets the last one be a prefix', () => {
 		expect(ftsQuery('roman hist')).toBe('"roman" AND "hist"*');

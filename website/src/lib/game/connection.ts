@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/public';
+import { gameUrl } from '$lib/addresses';
 import { bring } from '$lib/util';
 
 /** How often to try getting back into a game that was under way: about two minutes' worth. */
@@ -69,7 +69,7 @@ export async function checkGame(code: string): Promise<'on' | 'over' | 'unreacha
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), PATIENCE_MS);
 	try {
-		const res = await bring(env.PUBLIC_BACKEND_URL + '/alive/' + encodeURIComponent(code), {
+		const res = await bring(gameUrl('/alive/' + encodeURIComponent(code)), {
 			method: 'GET',
 			mode: 'cors',
 			signal: controller.signal

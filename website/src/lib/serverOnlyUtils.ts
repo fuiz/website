@@ -1,4 +1,5 @@
-import { env } from '$env/dynamic/public';
+import { env } from '$env/dynamic/private';
+import { imagesUrl } from './addresses';
 import { libraryImageUrl } from './libraryImages';
 import type { PublishedFuiz, PublishedFuizDB } from './types';
 import { bring } from './util';
@@ -16,6 +17,10 @@ export function dataURIToBlob(dataURI: string): Blob {
 /** Images up to this size are their own thumbnail: smaller than what Corkboard would make */
 const THUMBNAIL_AS_IS_BYTES = 200 * 1024;
 const THUMBNAIL_AS_IS_TYPES = new Set(['image/webp', 'image/avif', 'image/jpeg', 'image/png']);
+
+/** One server may not reach another where everyone else does. Then it is told where. */
+const thumbnailer = () =>
+	env.CORKBOARD_URL ? env.CORKBOARD_URL + '/thumbnail' : imagesUrl('/thumbnail');
 
 /**
  * The thumbnail for a quiz whose first image is `image`: the image itself when
@@ -38,7 +43,7 @@ export async function getThumbnail(
 	// Corkboard only accepts file parts; Bun doesn't name a blob part unless asked
 	formData.append('image', image.blob, 'image');
 
-	const thumbnail = await bring(env.PUBLIC_CORKBOARD_URL + '/thumbnail', {
+	const thumbnail = await bring(thumbnailer(), {
 		method: 'POST',
 		body: formData
 	});

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { env } from '$env/dynamic/public';
+	import { imagesUrl } from '$lib/addresses';
 	import TextBar from '$lib/game/TextBar.svelte';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
@@ -36,7 +36,7 @@
 		<link
 			rel="preload"
 			as="image"
-			href={env.PUBLIC_CORKBOARD_URL + '/get/' + media.Image.Corkboard.id}
+			href={imagesUrl('/get/' + media.Image.Corkboard.id)}
 		/>
 	{/if}
 </svelte:head>

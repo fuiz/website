@@ -2,10 +2,10 @@
 
 This is the code for the website (developed in Svelte). It relies on two other components to function properly:
 
-- Backend game server: Code is under [`server/game`](../server/game/). The urls to it are defined by `PUBLIC_BACKEND_URL` and `PUBLIC_WS_URL`.
-- Backend image server: Code is under [`server/corkboard`](../server/corkboard/). The url to it is defined by `PUBLIC_CORKBOARD_URL`.
+- Backend game server: Code is under [`server/game`](../server/game/). The website looks for it at its own address, under `/api/game`, unless `PUBLIC_BACKEND_URL` says otherwise.
+- Backend image server: Code is under [`server/corkboard`](../server/corkboard/). It is looked for under `/api/images`, unless `PUBLIC_CORKBOARD_URL` says otherwise.
 
-Both have standalone server and Cloudflare Worker implementations. In production, the Cloudflare Workers are hosted at [api.fuiz.org](https://api.fuiz.org/) and [corkboard.fuiz.org](https://corkboard.fuiz.org/).
+Both have standalone server and Cloudflare Worker implementations. In production, Cloudflare sends `fuiz.org/api/game` and `fuiz.org/api/images` to their Workers, and everything else to the website's. The Workers still answer at `api.fuiz.org` and `corkboard.fuiz.org` too, where they used to be.
 
 ## Self-Hosting
 
@@ -45,11 +45,9 @@ You might need the following environment variables (`.env.local`). The backend U
 PUBLIC_DISPLAY_PLAY_URL="localhost:5173"
 # same as above but with the actual protocol, production: https://fuiz.org
 PUBLIC_PLAY_URL="http://localhost:5173"
-# the game backend, production: https://api.fuiz.org
+# the game server, which isn't at the same address in development
 PUBLIC_BACKEND_URL="http://localhost:8080"
-# same as above but a websocket url, production: wss://api.fuiz.org
-PUBLIC_WS_URL="ws://localhost:8080"
-# image server url, production: https://corkboard.fuiz.org
+# neither is the image server
 PUBLIC_CORKBOARD_URL="http://localhost:5040"
 ```
 

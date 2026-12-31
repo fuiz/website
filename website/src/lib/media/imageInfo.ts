@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/public';
+import { imagesUrl } from '$lib/addresses';
 import type { Media } from '$lib/types';
 
 export type ImageInfo = { src: string; alt: string };
@@ -10,7 +10,7 @@ export function getImageInfo(media: Media): ImageInfo | undefined {
 	}
 	if ('Corkboard' in media.Image) {
 		return {
-			src: env.PUBLIC_CORKBOARD_URL + '/get/' + media.Image.Corkboard.id,
+			src: imagesUrl('/get/' + media.Image.Corkboard.id),
 			alt: media.Image.Corkboard.alt
 		};
 	}
