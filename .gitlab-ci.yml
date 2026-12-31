@@ -44,10 +44,17 @@ check-website:
     - exit $status
   rules:
     - !reference [.not-on-a-schedule, rules]
-    - if: $CI_COMMIT_BRANCH || $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
         - .gitlab-ci.yml
         - website/**/*
+    # On a new branch GitLab counts every file as changed, unless told what to compare it with
+    - if: $CI_COMMIT_BRANCH
+      changes:
+        paths:
+          - .gitlab-ci.yml
+          - website/**/*
+        compare_to: refs/heads/main
   cache:
     key:
       files:
@@ -138,10 +145,17 @@ check-server:
     - cargo test --all-features
   rules:
     - !reference [.not-on-a-schedule, rules]
-    - if: $CI_COMMIT_BRANCH || $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
         - .gitlab-ci.yml
         - server/**/*
+    # On a new branch GitLab counts every file as changed, unless told what to compare it with
+    - if: $CI_COMMIT_BRANCH
+      changes:
+        paths:
+          - .gitlab-ci.yml
+          - server/**/*
+        compare_to: refs/heads/main
 
 # One job for both images: they come from the same builder stage, so the second
 # only has to copy its binary. Compiled dependencies are kept as a layer in the
