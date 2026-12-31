@@ -4,10 +4,7 @@
 	import { getRecap, type RecapVerdict } from '$lib/feedback/recap/context';
 	import SmallPicture from '$lib/media/SmallPicture.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import {
-		getMultipleAnswersReview,
-		type McqAnswerStatus
-	} from '$lib/question-types/mcq/shared/correctness';
+	import { type McqAnswerStatus, reviewOf } from '$lib/question-types/mcq/shared/correctness';
 	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import Check from '~icons/ui/check';
@@ -20,6 +17,7 @@
 		questionText,
 		choices,
 		picked,
+		verdict,
 		explanation
 	}: {
 		name: string;
@@ -27,17 +25,18 @@
 		questionText: string;
 		choices: ChoiceResult[];
 		picked: number[];
+		verdict: RecapVerdict;
 		/** Why those are right, if the host wrote it down. */
 		explanation?: string | null;
 	} = $props();
 
 	const recap = getRecap();
-	const review = $derived(getMultipleAnswersReview(picked, choices));
+	const review = $derived(reviewOf(picked, choices));
 
 	const rows = $derived(
 		choices.map(({ content, correct }, index) => ({
 			answer: shownAnswer(content, index),
-			status: review.statuses[index],
+			status: review[index],
 			correct
 		}))
 	);
@@ -56,12 +55,6 @@
 		wrong: m.result_tag_wrong(),
 		avoided: m.result_tag_avoided()
 	};
-
-	// A wrong pick takes away what a right one earns, so picking as many of each scores
-	// nothing. The recap calls that incorrect, and so does this.
-	const verdict: RecapVerdict = $derived(
-		review.isPerfect ? 'Correct' : review.foundCount > review.wrongCount ? 'Partial' : 'Incorrect'
-	);
 </script>
 
 <PlayerLayout {name} {score} pendingVerdict={verdict} celebrate={verdict === 'Correct'}>
@@ -102,7 +95,7 @@
 					</li>
 				{/each}
 			</ul>
-			{#if review.foundCount > 0 && review.wrongCount > 0}
+			{#if review.includes('found') && review.includes('wrong')}
 				<div class="question note" data-spoken data-appear>{m.wrong_pick_cancels()}</div>
 			{/if}
 			{#if explanation}

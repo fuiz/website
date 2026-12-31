@@ -7,15 +7,17 @@
 
 pub use fuiz_protocol::slides::multiple_choice::{AnswerChoiceResult, AnswerMode, Phase, PossiblyHidden};
 use fuiz_protocol::slides::{Question, multiple_choice as protocol};
+use fuiz_quiz::Media;
+use fuiz_quiz::multiple_choice::credit;
+pub use fuiz_quiz::multiple_choice::{AnswerChoice, SlideConfig};
 use std::time::Duration;
 
 use crate::tick::Tick;
 use crate::time::Timestamp;
-use garde::Validate;
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
+#[cfg(feature = "serializable")]
 use serde::{Deserialize, Serialize};
-use serde_with::DurationMilliSeconds;
 
 use crate::{
     fuiz::config::{ScheduleMessageFn, SlideAction},
@@ -28,11 +30,9 @@ use crate::{
 use super::{
     super::game::IncomingPlayerMessage,
     common::{
-        ANSWER_GRACE, AnswerHandler, PhasedSlide, ProceedFromSlideIntoSlide, QuestionReceiveMessage, SlideCore,
-        SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
+        ANSWER_GRACE, AnswerHandler, PhasedSlide, Playable, ProceedFromSlideIntoSlide, QuestionReceiveMessage,
+        SlideCore, SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
     },
-    config::{TextOrMedia, TextOrMediaRef},
-    media::Media,
 };
 
 impl super::common::Phase for Phase {
@@ -46,64 +46,13 @@ impl super::common::Phase for Phase {
     }
 }
 
-/// Configuration for a multiple choice question slide
-///
-/// This struct defines all the parameters needed to create and present
-/// a multiple choice question, including timing, content, scoring, and
-/// the available answer options.
-#[derive(Debug, Clone, Serialize, serde::Deserialize, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub struct SlideConfig {
-    /// The question text that will be displayed to players
-    #[garde(length(chars, min = ctx.question.min_title_length, max = ctx.question.max_title_length))]
-    title: String,
-    /// Optional media content (images, etc.) to accompany the question
-    #[garde(dive)]
-    media: Option<Media>,
-    /// Why the right answer is right, shown with the results. It is only ever
-    /// sent along with them, so a player can't read it early.
-    #[garde(length(chars, max = ctx.question.max_explanation_length))]
-    #[serde(default)]
-    explanation: Option<String>,
-    /// Duration of the slide-announcement intro shown before the question: an
-    /// animation naming the question type and its scoring. Absent means a
-    /// default duration; `null` is host-paced (skip manually); a value auto-advances
-    /// after it. The host can always skip early.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_slide(val)))]
-    #[serde(
-        default = "crate::fuiz::common::default_introduce_slide",
-        with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>"
-    )]
-    introduce_slide: Option<Duration>,
-    /// Duration to display the question before revealing answer options.
-    /// `None` means host-paced: the host must manually advance.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_question(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    introduce_question: Option<Duration>,
-    /// Duration players have to select their answer once options are revealed.
-    /// `None` means host-paced: no timer, host advances manually.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_time_limit(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    time_limit: Option<Duration>,
-    /// Maximum points awarded for a correct answer (decreases linearly over time)
-    #[garde(skip)]
-    points_awarded: u64,
-    /// The available answer choices for this question
-    #[garde(length(max = ctx.multiple_choice.max_answer_count), dive)]
-    answers: Vec<AnswerChoice>,
-    /// Whether the question accepts single or multiple answer selections
-    #[garde(skip)]
-    #[serde(default)]
-    answer_mode: AnswerMode,
-}
-
 /// Runtime state for a multiple choice question during gameplay
 ///
 /// This struct maintains the dynamic state of a multiple choice question
 /// as it progresses through its phases, tracking player responses,
 /// timing information, and current presentation state.
 #[derive(Debug, Clone)]
-#[cfg_attr(feature = "serializable", derive(Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serializable", derive(Serialize, Deserialize))]
 pub struct State {
     /// The configuration this state was created from
     config: SlideConfig,
@@ -117,16 +66,10 @@ pub struct State {
     core: SlideCore<Phase>,
 }
 
-impl SlideConfig {
-    /// Creates a new runtime state from this configuration
-    ///
-    /// This method initializes a fresh state for gameplay, setting up
-    /// empty answer tracking and the initial unstarted phase.
-    ///
-    /// # Returns
-    ///
-    /// A new `State` ready for gameplay
-    pub fn to_state(&self) -> State {
+impl Playable for SlideConfig {
+    type State = State;
+
+    fn to_state(&self) -> State {
         State {
             config: self.clone(),
             user_answers: FxHashMap::default(),
@@ -144,21 +87,6 @@ pub type SyncMessage<'a> = protocol::SyncMessage<&'a str>;
 /// Scheduled phase-transition alarm for multiple-choice slides.
 pub type AlarmMessage = ProceedFromSlideIntoSlide<Phase>;
 
-/// Represents a single answer option in a multiple choice question
-///
-/// Each answer choice contains the content to display and whether
-/// it is a correct answer to the question.
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub struct AnswerChoice {
-    /// Whether this answer choice is correct
-    #[garde(skip)]
-    pub correct: bool,
-    /// The content of this answer choice (text or media)
-    #[garde(dive)]
-    pub content: TextOrMedia,
-}
-
 impl_slide_core!(State, Phase);
 
 impl AnswerHandler<Vec<usize>> for State {
@@ -171,39 +99,15 @@ impl AnswerHandler<Vec<usize>> for State {
     }
 
     fn is_correct_answer(&self, answer: &Vec<usize>) -> bool {
-        match self.config.answer_mode {
-            AnswerMode::SingleAnswer => match answer.as_slice() {
-                [single] => self.config.answers.get(*single).is_some_and(|x| x.correct),
-                _ => false,
-            },
-            AnswerMode::MultipleAnswers => self.compute_score_multiplier(answer) > 0.0,
-        }
+        self.score_multiplier(answer) > 0.0
     }
 
     fn score_multiplier(&self, answer: &Vec<usize>) -> f64 {
-        match self.config.answer_mode {
-            AnswerMode::SingleAnswer => {
-                if self.is_correct_answer(answer) {
-                    1.0
-                } else {
-                    0.0
-                }
-            }
-            AnswerMode::MultipleAnswers => self.compute_score_multiplier(answer),
-        }
+        credit(answer, &self.config.right(), self.config.answer_mode)
     }
 
     fn describe_answer(&self, answer: &Vec<usize>) -> String {
-        answer
-            .iter()
-            .map(|choice| match self.config.answers.get(*choice).map(|a| &a.content) {
-                Some(TextOrMedia::Text(text)) => text.clone(),
-                // An image option speaks through its alt text when the host gave it any.
-                Some(TextOrMedia::Media(media)) if !media.alt().trim().is_empty() => media.alt().to_owned(),
-                Some(TextOrMedia::Media(_)) | None => format!("#{}", choice + 1),
-            })
-            .collect::<Vec<_>>()
-            .join(", ")
+        self.config.describe(answer)
     }
 
     fn question_text(&self) -> &str {
@@ -219,15 +123,7 @@ impl AnswerHandler<Vec<usize>> for State {
     }
 
     fn describe_correct_answer(&self) -> Option<String> {
-        let correct = self
-            .config
-            .answers
-            .iter()
-            .enumerate()
-            .filter(|(_, answer)| answer.correct)
-            .map(|(index, _)| index)
-            .collect::<Vec<_>>();
-        (!correct.is_empty()).then(|| self.describe_answer(&correct))
+        self.config.describe_right()
     }
 
     fn max_points(&self) -> u64 {
@@ -247,7 +143,7 @@ impl AnswerHandler<Vec<usize>> for State {
             let answer_count = self.per_index_answer_counts();
             watchers.announce(
                 &UpdateMessage::AnswersResults {
-                    answers: self.config.answers.iter().map(|a| a.content.as_ref()).collect_vec(),
+                    answers: self.config.answers.iter().map(|a| a.content.as_deref()).collect_vec(),
                     results: self
                         .config
                         .answers
@@ -258,6 +154,7 @@ impl AnswerHandler<Vec<usize>> for State {
                             count: *answer_count.get(&i).unwrap_or(&0),
                         })
                         .collect_vec(),
+                    answer_mode: self.config.answer_mode,
                     explanation: self.config.explanation.as_deref(),
                 }
                 .into(),
@@ -303,7 +200,7 @@ impl PhasedSlide<Vec<usize>> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Into::into),
+                        media: self.config.media.as_ref().map(Media::as_deref),
                         duration: self.config.introduce_question,
                     })
                     .into(),
@@ -428,25 +325,6 @@ impl State {
         }
     }
 
-    /// Computes the graduated score multiplier for a multi-answer response.
-    ///
-    /// Formula: `max(0, (correct_picked - wrong_picked) / total_correct)`
-    fn compute_score_multiplier(&self, answer: &[usize]) -> f64 {
-        let total_correct = self.config.answers.iter().filter(|a| a.correct).count();
-        if total_correct == 0 {
-            return 0.0;
-        }
-
-        let correct_picked = answer
-            .iter()
-            .filter(|&&i| self.config.answers.get(i).is_some_and(|a| a.correct))
-            .count();
-        let wrong_picked = answer.len() - correct_picked;
-
-        let numerator = correct_picked as f64 - wrong_picked as f64;
-        (numerator / total_correct as f64).max(0.0)
-    }
-
     /// Counts how many times each answer index was selected across all players.
     ///
     /// Unlike `answer_counts()` which groups by exact `Vec<usize>`, this counts
@@ -508,7 +386,7 @@ impl State {
         team_size: usize,
         team_index: usize,
         is_team: bool,
-    ) -> Vec<PossiblyHidden<TextOrMediaRef<'_>>> {
+    ) -> Vec<PossiblyHidden<fuiz_protocol::TextOrMedia<&str>>> {
         match watcher_kind {
             ValueKind::Host | ValueKind::Unassigned => {
                 if is_team {
@@ -517,7 +395,7 @@ impl State {
                     self.config
                         .answers
                         .iter()
-                        .map(|answer_choice| PossiblyHidden::Visible(answer_choice.content.as_ref()))
+                        .map(|answer_choice| PossiblyHidden::Visible(answer_choice.content.as_deref()))
                         .collect_vec()
                 }
             }
@@ -532,7 +410,7 @@ impl State {
                         .enumerate()
                         .map(|(answer_index, answer_choice)| {
                             if answer_index % team_size == adjusted_team_index {
-                                PossiblyHidden::Visible(answer_choice.content.as_ref())
+                                PossiblyHidden::Visible(answer_choice.content.as_deref())
                             } else {
                                 PossiblyHidden::Hidden
                             }
@@ -591,7 +469,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .introduce_question
@@ -601,7 +479,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .time_limit
@@ -623,8 +501,8 @@ impl State {
                     index,
                     count,
                     question: &self.config.title,
-                    media: self.config.media.as_ref().map(Into::into),
-                    answers: self.config.answers.iter().map(|a| a.content.as_ref()).collect_vec(),
+                    media: self.config.media.as_ref().map(Media::as_deref),
+                    answers: self.config.answers.iter().map(|a| a.content.as_deref()).collect_vec(),
                     results: self
                         .config
                         .answers
@@ -635,6 +513,7 @@ impl State {
                             count: *answer_count.get(&i).unwrap_or(&0),
                         })
                         .collect_vec(),
+                    answer_mode: self.config.answer_mode,
                     explanation: self.config.explanation.as_deref(),
                 }
             }

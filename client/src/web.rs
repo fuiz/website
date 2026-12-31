@@ -4,10 +4,10 @@
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
 
-use crate::{Host, Player};
+use crate::{Host, Player, Practice, view::Answer};
 
 #[wasm_bindgen(typescript_custom_section)]
-const TYPES: &str = "import type { Answer, HostUpdate, PlayerUpdate } from './types';";
+const TYPES: &str = "import type { Answer, HostUpdate, PlayerUpdate, PracticeView } from './types';\nimport type { IdlessFuizConfig } from '$lib/types';";
 
 #[wasm_bindgen]
 extern "C" {
@@ -15,10 +15,18 @@ extern "C" {
     fn from_json(text: &str) -> JsValue;
     #[wasm_bindgen(js_namespace = JSON, js_name = stringify)]
     fn to_json(value: &JsValue) -> String;
+    #[wasm_bindgen(js_namespace = Math)]
+    fn random() -> f64;
 }
 
 fn object(value: &impl Serialize) -> JsValue {
     from_json(&serde_json::to_string(value).unwrap_or_default())
+}
+
+/// An answer, if it is one.
+fn answer_from(value: &JsValue) -> Option<Answer> {
+    let answer = serde_json::from_str::<serde_json::Value>(&to_json(value)).ok()?;
+    Answer::deserialize(answer).ok()
 }
 
 /// One player's side of a game.
@@ -42,9 +50,7 @@ impl PlayerSession {
 
     #[wasm_bindgen(unchecked_return_type = "PlayerUpdate")]
     pub fn answer(&mut self, #[wasm_bindgen(unchecked_param_type = "Answer")] answer: &JsValue, now: f64) -> JsValue {
-        let answer = serde_json::from_str::<serde_json::Value>(&to_json(answer));
-        let answer = answer.and_then(crate::view::Answer::deserialize);
-        object(&answer.map_or_default(|answer| self.0.answer(answer, now)))
+        object(&answer_from(answer).map_or_default(|answer| self.0.answer(answer, now)))
     }
 
     #[wasm_bindgen(unchecked_return_type = "PlayerUpdate")]
@@ -168,5 +174,42 @@ impl HostSession {
     #[wasm_bindgen(getter)]
     pub fn results_index(&self) -> Option<usize> {
         self.0.results_index()
+    }
+}
+
+/// A quiz gone through alone.
+#[wasm_bindgen]
+pub struct PracticeSession(Practice);
+
+#[wasm_bindgen]
+#[allow(missing_docs)]
+impl PracticeSession {
+    #[wasm_bindgen(constructor)]
+    pub fn new(#[wasm_bindgen(unchecked_param_type = "IdlessFuizConfig")] quiz: &JsValue) -> Self {
+        let quiz = serde_json::from_str(&to_json(quiz)).unwrap_or_default();
+        Self(Practice::new(&quiz, random().to_bits()))
+    }
+
+    #[wasm_bindgen(unchecked_return_type = "PracticeView")]
+    pub fn view(&self) -> JsValue {
+        object(&self.0.view())
+    }
+
+    pub fn answer(&mut self, #[wasm_bindgen(unchecked_param_type = "Answer")] answer: &JsValue) {
+        if let Some(answer) = answer_from(answer) {
+            self.0.answer(answer);
+        }
+    }
+
+    pub fn next(&mut self) {
+        self.0.next();
+    }
+
+    pub fn start_over(&mut self) {
+        self.0.start_over();
+    }
+
+    pub fn retry_missed(&mut self) {
+        self.0.retry_missed();
     }
 }

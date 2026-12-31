@@ -7,6 +7,9 @@
 
 use fuiz_protocol::slides::type_answer as protocol;
 pub use fuiz_protocol::slides::type_answer::Phase;
+use fuiz_quiz::Media;
+pub use fuiz_quiz::type_answer::SlideConfig;
+use fuiz_quiz::{text::composed, type_answer::cleaned};
 use std::{
     collections::{HashMap, HashSet},
     time::Duration,
@@ -14,29 +17,25 @@ use std::{
 
 use crate::tick::Tick;
 use crate::time::Timestamp;
-use garde::Validate;
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
-use serde::Serialize;
-use serde_with::DurationMilliSeconds;
-use unicode_normalization::UnicodeNormalization;
+#[cfg(feature = "serializable")]
+use serde::{Deserialize, Serialize};
 
 use crate::{
     fuiz::config::{ScheduleMessageFn, SlideAction},
     leaderboard::Leaderboard,
     session::TunnelFinder,
     teams::TeamManager,
-    text::{plain, tidy_dashes},
     watcher::{Id, ValueKind, Watchers},
 };
 
 use super::{
     super::game::IncomingPlayerMessage,
     common::{
-        ANSWER_GRACE, AnswerHandler, PhasedSlide, ProceedFromSlideIntoSlide, QuestionReceiveMessage, SlideCore,
-        SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
+        ANSWER_GRACE, AnswerHandler, PhasedSlide, Playable, ProceedFromSlideIntoSlide, QuestionReceiveMessage,
+        SlideCore, SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
     },
-    media::Media,
 };
 
 impl super::common::Phase for Phase {
@@ -50,64 +49,12 @@ impl super::common::Phase for Phase {
     }
 }
 
-/// Configuration for a type answer slide
-///
-/// Contains all the settings and content for a single type answer question,
-/// including the question text, media, timing, and acceptable answers.
-#[derive(Debug, Clone, Serialize, serde::Deserialize, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub struct SlideConfig {
-    /// The question title, represents what's being asked
-    #[garde(length(chars, min = ctx.question.min_title_length, max = ctx.question.max_title_length))]
-    title: String,
-    /// Accompanying media
-    #[garde(dive)]
-    media: Option<Media>,
-    /// Why the right answer is right, shown with the results. It is only ever
-    /// sent along with them, so a player can't read it early.
-    #[garde(length(chars, max = ctx.question.max_explanation_length))]
-    #[serde(default)]
-    explanation: Option<String>,
-    /// Duration of the slide-announcement intro shown before the question: an
-    /// animation naming the question type and its scoring. Absent means a
-    /// default duration; `null` is host-paced (skip manually); a value auto-advances
-    /// after it. The host can always skip early.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_slide(val)))]
-    #[serde(
-        default = "crate::fuiz::common::default_introduce_slide",
-        with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>"
-    )]
-    introduce_slide: Option<Duration>,
-    /// Time before the answers are displayed.
-    /// `None` means host-paced: the host must manually advance.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_question(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    introduce_question: Option<Duration>,
-    /// Time where players can answer the question.
-    /// `None` means host-paced: no timer, host advances manually.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_time_limit(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    time_limit: Option<Duration>,
-    /// Maximum number of points awarded the question, decreases linearly to half the amount by the end of the slide
-    #[garde(skip)]
-    points_awarded: u64,
-    /// List of acceptable text answers for this question
-    #[garde(length(max = ctx.type_answer.max_answer_count),
-        inner(length(chars, max = ctx.answer_text.max_length))
-    )]
-    answers: Vec<String>,
-    /// Whether answer matching should be case-sensitive
-    #[garde(skip)]
-    #[serde(default)]
-    case_sensitive: bool,
-}
-
 /// Runtime state for a type answer slide
 ///
 /// Tracks the current state of the slide including player answers,
 /// timing information, and the current phase of the question.
 #[derive(Debug, Clone)]
-#[cfg_attr(feature = "serializable", derive(Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serializable", derive(Serialize, Deserialize))]
 pub struct State {
     /// The configuration this state was created from
     config: SlideConfig,
@@ -122,16 +69,10 @@ pub struct State {
     cleaned_answers: HashSet<String>,
 }
 
-impl SlideConfig {
-    /// Creates a new runtime state from this configuration
-    ///
-    /// This method initializes a fresh state for gameplay, setting up
-    /// empty answer tracking and the initial unstarted phase.
-    ///
-    /// # Returns
-    ///
-    /// A new `State` ready for gameplay
-    pub fn to_state(&self) -> State {
+impl Playable for SlideConfig {
+    type State = State;
+
+    fn to_state(&self) -> State {
         State {
             config: self.clone(),
             user_answers: HashMap::default(),
@@ -139,7 +80,7 @@ impl SlideConfig {
             cleaned_answers: self
                 .answers
                 .iter()
-                .map(|a| clean_answer(a, self.case_sensitive))
+                .map(|a| cleaned(a, self.case_sensitive))
                 // A line the host left blank is no answer to get right.
                 .filter(|a| !a.is_empty())
                 .collect(),
@@ -159,35 +100,7 @@ pub type AlarmMessage = ProceedFromSlideIntoSlide<Phase>;
 /// Characters kept of a player's answer, unless an accepted answer is longer.
 const MAX_ANSWER_LENGTH: usize = 500;
 
-/// Normalizes an answer string for comparison
-///
-/// # Arguments
-/// * `answer` - The answer string to clean
-/// * `case_sensitive` - Whether to preserve case sensitivity
-///
-/// # Returns
-/// * Cleaned answer string (see [`plain`], and optionally lowercased)
-fn clean_answer(answer: &str, case_sensitive: bool) -> String {
-    let answer = plain(answer);
-    if case_sensitive { answer } else { answer.to_lowercase() }
-}
-
 impl State {
-    /// The accepted answers as the host wrote them, one per spelling the slide
-    /// tells apart: "Paris" and "paris" are one answer to a case-insensitive
-    /// slide, so it is shown once, in the host's first wording. Pages compare
-    /// what was typed with these, and older ones know nothing of odd spaces and
-    /// dashes, so those are put right here.
-    fn shown_answers(&self) -> Vec<String> {
-        self.config
-            .answers
-            .iter()
-            .unique_by(|answer| clean_answer(answer, self.config.case_sensitive))
-            .map(|answer| tidy_dashes(answer))
-            .filter(|answer| !answer.is_empty())
-            .collect_vec()
-    }
-
     /// Each distinct answer given and how many gave it, most common first and
     /// ties in text order, so every message about the slide lists them alike.
     fn results(&self) -> Vec<(&str, usize)> {
@@ -234,7 +147,7 @@ impl AnswerHandler<String> for State {
             .map(|accepted| accepted.chars().count())
             .max();
         let limit = MAX_ANSWER_LENGTH.max(longest.unwrap_or(0) + 1);
-        let answer = clean_answer(&answer, self.config.case_sensitive);
+        let answer = composed(&cleaned(&answer, self.config.case_sensitive));
         // Some keyboards write "é" as one character and others as "e" and an
         // accent. A right answer is kept the way the host wrote it, as pages
         // look for it among the results by that.
@@ -242,12 +155,12 @@ impl AnswerHandler<String> for State {
             .iter()
             .filter(|accepted| {
                 // Cleaned once more for games saved when cleaning did less.
-                let accepted = clean_answer(accepted, self.config.case_sensitive);
-                !accepted.is_empty() && accepted.nfc().eq(answer.nfc())
+                let accepted = cleaned(accepted, self.config.case_sensitive);
+                !accepted.is_empty() && composed(&accepted) == answer
             })
             .min()
             .cloned()
-            .unwrap_or_else(|| answer.nfc().take(limit).collect())
+            .unwrap_or_else(|| answer.chars().take(limit).collect())
     }
 
     fn is_correct_answer(&self, answer: &String) -> bool {
@@ -271,9 +184,7 @@ impl AnswerHandler<String> for State {
     }
 
     fn describe_correct_answer(&self) -> Option<String> {
-        // Every accepted spelling would read as a list of alternatives, so the
-        // first one the host wrote stands for them.
-        self.shown_answers().into_iter().next()
+        self.config.describe_right()
     }
 
     fn max_points(&self) -> u64 {
@@ -290,7 +201,7 @@ impl AnswerHandler<String> for State {
 
     fn send_answers_results<F: TunnelFinder>(&mut self, watchers: &Watchers, tunnel_finder: F) {
         if self.change_state(Phase::Answers, Phase::AnswersResults) {
-            let answers = self.shown_answers();
+            let answers = self.config.accepted();
             for kind in [ValueKind::Host, ValueKind::Player] {
                 watchers.announce_specific(
                     kind,
@@ -351,7 +262,7 @@ impl PhasedSlide<String> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Into::into),
+                        media: self.config.media.as_ref().map(Media::as_deref),
                         duration: self.config.introduce_question,
                         accept_answers: false,
                     }
@@ -383,7 +294,7 @@ impl PhasedSlide<String> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Into::into),
+                        media: self.config.media.as_ref().map(Media::as_deref),
                         duration: self.config.time_limit,
                         accept_answers: true,
                     }
@@ -501,7 +412,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .introduce_question
@@ -513,7 +424,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .time_limit
@@ -525,8 +436,8 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
-                answers: self.shown_answers(),
+                media: self.config.media.as_ref().map(Media::as_deref),
+                answers: self.config.accepted(),
                 results: self.results_for(watcher_kind),
                 case_sensitive: self.config.case_sensitive,
                 explanation: self.config.explanation.as_deref(),
@@ -624,13 +535,13 @@ mod tests {
     #[test]
     fn spellings_the_slide_treats_as_one_are_shown_once() {
         let state = state(&["Paris", "paris", " Paris ", "Lutetia"], false);
-        assert_eq!(state.shown_answers(), vec!["Paris", "Lutetia"]);
+        assert_eq!(state.config.accepted(), vec!["Paris", "Lutetia"]);
     }
 
     #[test]
     fn a_case_sensitive_slide_keeps_each_case() {
         let state = state(&["Paris", "paris"], true);
-        assert_eq!(state.shown_answers(), vec!["Paris", "paris"]);
+        assert_eq!(state.config.accepted(), vec!["Paris", "paris"]);
     }
 
     #[test]
@@ -656,7 +567,7 @@ mod tests {
         ] {
             for accepted in spellings {
                 let state = state(&[accepted], false);
-                assert_eq!(state.shown_answers(), [spellings[0]]);
+                assert_eq!(state.config.accepted(), [spellings[0]]);
                 for typed in spellings {
                     let answer = state.transform_answer(typed.to_owned());
                     assert!(state.is_correct_answer(&answer), "{typed:?} for {accepted:?}");
@@ -678,7 +589,7 @@ mod tests {
     #[test]
     fn a_blank_line_among_the_answers_is_not_an_answer() {
         let state = state(&[" ", "Paris"], false);
-        assert_eq!(state.shown_answers(), ["Paris"]);
+        assert_eq!(state.config.accepted(), ["Paris"]);
         assert_eq!(state.describe_correct_answer().as_deref(), Some("Paris"));
         let blank = state.transform_answer("  ".to_owned());
         assert!(!state.is_correct_answer(&blank));

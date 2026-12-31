@@ -15,9 +15,10 @@ use rustc_hash::FxBuildHasher;
 use rustrict::CensorStr;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use unicode_normalization::UnicodeNormalization;
 
-use super::{game::Profanity, text::tidy, watcher::Id};
+use fuiz_quiz::text::{composed, tidy};
+
+use super::{game::Profanity, watcher::Id};
 
 /// Defines the style of automatically generated player names
 ///
@@ -217,7 +218,7 @@ impl Names {
     /// * `Error::Used` - Name is already taken by another player
     /// * `Error::Assigned` - Player already has a name assigned
     pub fn set_name(&mut self, id: Id, name: &str, profanity: Profanity) -> Result<String, Error> {
-        let name: String = rustrict::trim_whitespace(&tidy(name)).nfc().collect();
+        let name: String = composed(rustrict::trim_whitespace(&tidy(name)));
         if name.len() > 30 {
             return Err(Error::TooLong);
         }

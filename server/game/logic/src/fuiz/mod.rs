@@ -18,7 +18,6 @@ pub mod common;
 pub mod config;
 pub mod free_text;
 pub mod info_slide;
-pub mod media;
 pub mod multiple_choice;
 pub mod order;
 pub mod pin;

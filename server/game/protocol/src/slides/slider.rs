@@ -20,6 +20,17 @@ pub struct Range {
     pub step: f64,
 }
 
+impl Default for Range {
+    /// 0 to 100, by ones.
+    fn default() -> Self {
+        Self {
+            min: 0.0,
+            max: 100.0,
+            step: 1.0,
+        }
+    }
+}
+
 /// Lifecycle phases for a slider slide.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[repr(u8)]

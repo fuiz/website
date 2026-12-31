@@ -9,8 +9,7 @@ pub use fuiz_protocol::game::ScoreMessage;
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
 #[cfg(feature = "serializable")]
-use serde::Deserialize;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::watcher::Id;
 

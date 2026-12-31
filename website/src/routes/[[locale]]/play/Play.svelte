@@ -611,7 +611,7 @@
 			ondeselect={(teammate) => sendEvent(deselectTeammate(teammate))}
 		/>
 	{:else if shown.kind === 'Slide'}
-		<SlideScreens view={shown} {screens} {name} {showAnswers} onanswer={answer} />
+		<SlideScreens slide={shown.slide} score={shown.score} {screens} {name} {showAnswers} onanswer={answer} />
 	{:else if shown.kind === 'Score'}
 		{const { score, standing, index, count } = $derived(shown)}
 		{const final = $derived(index + 1 === count)}

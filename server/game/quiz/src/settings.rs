@@ -12,7 +12,7 @@
 //!
 //! ```ignore
 //! use figment::{Figment, providers::{Toml, Env}};
-//! use fuiz::settings::Settings;
+//! use fuiz_quiz::settings::Settings;
 //!
 //! let settings: Settings = Figment::new()
 //!     .merge(Settings::default())

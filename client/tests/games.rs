@@ -26,10 +26,13 @@ use fuiz::{
     watcher::{Id, ValueKind},
 };
 use fuiz_client::{
-    Host, Message, Player,
-    view::{Answer, PlayerView, SlideView, Task},
+    Host, Message, Player, Practice,
+    view::{Answer, PlayerView, RecapEntry, SlideView, Task},
 };
-use fuiz_protocol::slides::{multiple_choice::AnswerMode, pin::Point};
+use fuiz_protocol::{
+    game::Verdict,
+    slides::{multiple_choice::AnswerMode, pin::Point},
+};
 use serde_json::{Value as Json, json};
 
 #[derive(Clone, Copy)]
@@ -101,6 +104,9 @@ struct Table {
     rng: fastrand::Rng,
     transcript: Vec<Json>,
     teams: bool,
+    quiz: Json,
+    /// What each player answered last, and to which slide
+    answered: BTreeMap<Id, (usize, Answer)>,
 }
 
 impl Table {
@@ -153,6 +159,9 @@ impl Table {
                     Client::Player(player) => {
                         let update = player.receive(&text, now);
                         self.note(id, "player", serde_json::to_value(&update).unwrap());
+                        if let Some(entry) = update.recap.iter().flatten().last() {
+                            self.check_verdict(id, entry);
+                        }
                         if let Some(name) = update.name {
                             self.names.insert(id, name);
                         }
@@ -200,6 +209,49 @@ impl Table {
         client.screen()
     }
 
+    /// What the server makes of an answer is what the player was shown, and what practice makes of
+    /// it too.
+    fn check_verdict(&self, id: Id, entry: &RecapEntry) {
+        let told = &entry.told;
+        let Some((_, answer)) = self.answered.get(&id).filter(|(index, _)| *index == told.index) else {
+            return;
+        };
+        // It came in too late, or a teammate was faster.
+        if self.teams || told.verdict == Verdict::Unanswered {
+            return;
+        }
+        if let Client::Player(player) = &self.clients[&id]
+            && let Some(PlayerView::Slide { index, slide, .. }) = player.view()
+            && index == told.index
+            && let SlideView::Results { verdict, .. } = slide
+        {
+            assert_eq!(verdict, told.verdict, "{answer:?} to {}", told.question);
+        }
+
+        let slide = &self.quiz["slides"][told.index];
+        // Alone there is no vote.
+        if !slide["Brainstorm"].is_null() {
+            return;
+        }
+        let mut practice = Practice::new(&json!({ "slides": [slide] }), 0);
+        practice.answer(answer.clone());
+        practice.next();
+        let mut alone = practice.view().recap.remove(0);
+        assert!(practice.view().slide.is_none());
+        (alone.told.index, alone.told.number, alone.told.points) = (told.index, told.number, told.points);
+        // Which are mixed up anew,
+        alone.symbols.clone_from(&entry.symbols);
+        // whoever wasn't there for the results doesn't know what there was to pick from,
+        if entry.choices.is_none() {
+            alone.choices = None;
+        }
+        // and what others would see is evened out.
+        if ["TypeAnswer", "FreeText"].iter().any(|kind| !slide[kind].is_null()) {
+            alone.told.answer.clone_from(&told.answer);
+        }
+        assert_eq!(&alone, entry, "practice sees {answer:?} another way");
+    }
+
     fn check(&self) {
         for (id, client) in &self.clients {
             if !self.lines.borrow().contains_key(id)
@@ -223,6 +275,8 @@ impl Table {
                 };
                 // Nobody is told how many answered when somebody leaves,
                 slide.remove("answered_count");
+                // or how an answer did that they gave before,
+                slide.remove("verdict");
                 for part in ["task", "outcome"] {
                     let Some(part) = slide.get_mut(part).and_then(Json::as_object_mut) else {
                         continue;
@@ -242,9 +296,7 @@ impl Table {
                         choices.fill(Json::Null);
                     }
                 }
-                // The results show what was right, not what could be picked.
                 if let Some(outcome) = slide.get_mut("outcome").and_then(Json::as_object_mut) {
-                    outcome.remove("answer_mode");
                     outcome.remove("answered_count");
                 }
             }
@@ -365,7 +417,7 @@ fn play(seed: u64) -> Vec<Json> {
     };
     let host = new_id(&mut rng);
     let game = Game::new(
-        serde_json::from_value(quiz).unwrap(),
+        serde_json::from_value(quiz.clone()).unwrap(),
         serde_json::from_value(options).unwrap(),
         host,
         &Settings::default(),
@@ -380,6 +432,8 @@ fn play(seed: u64) -> Vec<Json> {
         rng: fastrand::Rng::with_seed(seed ^ 0xf00d),
         transcript: Vec::new(),
         teams: with_teams,
+        quiz: quiz.clone(),
+        answered: BTreeMap::new(),
     };
     table.note(host, "joins", json!("Host"));
     table.lines.borrow_mut().insert(host, Vec::new());
@@ -433,6 +487,9 @@ fn play(seed: u64) -> Vec<Json> {
                     let Some(Client::Player(player)) = table.clients.get_mut(&id) else {
                         unreachable!()
                     };
+                    if let Some(PlayerView::Slide { index, .. }) = player.view() {
+                        table.answered.insert(id, (index, answer.clone()));
+                    }
                     let update = player.answer(answer, now);
                     assert!(!player.owes_answer());
                     table.send(id, &update.send.expect("it goes out at once"));

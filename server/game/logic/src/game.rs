@@ -25,6 +25,7 @@ use crate::tick::Tick;
 use crate::{
     fuiz::{
         brainstorm,
+        common::Playable,
         config::{CurrentSlide, ScheduleMessageFn, SlideAction, SlideState},
         free_text, info_slide, order, pin, poll, scale, slider, type_answer,
     },

@@ -21,6 +21,41 @@ pub enum Image<S> {
         /// What it shows, for whoever can't see it
         alt: S,
     },
+    /// Elsewhere on the internet. Only in a quiz someone goes through alone: before a game, it is
+    /// put on that server.
+    Url {
+        /// Its address
+        url: S,
+        /// What it shows, for whoever can't see it
+        alt: S,
+    },
+    /// Right here. Like the last, never in a game.
+    Base64 {
+        /// The picture itself, as a data URL
+        data: S,
+        /// What it shows, for whoever can't see it
+        alt: S,
+    },
+}
+
+impl<S> Media<S> {
+    /// What it shows, for whoever can't see it. Empty where nobody wrote that.
+    pub fn alt(&self) -> &S {
+        let Self::Image(Image::Corkboard { alt, .. } | Image::Url { alt, .. } | Image::Base64 { alt, .. }) = self;
+        alt
+    }
+}
+
+impl Media<String> {
+    /// The same, borrowed.
+    pub fn as_deref(&self) -> Media<&str> {
+        let Self::Image(image) = self;
+        Media::Image(match image {
+            Image::Corkboard { id, alt } => Image::Corkboard { id, alt },
+            Image::Url { url, alt } => Image::Url { url, alt },
+            Image::Base64 { data, alt } => Image::Base64 { data, alt },
+        })
+    }
 }
 
 /// Something to pick.
@@ -31,6 +66,16 @@ pub enum TextOrMedia<S> {
     Media(Media<S>),
     /// Words
     Text(S),
+}
+
+impl TextOrMedia<String> {
+    /// The same, borrowed.
+    pub fn as_deref(&self) -> TextOrMedia<&str> {
+        match self {
+            Self::Media(media) => TextOrMedia::Media(media.as_deref()),
+            Self::Text(text) => TextOrMedia::Text(text),
+        }
+    }
 }
 
 /// Reads media, or none if it is of a kind that is newer than this app. A question without its

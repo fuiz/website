@@ -20,6 +20,17 @@ pub struct Labels<S> {
     pub high: Option<S>,
 }
 
+impl Labels<String> {
+    /// The same, borrowed.
+    pub fn as_deref(&self) -> Labels<&str> {
+        Labels {
+            low: self.low.as_deref(),
+            mid: self.mid.as_deref(),
+            high: self.high.as_deref(),
+        }
+    }
+}
+
 /// Which flavour of scale this slide presents.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ScaleStyle"))]

@@ -1,0 +1,25 @@
+[package]
+name = "fuiz-quiz"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+figment = ["dep:figment"] # Enable figment Provider impl for Settings
+browser = ["dep:wasm-bindgen"] # Leaves to the browser what it can do already
+
+# Every app has this in it too, so nothing in here plays a game.
+[dependencies]
+figment = { version = "0.10", optional = true } # Composable configuration library
+fuiz-protocol = { path = "../protocol" } # What a quiz has in common with a game under way
+garde = { version = "0.23", features = ["derive"] } # Input validation framework
+serde = { version = "1.0", features = ["derive"] }
+serde_with = { version = "3", default-features = false }
+unicode-normalization = "0.1" # One spelling for letters that can be typed in several
+wasm-bindgen = { version = "0.2", optional = true }
+
+[dev-dependencies]
+serde_json = "1.0"
+
+[lints]
+workspace = true

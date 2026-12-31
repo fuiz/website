@@ -8,7 +8,7 @@ license.workspace = true
 crate-type = ["lib"]
 
 [features]
-figment = ["dep:figment"] # Enable figment Provider impl for Settings
+figment = ["fuiz-quiz/figment"] # Enable figment Provider impl for Settings
 # Derives serde for `Game` and the state it holds. Required for any consumer
 # that persists a game across the wire (e.g. fuiz-cloudflare's DO/KV). Off by
 # default, so an attempt to persist a game from a build that doesn't mean to
@@ -16,9 +16,8 @@ figment = ["dep:figment"] # Enable figment Provider impl for Settings
 serializable = []
 
 [dependencies]
-# Configuration
-figment = { version = "0.10", optional = true } # Composable configuration library
 fuiz-protocol = { path = "../protocol" } # What is said to and by the apps
+fuiz-quiz = { path = "../quiz" }         # What is played, and what is right
 
 # Core serialization and data structures
 enum-map = { version = "3", features = [
@@ -43,7 +42,6 @@ garde = { version = "0.23", features = ["derive"] } # Input validation framework
 thiserror = "2.0"                                   # Error handling and custom error types
 
 # Name manipulation utilities
-unicode-normalization = "0.1" # One spelling for letters that can be typed in several
 rustrict = { version = "0.7", default-features = false, features = [
     "censor",
 ] } # Content filtering and profanity detection

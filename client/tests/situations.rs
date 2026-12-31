@@ -282,7 +282,6 @@ mod answers {
         let message = results(CHOICES, 2, &json!({ "answers": [], "results": [] }));
         let outcome = after_restart("12345", &message, 2000.0);
         assert_eq!(outcome["given"], json!([0, 1]));
-        assert_eq!(outcome["answer_mode"], "MultipleAnswers");
         assert!(after_restart("54321", &message, 2000.0)["given"].is_null());
         assert!(after_restart("12345", &message, 9e9)["given"].is_null());
     }

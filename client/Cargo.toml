@@ -13,13 +13,17 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 # What the website loads. Other apps use the crate as it is.
-web = ["dep:wasm-bindgen"]
+web = ["dep:wasm-bindgen", "fuiz-quiz/browser"]
 # Describes what there is to draw in TypeScript. Only build.sh needs this.
 ts = ["dep:ts-rs", "fuiz-protocol/ts"]
 
 [dependencies]
 # What the server and the apps say to each other
 fuiz-protocol = { path = "../server/game/protocol" }
+# What a quiz is, and what is right
+fuiz-quiz = { path = "../server/game/quiz" }
+# To mix up things to put in order. What is first in it comes from whoever uses this
+fastrand = { version = "2", default-features = false }
 serde = { version = "1.0", features = ["derive"] }
 # Numbers have to come out the way they came in: a slider's 0.3 is compared with the answer's
 serde_json = { version = "1.0", features = ["float_roundtrip"] }
@@ -29,7 +33,6 @@ ts-rs = { version = "12", default-features = false, features = ["serde-compat", 
 [dev-dependencies]
 # The game itself, to follow real ones
 fuiz = { path = "../server/game/logic", features = ["serializable"] }
-fastrand = "2"
 uuid = "1"
 
 [lints.rust]

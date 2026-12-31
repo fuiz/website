@@ -9,6 +9,7 @@ The game server and the image server of Fuiz, in Rust: real-time quiz games with
 | Crate                                | Description                                 |
 | ------------------------------------ | ------------------------------------------- |
 | [`game/protocol`](game/protocol/)    | What the server and the apps say to each other |
+| [`game/quiz`](game/quiz/)            | What a quiz is made of, and which answers are right |
 | [`game/logic`](game/logic/)          | Core game engine library (WASM compatible)  |
 | [`game/server`](game/server/)        | Self-hostable game server (actix-web)       |
 | [`game/cloudflare`](game/cloudflare/)| Serverless deployment on Cloudflare Workers |
@@ -58,7 +59,7 @@ Both servers read their settings from environment variables:
 | `CORKBOARD_STORAGE_DIR`     | `./corkboard-data` | Where uploaded images are stored                       |
 | `CORKBOARD_CACHE_SIZE`      | `268435456`        | In-memory image cache size in bytes (256 MiB)          |
 
-Game limits from [settings.rs](game/logic/src/settings.rs) can be overridden with `FUIZ_SETTINGS_`, using `__` between levels, for example `FUIZ_SETTINGS_FUIZ__MAX_PLAYER_COUNT=2000`. The website enforces its own copy of these limits in [limits.ts](../website/src/lib/limits.ts), so keep the two in sync.
+Game limits from [settings.rs](game/quiz/src/settings.rs) can be overridden with `FUIZ_SETTINGS_`, using `__` between levels, for example `FUIZ_SETTINGS_FUIZ__MAX_PLAYER_COUNT=2000`. The website enforces its own copy of these limits in [limits.ts](../website/src/lib/limits.ts), so keep the two in sync.
 
 ## Self-Hosting
 

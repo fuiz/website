@@ -1,9 +1,9 @@
 //! A game as one of its players sees it.
 
 use fuiz_protocol::{
-    IncomingPlayerMessage, IncomingUnassignedMessage, SyncMessage, TextOrMedia, UpdateMessage,
+    IncomingPlayerMessage, IncomingUnassignedMessage, SyncMessage, UpdateMessage,
     game::{self, JoinError, MetainfoMessage, Presentation, ScoreMessage, SummaryMessage},
-    slides::{self, Kind, multiple_choice, order},
+    slides::Kind,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -11,7 +11,7 @@ use serde_json::Value;
 use crate::{
     message::{Message, as_newcomer, as_player},
     slide::Slide,
-    view::{Answer, NameProblem, Picker, PlayerView, Problem, RecapChoice, RecapEntry},
+    view::{Answer, NameProblem, Picker, PlayerView, Problem, RecapEntry},
 };
 
 /// Codes are handed out again, so an old answer is no use to a later game.
@@ -330,7 +330,7 @@ impl Player {
                 self.scores(place, score, known)
             }
             game::UpdateMessage::RecapEntry(told) => {
-                let entry = RecapEntry::seen(told, known.and_then(State::on_slide));
+                let entry = RecapEntry::with(told, known.and_then(State::on_slide));
                 self.recap.retain(|other| other.told.index != entry.told.index);
                 self.recap.push(entry);
                 self.recap.sort_by_key(|entry| entry.told.index);
@@ -664,45 +664,4 @@ pub fn search_teammate(query: &str) -> String {
 /// Takes someone off the list of wanted teammates.
 pub fn deselect_teammate(name: &str) -> String {
     as_player(IncomingPlayerMessage::DeselectTeammate(name.into()))
-}
-
-impl RecapEntry {
-    /// An entry with what its slide looked like, if the results of that are still up.
-    fn seen(told: game::RecapEntry<String>, up: Option<&Slide>) -> Self {
-        let mut entry = Self::from(told);
-        match up.filter(|up| up.index() == entry.told.index).map(|up| &*up.now) {
-            Some(slides::SyncMessage::MultipleChoice(multiple_choice::SyncMessage::AnswersResults {
-                answers,
-                results,
-                ..
-            })) => {
-                let choice =
-                    |(content, result): (&TextOrMedia<String>, &multiple_choice::AnswerChoiceResult)| RecapChoice {
-                        content: content.clone(),
-                        correct: result.correct,
-                    };
-                entry.choices = Some(answers.iter().zip(results).map(choice).collect());
-            }
-            Some(slides::SyncMessage::Order(order::SyncMessage::AnswersResults { answers, shown, .. })) => {
-                entry.symbols = Some(symbols(shown, answers));
-            }
-            _ => {}
-        }
-        entry
-    }
-}
-
-/// The symbol each item, now in the right order, had while players were sorting them: its place
-/// back then. Someone looking for "the green one" finds it under the same symbol.
-fn symbols(shown: &[String], right: &[String]) -> Vec<usize> {
-    let mut left: Vec<Option<&String>> = shown.iter().map(Some).collect();
-    let found: Option<Vec<usize>> = right
-        .iter()
-        .map(|item| {
-            let at = left.iter().position(|other| *other == Some(item))?;
-            left[at] = None;
-            Some(at)
-        })
-        .collect();
-    found.unwrap_or_else(|| (0..right.len()).collect())
 }

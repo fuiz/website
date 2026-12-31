@@ -3,7 +3,6 @@
 	import type { SlideView } from '$lib/client';
 	import PinBoard from '$lib/game/PinBoard.svelte';
 	import { formatSliderValue } from '$lib/game/sliderFormat';
-	import { isPinOnTarget } from '$lib/question-types/pin/shared/correctness';
 	import type { TextOrMedia } from '$lib/types';
 	import { isolate } from '$lib/util';
 	import AnswerTile from './AnswerTile.svelte';
@@ -69,7 +68,7 @@
 			media={slide.asked.media}
 			myPin={own.given}
 			shape={target}
-			showShape={target !== null && !isPinOnTarget(own.given, target)}
+			showShape={target !== null && slide.phase === 'Results' && slide.verdict !== 'Correct'}
 			hug
 		/>
 	</div>

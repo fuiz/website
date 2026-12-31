@@ -7,13 +7,14 @@
 
 pub use fuiz_protocol::slides::poll::{Phase, Results};
 use fuiz_protocol::slides::{Question, poll as protocol};
+pub use fuiz_quiz::poll::SlideConfig;
+use fuiz_quiz::{Media, TextOrMedia};
 use std::time::Duration;
 
-use garde::Validate;
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
+#[cfg(feature = "serializable")]
 use serde::{Deserialize, Serialize};
-use serde_with::DurationMilliSeconds;
 
 use crate::tick::Tick;
 use crate::time::Timestamp;
@@ -28,11 +29,9 @@ use crate::{
 use super::{
     super::game::IncomingPlayerMessage,
     common::{
-        ANSWER_GRACE, AnswerHandler, PhasedSlide, ProceedFromSlideIntoSlide, QuestionReceiveMessage, SlideCore,
-        SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
+        ANSWER_GRACE, AnswerHandler, PhasedSlide, Playable, ProceedFromSlideIntoSlide, QuestionReceiveMessage,
+        SlideCore, SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
     },
-    config::{TextOrMedia, TextOrMediaRef},
-    media::Media,
 };
 
 impl super::common::Phase for Phase {
@@ -44,44 +43,6 @@ impl super::common::Phase for Phase {
             Self::AnswersResults => None,
         }
     }
-}
-
-/// Configuration for a poll slide
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub struct SlideConfig {
-    /// The question title, represents what's being asked
-    #[garde(length(chars, min = ctx.question.min_title_length, max = ctx.question.max_title_length))]
-    title: String,
-    /// Accompanying media
-    #[garde(dive)]
-    media: Option<Media>,
-    /// Duration of the slide-announcement intro shown before the question.
-    /// Absent means a default duration; `null` means host-paced.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_slide(val)))]
-    #[serde(
-        default = "crate::fuiz::common::default_introduce_slide",
-        with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>"
-    )]
-    introduce_slide: Option<Duration>,
-    /// Time before the options are displayed.
-    /// `None` means host-paced: the host must manually advance.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_question(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    introduce_question: Option<Duration>,
-    /// Time where players can vote.
-    /// `None` means host-paced: no timer, host advances manually.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_time_limit(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    time_limit: Option<Duration>,
-    /// Points awarded. Polls collect opinions, so this is `0` in practice; the
-    /// field exists so every slide type announces its scoring the same way.
-    #[garde(skip)]
-    #[serde(default)]
-    points_awarded: u64,
-    /// The options players vote between
-    #[garde(length(max = ctx.poll.max_answer_count), dive)]
-    answers: Vec<TextOrMedia>,
 }
 
 /// Runtime state for a poll slide
@@ -99,9 +60,10 @@ pub struct State {
     core: SlideCore<Phase>,
 }
 
-impl SlideConfig {
-    /// Creates a new runtime state from this configuration
-    pub fn to_state(&self) -> State {
+impl Playable for SlideConfig {
+    type State = State;
+
+    fn to_state(&self) -> State {
         State {
             config: self.clone(),
             user_answers: FxHashMap::default(),
@@ -136,7 +98,7 @@ impl AnswerHandler<usize> for State {
     }
 
     fn describe_answer(&self, answer: &usize) -> String {
-        option_text(&self.config.answers, *answer)
+        self.config.describe(*answer)
     }
 
     fn question_text(&self) -> &str {
@@ -201,7 +163,7 @@ impl PhasedSlide<usize> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Into::into),
+                        media: self.config.media.as_ref().map(Media::as_deref),
                         duration: self.config.introduce_question,
                     })
                     .into(),
@@ -313,8 +275,8 @@ impl State {
     }
 
     /// Borrowed view of the configured options for outgoing messages.
-    fn answers(&self) -> Vec<TextOrMediaRef<'_>> {
-        self.config.answers.iter().map(TextOrMedia::as_ref).collect_vec()
+    fn answers(&self) -> Vec<fuiz_protocol::TextOrMedia<&str>> {
+        self.config.answers.iter().map(TextOrMedia::as_deref).collect_vec()
     }
 
     /// Tallies one bucket per configured option.
@@ -369,7 +331,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .introduce_question
@@ -379,7 +341,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .time_limit
@@ -391,7 +353,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 answers: self.answers(),
                 results: self.results(),
             },
@@ -467,16 +429,6 @@ impl QuestionReceiveMessage for State {
             self.record_answer_at(watcher_id, choice, tick.now());
             self.handle_post_answer(watchers, &tunnel_finder);
         }
-    }
-}
-
-/// The wording of an option, so a host reads a choice rather than an index.
-fn option_text(answers: &[TextOrMedia], index: usize) -> String {
-    match answers.get(index) {
-        Some(TextOrMedia::Text(text)) => text.clone(),
-        // An image option speaks through its alt text when the host gave it any.
-        Some(TextOrMedia::Media(media)) if !media.alt().trim().is_empty() => media.alt().to_owned(),
-        Some(TextOrMedia::Media(_)) | None => format!("#{}", index + 1),
     }
 }
 

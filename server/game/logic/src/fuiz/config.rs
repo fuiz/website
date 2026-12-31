@@ -5,14 +5,16 @@
 //! state management for different question types. It provides the central
 //! coordination layer that manages question flow and state transitions.
 
-use garde::Validate;
+#[cfg(feature = "serializable")]
 use serde::{Deserialize, Serialize};
 
+pub use fuiz_quiz::{Fuiz, Media, SlideConfig, TextOrMedia};
+
 use super::{
-    super::game::IncomingMessage, brainstorm, free_text, info_slide, media::Media, multiple_choice, order, pin, poll,
-    scale, slider, type_answer,
+    super::game::IncomingMessage, brainstorm, free_text, info_slide, multiple_choice, order, pin, poll, scale, slider,
+    type_answer,
 };
-use crate::fuiz::common::QuestionReceiveMessage;
+use crate::fuiz::common::{Playable, QuestionReceiveMessage};
 use crate::tick::Tick;
 use crate::time::Timestamp;
 use crate::{
@@ -28,50 +30,6 @@ pub trait ScheduleMessageFn: FnOnce(AlarmMessage, std::time::Duration) {}
 
 impl<T: FnOnce(AlarmMessage, std::time::Duration)> ScheduleMessageFn for T {}
 
-/// Represents owned content that can be either text or media.
-///
-/// This is the storage form, used inside [`crate::fuiz::config::Fuiz`] and
-/// the slide configs. Outgoing messages carry the borrowed counterpart
-/// [`TextOrMediaRef`] to avoid cloning the underlying strings per recipient.
-#[derive(Debug, Serialize, Deserialize, Clone, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub enum TextOrMedia {
-    /// Media content (images, etc.)
-    Media(#[garde(dive)] Media),
-    /// Plain text content with length validation
-    Text(#[garde(length(chars, max = ctx.answer_text.max_length))] String),
-}
-
-/// Borrowed view of [`TextOrMedia`] for outgoing messages, from
-/// [`TextOrMedia::as_ref`].
-pub type TextOrMediaRef<'a> = fuiz_protocol::TextOrMedia<&'a str>;
-
-impl TextOrMedia {
-    /// Returns a borrowed view of this value for use in outgoing messages.
-    pub fn as_ref(&self) -> TextOrMediaRef<'_> {
-        match self {
-            Self::Media(m) => TextOrMediaRef::Media(m.into()),
-            Self::Text(t) => TextOrMediaRef::Text(t),
-        }
-    }
-}
-
-/// A complete Fuiz configuration containing all questions and settings
-///
-/// This is the main configuration structure that defines an entire quiz game,
-/// including the title and all slides/questions that will be presented to players.
-#[derive(Debug, Clone, Serialize, Deserialize, Default, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub struct Fuiz {
-    /// The title of the Fuiz game (currently unused in gameplay)
-    #[garde(length(chars, max = ctx.fuiz.max_title_length))]
-    pub title: String,
-
-    /// The collection of slides/questions in the game
-    #[garde(length(max = ctx.fuiz.max_slides_count), dive)]
-    pub slides: Vec<SlideConfig>,
-}
-
 /// Represents a currently active slide with its runtime state
 ///
 /// This struct tracks which slide is currently being presented and
@@ -85,46 +43,10 @@ pub struct CurrentSlide {
     pub state: SlideState,
 }
 
-/// Configuration for a single slide/question
-///
-/// This enum represents the different types of questions that can be
-/// included in a Fuiz game. Each variant contains the specific configuration
-/// for that question type, including timing, content, and scoring parameters.
-#[derive(Debug, Serialize, Deserialize, Clone, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub enum SlideConfig {
-    /// A multiple choice question with predefined answer options
-    MultipleChoice(#[garde(dive)] multiple_choice::SlideConfig),
-    /// A type answer question where players enter free text
-    TypeAnswer(#[garde(dive)] type_answer::SlideConfig),
-    /// An order question where players arrange items in sequence
-    Order(#[garde(dive)] order::SlideConfig),
-    /// A slider question where players estimate a value on a numeric range
-    Slider(#[garde(dive)] slider::SlideConfig),
-    /// A scale question where players rate on an agreement or NPS scale
-    Scale(#[garde(dive)] scale::SlideConfig),
-    /// A poll where players vote between options with no right answer
-    Poll(#[garde(dive)] poll::SlideConfig),
-    /// A pin question where players drop a marker on an image
-    Pin(#[garde(dive)] pin::SlideConfig),
-    /// A free-text question collecting a word cloud or open-ended responses
-    FreeText(#[garde(dive)] free_text::SlideConfig),
-    /// A brainstorm where players contribute ideas and then vote on them
-    Brainstorm(#[garde(dive)] brainstorm::SlideConfig),
-    /// An info slide that presents content without asking anything
-    InfoSlide(#[garde(dive)] info_slide::SlideConfig),
-}
+impl Playable for SlideConfig {
+    type State = SlideState;
 
-impl SlideConfig {
-    /// Converts this configuration into a runtime state
-    ///
-    /// This method creates the initial runtime state for a slide based on
-    /// its configuration, preparing it for active gameplay.
-    ///
-    /// # Returns
-    ///
-    /// A new `SlideState` initialized from this configuration
-    pub fn to_state(&self) -> SlideState {
+    fn to_state(&self) -> SlideState {
         match self {
             Self::MultipleChoice(s) => SlideState::MultipleChoice(s.to_state()),
             Self::TypeAnswer(s) => SlideState::TypeAnswer(s.to_state()),
@@ -189,26 +111,6 @@ macro_rules! dispatch_slide {
             SlideState::InfoSlide($inner) => $call,
         }
     };
-}
-
-impl Fuiz {
-    /// Returns the number of slides in this Fuiz
-    ///
-    /// # Returns
-    ///
-    /// The total number of slides/questions in the game
-    pub fn len(&self) -> usize {
-        self.slides.len()
-    }
-
-    /// Checks if this Fuiz contains any slides
-    ///
-    /// # Returns
-    ///
-    /// `true` if there are no slides, `false` if there are slides
-    pub fn is_empty(&self) -> bool {
-        self.slides.is_empty()
-    }
 }
 
 /// Action to take after processing a slide event
@@ -936,23 +838,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn test_fuiz_len_and_is_empty() {
-        let empty_fuiz = Fuiz {
-            title: "Empty".to_string(),
-            slides: vec![],
-        };
-        assert_eq!(empty_fuiz.len(), 0);
-        assert!(empty_fuiz.is_empty());
-
-        let fuiz_with_slides = Fuiz {
-            title: "With Slides".to_string(),
-            slides: vec![create_test_multiple_choice_config(), create_test_type_answer_config()],
-        };
-        assert_eq!(fuiz_with_slides.len(), 2);
-        assert!(!fuiz_with_slides.is_empty());
-    }
-
     #[cfg(feature = "serializable")]
     #[test]
     fn test_current_slide_serialization() {
@@ -965,17 +850,6 @@ mod tests {
 
         // Test serialization doesn't panic
         let _serialized = serde_json::to_string(&current_slide).unwrap();
-    }
-
-    #[test]
-    fn test_text_or_media_validation() {
-        // Valid text
-        let valid_text = TextOrMedia::Text("Valid text".to_string());
-        assert!(valid_text.validate().is_ok());
-
-        // Text too long
-        let long_text = TextOrMedia::Text("x".repeat(crate::settings::AnswerTextSettings::default().max_length + 1));
-        assert!(long_text.validate().is_err());
     }
 
     #[test]
@@ -1192,7 +1066,7 @@ mod tests {
         let settings = crate::settings::Settings::default();
         for config in every_new_slide_config() {
             assert!(
-                config.validate_with(&settings).is_ok(),
+                garde::Validate::validate_with(&config, &settings).is_ok(),
                 "config should pass validation: {config:?}"
             );
         }

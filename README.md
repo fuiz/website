@@ -12,7 +12,7 @@ Fuiz is at [fuiz.org](https://fuiz.org/). Its code is here, in three parts:
 | --------------------- | ------------------------------------------------------------- |
 | [`website`](website/) | The website, in Svelte                                        |
 | [`server`](server/)   | The game server and the server that keeps pictures, in Rust   |
-| [`client`](client/)   | What an app needs to follow a live game, in Rust. The website has it as WebAssembly |
+| [`client`](client/)   | What an app needs to follow a live game or practice alone, in Rust. The website has it as WebAssembly |
 
 ## Running it
 

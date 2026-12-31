@@ -1113,8 +1113,8 @@ dependencies = [
  "derive_more",
  "enum-map",
  "fastrand",
- "figment",
  "fuiz-protocol",
+ "fuiz-quiz",
  "garde",
  "hashlink",
  "iddqd",
@@ -1126,7 +1126,6 @@ dependencies = [
  "serde_json",
  "serde_with",
  "thiserror",
- "unicode-normalization",
  "uuid",
 ]
 
@@ -1158,6 +1157,20 @@ dependencies = [
  "serde_with",
  "ts-rs",
  "uuid",
+]
+
+[[package]]
+name = "fuiz-quiz"
+version = "0.1.0"
+dependencies = [
+ "figment",
+ "fuiz-protocol",
+ "garde",
+ "serde",
+ "serde_json",
+ "serde_with",
+ "unicode-normalization",
+ "wasm-bindgen",
 ]
 
 [[package]]

@@ -12,15 +12,17 @@
 //! clamped rather than rejected; a pin dropped a pixel off the edge is still
 //! a pin.
 
-pub use fuiz_protocol::slides::pin::{Phase, Results};
+pub use fuiz_protocol::slides::pin::{Phase, Point, Results, Shape};
 use fuiz_protocol::slides::{Question, pin as protocol};
+use fuiz_quiz::Media;
+pub use fuiz_quiz::pin::SlideConfig;
+use fuiz_quiz::pin::{is_right, on_picture};
 use std::time::Duration;
 
-use garde::Validate;
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
+#[cfg(feature = "serializable")]
 use serde::{Deserialize, Serialize};
-use serde_with::DurationMilliSeconds;
 
 use crate::tick::Tick;
 use crate::time::Timestamp;
@@ -35,10 +37,9 @@ use crate::{
 use super::{
     super::game::IncomingPlayerMessage,
     common::{
-        ANSWER_GRACE, AnswerHandler, PhasedSlide, ProceedFromSlideIntoSlide, QuestionReceiveMessage, SlideCore,
-        SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
+        ANSWER_GRACE, AnswerHandler, PhasedSlide, Playable, ProceedFromSlideIntoSlide, QuestionReceiveMessage,
+        SlideCore, SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
     },
-    media::Media,
 };
 
 impl super::common::Phase for Phase {
@@ -50,215 +51,6 @@ impl super::common::Phase for Phase {
             Self::AnswersResults => None,
         }
     }
-}
-
-/// A point on the image, normalised to `0.0..=1.0` on both axes.
-///
-/// The origin is the image's top-left corner, matching how the client reports
-/// a tap.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub struct Point {
-    /// Horizontal position as a fraction of the image width.
-    pub x: f64,
-    /// Vertical position as a fraction of the image height.
-    pub y: f64,
-}
-
-impl From<Point> for protocol::Point {
-    fn from(Point { x, y }: Point) -> Self {
-        Self { x, y }
-    }
-}
-
-impl Point {
-    /// Pulls a point back inside the image.
-    ///
-    /// Infinities clamp to the nearest edge like any other out-of-range value;
-    /// only NaN, which `clamp` would propagate, falls back to the centre.
-    fn clamped(self) -> Self {
-        fn into_image(value: f64) -> f64 {
-            if value.is_nan() { 0.5 } else { value.clamp(0.0, 1.0) }
-        }
-        Self {
-            x: into_image(self.x),
-            y: into_image(self.y),
-        }
-    }
-}
-
-/// The region that earns points on a pin-answer slide.
-///
-/// Every coordinate is normalised to `0.0..=1.0` of the image, so a shape means
-/// the same thing on a phone and a projector. Because widths and heights are
-/// carried independently there is no aspect ratio to reconcile: an ellipse
-/// drawn as a circle over a wide photo stays a circle when it's redrawn.
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub enum Shape {
-    /// An axis-aligned box, anchored at its top-left corner.
-    Rectangle {
-        /// Left edge.
-        #[garde(skip)]
-        x: f64,
-        /// Top edge.
-        #[garde(skip)]
-        y: f64,
-        /// Width as a fraction of the image width.
-        #[garde(skip)]
-        width: f64,
-        /// Height as a fraction of the image height.
-        #[garde(skip)]
-        height: f64,
-    },
-    /// An axis-aligned ellipse. Equal radii on a square image give a circle.
-    Ellipse {
-        /// Centre of the ellipse.
-        #[garde(skip)]
-        center: Point,
-        /// Horizontal radius as a fraction of the image width.
-        #[garde(skip)]
-        radius_x: f64,
-        /// Vertical radius as a fraction of the image height.
-        #[garde(skip)]
-        radius_y: f64,
-    },
-    /// A freehand outline, implicitly closed from the last point to the first.
-    Polygon {
-        /// The traced outline, in order.
-        #[garde(length(min = 3, max = ctx.pin.max_polygon_points))]
-        points: Vec<Point>,
-    },
-}
-
-impl From<&Shape> for protocol::Shape {
-    fn from(shape: &Shape) -> Self {
-        match shape {
-            &Shape::Rectangle { x, y, width, height } => Self::Rectangle { x, y, width, height },
-            &Shape::Ellipse {
-                center,
-                radius_x,
-                radius_y,
-            } => Self::Ellipse {
-                center: center.into(),
-                radius_x,
-                radius_y,
-            },
-            Shape::Polygon { points } => Self::Polygon {
-                points: points.iter().copied().map(Into::into).collect(),
-            },
-        }
-    }
-}
-
-impl Shape {
-    /// True when `point` falls inside the region.
-    ///
-    /// A degenerate shape (zero width, a collapsed outline) contains nothing,
-    /// which is the safe reading: nobody scores rather than everybody.
-    fn contains(&self, point: Point) -> bool {
-        match self {
-            Self::Rectangle { x, y, width, height } => {
-                let (left, right) = ordered(*x, x + width);
-                let (top, bottom) = ordered(*y, y + height);
-                point.x >= left - EDGE_SLACK
-                    && point.x <= right + EDGE_SLACK
-                    && point.y >= top - EDGE_SLACK
-                    && point.y <= bottom + EDGE_SLACK
-            }
-            Self::Ellipse {
-                center,
-                radius_x,
-                radius_y,
-            } => {
-                if !(radius_x.is_finite() && radius_y.is_finite()) || *radius_x <= 0.0 || *radius_y <= 0.0 {
-                    return false;
-                }
-                let dx = (point.x - center.x) / radius_x;
-                let dy = (point.y - center.y) / radius_y;
-                dx * dx + dy * dy <= 1.0 + EDGE_SLACK
-            }
-            Self::Polygon { points } => contains_in_polygon(points, point),
-        }
-    }
-}
-
-/// Allowance for rounding at a shape's edge, far below a pixel: `0.1 + 0.2` is
-/// more than 0.3, which would leave out a pin placed exactly on the line.
-const EDGE_SLACK: f64 = 1e-9;
-
-/// Sorts a pair so a shape drawn right-to-left or bottom-to-top still describes
-/// the box the author dragged out.
-fn ordered(a: f64, b: f64) -> (f64, f64) {
-    if a <= b { (a, b) } else { (b, a) }
-}
-
-/// Even-odd ray casting: counts how many edges a ray to the right crosses.
-fn contains_in_polygon(points: &[Point], probe: Point) -> bool {
-    if points.len() < 3 {
-        return false;
-    }
-    let mut inside = false;
-    let mut previous = points[points.len() - 1];
-    for current in points {
-        // Only edges that straddle the probe's row can be crossed.
-        if (current.y > probe.y) != (previous.y > probe.y) {
-            let span = previous.y - current.y;
-            if span != 0.0 {
-                let crossing_x = (previous.x - current.x) * (probe.y - current.y) / span + current.x;
-                if probe.x < crossing_x {
-                    inside = !inside;
-                }
-            }
-        }
-        previous = *current;
-    }
-    inside
-}
-
-/// Configuration for a pin slide
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub struct SlideConfig {
-    /// The question title, represents what's being asked
-    #[garde(length(chars, min = ctx.question.min_title_length, max = ctx.question.max_title_length))]
-    title: String,
-    /// The image players pin on. Without it there is nothing to aim at, so the
-    /// client always supplies one.
-    #[garde(dive)]
-    media: Option<Media>,
-    /// Why the right answer is right, shown with the results. It is only ever
-    /// sent along with them, so a player can't read it early.
-    #[garde(length(chars, max = ctx.question.max_explanation_length))]
-    #[serde(default)]
-    explanation: Option<String>,
-    /// Duration of the slide-announcement intro shown before the question.
-    /// Absent means a default duration; `null` means host-paced.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_slide(val)))]
-    #[serde(
-        default = "crate::fuiz::common::default_introduce_slide",
-        with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>"
-    )]
-    introduce_slide: Option<Duration>,
-    /// Time before the image becomes pinnable.
-    /// `None` means host-paced: the host must manually advance.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_question(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    introduce_question: Option<Duration>,
-    /// Time where players can drop their pin.
-    /// `None` means host-paced: no timer, host advances manually.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_time_limit(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    time_limit: Option<Duration>,
-    /// Maximum number of points awarded, decreasing linearly to half by the end
-    /// of the slide. Drop-pin slides collect opinions and use `0`.
-    #[garde(skip)]
-    #[serde(default)]
-    points_awarded: u64,
-    /// The region that earns points. `None` turns this into a drop pin: every
-    /// placement is equally valid and nothing scores.
-    #[garde(dive)]
-    #[serde(default)]
-    correct_area: Option<Shape>,
 }
 
 /// Runtime state for a pin slide
@@ -276,9 +68,10 @@ pub struct State {
     core: SlideCore<Phase>,
 }
 
-impl SlideConfig {
-    /// Creates a new runtime state from this configuration
-    pub fn to_state(&self) -> State {
+impl Playable for SlideConfig {
+    type State = State;
+
+    fn to_state(&self) -> State {
         State {
             config: self.clone(),
             user_answers: FxHashMap::default(),
@@ -308,14 +101,14 @@ impl AnswerHandler<Point> for State {
     }
 
     fn transform_answer(&self, answer: Point) -> Point {
-        answer.clamped()
+        on_picture(answer)
     }
 
     fn is_correct_answer(&self, answer: &Point) -> bool {
         self.config
             .correct_area
             .as_ref()
-            .is_some_and(|area| area.contains(*answer))
+            .is_some_and(|area| is_right(*answer, area))
     }
 
     fn recap_answer(&self, _answer: &Point) -> Option<String> {
@@ -361,7 +154,7 @@ impl AnswerHandler<Point> for State {
                     // Someone still typing their name would lose that screen.
                     (kind != ValueKind::Unassigned).then(|| {
                         UpdateMessage::AnswersResults {
-                            correct_area: self.config.correct_area.as_ref().map(Into::into),
+                            correct_area: self.config.correct_area.clone(),
                             results: matches!(kind, ValueKind::Host).then(|| results.clone()),
                             explanation: self.config.explanation.as_deref(),
                         }
@@ -406,7 +199,7 @@ impl PhasedSlide<Point> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Into::into),
+                        media: self.config.media.as_ref().map(Media::as_deref),
                         duration: self.config.introduce_question,
                     })
                     .into(),
@@ -522,11 +315,7 @@ impl State {
     /// carry a copy of a payload only the host's map draws.
     fn results(&self) -> Results {
         Results {
-            pins: self
-                .user_answers
-                .values()
-                .map(|(point, _)| (*point).into())
-                .collect_vec(),
+            pins: self.user_answers.values().map(|(point, _)| *point).collect_vec(),
             correct_count: self.config.correct_area.as_ref().map(|_| self.correct_count()),
             total_count: self.user_answers.len(),
         }
@@ -577,7 +366,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .introduce_question
@@ -587,7 +376,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .time_limit
@@ -599,8 +388,8 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
-                correct_area: self.config.correct_area.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
+                correct_area: self.config.correct_area.clone(),
                 results: matches!(watcher_kind, ValueKind::Host).then(|| self.results()),
                 explanation: self.config.explanation.as_deref(),
             },
@@ -740,103 +529,6 @@ mod tests {
         let stored = state.user_answers().get(&id).map(|(p, _)| *p).expect("recorded");
         assert_coord(stored.x, 0.5);
         assert_coord(stored.y, 1.0);
-    }
-
-    #[test]
-    fn an_ellipse_uses_independent_radii() {
-        // Drawn over a wide image: half as tall as it is wide in normalised
-        // space, which is a circle on screen.
-        let shape = ellipse(0.5, 0.5, 0.2, 0.1);
-        assert!(shape.contains(Point { x: 0.68, y: 0.5 }));
-        assert!(shape.contains(Point { x: 0.5, y: 0.58 }));
-        assert!(!shape.contains(Point { x: 0.5, y: 0.65 }));
-        assert!(!shape.contains(Point { x: 0.72, y: 0.5 }));
-    }
-
-    #[test]
-    fn a_rectangle_covers_its_box() {
-        let shape = Shape::Rectangle {
-            x: 0.2,
-            y: 0.3,
-            width: 0.4,
-            height: 0.2,
-        };
-        assert!(shape.contains(Point { x: 0.2, y: 0.3 }));
-        assert!(shape.contains(Point { x: 0.6, y: 0.5 }));
-        assert!(shape.contains(Point { x: 0.4, y: 0.4 }));
-        assert!(!shape.contains(Point { x: 0.19, y: 0.4 }));
-        assert!(!shape.contains(Point { x: 0.4, y: 0.51 }));
-    }
-
-    #[test]
-    fn a_pin_exactly_on_the_edge_is_inside() {
-        // 0.1 + 0.2 is a hair over 0.3, and so is the other way round.
-        let shape = Shape::Rectangle {
-            x: 0.3,
-            y: 0.0,
-            width: -0.1,
-            height: 0.3,
-        };
-        assert!(shape.contains(Point { x: 0.1 + 0.2, y: 0.1 }));
-        assert!(shape.contains(Point { x: 0.2, y: 0.1 + 0.2 }));
-        assert!(ellipse(0.5, 0.5, 0.1, 0.1).contains(Point { x: 0.6, y: 0.5 }));
-    }
-
-    #[test]
-    fn a_rectangle_dragged_backwards_still_covers_its_box() {
-        // Dragging up and to the left gives negative width and height.
-        let shape = Shape::Rectangle {
-            x: 0.6,
-            y: 0.5,
-            width: -0.4,
-            height: -0.2,
-        };
-        assert!(shape.contains(Point { x: 0.4, y: 0.4 }));
-        assert!(!shape.contains(Point { x: 0.1, y: 0.4 }));
-    }
-
-    #[test]
-    fn a_polygon_uses_its_outline() {
-        // A triangle over the top-left half of the image.
-        let shape = Shape::Polygon {
-            points: vec![
-                Point { x: 0.0, y: 0.0 },
-                Point { x: 1.0, y: 0.0 },
-                Point { x: 0.0, y: 1.0 },
-            ],
-        };
-        assert!(shape.contains(Point { x: 0.2, y: 0.2 }));
-        assert!(!shape.contains(Point { x: 0.8, y: 0.8 }));
-    }
-
-    #[test]
-    fn a_concave_polygon_excludes_its_notch() {
-        // An arrowhead: the notch between the barbs is outside the shape.
-        let shape = Shape::Polygon {
-            points: vec![
-                Point { x: 0.5, y: 0.0 },
-                Point { x: 1.0, y: 1.0 },
-                Point { x: 0.5, y: 0.7 },
-                Point { x: 0.0, y: 1.0 },
-            ],
-        };
-        assert!(shape.contains(Point { x: 0.5, y: 0.4 }));
-        assert!(!shape.contains(Point { x: 0.5, y: 0.9 }), "the notch is outside");
-    }
-
-    #[test]
-    fn degenerate_shapes_contain_nothing() {
-        assert!(!ellipse(0.5, 0.5, 0.0, 0.2).contains(Point { x: 0.5, y: 0.5 }));
-        assert!(
-            !Shape::Polygon {
-                points: vec![Point { x: 0.0, y: 0.0 }, Point { x: 1.0, y: 1.0 }]
-            }
-            .contains(Point { x: 0.5, y: 0.5 })
-        );
-        assert!(
-            !ellipse(0.5, 0.5, f64::NAN, 0.2).contains(Point { x: 0.5, y: 0.5 }),
-            "a non-finite radius must not swallow the image"
-        );
     }
 
     #[test]

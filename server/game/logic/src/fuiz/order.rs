@@ -6,17 +6,18 @@
 //! to match the correct ordering, and scoring is based on how close
 //! their arrangement is to the correct order.
 
-pub use fuiz_protocol::slides::order::Phase;
+pub use fuiz_protocol::slides::order::{AxisLabels, Phase};
 use fuiz_protocol::slides::{Question, order as protocol};
+use fuiz_quiz::Media;
+pub use fuiz_quiz::order::SlideConfig;
 use std::time::Duration;
 
 use crate::tick::{Rng, Tick};
 use crate::time::Timestamp;
-use garde::Validate;
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
-use serde::Serialize;
-use serde_with::DurationMilliSeconds;
+#[cfg(feature = "serializable")]
+use serde::{Deserialize, Serialize};
 
 use crate::{
     fuiz::config::{ScheduleMessageFn, SlideAction},
@@ -29,10 +30,9 @@ use crate::{
 use super::{
     super::game::IncomingPlayerMessage,
     common::{
-        ANSWER_GRACE, AnswerHandler, PhasedSlide, ProceedFromSlideIntoSlide, QuestionReceiveMessage, SlideCore,
-        SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
+        ANSWER_GRACE, AnswerHandler, PhasedSlide, Playable, ProceedFromSlideIntoSlide, QuestionReceiveMessage,
+        SlideCore, SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
     },
-    media::Media,
 };
 
 impl super::common::Phase for Phase {
@@ -46,89 +46,13 @@ impl super::common::Phase for Phase {
     }
 }
 
-/// Labels for the ordering axis in an order question
-///
-/// These labels help players understand what the ordering represents,
-/// such as "Earliest" to "Latest" or "Smallest" to "Largest".
-#[derive(Debug, Clone, Default, Serialize, serde::Deserialize, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub struct AxisLabels {
-    /// Label for the start/left end of the ordering axis
-    #[garde(length(chars, max = ctx.order.max_label_length))]
-    from: Option<String>,
-    /// Label for the end/right end of the ordering axis
-    #[garde(length(chars, max = ctx.order.max_label_length))]
-    to: Option<String>,
-}
-
-impl<'a> From<&'a AxisLabels> for protocol::AxisLabels<&'a str> {
-    fn from(AxisLabels { from, to }: &'a AxisLabels) -> Self {
-        Self {
-            from: from.as_deref(),
-            to: to.as_deref(),
-        }
-    }
-}
-
-/// Configuration for an order question slide
-///
-/// Contains all the settings and content for a single order question,
-/// including the question text, media, timing, items to be ordered,
-/// and axis labels for the ordering interface.
-#[derive(Debug, Clone, Serialize, serde::Deserialize, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub struct SlideConfig {
-    /// The question title, represents what's being asked
-    #[garde(length(chars, min = ctx.question.min_title_length, max = ctx.question.max_title_length))]
-    title: String,
-    /// Accompanying media
-    #[garde(dive)]
-    media: Option<Media>,
-    /// Why the right answer is right, shown with the results. It is only ever
-    /// sent along with them, so a player can't read it early.
-    #[garde(length(chars, max = ctx.question.max_explanation_length))]
-    #[serde(default)]
-    explanation: Option<String>,
-    /// Duration of the slide-announcement intro shown before the question: an
-    /// animation naming the question type and its scoring. Absent means a
-    /// default duration; `null` is host-paced (skip manually); a value auto-advances
-    /// after it. The host can always skip early.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_slide(val)))]
-    #[serde(
-        default = "crate::fuiz::common::default_introduce_slide",
-        with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>"
-    )]
-    introduce_slide: Option<Duration>,
-    /// Time before the question is displayed.
-    /// `None` means host-paced: the host must manually advance.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_question(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    introduce_question: Option<Duration>,
-    /// Time where players can answer the question.
-    /// `None` means host-paced: no timer, host advances manually.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_time_limit(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    time_limit: Option<Duration>,
-    /// Maximum number of points awarded the question, decreases linearly to half the amount by the end of the slide
-    #[garde(skip)]
-    points_awarded: u64,
-    /// Accompanying answers in the correct order
-    #[garde(length(max = ctx.order.max_answer_count),
-        inner(length(chars, max = ctx.answer_text.max_length))
-    )]
-    answers: Vec<String>,
-    /// From and to labels for the order
-    #[garde(dive)]
-    axis_labels: AxisLabels,
-}
-
 /// Runtime state for an order question during gameplay
 ///
 /// This struct maintains the dynamic state of an order question as it
 /// progresses through its phases, tracking player arrangements, timing
 /// information, shuffled item order, and current presentation state.
 #[derive(Debug, Clone)]
-#[cfg_attr(feature = "serializable", derive(Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serializable", derive(Serialize, Deserialize))]
 pub struct State {
     /// The configuration this state was created from
     config: SlideConfig,
@@ -143,16 +67,10 @@ pub struct State {
     core: SlideCore<Phase>,
 }
 
-impl SlideConfig {
-    /// Creates a new runtime state from this configuration
-    ///
-    /// This method initializes a fresh state for gameplay, setting up
-    /// empty answer tracking, unshuffled items, and the initial unstarted phase.
-    ///
-    /// # Returns
-    ///
-    /// A new `State` ready for gameplay
-    pub fn to_state(&self) -> State {
+impl Playable for SlideConfig {
+    type State = State;
+
+    fn to_state(&self) -> State {
         State {
             config: self.clone(),
             shuffled_answers: Vec::new(),
@@ -192,7 +110,7 @@ impl AnswerHandler<Vec<String>> for State {
     }
 
     fn describe_answer(&self, answer: &Vec<String>) -> String {
-        answer.join(" → ")
+        fuiz_quiz::order::describe(answer)
     }
 
     fn question_text(&self) -> &str {
@@ -267,7 +185,7 @@ impl PhasedSlide<Vec<String>> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Into::into),
+                        media: self.config.media.as_ref().map(Media::as_deref),
                         duration: self.config.introduce_question,
                     })
                     .into(),
@@ -315,7 +233,7 @@ impl PhasedSlide<Vec<String>> for State {
 
                 watchers.announce(
                     &UpdateMessage::AnswersAnnouncement {
-                        axis_labels: (&self.config.axis_labels).into(),
+                        axis_labels: self.config.axis_labels.as_deref(),
                         answers: texts(&self.shuffled_answers),
                         duration: self.config.time_limit,
                     }
@@ -463,7 +381,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .introduce_question
@@ -473,8 +391,8 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                axis_labels: (&self.config.axis_labels).into(),
-                media: self.config.media.as_ref().map(Into::into),
+                axis_labels: self.config.axis_labels.as_deref(),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 answers: texts(&self.shuffled_answers),
                 duration: self
                     .config
@@ -486,8 +404,8 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                axis_labels: (&self.config.axis_labels).into(),
-                media: self.config.media.as_ref().map(Into::into),
+                axis_labels: self.config.axis_labels.as_deref(),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 answers: texts(&self.config.answers),
                 shown: texts(&self.shuffled_answers),
                 results: {

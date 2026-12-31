@@ -3,7 +3,10 @@
 
 use std::{any::TypeId, collections::BTreeMap, fs};
 
-use fuiz_client::{HostUpdate, PlayerUpdate, view::Answer};
+use fuiz_client::{
+    HostUpdate, PlayerUpdate,
+    view::{Answer, PracticeView},
+};
 use ts_rs::{Config, TS, TypeVisitor};
 
 /// These are in `$lib/types` already, as part of a quiz. There a picture can also be one that
@@ -46,6 +49,7 @@ fn write_types() {
     };
     types.visit::<PlayerUpdate>();
     types.visit::<HostUpdate>();
+    types.visit::<PracticeView>();
     types.visit::<Answer>();
 
     let mut text = "// Written by client/build.sh, from client/src/view.rs and what is used there.\n\

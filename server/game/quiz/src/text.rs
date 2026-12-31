@@ -19,7 +19,7 @@ fn is_invisible(c: char) -> bool {
 
 /// `text` without invisible characters, and with one plain space for every run
 /// of spaces of any kind.
-pub(crate) fn tidy(text: &str) -> String {
+pub fn tidy(text: &str) -> String {
     let mut visible = String::with_capacity(text.len());
     for c in text.chars().filter(|&c| !is_invisible(c)) {
         // The two joiners shape emoji and Arabic, Persian and Indic letters.
@@ -41,7 +41,7 @@ pub(crate) fn tidy(text: &str) -> String {
 
 /// [`tidy`], with one kind of dash. Word turns a typed "-5" into "–5", and
 /// some keyboards write a real minus sign.
-pub(crate) fn tidy_dashes(text: &str) -> String {
+pub fn tidy_dashes(text: &str) -> String {
     tidy(text).replace(
         |c| {
             matches!(
@@ -55,8 +55,34 @@ pub(crate) fn tidy_dashes(text: &str) -> String {
 
 /// [`tidy_dashes`], with straight apostrophes. Phones type the curly one and
 /// most keyboards the straight one, so which it was says nothing.
-pub(crate) fn plain(text: &str) -> String {
+pub fn plain(text: &str) -> String {
     tidy_dashes(text).replace(['\u{2018}', '\u{2019}', '\u{2BC}'], "'")
+}
+
+/// `text` with every letter in as few characters as it can be: some keyboards write "é" as one, and
+/// others as "e" and an accent.
+#[cfg(not(all(feature = "browser", target_arch = "wasm32")))]
+pub fn composed(text: &str) -> String {
+    use unicode_normalization::UnicodeNormalization;
+    text.nfc().collect()
+}
+
+/// The same, by the browser. It knows how to, and the tables for it would be a quarter of all that
+/// a page has to load.
+#[cfg(all(feature = "browser", target_arch = "wasm32"))]
+pub fn composed(text: &str) -> String {
+    use wasm_bindgen::prelude::wasm_bindgen;
+
+    #[wasm_bindgen]
+    extern "C" {
+        type JsString;
+        #[wasm_bindgen(js_name = String)]
+        fn js_string(text: &str) -> JsString;
+        /// To NFC, unless told otherwise
+        #[wasm_bindgen(method)]
+        fn normalize(this: &JsString) -> String;
+    }
+    js_string(text).normalize()
 }
 
 #[cfg(test)]

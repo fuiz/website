@@ -101,6 +101,9 @@ pub enum UpdateMessage<S> {
         answers: Vec<TextOrMedia<S>>,
         /// Results showing correctness and selection statistics
         results: Vec<AnswerChoiceResult>,
+        /// Whether several could be picked
+        #[serde(default)]
+        answer_mode: AnswerMode,
         /// Why the right answer is right, absent when the host wrote nothing
         #[serde(skip_serializing_if = "Option::is_none")]
         explanation: Option<S>,
@@ -169,6 +172,9 @@ pub enum SyncMessage<S> {
         answers: Vec<TextOrMedia<S>>,
         /// Results showing correctness and selection statistics
         results: Vec<AnswerChoiceResult>,
+        /// Whether several could be picked
+        #[serde(default)]
+        answer_mode: AnswerMode,
         /// Why the right answer is right, absent when the host wrote nothing
         #[serde(skip_serializing_if = "Option::is_none")]
         explanation: Option<S>,
@@ -221,6 +227,7 @@ impl<S> SyncMessage<S> {
             UpdateMessage::AnswersResults {
                 answers,
                 results,
+                answer_mode,
                 explanation,
             } => {
                 let Asked {
@@ -236,6 +243,7 @@ impl<S> SyncMessage<S> {
                     media,
                     answers,
                     results,
+                    answer_mode,
                     explanation,
                 }
             }

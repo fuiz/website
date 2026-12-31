@@ -11,9 +11,8 @@
 	let {
 		name,
 		score,
-		correct,
+		verdict,
 		questionText,
-		answered,
 		isExact = true,
 		children,
 		correctAnswer,
@@ -23,10 +22,9 @@
 	}: {
 		name: string;
 		score: number;
-		correct: boolean;
+		/** How the answer did, if there was one before time ran out. */
+		verdict: RecapVerdict;
 		questionText: string;
-		/** Whether the player answered before time ran out. */
-		answered: boolean;
 		/** Whether a right answer was right on the spot, and not only close enough to count. */
 		isExact?: boolean;
 		/** What the player answered. */
@@ -42,7 +40,8 @@
 	} = $props();
 
 	const recap = getRecap();
-	let verdict: RecapVerdict = $derived(correct ? 'Correct' : answered ? 'Incorrect' : 'Unanswered');
+	const correct = $derived(verdict === 'Correct');
+	const answered = $derived(verdict !== 'Unanswered');
 </script>
 
 <!-- The verdict leads. A right answer needs only a quiet reminder of what it

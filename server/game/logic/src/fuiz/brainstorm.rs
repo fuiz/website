@@ -11,14 +11,14 @@
 
 pub use fuiz_protocol::slides::brainstorm::{IdeaResult, Phase, Results, TakenPart};
 use fuiz_protocol::slides::{Question, brainstorm as protocol};
+use fuiz_quiz::Media;
+pub use fuiz_quiz::brainstorm::SlideConfig;
 use std::time::Duration;
 
-use garde::Validate;
 use itertools::Itertools;
 use rustc_hash::{FxHashMap, FxHashSet};
+#[cfg(feature = "serializable")]
 use serde::{Deserialize, Serialize};
-use serde_with::DurationMilliSeconds;
-use unicode_normalization::UnicodeNormalization;
 
 use crate::tick::Tick;
 use crate::time::Timestamp;
@@ -28,18 +28,16 @@ use crate::{
     recap::{GivenAnswer, SlideRecap, Verdict},
     session::TunnelFinder,
     teams::TeamManager,
-    text::plain,
     watcher::{Id, ValueKind, Watchers},
 };
 
 use super::{
     super::game::IncomingPlayerMessage,
     common::{
-        ANSWER_GRACE, AnswerHandler, PhasedSlide, ProceedFromSlideIntoSlide, QuestionReceiveMessage, SlideCore,
-        SlideStateManager, SlideTimer, all_players_answered, get_answered_count, impl_slide_core,
+        ANSWER_GRACE, AnswerHandler, PhasedSlide, Playable, ProceedFromSlideIntoSlide, QuestionReceiveMessage,
+        SlideCore, SlideStateManager, SlideTimer, all_players_answered, get_answered_count, impl_slide_core,
         should_announce_answered_count,
     },
-    media::Media,
 };
 
 impl super::common::Phase for Phase {
@@ -52,70 +50,6 @@ impl super::common::Phase for Phase {
             Self::AnswersResults => None,
         }
     }
-}
-
-/// Configuration for a brainstorm slide
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub struct SlideConfig {
-    /// The prompt players brainstorm against
-    #[garde(length(chars, min = ctx.question.min_title_length, max = ctx.question.max_title_length))]
-    title: String,
-    /// Accompanying media
-    #[garde(dive)]
-    media: Option<Media>,
-    /// Duration of the slide-announcement intro shown before the prompt.
-    /// Absent means a default duration; `null` means host-paced.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_slide(val)))]
-    #[serde(
-        default = "crate::fuiz::common::default_introduce_slide",
-        with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>"
-    )]
-    introduce_slide: Option<Duration>,
-    /// Time before the idea input is displayed.
-    /// `None` means host-paced: the host must manually advance.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_question(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    introduce_question: Option<Duration>,
-    /// Time where players can contribute ideas.
-    /// `None` means host-paced: no timer, host advances manually.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_time_limit(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    idea_time_limit: Option<Duration>,
-    /// Time where players can vote on the board.
-    /// `None` means host-paced: no timer, host advances manually.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_time_limit(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    vote_time_limit: Option<Duration>,
-    /// Points awarded. Brainstorms collect opinions, so this is `0` in
-    /// practice; the field exists so every slide type announces the same way.
-    #[garde(skip)]
-    #[serde(default)]
-    points_awarded: u64,
-    /// How many ideas a single player may contribute
-    #[garde(range(min = 1, max = ctx.brainstorm.max_ideas_per_player))]
-    #[serde(default = "default_ideas_per_player")]
-    max_ideas_per_player: usize,
-    /// How many votes a single player may cast
-    #[garde(range(min = 1, max = ctx.brainstorm.max_votes_per_player))]
-    #[serde(default = "default_votes_per_player")]
-    max_votes_per_player: usize,
-    /// Maximum length of an idea in characters
-    #[garde(range(min = 1, max = ctx.brainstorm.max_idea_length))]
-    #[serde(default = "default_idea_length")]
-    max_idea_length: usize,
-}
-
-fn default_ideas_per_player() -> usize {
-    crate::settings::BrainstormSettings::default().max_ideas_per_player
-}
-
-fn default_votes_per_player() -> usize {
-    crate::settings::BrainstormSettings::default().max_votes_per_player
-}
-
-fn default_idea_length() -> usize {
-    crate::settings::BrainstormSettings::default().max_idea_length
 }
 
 /// How many ideas the shared board holds before it stops accepting new ones.
@@ -151,19 +85,10 @@ pub struct State {
     core: SlideCore<Phase>,
 }
 
-impl SlideConfig {
-    /// An idea as the board keeps it.
-    fn trimmed_idea(&self, idea: &str) -> String {
-        idea.trim().chars().take(self.max_idea_length).collect()
-    }
+impl Playable for SlideConfig {
+    type State = State;
 
-    /// What two spellings of one idea share. Empty when nothing is visible.
-    fn idea_key(&self, idea: &str) -> String {
-        plain(&self.trimmed_idea(idea)).nfc().collect::<String>().to_lowercase()
-    }
-
-    /// Creates a new runtime state from this configuration
-    pub fn to_state(&self) -> State {
+    fn to_state(&self) -> State {
         State {
             config: self.clone(),
             ideas: Vec::new(),
@@ -366,7 +291,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self.config.introduce_question,
             })
             .into(),
@@ -625,7 +550,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .introduce_question
@@ -635,7 +560,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .idea_time_limit
@@ -653,7 +578,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .vote_time_limit
@@ -666,7 +591,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 results: self.results(),
             },
         }

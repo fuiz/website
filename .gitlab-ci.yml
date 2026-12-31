@@ -33,11 +33,12 @@ build-client:
   extends: .rust
   stage: check
   cache:
-    # What came out, for as long as nothing it is made from changes
+    # What came out, for as long as nothing it is made from changes. It isn't made from all of
+    # server/game, but GitLab takes no more than two here.
     - key:
         files_commits:
           - client
-          - server/game/protocol
+          - server/game
       paths:
         - website/src/lib/client/generated/
     # What makes building it again quicker
@@ -61,6 +62,7 @@ build-client:
         - client/**/*
         - server/Cargo.toml
         - server/game/protocol/**/*
+        - server/game/quiz/**/*
     # On a new branch GitLab counts every file as changed, unless told what to compare it with
     - if: $CI_COMMIT_BRANCH
       changes:
@@ -94,7 +96,7 @@ check-website:
 
 build-website-image:
   extends: .docker
-  needs: &website-is-ready
+  needs:
     - build-client
     - check-website
     # Only there when the client changed
@@ -115,7 +117,14 @@ build-website-image:
 deploy-website:
   stage: deploy
   image: oven/bun:1.4.4
-  needs: *website-is-ready
+  needs:
+    - build-client
+    - check-website
+    - job: check-client
+      optional: true
+    # Pages can be told more by a newer server than they know of, but not the other way round
+    - job: deploy-fuiz-cloudflare
+      optional: true
   # One at a time, and never an older one after a newer one
   resource_group: fuiz.org
   environment:
@@ -232,6 +241,7 @@ check-client:
         - .gitlab-ci.yml
         - client/**/*
         - server/game/protocol/**/*
+        - server/game/quiz/**/*
         - server/game/logic/**/*
     # On a new branch GitLab counts every file as changed, unless told what to compare it with
     - if: $CI_COMMIT_BRANCH
@@ -325,6 +335,7 @@ deploy-fuiz-cloudflare:
         - server/Cargo.toml
         - server/Cargo.lock
         - server/game/protocol/**/*
+        - server/game/quiz/**/*
         - server/game/logic/**/*
         - server/game/cloudflare/src/**/*
         - server/game/cloudflare/Cargo.toml

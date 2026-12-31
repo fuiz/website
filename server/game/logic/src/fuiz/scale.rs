@@ -13,14 +13,15 @@
 //! awarded; the slide still records a zero for every player so per-slide point
 //! arrays stay aligned with the slide indices.
 
-pub use fuiz_protocol::slides::scale::{NpsBreakdown, Phase, Results, Style};
+pub use fuiz_protocol::slides::scale::{Labels, NpsBreakdown, Phase, Results, Style};
 use fuiz_protocol::slides::{Question, scale as protocol};
+use fuiz_quiz::Media;
+pub use fuiz_quiz::scale::SlideConfig;
 use std::time::Duration;
 
-use garde::Validate;
 use rustc_hash::FxHashMap;
+#[cfg(feature = "serializable")]
 use serde::{Deserialize, Serialize};
-use serde_with::DurationMilliSeconds;
 
 use crate::tick::Tick;
 use crate::time::Timestamp;
@@ -35,10 +36,9 @@ use crate::{
 use super::{
     super::game::IncomingPlayerMessage,
     common::{
-        ANSWER_GRACE, AnswerHandler, PhasedSlide, ProceedFromSlideIntoSlide, QuestionReceiveMessage, SlideCore,
-        SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
+        ANSWER_GRACE, AnswerHandler, PhasedSlide, Playable, ProceedFromSlideIntoSlide, QuestionReceiveMessage,
+        SlideCore, SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
     },
-    media::Media,
 };
 
 impl super::common::Phase for Phase {
@@ -50,109 +50,6 @@ impl super::common::Phase for Phase {
             Self::AnswersResults => None,
         }
     }
-}
-
-/// Labels shown beneath the ends (and optionally the middle) of the scale.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub struct Labels {
-    /// Label under the lowest point, e.g. "Strongly disagree".
-    #[garde(length(chars, max = ctx.scale.max_label_length))]
-    pub low: Option<String>,
-    /// Label under the middle point, e.g. "Neutral".
-    #[garde(length(chars, max = ctx.scale.max_label_length))]
-    pub mid: Option<String>,
-    /// Label under the highest point, e.g. "Strongly agree".
-    #[garde(length(chars, max = ctx.scale.max_label_length))]
-    pub high: Option<String>,
-}
-
-impl<'a> From<&'a Labels> for protocol::Labels<&'a str> {
-    fn from(Labels { low, mid, high }: &'a Labels) -> Self {
-        Self {
-            low: low.as_deref(),
-            mid: mid.as_deref(),
-            high: high.as_deref(),
-        }
-    }
-}
-
-/// Configuration for a scale slide
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub struct SlideConfig {
-    /// The question title, represents what's being asked
-    #[garde(length(chars, min = ctx.question.min_title_length, max = ctx.question.max_title_length))]
-    title: String,
-    /// Accompanying media
-    #[garde(dive)]
-    media: Option<Media>,
-    /// Duration of the slide-announcement intro shown before the question.
-    /// Absent means a default duration; `null` means host-paced.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_slide(val)))]
-    #[serde(
-        default = "crate::fuiz::common::default_introduce_slide",
-        with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>"
-    )]
-    introduce_slide: Option<Duration>,
-    /// Time before the scale is displayed.
-    /// `None` means host-paced: the host must manually advance.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_question(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    introduce_question: Option<Duration>,
-    /// Time where players can pick a rating.
-    /// `None` means host-paced: no timer, host advances manually.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_time_limit(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    time_limit: Option<Duration>,
-    /// Points awarded. Scales collect opinions, so this is `0` in practice; the
-    /// field exists so every slide type announces its scoring the same way.
-    #[garde(skip)]
-    #[serde(default)]
-    points_awarded: u64,
-    /// Lowest point on the scale
-    #[garde(skip)]
-    #[serde(default = "default_min")]
-    min: i64,
-    /// Highest point on the scale
-    #[garde(custom(|val: &i64, ctx: &crate::settings::Settings| validate_max(self.min, *val, ctx)))]
-    #[serde(default = "default_max")]
-    max: i64,
-    /// Which flavour of scale to present
-    #[garde(skip)]
-    #[serde(default)]
-    style: Style,
-    /// Labels shown beneath the scale
-    #[garde(dive)]
-    #[serde(default)]
-    labels: Labels,
-}
-
-fn default_min() -> i64 {
-    1
-}
-
-fn default_max() -> i64 {
-    5
-}
-
-fn validate_max(min: i64, max: i64, ctx: &crate::settings::Settings) -> garde::Result {
-    // Every point becomes an entry in a list, so a scale from minus a trillion
-    // would take the server down. An inverted pair is an empty scale.
-    let points = i128::from(max) - i128::from(min) + 1;
-    if points > i128::try_from(ctx.scale.max_points_count).unwrap_or(i128::MAX) {
-        return Err(garde::Error::new(format!(
-            "a scale from {min} to {max} has more than the {} allowed points",
-            ctx.scale.max_points_count
-        )));
-    }
-    let allowed = i64::try_from(ctx.scale.max_points_count).unwrap_or(i64::MAX);
-    if max > allowed {
-        return Err(garde::Error::new(format!(
-            "scale maximum {max} exceeds the {allowed} allowed points"
-        )));
-    }
-    Ok(())
 }
 
 /// Runtime state for a scale slide
@@ -170,19 +67,15 @@ pub struct State {
     core: SlideCore<Phase>,
 }
 
-impl SlideConfig {
-    /// Creates a new runtime state from this configuration
-    pub fn to_state(&self) -> State {
+impl Playable for SlideConfig {
+    type State = State;
+
+    fn to_state(&self) -> State {
         State {
             config: self.clone(),
             user_answers: FxHashMap::default(),
             core: SlideCore::default(),
         }
-    }
-
-    /// Every selectable point, ascending. Empty when `max < min`.
-    fn points(&self) -> Vec<i64> {
-        (self.min..=self.max).collect()
     }
 }
 
@@ -240,7 +133,7 @@ impl AnswerHandler<i64> for State {
             watchers.announce(
                 &UpdateMessage::AnswersResults {
                     points: self.config.points(),
-                    labels: (&self.config.labels).into(),
+                    labels: self.config.labels.as_deref(),
                     style: self.config.style,
                     results: self.results(),
                 }
@@ -283,7 +176,7 @@ impl PhasedSlide<i64> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Into::into),
+                        media: self.config.media.as_ref().map(Media::as_deref),
                         duration: self.config.introduce_question,
                     })
                     .into(),
@@ -325,7 +218,7 @@ impl PhasedSlide<i64> for State {
                     &UpdateMessage::AnswersAnnouncement {
                         duration: self.config.time_limit,
                         points: self.config.points(),
-                        labels: (&self.config.labels).into(),
+                        labels: self.config.labels.as_deref(),
                         style: self.config.style,
                     }
                     .into(),
@@ -487,7 +380,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .introduce_question
@@ -497,13 +390,13 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .time_limit
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
                 points: self.config.points(),
-                labels: (&self.config.labels).into(),
+                labels: self.config.labels.as_deref(),
                 style: self.config.style,
                 answered_count: get_answered_count(self),
             },
@@ -511,9 +404,9 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 points: self.config.points(),
-                labels: (&self.config.labels).into(),
+                labels: self.config.labels.as_deref(),
                 style: self.config.style,
                 results: self.results(),
             },
@@ -610,22 +503,6 @@ mod tests {
             style,
             labels: Labels::default(),
         }
-    }
-
-    #[test]
-    fn points_span_the_configured_range() {
-        assert_eq!(config(1, 5, Style::Agreement).points(), vec![1, 2, 3, 4, 5]);
-        assert_eq!(config(0, 10, Style::Nps).points().len(), 11);
-        assert_eq!(config(5, 1, Style::Agreement).points(), [] as [i64; 0]);
-    }
-
-    #[test]
-    fn a_scale_with_too_many_points_is_refused() {
-        let settings = crate::settings::Settings::default();
-        assert!(config(0, 10, Style::Nps).validate_with(&settings).is_ok());
-        assert!(config(-5, 5, Style::Agreement).validate_with(&settings).is_ok());
-        assert!(config(-6, 5, Style::Agreement).validate_with(&settings).is_err());
-        assert!(config(i64::MIN, 5, Style::Agreement).validate_with(&settings).is_err());
     }
 
     #[test]

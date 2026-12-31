@@ -1,15 +1,16 @@
 //! The slide a game is on, from its announcement to its results.
 
 use fuiz_protocol::{
-    IncomingPlayerMessage, Media,
+    IncomingPlayerMessage, Media, TextOrMedia,
+    game::{self, Verdict},
     slides::{
         SyncMessage, UpdateMessage, brainstorm, free_text, info_slide,
-        multiple_choice::{self, AnswerMode, PossiblyHidden},
+        multiple_choice::{self, PossiblyHidden},
         order, pin, poll, scale, slider, type_answer,
     },
 };
 
-use crate::view::{Answer, Asked, ChoiceResult, Coming, Outcome, SlideView, Task};
+use crate::view::{Answer, Asked, ChoiceResult, Coming, Outcome, RecapChoice, RecapEntry, SlideView, Task};
 
 /// The slide that is up.
 #[derive(Debug, Clone, PartialEq)]
@@ -17,7 +18,7 @@ pub(crate) struct Slide {
     /// All the server has said about it, as it would to someone who has just connected.
     pub now: Box<SyncMessage<String>>,
     /// The part of it that was up before this one, if that was seen. The server doesn't repeat
-    /// everything: with the results, it won't say whether several choices could be picked.
+    /// everything: with the results, it won't say how many answered.
     pub before: Option<Box<SyncMessage<String>>>,
     /// This player's own answer, which the server doesn't repeat.
     pub answered: Option<Answer>,
@@ -156,6 +157,60 @@ impl Slide {
         }
     }
 
+    /// How this player's answer did, once the results are up.
+    pub(crate) fn verdict(&self) -> Verdict {
+        use Answer::{Number, Pick, Picks, Point, Text, Texts};
+
+        let right = |right: bool| fuiz_quiz::verdict(if right { 1.0 } else { 0.0 });
+        let Some(answer) = &self.answered else {
+            // Whoever had ideas took part, even without a vote.
+            return match self.contributed {
+                Some(_) => Verdict::Recorded,
+                None => Verdict::Unanswered,
+            };
+        };
+        match (&*self.now, answer) {
+            (
+                SyncMessage::MultipleChoice(multiple_choice::SyncMessage::AnswersResults {
+                    results, answer_mode, ..
+                }),
+                Pick(_) | Picks(_),
+            ) => {
+                let picks = self.picks().unwrap_or_default();
+                let choices: Vec<bool> = results.iter().map(|result| result.correct).collect();
+                fuiz_quiz::verdict(fuiz_quiz::multiple_choice::credit(&picks, &choices, *answer_mode))
+            }
+            (
+                SyncMessage::TypeAnswer(type_answer::SyncMessage::AnswersResults {
+                    answers,
+                    case_sensitive,
+                    ..
+                }),
+                Text(typed),
+            ) => right(fuiz_quiz::type_answer::is_right(typed, answers, *case_sensitive)),
+            (SyncMessage::Order(order::SyncMessage::AnswersResults { answers, .. }), Texts(given)) => {
+                right(answers == given)
+            }
+            (
+                SyncMessage::Slider(slider::SyncMessage::AnswersResults {
+                    range,
+                    correct,
+                    tolerance,
+                    ..
+                }),
+                Number(given),
+            ) => right(fuiz_quiz::slider::is_right(*given, *correct, *tolerance, range)),
+            (
+                SyncMessage::Pin(pin::SyncMessage::AnswersResults {
+                    correct_area: Some(area),
+                    ..
+                }),
+                Point(given),
+            ) => right(fuiz_quiz::pin::is_right(*given, area)),
+            _ => Verdict::Recorded,
+        }
+    }
+
     /// The ideas behind some votes, as far as it is known what could be voted for.
     fn voted_for<'a>(&'a self, votes: &'a [usize]) -> impl Iterator<Item = &'a String> {
         let ideas: &[String] = match self.before.as_deref() {
@@ -225,24 +280,20 @@ impl Slide {
                 media,
                 answers,
                 results,
+                answer_mode,
                 explanation,
                 ..
             } => {
-                let (mode, count) = match self.before.as_deref() {
-                    Some(SyncMessage::MultipleChoice(Now::AnswersAnnouncement {
-                        answer_mode,
-                        answered_count,
-                        ..
-                    })) => (Some(*answer_mode), Some(*answered_count)),
-                    _ => (None, None),
-                };
-                // Someone who comes in now isn't told, but having picked several says it too.
-                let seems = match self.answered {
-                    Some(Answer::Picks(_)) => AnswerMode::MultipleAnswers,
-                    _ => AnswerMode::SingleAnswer,
+                // The server doesn't repeat this one.
+                let count = match self.before.as_deref() {
+                    Some(SyncMessage::MultipleChoice(Now::AnswersAnnouncement { answered_count, .. })) => {
+                        Some(*answered_count)
+                    }
+                    _ => None,
                 };
                 SlideView::Results {
                     asked: asked(question, media.as_ref()),
+                    verdict: self.verdict(),
                     outcome: Outcome::MultipleChoice {
                         choices: answers
                             .iter()
@@ -253,7 +304,7 @@ impl Slide {
                                 count: result.count,
                             })
                             .collect(),
-                        answer_mode: mode.unwrap_or(seems),
+                        answer_mode: *answer_mode,
                         answered_count: count,
                         given: self.picks(),
                     },
@@ -297,6 +348,7 @@ impl Slide {
                 ..
             } => SlideView::Results {
                 asked: asked(question, media.as_ref()),
+                verdict: self.verdict(),
                 outcome: Outcome::TypeAnswer {
                     answers: answers.clone(),
                     case_sensitive: *case_sensitive,
@@ -343,6 +395,7 @@ impl Slide {
                 ..
             } => SlideView::Results {
                 asked: asked(question, media.as_ref()),
+                verdict: self.verdict(),
                 outcome: Outcome::Order {
                     items: answers.clone(),
                     shown: shown.clone(),
@@ -391,6 +444,7 @@ impl Slide {
                 ..
             } => SlideView::Results {
                 asked: asked(question, media.as_ref()),
+                verdict: self.verdict(),
                 outcome: Outcome::Slider {
                     range: *range,
                     unit: unit.clone(),
@@ -442,6 +496,7 @@ impl Slide {
                 ..
             } => SlideView::Results {
                 asked: asked(question, media.as_ref()),
+                verdict: self.verdict(),
                 outcome: Outcome::Scale {
                     points: points.clone(),
                     labels: labels.clone(),
@@ -484,6 +539,7 @@ impl Slide {
                 ..
             } => SlideView::Results {
                 asked: asked(question, media.as_ref()),
+                verdict: self.verdict(),
                 outcome: Outcome::Poll {
                     choices: answers.clone(),
                     results: results.clone(),
@@ -523,6 +579,7 @@ impl Slide {
                 ..
             } => SlideView::Results {
                 asked: asked(question, media.as_ref()),
+                verdict: self.verdict(),
                 outcome: Outcome::Pin {
                     correct_area: correct_area.clone(),
                     results: results.clone(),
@@ -569,6 +626,7 @@ impl Slide {
                 ..
             } => SlideView::Results {
                 asked: asked(question, media.as_ref()),
+                verdict: self.verdict(),
                 outcome: Outcome::FreeText {
                     mode: *mode,
                     results: results.clone(),
@@ -628,6 +686,7 @@ impl Slide {
                 ..
             } => SlideView::Results {
                 asked: asked(question, media.as_ref()),
+                verdict: self.verdict(),
                 outcome: Outcome::Brainstorm {
                     results: results.clone(),
                     ideas: self.contributed.clone(),
@@ -696,4 +755,45 @@ fn asked(question: &str, media: Option<&Media<String>>) -> Asked {
         question: question.into(),
         media: media.cloned(),
     }
+}
+
+impl RecapEntry {
+    /// An entry with what its slide looked like, if the results of that are still up.
+    pub(crate) fn with(told: game::RecapEntry<String>, up: Option<&Slide>) -> Self {
+        let mut entry = Self::from(told);
+        match up.filter(|up| up.index() == entry.told.index).map(|up| &*up.now) {
+            Some(SyncMessage::MultipleChoice(multiple_choice::SyncMessage::AnswersResults {
+                answers,
+                results,
+                ..
+            })) => {
+                let choice =
+                    |(content, result): (&TextOrMedia<String>, &multiple_choice::AnswerChoiceResult)| RecapChoice {
+                        content: content.clone(),
+                        correct: result.correct,
+                    };
+                entry.choices = Some(answers.iter().zip(results).map(choice).collect());
+            }
+            Some(SyncMessage::Order(order::SyncMessage::AnswersResults { answers, shown, .. })) => {
+                entry.symbols = Some(symbols(shown, answers));
+            }
+            _ => {}
+        }
+        entry
+    }
+}
+
+/// The symbol each item, now in the right order, had while players were sorting them: its place
+/// back then. Someone looking for "the green one" finds it under the same symbol.
+fn symbols(shown: &[String], right: &[String]) -> Vec<usize> {
+    let mut left: Vec<Option<&String>> = shown.iter().map(Some).collect();
+    let found: Option<Vec<usize>> = right
+        .iter()
+        .map(|item| {
+            let at = left.iter().position(|other| *other == Some(item))?;
+            left[at] = None;
+            Some(at)
+        })
+        .collect();
+    found.unwrap_or_else(|| (0..right.len()).collect())
 }

@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "game/protocol",
+    "game/quiz",
     "game/logic",
     "game/server",
     "game/cloudflare",

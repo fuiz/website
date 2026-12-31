@@ -36,14 +36,13 @@ pub trait Phase: Copy + Eq + std::fmt::Debug + Default + Serialize + serde::de::
     fn next(self) -> Option<Self>;
 }
 
-/// Default duration of the slide-announcement intro when the config omits the
-/// field. `Some` means auto-advance after this long; an explicit `null` in the
-/// config maps to `None` (host-paced). Used as the `serde(default)` for each
-/// slide type's `introduce_slide`, so it must return the field type
-/// (`Option<Duration>`) even though it's always `Some`.
-#[allow(clippy::unnecessary_wraps)]
-pub(crate) fn default_introduce_slide() -> Option<Duration> {
-    Some(Duration::from_secs(2))
+/// A slide of a quiz, for a game to play.
+pub trait Playable {
+    /// What a game keeps of it while it is on.
+    type State;
+
+    /// The slide before anything has happened on it.
+    fn to_state(&self) -> Self::State;
 }
 
 /// Runtime state shared by every slide type: phase, timer, live-answered tally.
@@ -399,14 +398,10 @@ pub trait AnswerHandler<AnswerType>: HasSlideCore {
                 .iter()
                 .map(|(id, (answer, answered_at))| {
                     let multiplier = self.score_multiplier(answer);
-                    let verdict = if !graded {
-                        Verdict::Recorded
-                    } else if multiplier >= 1.0 {
-                        Verdict::Correct
-                    } else if multiplier > 0.0 {
-                        Verdict::Partial
+                    let verdict = if graded {
+                        fuiz_quiz::verdict(multiplier)
                     } else {
-                        Verdict::Incorrect
+                        Verdict::Recorded
                     };
                     (
                         *id,

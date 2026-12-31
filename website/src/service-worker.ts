@@ -27,8 +27,8 @@ const CHANGING = ['/favicon.svg', '/favicon.ico', '/icon-192.png', '/manifest.we
 /** Longer than that, and a page that can do without the server does */
 const PATIENCE_MS = 6_000;
 
-/** Without what only games have, music and the client, and fonts for browsers too old for this */
-const files = build.filter((file) => !/\.(mp3|wasm|woff)$/.test(file));
+/** Without what only games have, music, and fonts for browsers too old for this */
+const files = build.filter((file) => !/\.(mp3|woff)$/.test(file));
 const kept = new Set(files);
 
 async function fetched(url: string, init?: RequestInit): Promise<Response> {

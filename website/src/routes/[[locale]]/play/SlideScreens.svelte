@@ -1,12 +1,9 @@
 <script lang="ts">
 	import { shownAnswer } from '$lib/answers';
-	import type { Answer, PlayerView } from '$lib/client';
+	import type { Answer, SlideView } from '$lib/client';
 	import { placed } from '$lib/feedback/recap/replyParts';
-	import { formatSliderValue, isWithinTolerance } from '$lib/game/sliderFormat';
-	import { isMcqAnswerCorrect } from '$lib/question-types/mcq/shared/correctness';
+	import { formatSliderValue } from '$lib/game/sliderFormat';
 	import { symbolsFrom } from '$lib/question-types/order/shared/symbolsFrom';
-	import { isPinOnTarget } from '$lib/question-types/pin/shared/correctness';
-	import { isTypedAnswerCorrect } from '$lib/question-types/type-answer/shared';
 	import type { Screens } from './screens';
 
 	/**
@@ -14,13 +11,16 @@
 	 * theirs did. The same in a game and in practice.
 	 */
 	let {
-		view,
+		slide,
+		score,
 		screens,
 		name,
 		showAnswers,
 		onanswer
 	}: {
-		view: Extract<PlayerView, { kind: 'Slide' }>;
+		slide: SlideView;
+		/** The player's points so far */
+		score: number;
 		screens: Screens;
 		name: string;
 		/** Whether the answers may be read on phones before the results. */
@@ -51,7 +51,6 @@
 		SlideAnnouncement,
 		WaitingOthers
 	} = $derived(screens);
-	const { slide, score } = $derived(view);
 </script>
 
 {#if slide.phase === 'Announced'}
@@ -159,25 +158,21 @@
 		/>
 	{/if}
 {:else if slide.phase === 'Results'}
-	{const { outcome, explanation, asked: { question: questionText, media } } = $derived(slide)}
+	{const { outcome, verdict, explanation, asked: { question: questionText, media } } = $derived(slide)}
 	{#snippet ownAnswer()}
 		<OwnAnswer {slide} {showAnswers} />
-	{/snippet}
-	{#snippet recorded(answered: boolean)}
-		<Recorded {name} {score} {questionText} {answered} answer={ownAnswer} />
 	{/snippet}
 	{#if outcome.kind === 'MultipleChoice'}
 		{const { choices, answer_mode, given } = $derived(outcome)}
 		{#if answer_mode === 'MultipleAnswers' && given !== null}
-			<MultipleAnswersResult {name} {score} {explanation} {questionText} {choices} picked={given} />
+			<MultipleAnswersResult {name} {score} {explanation} {questionText} {choices} {verdict} picked={given} />
 		{:else}
 			<Result
 				{name}
 				{score}
 				{explanation}
 				{questionText}
-				answered={given !== null}
-				correct={isMcqAnswerCorrect(given, choices, answer_mode)}
+			{verdict}
 			>
 				{@render ownAnswer()}
 				{#snippet correctAnswer()}
@@ -196,8 +191,7 @@
 			{score}
 			{explanation}
 			{questionText}
-			answered={given !== null}
-			correct={isTypedAnswerCorrect(given, answers, case_sensitive)}
+			{verdict}
 		>
 			{@render ownAnswer()}
 			{#snippet correctAnswer()}
@@ -213,8 +207,7 @@
 			{score}
 			{explanation}
 			{questionText}
-			answered={given !== null}
-			correct={given !== null && given.length === items.length && given.every((item, i) => item === items[i])}
+			{verdict}
 			order={given === null ? undefined : placed(given, items)}
 			symbols={symbolsFrom(shown, items)}
 		>
@@ -230,8 +223,7 @@
 			{score}
 			{explanation}
 			{questionText}
-			answered={given !== null}
-			correct={given !== null && isWithinTolerance(given, correct, tolerance, range)}
+			{verdict}
 			isExact={given === correct}
 		>
 			{@render ownAnswer()}
@@ -256,16 +248,13 @@
 			{score}
 			{explanation}
 			{questionText}
-			answered={given !== null}
-			correct={isPinOnTarget(given, target)}
+			{verdict}
 			correctAnswer={given === null ? pinTarget : undefined}
 		>
 			{@render ownAnswer()}
 		</Result>
-	{:else if outcome.kind === 'Brainstorm'}
-		{@render recorded(outcome.ideas !== null || outcome.votes !== null)}
 	{:else}
-		{@render recorded(outcome.given !== null)}
+		<Recorded {name} {score} {questionText} answered={verdict === 'Recorded'} answer={ownAnswer} />
 	{/if}
 {:else}
 	<InfoSlideContent

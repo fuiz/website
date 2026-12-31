@@ -12,14 +12,14 @@
 
 pub use fuiz_protocol::slides::free_text::{EntryCount, Mode, Phase, Results};
 use fuiz_protocol::slides::{Question, free_text as protocol};
+use fuiz_quiz::Media;
+pub use fuiz_quiz::free_text::SlideConfig;
 use std::time::Duration;
 
-use garde::Validate;
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
+#[cfg(feature = "serializable")]
 use serde::{Deserialize, Serialize};
-use serde_with::DurationMilliSeconds;
-use unicode_normalization::UnicodeNormalization;
 
 use crate::tick::Tick;
 use crate::time::Timestamp;
@@ -28,17 +28,15 @@ use crate::{
     leaderboard::Leaderboard,
     session::TunnelFinder,
     teams::TeamManager,
-    text::plain,
     watcher::{Id, ValueKind, Watchers},
 };
 
 use super::{
     super::game::IncomingPlayerMessage,
     common::{
-        ANSWER_GRACE, AnswerHandler, PhasedSlide, ProceedFromSlideIntoSlide, QuestionReceiveMessage, SlideCore,
-        SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
+        ANSWER_GRACE, AnswerHandler, PhasedSlide, Playable, ProceedFromSlideIntoSlide, QuestionReceiveMessage,
+        SlideCore, SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
     },
-    media::Media,
 };
 
 impl super::common::Phase for Phase {
@@ -50,61 +48,6 @@ impl super::common::Phase for Phase {
             Self::AnswersResults => None,
         }
     }
-}
-
-/// Configuration for a free-text slide
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub struct SlideConfig {
-    /// The question title, represents what's being asked
-    #[garde(length(chars, min = ctx.question.min_title_length, max = ctx.question.max_title_length))]
-    title: String,
-    /// Accompanying media
-    #[garde(dive)]
-    media: Option<Media>,
-    /// Duration of the slide-announcement intro shown before the question.
-    /// Absent means a default duration; `null` means host-paced.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_slide(val)))]
-    #[serde(
-        default = "crate::fuiz::common::default_introduce_slide",
-        with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>"
-    )]
-    introduce_slide: Option<Duration>,
-    /// Time before the input is displayed.
-    /// `None` means host-paced: the host must manually advance.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_question(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    introduce_question: Option<Duration>,
-    /// Time where players can submit entries.
-    /// `None` means host-paced: no timer, host advances manually.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_time_limit(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    time_limit: Option<Duration>,
-    /// Points awarded. Free-text slides collect opinions, so this is `0` in
-    /// practice; the field exists so every slide type announces the same way.
-    #[garde(skip)]
-    #[serde(default)]
-    points_awarded: u64,
-    /// Which flavour of collection to run
-    #[garde(skip)]
-    #[serde(default)]
-    mode: Mode,
-    /// How many entries a single player may submit
-    #[garde(range(min = 1, max = ctx.free_text.max_entries_per_player))]
-    #[serde(default = "default_max_entries")]
-    max_entries: usize,
-    /// Maximum length of a single entry in characters
-    #[garde(range(min = 1, max = ctx.free_text.max_entry_length))]
-    #[serde(default = "default_max_entry_length")]
-    max_entry_length: usize,
-}
-
-fn default_max_entries() -> usize {
-    1
-}
-
-fn default_max_entry_length() -> usize {
-    crate::settings::FreeTextSettings::default().max_entry_length
 }
 
 /// Runtime state for a free-text slide
@@ -122,9 +65,10 @@ pub struct State {
     core: SlideCore<Phase>,
 }
 
-impl SlideConfig {
-    /// Creates a new runtime state from this configuration
-    pub fn to_state(&self) -> State {
+impl Playable for SlideConfig {
+    type State = State;
+
+    fn to_state(&self) -> State {
         State {
             config: self.clone(),
             user_answers: FxHashMap::default(),
@@ -208,22 +152,6 @@ impl AnswerHandler<Vec<String>> for State {
     }
 }
 
-impl SlideConfig {
-    /// Trims an entry, truncates it to the configured length, and, for word
-    /// clouds, evens out case, spaces, dashes and apostrophes so that words
-    /// that look alike pile into one. So do the two ways keyboards write a
-    /// letter with an accent. Nothing visible is left as an empty entry.
-    fn normalize(&self, entry: &str) -> String {
-        let plain = plain(entry);
-        let truncate = |text: &str| text.nfc().take(self.max_entry_length).collect::<String>();
-        match self.mode {
-            Mode::WordCloud => truncate(&plain).to_lowercase(),
-            Mode::OpenEnded if plain.is_empty() => plain,
-            Mode::OpenEnded => truncate(entry.trim()),
-        }
-    }
-}
-
 impl PhasedSlide<Vec<String>> for State {
     fn enter_phase<F: TunnelFinder, S: ScheduleMessageFn>(
         &mut self,
@@ -256,7 +184,7 @@ impl PhasedSlide<Vec<String>> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Into::into),
+                        media: self.config.media.as_ref().map(Media::as_deref),
                         duration: self.config.introduce_question,
                     })
                     .into(),
@@ -444,7 +372,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .introduce_question
@@ -454,7 +382,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .time_limit
@@ -472,7 +400,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 mode: self.config.mode,
                 results: matches!(watcher_kind, ValueKind::Host).then(|| self.results()),
             },

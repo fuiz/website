@@ -7,8 +7,7 @@
 pub use fuiz_protocol::game::Verdict;
 use rustc_hash::FxHashMap;
 #[cfg(feature = "serializable")]
-use serde::Deserialize;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{time::Timestamp, watcher::Id};
 

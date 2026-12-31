@@ -4,7 +4,7 @@
 
 use fuiz_protocol::{
     Media, TextOrMedia,
-    game::{self, LeaderboardMessage, NameError, ScoreMessage},
+    game::{self, LeaderboardMessage, NameError, ScoreMessage, Verdict},
     slides::{
         Question, brainstorm, free_text, multiple_choice::AnswerMode, order::AxisLabels, pin, poll, scale, slider,
     },
@@ -150,6 +150,8 @@ pub enum SlideView {
     Results {
         /// What was asked
         asked: Asked,
+        /// How this player did. The host is no player, so they never answered.
+        verdict: Verdict,
         /// How everyone did
         outcome: Outcome,
         /// Why the right answer is right
@@ -415,6 +417,24 @@ pub struct Picker {
     pub suggestions: Vec<String>,
     /// Whether it found nobody
     pub not_found: bool,
+}
+
+/// What there is to see while going through a quiz alone.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct PracticeView {
+    /// The slide that is up, or nothing once all are done
+    pub slide: Option<SlideView>,
+    /// Which of them that is, counted from 0
+    pub at: usize,
+    /// How many there are to go through
+    pub of: usize,
+    /// Whether the next can come: this one was read or answered
+    pub can_go_on: bool,
+    /// The questions so far, without the one that is up
+    pub recap: Vec<RecapEntry>,
+    /// How many of those weren't quite right
+    pub missed: usize,
 }
 
 /// A slide the player can look back at.

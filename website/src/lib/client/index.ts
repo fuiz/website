@@ -4,6 +4,7 @@ export {
 	deselect_teammate as deselectTeammate,
 	HostSession,
 	PlayerSession,
+	PracticeSession,
 	search_teammate as searchTeammate
 } from './generated/client';
 export type * from './generated/types';
@@ -37,10 +38,10 @@ async function load(): Promise<Loaded> {
 }
 
 /**
- * Gets the part of Fuiz that follows a live game: what each message from the server means for
- * the screen, and what to send back. It is written in Rust, in the `client` folder at the top of
+ * Gets the part of Fuiz that follows a live game, what each message from the server means for
+ * the screen and what to send back, and that takes someone through a quiz alone. It is written in Rust, in the `client` folder at the top of
  * the repository, so that other apps can do with the same one, and `client/build.sh` puts it
- * here. Neither session can be made before this is there.
+ * here. No session can be made before this is there.
  */
 export function loadClient(): Promise<Loaded> {
 	loading ??= load();

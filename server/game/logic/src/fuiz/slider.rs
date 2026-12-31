@@ -9,15 +9,17 @@
 //! `[min, max]` server-side, so the results histogram always has one bucket per
 //! reachable value regardless of what a client sends.
 
-pub use fuiz_protocol::slides::slider::{Phase, Results, ValueCount};
+pub use fuiz_protocol::slides::slider::{Phase, Range, Results, ValueCount};
 use fuiz_protocol::slides::{Question, slider as protocol};
+use fuiz_quiz::Media;
+pub use fuiz_quiz::slider::SlideConfig;
+use fuiz_quiz::slider::{is_right, snap};
 use std::time::Duration;
 
-use garde::Validate;
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
+#[cfg(feature = "serializable")]
 use serde::{Deserialize, Serialize};
-use serde_with::DurationMilliSeconds;
 
 use crate::tick::Tick;
 use crate::time::Timestamp;
@@ -32,10 +34,9 @@ use crate::{
 use super::{
     super::game::IncomingPlayerMessage,
     common::{
-        ANSWER_GRACE, AnswerHandler, PhasedSlide, ProceedFromSlideIntoSlide, QuestionReceiveMessage, SlideCore,
-        SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
+        ANSWER_GRACE, AnswerHandler, PhasedSlide, Playable, ProceedFromSlideIntoSlide, QuestionReceiveMessage,
+        SlideCore, SlideStateManager, SlideTimer, get_answered_count, impl_slide_core,
     },
-    media::Media,
 };
 
 impl super::common::Phase for Phase {
@@ -46,158 +47,6 @@ impl super::common::Phase for Phase {
             Self::Answers => Some(Self::AnswersResults),
             Self::AnswersResults => None,
         }
-    }
-}
-
-/// Sliver of a step by which a computed stop may miss the number it stands for:
-/// `0.3 / 0.1` comes out just below 3, and `3 * 0.1` just above 0.3.
-const STEP_SLACK: f64 = 1e-6;
-
-/// How many decimals a number is written with, leaving out the noise of floats.
-fn decimals_of(value: f64) -> usize {
-    let text = format!("{value:.6}");
-    text.trim_end_matches('0')
-        .split_once('.')
-        .map_or(0, |(_, fraction)| fraction.len())
-}
-
-/// The numeric range a slider spans, plus the granularity players move in.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-pub struct Range {
-    /// Lowest selectable value.
-    pub min: f64,
-    /// Highest selectable value.
-    pub max: f64,
-    /// Distance between two adjacent selectable values.
-    pub step: f64,
-}
-
-impl Default for Range {
-    fn default() -> Self {
-        Self {
-            min: 0.0,
-            max: 100.0,
-            step: 1.0,
-        }
-    }
-}
-
-impl From<Range> for protocol::Range {
-    fn from(Range { min, max, step }: Range) -> Self {
-        Self { min, max, step }
-    }
-}
-
-impl Range {
-    /// Number of selectable values, or `None` when the range is degenerate.
-    fn steps(&self) -> Option<usize> {
-        if !self.min.is_finite() || !self.max.is_finite() || !self.step.is_finite() {
-            return None;
-        }
-        if self.step <= 0.0 || self.max < self.min {
-            return None;
-        }
-        let count = ((self.max - self.min) / self.step + STEP_SLACK).floor();
-        if count.is_finite() && count >= 0.0 {
-            Some(count as usize + 1)
-        } else {
-            None
-        }
-    }
-
-    /// How many decimals the stops on this range need, taken from the step and
-    /// from where it starts: a slider of tenths reads "3.4", not
-    /// "3.4000000000000004", and whole steps from 0.5 stop at 1.5, not at 2.
-    /// Matches the website's `formatSliderValue`.
-    fn decimals(&self) -> usize {
-        decimals_of(self.step).max(decimals_of(self.min))
-    }
-
-    /// Clamps `value` into the range and snaps it to the nearest grid point.
-    ///
-    /// Snapping means every recorded answer is one of the values the slider can
-    /// actually stop on, so the results histogram never grows past `steps()`
-    /// buckets even if a client posts arbitrary floats.
-    fn snap(&self, value: f64) -> f64 {
-        if !value.is_finite() {
-            return self.min;
-        }
-        let clamped = value.clamp(self.min, self.max);
-        let index = ((clamped - self.min) / self.step).round();
-        let snapped = self.min + index * self.step;
-        // A range whose span isn't a whole number of steps (0..7 by 2) tops out
-        // at 6; rounding 7 up to 8 would invent a stop the slider can't reach.
-        if snapped > self.max + self.step * STEP_SLACK {
-            self.min + (index - 1.0).max(0.0) * self.step
-        } else {
-            snapped.min(self.max)
-        }
-    }
-}
-
-/// Configuration for a slider slide
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub struct SlideConfig {
-    /// The question title, represents what's being asked
-    #[garde(length(chars, min = ctx.question.min_title_length, max = ctx.question.max_title_length))]
-    title: String,
-    /// Accompanying media
-    #[garde(dive)]
-    media: Option<Media>,
-    /// Why the right answer is right, shown with the results. It is only ever
-    /// sent along with them, so a player can't read it early.
-    #[garde(length(chars, max = ctx.question.max_explanation_length))]
-    #[serde(default)]
-    explanation: Option<String>,
-    /// Duration of the slide-announcement intro shown before the question: an
-    /// animation naming the question type and its scoring. Absent means a
-    /// default duration; `null` is host-paced (skip manually); a value auto-advances
-    /// after it. The host can always skip early.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_slide(val)))]
-    #[serde(
-        default = "crate::fuiz::common::default_introduce_slide",
-        with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>"
-    )]
-    introduce_slide: Option<Duration>,
-    /// Time before the slider is displayed.
-    /// `None` means host-paced: the host must manually advance.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_introduce_question(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    introduce_question: Option<Duration>,
-    /// Time where players can move the slider.
-    /// `None` means host-paced: no timer, host advances manually.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_time_limit(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    time_limit: Option<Duration>,
-    /// Maximum number of points awarded, decreasing linearly to half by the end of the slide
-    #[garde(skip)]
-    points_awarded: u64,
-    /// The span the slider covers and the granularity it moves in
-    #[garde(custom(|val, ctx: &crate::settings::Settings| validate_range(val, ctx)))]
-    #[serde(default)]
-    range: Range,
-    /// The value that earns points
-    #[garde(skip)]
-    correct: f64,
-    /// How far from `correct` still counts as correct. `0` demands an exact hit.
-    #[garde(skip)]
-    #[serde(default)]
-    tolerance: f64,
-    /// Unit displayed next to the value, e.g. `%`, `kg`, `deg C`
-    #[garde(length(chars, max = ctx.slider.max_unit_length))]
-    #[serde(default)]
-    unit: Option<String>,
-}
-
-fn validate_range(range: &Range, ctx: &crate::settings::Settings) -> garde::Result {
-    match range.steps() {
-        None => Err(garde::Error::new("slider range must have max >= min and step > 0")),
-        Some(steps) if steps > ctx.slider.max_steps => Err(garde::Error::new(format!(
-            "slider has {steps} stops, more than the maximum of {}",
-            ctx.slider.max_steps
-        ))),
-        Some(_) => Ok(()),
     }
 }
 
@@ -216,9 +65,10 @@ pub struct State {
     core: SlideCore<Phase>,
 }
 
-impl SlideConfig {
-    /// Creates a new runtime state from this configuration
-    pub fn to_state(&self) -> State {
+impl Playable for SlideConfig {
+    type State = State;
+
+    fn to_state(&self) -> State {
         State {
             config: self.clone(),
             user_answers: FxHashMap::default(),
@@ -248,27 +98,15 @@ impl AnswerHandler<f64> for State {
     }
 
     fn transform_answer(&self, answer: f64) -> f64 {
-        self.config.range.snap(answer)
+        snap(answer, &self.config.range)
     }
 
     fn is_correct_answer(&self, answer: &f64) -> bool {
-        // Stops are computed as `min + index * step`, so 2.3 on a 0.1 grid comes
-        // out as 2.3000000000000003. Allow a sliver of a step for that rounding.
-        let slack = self.config.range.step * STEP_SLACK;
-        (answer - self.config.correct).abs() <= self.config.tolerance + slack
+        is_right(*answer, self.config.correct, self.config.tolerance, &self.config.range)
     }
 
     fn describe_answer(&self, answer: &f64) -> String {
-        // The right answer or the tolerance can be finer than the steps.
-        let decimals = self.config.range.decimals().max(decimals_of(*answer));
-        // Adding zero turns "-0" into "0".
-        let value = format!("{:.decimals$}", answer + 0.0);
-        match self.config.unit.as_deref() {
-            // "20 km" but "20%", as the website writes them.
-            Some(unit) if unit.starts_with(char::is_alphabetic) => format!("{value}\u{a0}{unit}"),
-            Some(unit) => format!("{value}{unit}"),
-            None => value,
-        }
+        self.config.describe(*answer)
     }
 
     fn question_text(&self) -> &str {
@@ -284,12 +122,7 @@ impl AnswerHandler<f64> for State {
     }
 
     fn describe_correct_answer(&self) -> Option<String> {
-        let correct = self.describe_answer(&self.config.correct);
-        Some(if self.config.tolerance > 0.0 {
-            format!("{correct} ± {}", self.describe_answer(&self.config.tolerance))
-        } else {
-            correct
-        })
+        Some(self.config.describe_right())
     }
 
     fn max_points(&self) -> u64 {
@@ -308,7 +141,7 @@ impl AnswerHandler<f64> for State {
         if self.change_state(Phase::Answers, Phase::AnswersResults) {
             watchers.announce(
                 &UpdateMessage::AnswersResults {
-                    range: self.config.range.into(),
+                    range: self.config.range,
                     unit: self.config.unit.as_deref(),
                     correct: self.config.correct,
                     tolerance: self.config.tolerance,
@@ -354,7 +187,7 @@ impl PhasedSlide<f64> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Into::into),
+                        media: self.config.media.as_ref().map(Media::as_deref),
                         duration: self.config.introduce_question,
                     })
                     .into(),
@@ -395,7 +228,7 @@ impl PhasedSlide<f64> for State {
                 watchers.announce(
                     &UpdateMessage::AnswersAnnouncement {
                         duration: self.config.time_limit,
-                        range: self.config.range.into(),
+                        range: self.config.range,
                         unit: self.config.unit.as_deref(),
                     }
                     .into(),
@@ -494,7 +327,7 @@ impl State {
                 .into_iter()
                 .sorted_by_key(|(bucket, _)| *bucket)
                 .map(|(bucket, count)| ValueCount {
-                    value: self.config.range.snap(min + bucket as f64 * step),
+                    value: snap(min + bucket as f64 * step, &self.config.range),
                     count,
                 })
                 .collect_vec(),
@@ -543,7 +376,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .introduce_question
@@ -553,12 +386,12 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
+                media: self.config.media.as_ref().map(Media::as_deref),
                 duration: self
                     .config
                     .time_limit
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
-                range: self.config.range.into(),
+                range: self.config.range,
                 unit: self.config.unit.as_deref(),
                 answered_count: get_answered_count(self),
             },
@@ -566,8 +399,8 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Into::into),
-                range: self.config.range.into(),
+                media: self.config.media.as_ref().map(Media::as_deref),
+                range: self.config.range,
                 unit: self.config.unit.as_deref(),
                 correct: self.config.correct,
                 tolerance: self.config.tolerance,
@@ -675,171 +508,6 @@ mod tests {
             tolerance,
             unit: None,
         }
-    }
-
-    #[test]
-    fn answers_are_described_to_the_step_not_the_float() {
-        let range = Range {
-            min: 0.0,
-            max: 1.0,
-            step: 0.1,
-        };
-        let state = config(range, 0.5, 0.1).to_state();
-        // 0.1 * 3 is 0.30000000000000004 in floating point.
-        assert_eq!(state.describe_answer(&range.snap(0.3)), "0.3");
-        assert_eq!(state.describe_correct_answer().as_deref(), Some("0.5 ± 0.1"));
-    }
-
-    #[test]
-    fn numbers_finer_than_the_steps_are_described_in_full() {
-        let range = |min, step| Range { min, max: 100.0, step };
-        let halves = config(range(0.5, 1.0), 3.5, 0.5).to_state();
-        assert_eq!(halves.describe_answer(&1.5), "1.5");
-        assert_eq!(halves.describe_correct_answer().as_deref(), Some("3.5 ± 0.5"));
-        let tenths = config(range(0.0, 0.1), 3.24, 0.05).to_state();
-        assert_eq!(tenths.describe_correct_answer().as_deref(), Some("3.24 ± 0.05"));
-        assert_eq!(tenths.describe_answer(&-0.0), "0.0");
-        assert_eq!(
-            config(range(0.0, 10.0), 20.0, 0.0).to_state().describe_answer(&20.0),
-            "20"
-        );
-    }
-
-    #[test]
-    fn a_unit_in_letters_stands_apart_from_its_number() {
-        for (unit, described) in [("km", "20\u{a0}km"), ("%", "20%"), ("°C", "20°C")] {
-            let mut config = config(Range::default(), 20.0, 0.0);
-            config.unit = Some(unit.to_owned());
-            assert_eq!(config.to_state().describe_answer(&20.0), described);
-        }
-    }
-
-    #[test]
-    fn every_tenth_is_right_for_itself_and_wrong_for_its_neighbours() {
-        let range = Range {
-            min: 0.0,
-            max: 10.0,
-            step: 0.1,
-        };
-        for tenths in 0..=100_i32 {
-            // Parsed from text, the way a quiz file spells it.
-            let correct: f64 = format!("{}.{}", tenths / 10, tenths % 10).parse().unwrap();
-            let state = config(range, correct, 0.0).to_state();
-            assert!(state.is_correct_answer(&range.snap(correct)), "{correct} is right");
-            for neighbour in [tenths - 1, tenths + 1] {
-                let neighbour = f64::from(neighbour) / 10.0;
-                assert!(!state.is_correct_answer(&neighbour), "{neighbour} isn't {correct}");
-            }
-        }
-    }
-
-    #[test]
-    fn the_edge_of_the_tolerance_counts() {
-        let range = Range {
-            min: 0.0,
-            max: 10.0,
-            step: 0.1,
-        };
-        for tenths in 2..=98_i32 {
-            let state = config(range, f64::from(tenths) / 10.0, 0.2).to_state();
-            for (offset, right) in [(-3, false), (-2, true), (2, true), (3, false)] {
-                let answer = range.snap(f64::from(tenths + offset) / 10.0);
-                // Past either end the answer is clamped back onto the range.
-                if (0..=100).contains(&(tenths + offset)) {
-                    assert_eq!(state.is_correct_answer(&answer), right, "{answer} for {tenths}/10");
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn snap_clamps_and_rounds_to_the_step_grid() {
-        let range = Range {
-            min: 0.0,
-            max: 10.0,
-            step: 2.0,
-        };
-        assert_value(range.snap(-5.0), 0.0);
-        assert_value(range.snap(100.0), 10.0);
-        assert_value(range.snap(3.4), 4.0);
-        assert_value(range.snap(2.9), 2.0);
-    }
-
-    #[test]
-    fn the_last_stop_can_be_picked_whatever_the_step() {
-        // 0.3 / 0.1 and 3 * 0.1 both miss the number they stand for.
-        let range = Range {
-            min: 0.0,
-            max: 0.3,
-            step: 0.1,
-        };
-        assert_value(range.snap(0.3), 0.3);
-        assert_eq!(range.steps(), Some(4));
-        for tenths in 1..=100_i32 {
-            let max = f64::from(tenths) / 10.0;
-            let range = Range {
-                min: 0.0,
-                max,
-                step: 0.1,
-            };
-            assert_value(range.snap(max), max);
-            assert!(range.snap(max) <= max);
-        }
-    }
-
-    #[test]
-    fn snap_never_exceeds_max_on_a_ragged_grid() {
-        // 0..7 in steps of 2 stops at 6; a value of 7 must not snap to 8.
-        let range = Range {
-            min: 0.0,
-            max: 7.0,
-            step: 2.0,
-        };
-        assert_value(range.snap(7.0), 6.0);
-        assert_value(range.snap(100.0), 6.0);
-    }
-
-    #[test]
-    fn steps_rejects_degenerate_ranges() {
-        assert!(
-            Range {
-                min: 0.0,
-                max: 1.0,
-                step: 0.0
-            }
-            .steps()
-            .is_none()
-        );
-        assert!(
-            Range {
-                min: 5.0,
-                max: 1.0,
-                step: 1.0
-            }
-            .steps()
-            .is_none()
-        );
-        assert_eq!(
-            Range {
-                min: 0.0,
-                max: 10.0,
-                step: 1.0
-            }
-            .steps(),
-            Some(11)
-        );
-    }
-
-    #[test]
-    fn tolerance_widens_the_correct_band() {
-        let exact = config(Range::default(), 50.0, 0.0).to_state();
-        assert!(exact.is_correct_answer(&50.0));
-        assert!(!exact.is_correct_answer(&51.0));
-
-        let loose = config(Range::default(), 50.0, 5.0).to_state();
-        assert!(loose.is_correct_answer(&45.0));
-        assert!(loose.is_correct_answer(&55.0));
-        assert!(!loose.is_correct_answer(&56.0));
     }
 
     #[test]

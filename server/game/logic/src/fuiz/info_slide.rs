@@ -10,12 +10,13 @@
 
 use fuiz_protocol::slides::info_slide as protocol;
 pub use fuiz_protocol::slides::info_slide::Phase;
+use fuiz_quiz::Media;
+pub use fuiz_quiz::info_slide::SlideConfig;
 use std::time::Duration;
 
-use garde::Validate;
 use rustc_hash::FxHashMap;
+#[cfg(feature = "serializable")]
 use serde::{Deserialize, Serialize};
-use serde_with::DurationMilliSeconds;
 
 use crate::tick::Tick;
 use crate::time::Timestamp;
@@ -30,10 +31,9 @@ use crate::{
 use super::{
     super::game::IncomingPlayerMessage,
     common::{
-        AnswerHandler, PhasedSlide, ProceedFromSlideIntoSlide, QuestionReceiveMessage, SlideCore, SlideStateManager,
-        SlideTimer, add_scores_to_leaderboard, impl_slide_core,
+        AnswerHandler, PhasedSlide, Playable, ProceedFromSlideIntoSlide, QuestionReceiveMessage, SlideCore,
+        SlideStateManager, SlideTimer, add_scores_to_leaderboard, impl_slide_core,
     },
-    media::Media,
 };
 
 impl super::common::Phase for Phase {
@@ -43,27 +43,6 @@ impl super::common::Phase for Phase {
             Self::Content => None,
         }
     }
-}
-
-/// Configuration for an info slide
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
-#[garde(context(crate::settings::Settings as ctx))]
-pub struct SlideConfig {
-    /// The heading shown at the top of the slide
-    #[garde(length(chars, min = ctx.question.min_title_length, max = ctx.question.max_title_length))]
-    title: String,
-    /// Body copy shown under the heading
-    #[garde(length(chars, max = ctx.info_slide.max_body_length))]
-    #[serde(default)]
-    body: Option<String>,
-    /// Accompanying media
-    #[garde(dive)]
-    media: Option<Media>,
-    /// How long the slide stays up before the game moves on.
-    /// `None` means host-paced: the slide waits for the host.
-    #[garde(custom(|val, ctx: &crate::settings::Settings| ctx.question.validate_time_limit(val)))]
-    #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
-    duration: Option<Duration>,
 }
 
 /// Runtime state for an info slide
@@ -82,9 +61,10 @@ pub struct State {
     core: SlideCore<Phase>,
 }
 
-impl SlideConfig {
-    /// Creates a new runtime state from this configuration
-    pub fn to_state(&self) -> State {
+impl Playable for SlideConfig {
+    type State = State;
+
+    fn to_state(&self) -> State {
         State {
             config: self.clone(),
             user_answers: FxHashMap::default(),
@@ -179,7 +159,7 @@ impl PhasedSlide<()> for State {
                         count,
                         title: &self.config.title,
                         body: self.config.body.as_deref(),
-                        media: self.config.media.as_ref().map(Into::into),
+                        media: self.config.media.as_ref().map(Media::as_deref),
                         duration: self.config.duration,
                     }
                     .into(),
@@ -237,7 +217,7 @@ impl State {
             count,
             title: &self.config.title,
             body: self.config.body.as_deref(),
-            media: self.config.media.as_ref().map(Into::into),
+            media: self.config.media.as_ref().map(Media::as_deref),
             duration: match self.state() {
                 // Not on screen yet, so the full duration is still ahead.
                 Phase::Unstarted => self.config.duration,

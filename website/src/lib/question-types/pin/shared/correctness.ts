@@ -28,7 +28,7 @@ function insidePolygon(points: PinPoint[], probe: PinPoint): boolean {
 
 /**
  * Whether a pin landed inside the target, mirroring the server's test in
- * `game/logic/src/fuiz/pin.rs`.
+ * `server/game/quiz/src/pin.rs`.
  *
  * A degenerate shape contains nothing, and the safe reading is that nobody scores
  * rather than everybody.

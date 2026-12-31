@@ -7,7 +7,7 @@
 #![cfg_attr(all(coverage_nightly, test), feature(coverage_attribute))]
 use serde::{Deserialize, Serialize};
 
-pub mod settings;
+pub use fuiz_quiz::settings;
 
 pub mod fuiz;
 pub mod game;
@@ -17,7 +17,6 @@ mod names;
 pub mod recap;
 pub mod session;
 pub mod teams;
-mod text;
 pub mod tick;
 pub mod time;
 // Replaying a log means reconstructing persisted state, which is exactly what

@@ -18,6 +18,16 @@ pub struct AxisLabels<S> {
     pub to: Option<S>,
 }
 
+impl AxisLabels<String> {
+    /// The same, borrowed.
+    pub fn as_deref(&self) -> AxisLabels<&str> {
+        AxisLabels {
+            from: self.from.as_deref(),
+            to: self.to.as_deref(),
+        }
+    }
+}
+
 /// Lifecycle phases for an order slide.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[repr(u8)]
