@@ -6,11 +6,12 @@ Host live quizzes freely
 
 [![License](https://img.shields.io/gitlab/license/fuiz/fuiz?style=for-the-badge)](LICENSE)
 
-Fuiz is at [fuiz.org](https://fuiz.org/). Its code is here, in three parts:
+Fuiz is at [fuiz.org](https://fuiz.org/). Its code is here, in four parts:
 
 | Folder                | What it is                                                    |
 | --------------------- | ------------------------------------------------------------- |
 | [`website`](website/) | The website, in Svelte                                        |
+| [`shared`](shared/)   | What a quiz is, which answers are right, and what the servers and the apps say to each other, in Rust |
 | [`server`](server/)   | The game server and the server that keeps pictures, in Rust   |
 | [`client`](client/)   | What an app needs to follow a live game or practice alone, in Rust. The website has it as WebAssembly |
 
@@ -18,14 +19,10 @@ Fuiz is at [fuiz.org](https://fuiz.org/). Its code is here, in three parts:
 
 To host Fuiz yourself, use [fuiz/self-hosted](https://gitlab.com/fuiz/self-hosted), a ready-to-use Docker Compose setup.
 
-To work on it, start these three, each in its own terminal:
+To work on it, start these two, each in its own terminal:
 
 ```bash
-cd server && cargo run -p fuiz-server
-```
-
-```bash
-cd server && cargo run -p corkboard-server
+cargo run -p fuiz-server
 ```
 
 ```bash
@@ -33,13 +30,13 @@ client/build.sh
 cd website && bun install && ADAPTER=node bun run dev
 ```
 
-`client/build.sh` builds the [client](client/README.md#for-the-website) for the website, and only has to run again when that changes. The website needs a `.env.local` with the addresses of the other two. See [its README](website/README.md#developing).
+`client/build.sh` builds the [client](client/README.md#for-the-website) for the website, and only has to run again when that changes. The website needs a `.env.local`. See [its README](website/README.md#developing).
 
 ## Changing it
 
 A change to several parts can be one commit. [`.gitlab-ci.yml`](.gitlab-ci.yml) checks and deploys only the parts that changed.
 
-The server is updated apart from the website, and pages stay open for hours. So a change to what they say to each other has to work with the version before it. All of that is in [`server/game/protocol`](server/game/protocol/), which explains how.
+The server is updated apart from the website, and pages stay open for hours. So a change to what they say to each other has to work with the version before it. All of that is in [`shared/protocol`](shared/protocol/), which explains how.
 
 ## Status
 

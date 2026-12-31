@@ -1,77 +1,31 @@
-# Server
+# Servers
 
-The game server and the image server of Fuiz, in Rust: real-time quiz games with multiple question types, team support, and leaderboards.
+What runs live games, and what holds their pictures, in Rust.
 
 ## Structure
 
-### [`game/`](game/): Game Engine
+Both do the same on fuiz.org, where they are on Cloudflare Workers, as on a computer of one's own. So what they do is in `logic`, and the rest is only how it is reached.
 
-| Crate                                | Description                                 |
-| ------------------------------------ | ------------------------------------------- |
-| [`game/protocol`](game/protocol/)    | What the server and the apps say to each other |
-| [`game/quiz`](game/quiz/)            | What a quiz is made of, and which answers are right |
-| [`game/logic`](game/logic/)          | Core game engine library (WASM compatible)  |
-| [`game/server`](game/server/)        | Self-hostable game server (actix-web)       |
-| [`game/cloudflare`](game/cloudflare/)| Serverless deployment on Cloudflare Workers |
+| Crate                                           | What it is                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------ |
+| [`game/logic`](game/logic/)                     | The games                                                    |
+| [`game/cloudflare`](game/cloudflare/)           | Runs them on Cloudflare, at `fuiz.org/api/game`              |
+| [`corkboard/logic`](corkboard/logic/)           | Prepares pictures                                            |
+| [`corkboard/cloudflare`](corkboard/cloudflare/) | Holds them on Cloudflare, at `fuiz.org/api/images`           |
+| [`standalone`](standalone/)                     | Does both as one program, for hosting Fuiz yourself          |
 
-### [`corkboard/`](corkboard/): Image Storage
+What a quiz is, and what is said to the apps, is in [`shared`](../shared/).
 
-| Crate                                            | Description                                        |
-| ------------------------------------------------ | -------------------------------------------------- |
-| [`corkboard/logic`](corkboard/logic/)            | Image processing library                           |
-| [`corkboard/server`](corkboard/server/)          | Self-hostable image storage server (actix-web)     |
-| [`corkboard/cloudflare`](corkboard/cloudflare/) | Serverless image storage on Cloudflare Workers      |
-
-## Getting Started
-
-Requires Rust 1.88+ (Edition 2024).
-
-From this folder:
-
-```bash
-cargo build
-```
-
-To run the game server locally:
+## Running
 
 ```bash
 cargo run -p fuiz-server
 ```
 
-To run the corkboard server locally:
-
-```bash
-cargo run -p corkboard-server
-```
-
-## Configuration
-
-Both servers read their settings from environment variables:
-
-| Variable                    | Default            | Description                                            |
-| --------------------------- | ------------------ | ------------------------------------------------------ |
-| `FUIZ_HOSTNAME`             | `0.0.0.0`          | Game server bind address                               |
-| `FUIZ_PORT`                 | `8080`             | Game server port                                       |
-| `FUIZ_ALLOWED_ORIGINS`      | `[]`               | Allowed CORS origins as a JSON array; empty allows any |
-| `CORKBOARD_HOSTNAME`        | `0.0.0.0`          | Image server bind address                              |
-| `CORKBOARD_PORT`            | `5040`             | Image server port                                      |
-| `CORKBOARD_ALLOWED_ORIGINS` | `[]`               | Allowed CORS origins as a JSON array; empty allows any |
-| `CORKBOARD_STORAGE_DIR`     | `./corkboard-data` | Where uploaded images are stored                       |
-| `CORKBOARD_CACHE_SIZE`      | `268435456`        | In-memory image cache size in bytes (256 MiB)          |
-
-Game limits from [settings.rs](game/quiz/src/settings.rs) can be overridden with `FUIZ_SETTINGS_`, using `__` between levels, for example `FUIZ_SETTINGS_FUIZ__MAX_PLAYER_COUNT=2000`. The website enforces its own copy of these limits in [limits.ts](../website/src/lib/limits.ts), so keep the two in sync.
-
-## Self-Hosting
-
-CI publishes both servers as Docker images:
-
-- `registry.gitlab.com/fuiz/fuiz/fuiz-server`
-- `registry.gitlab.com/fuiz/fuiz/corkboard-server`
-
-[fuiz/self-hosted](https://gitlab.com/fuiz/self-hosted) runs them together with the website behind Caddy.
+[Its README](standalone/README.md) has the settings and what it answers to.
 
 ## License
 
-AGPL-3.0-or-later. See [LICENSE](LICENSE).
+AGPL-3.0-or-later. See [LICENSE](../LICENSE).
 
 Developed by [Beyond Expiry](https://beyondexpiry.org/).

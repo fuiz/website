@@ -1,0 +1,6 @@
+target
+node_modules
+.env
+.vscode
+.wrangler
+/server/*/cloudflare/build

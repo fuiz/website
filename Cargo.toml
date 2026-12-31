@@ -1,14 +1,14 @@
 [workspace]
 resolver = "3"
 members = [
-    "game/protocol",
-    "game/quiz",
-    "game/logic",
-    "game/server",
-    "game/cloudflare",
-    "corkboard/logic",
-    "corkboard/server",
-    "corkboard/cloudflare",
+    "shared/protocol",
+    "shared/quiz",
+    "client",
+    "server/game/logic",
+    "server/game/cloudflare",
+    "server/corkboard/logic",
+    "server/corkboard/cloudflare",
+    "server/standalone",
 ]
 
 [workspace.lints.rust]
@@ -34,3 +34,12 @@ wildcard_imports = "allow"
 version = "0.1.0"
 edition = "2024"
 license = "AGPL-3.0-or-later"
+
+# For the website. Every player downloads it, often on a phone.
+[profile.client]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

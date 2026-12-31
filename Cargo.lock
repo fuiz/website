@@ -710,26 +710,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "corkboard-server"
-version = "0.1.0"
-dependencies = [
- "actix-cors",
- "actix-multipart",
- "actix-web",
- "corkboard",
- "figment",
- "getrandom 0.4.3",
- "mime",
- "moka",
- "pretty_env_logger",
- "serde",
- "serde-hex",
- "serde_json",
- "thiserror",
- "tokio",
-]
-
-[[package]]
 name = "cpufeatures"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1130,6 +1110,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "fuiz-client"
+version = "0.1.0"
+dependencies = [
+ "fastrand",
+ "fuiz",
+ "fuiz-protocol",
+ "fuiz-quiz",
+ "serde",
+ "serde_json",
+ "ts-rs",
+ "uuid",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "fuiz-cloudflare"
 version = "0.1.0"
 dependencies = [
@@ -1178,9 +1173,11 @@ name = "fuiz-server"
 version = "0.1.0"
 dependencies = [
  "actix-cors",
+ "actix-multipart",
  "actix-web",
  "actix-ws",
  "bytes",
+ "corkboard",
  "dashmap",
  "derive-where",
  "enum-map",
@@ -1192,9 +1189,12 @@ dependencies = [
  "garde-actix-web",
  "getrandom 0.4.3",
  "log",
+ "mime",
+ "moka",
  "parking_lot 0.13.0",
  "pretty_env_logger",
  "serde",
+ "serde-hex",
  "serde_json",
  "thiserror",
  "tokio",

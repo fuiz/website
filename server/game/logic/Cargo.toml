@@ -16,8 +16,8 @@ figment = ["fuiz-quiz/figment"] # Enable figment Provider impl for Settings
 serializable = []
 
 [dependencies]
-fuiz-protocol = { path = "../protocol" } # What is said to and by the apps
-fuiz-quiz = { path = "../quiz" }         # What is played, and what is right
+fuiz-protocol = { path = "../../../shared/protocol" } # What is said to and by the apps
+fuiz-quiz = { path = "../../../shared/quiz" }         # What is played, and what is right
 
 # Core serialization and data structures
 enum-map = { version = "3", features = [

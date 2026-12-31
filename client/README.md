@@ -23,7 +23,7 @@ practice.next();
 let screen = practice.view();
 ```
 
-What the messages look like is in [`server/game/protocol`](../server/game/protocol/), which the server uses too. So a change there that this isn't ready for doesn't compile. What a quiz is made of and which answers are right is in [`server/game/quiz`](../server/game/quiz/), also for both.
+What the messages look like is in [`shared/protocol`](../shared/protocol/), which the server uses too. So a change there that this isn't ready for doesn't compile. What a quiz is made of and which answers are right is in [`shared/quiz`](../shared/quiz/), also for both.
 
 ## Testing
 
@@ -31,7 +31,7 @@ What the messages look like is in [`server/game/protocol`](../server/game/protoc
 cargo test
 ```
 
-[`tests/games.rs`](tests/games.rs) plays random games on the real engine and checks that whoever followed one from the start sees the same as someone who has just come back, and that answers count the same on the server, on the player's screen and in practice. `GAMES=2000 cargo test` plays more of them. After a change to the server's dependencies, `Cargo.lock` here may need `cargo update --workspace`.
+[`tests/games.rs`](tests/games.rs) plays random games on the real engine and checks that whoever followed one from the start sees the same as someone who has just come back, and that answers count the same on the server, on the player's screen and in practice. `GAMES=2000 cargo test` plays more of them.
 
 ## For the website
 

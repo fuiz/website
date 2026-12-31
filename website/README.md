@@ -38,17 +38,19 @@ With the default Cloudflare adapter, development runs against Cloudflare's bindi
 
 While we use `bun` ourselves, `npm` should work just as fine.
 
-You might need the following environment variables (`.env.local`). The backend URLs match `cargo run -p fuiz-server` and `cargo run -p corkboard-server` from [`server`](../server/):
+The servers come from the top of the repository. The website passes on what is meant for them:
+
+```bash
+cargo run -p fuiz-server
+```
+
+You need these environment variables (`.env.local`):
 
 ```bash
 # the link to the current hosted version, production: fuiz.org
 PUBLIC_DISPLAY_PLAY_URL="localhost:5173"
 # same as above but with the actual protocol, production: https://fuiz.org
 PUBLIC_PLAY_URL="http://localhost:5173"
-# the game server, which isn't at the same address in development
-PUBLIC_BACKEND_URL="http://localhost:8080"
-# neither is the image server
-PUBLIC_CORKBOARD_URL="http://localhost:5040"
 ```
 
 If you would like to setup backing up to gDrive then you need to create a Google application and set:

@@ -1,0 +1,10 @@
+# Only server/Dockerfile is built from here
+*
+!Cargo.toml
+!Cargo.lock
+!shared
+!server
+!client/Cargo.toml
+server/**/node_modules
+server/**/build
+server/**/.wrangler

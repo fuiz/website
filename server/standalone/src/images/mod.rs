@@ -1,64 +1,94 @@
-//! Corkboard image server.
+//! Holds the pictures of games for as long as those may go on.
 
 use actix_multipart::form::{MultipartForm, MultipartFormConfig};
 use actix_web::{
-    App, HttpResponse, HttpServer, Responder,
+    HttpResponse, Responder,
     error::ErrorNotFound,
     get,
     http::{
         StatusCode,
         header::{CacheControl, CacheDirective},
     },
-    post, web,
+    post,
+    web::{self, ServiceConfig},
 };
 use figment::{
     Figment,
     providers::{Env, Serialized},
 };
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::{path::PathBuf, time::Duration};
 use storage::{MediaId, Memory};
 use thiserror::Error;
 
 mod storage;
 
-/// Server configuration loaded from environment variables with sensible defaults.
+/// Read from environment variables.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct ServerConfig {
-    /// Hostname to bind to.
-    hostname: String,
-    /// Port to bind to.
-    port: u16,
-    /// Allowed CORS origins. Empty means permissive.
-    allowed_origins: Vec<String>,
-    /// Directory for storing uploaded images on disk.
+struct Config {
+    /// Where uploaded images are stored.
     storage_dir: PathBuf,
-    /// Maximum in-memory cache size in bytes.
+    /// How many bytes of them are also kept in memory.
     cache_size: u64,
 }
 
-impl Default for ServerConfig {
+impl Default for Config {
     fn default() -> Self {
         Self {
-            hostname: "0.0.0.0".into(),
-            port: 5040,
-            allowed_origins: Vec::new(),
             storage_dir: PathBuf::from("./corkboard-data"),
-            cache_size: 256 * 1024 * 1024, // 256 MiB
+            cache_size: 256 * 1024 * 1024,
         }
     }
 }
 
-/// How long an uploaded image is kept.
-const IMAGE_EXPIRATION: std::time::Duration = std::time::Duration::from_hours(1);
+fn config_figment() -> Figment {
+    Figment::new()
+        .merge(Serialized::defaults(Config::default()))
+        .merge(Env::prefixed("CORKBOARD_"))
+}
 
-struct AppState {
+/// How long an uploaded image is kept. The hosted server keeps it as long.
+const IMAGE_EXPIRATION: Duration = Duration::from_hours(24);
+
+/// How often to look for images that were uploaded before a restart, and are due.
+const SWEEP_INTERVAL: Duration = Duration::from_hours(1);
+
+/// The largest image taken, as it is uploaded.
+const MAX_UPLOAD_MEMORY: usize = 20_000_000;
+
+/// The images there are.
+pub struct Images {
     storage: Memory,
+}
+
+impl Images {
+    pub fn from_env() -> Result<Self, Box<dyn std::error::Error>> {
+        let config: Config = config_figment().extract()?;
+        let storage = Memory::new(&config.storage_dir, config.cache_size)?;
+        Ok(Self { storage })
+    }
+
+    /// Removes what is too old, for as long as the server runs.
+    pub async fn sweep(images: web::Data<Self>) {
+        loop {
+            let _ = images.storage.sweep(IMAGE_EXPIRATION).await;
+            actix_web::rt::time::sleep(SWEEP_INTERVAL).await;
+        }
+    }
+}
+
+/// What this answers to, wherever it is put.
+pub fn routes(config: &mut ServiceConfig) {
+    config
+        .app_data(MultipartFormConfig::default().memory_limit(MAX_UPLOAD_MEMORY))
+        .service(get_full)
+        .service(thumbnail)
+        .service(upload);
 }
 
 /// Serves a stored image by its id, or 404 if it has expired or never existed.
 #[get("/get/{media_id}")]
-async fn get_full(data: web::Data<AppState>, path: web::Path<MediaId>) -> impl Responder {
+async fn get_full(data: web::Data<Images>, path: web::Path<MediaId>) -> impl Responder {
     match data.storage.retrieve(path.into_inner()).await {
         Some((bytes, content_type)) => Ok(HttpResponse::build(StatusCode::OK)
             .content_type(content_type)
@@ -113,9 +143,9 @@ async fn thumbnail(image_upload: MultipartForm<ImageUpload>) -> impl Responder {
     )
 }
 
-/// Stores an uploaded image for an hour and returns the id to fetch it by.
+/// Stores an uploaded image for a day and returns the id to fetch it by.
 #[post("/upload")]
-async fn upload(data: web::Data<AppState>, image_upload: MultipartForm<ImageUpload>) -> impl Responder {
+async fn upload(data: web::Data<Images>, image_upload: MultipartForm<ImageUpload>) -> impl Responder {
     let ImageUpload { image } = image_upload.into_inner();
 
     let corkboard::StoredImage { bytes, content_type } = corkboard::prepare_for_storage(Vec::from(image.data))?;
@@ -134,91 +164,20 @@ async fn upload(data: web::Data<AppState>, image_upload: MultipartForm<ImageUplo
     Ok::<actix_web::web::Json<MediaId>, ImageDecodingError>(web::Json(media_id))
 }
 
-fn server_figment() -> Figment {
-    Figment::new()
-        .merge(Serialized::defaults(ServerConfig::default()))
-        .merge(Env::prefixed("CORKBOARD_"))
-}
-
-#[actix_web::main]
-async fn main() -> std::io::Result<()> {
-    pretty_env_logger::init();
-
-    let server_config: ServerConfig = server_figment()
-        .extract()
-        .expect("server configuration should be valid");
-
-    let storage = Memory::new(&server_config.storage_dir, server_config.cache_size)
-        .expect("failed to initialize storage directory");
-    let app_data = web::Data::new(AppState { storage });
-
-    let swept = app_data.clone();
-    actix_web::rt::spawn(async move {
-        loop {
-            let _ = swept.storage.sweep(IMAGE_EXPIRATION).await;
-            actix_web::rt::time::sleep(IMAGE_EXPIRATION).await;
-        }
-    });
-
-    let origins = server_config.allowed_origins;
-
-    HttpServer::new(move || {
-        let app = App::new()
-            .app_data(web::PayloadConfig::new(250_000_000))
-            .app_data(MultipartFormConfig::default().memory_limit(20_000_000))
-            .app_data(app_data.clone())
-            .route("/hello", web::get().to(|| async { "Hello World!" }))
-            .service(get_full)
-            .service(thumbnail)
-            .service(upload);
-
-        let mut cors = actix_cors::Cors::default()
-            .allowed_methods(vec!["GET", "POST"])
-            .allowed_headers(vec![
-                actix_web::http::header::AUTHORIZATION,
-                actix_web::http::header::ACCEPT,
-            ])
-            .supports_credentials()
-            .allowed_header(actix_web::http::header::CONTENT_TYPE);
-        if origins.is_empty() {
-            cors = cors.allow_any_origin();
-        } else {
-            for origin in &origins {
-                cors = cors.allowed_origin(origin);
-            }
-        }
-        app.wrap(cors)
-    })
-    .bind((server_config.hostname.as_str(), server_config.port))?
-    .run()
-    .await
-}
-
 #[cfg(test)]
 #[allow(clippy::result_large_err)]
 mod tests {
     use super::*;
+    use actix_web::App;
 
     #[test]
-    fn server_config_defaults() {
-        figment::Jail::expect_with(|_| {
-            let config: ServerConfig = server_figment().extract()?;
-            assert_eq!(config.hostname, "0.0.0.0");
-            assert_eq!(config.port, 5040);
-            assert_eq!(config.allowed_origins, [] as [String; 0]);
-            Ok(())
-        });
-    }
-
-    #[test]
-    fn server_config_from_env() {
+    fn config_from_env() {
         figment::Jail::expect_with(|jail| {
-            jail.set_env("CORKBOARD_HOSTNAME", "127.0.0.1");
-            jail.set_env("CORKBOARD_PORT", "6000");
+            jail.set_env("CORKBOARD_STORAGE_DIR", "/data");
 
-            let config: ServerConfig = server_figment().extract()?;
-            assert_eq!(config.hostname, "127.0.0.1");
-            assert_eq!(config.port, 6000);
+            let config: Config = config_figment().extract()?;
+            assert_eq!(config.storage_dir, PathBuf::from("/data"));
+            assert_eq!(config.cache_size, 256 * 1024 * 1024);
             Ok(())
         });
     }
@@ -233,13 +192,13 @@ mod tests {
             .await
             .unwrap();
         let app = App::new()
-            .app_data(web::Data::new(AppState { storage }))
-            .service(get_full);
+            .app_data(web::Data::new(Images { storage }))
+            .configure(routes);
         let app = actix_web::test::init_service(app).await;
 
         let hex = serde_json::to_value(id).unwrap();
         for (id, kept) in [
-            (hex.as_str().unwrap(), Some("private, max-age=3600, immutable")),
+            (hex.as_str().unwrap(), Some("private, max-age=86400, immutable")),
             ("0000000000000000", None),
         ] {
             let request = actix_web::test::TestRequest::get()

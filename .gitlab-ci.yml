@@ -32,23 +32,25 @@ variables:
 build-client:
   extends: .rust
   stage: check
+  variables:
+    OUT: website/src/lib/client/generated
   cache:
-    # What came out, for as long as nothing it is made from changes. It isn't made from all of
-    # server/game, but GitLab takes no more than two here.
-    - key:
-        files_commits:
-          - client
-          - server/game
+    # What came out, to use again for as long as nothing it is made from changes
+    - key: built-client
       paths:
-        - website/src/lib/client/generated/
+        - $OUT
     # What makes building it again quicker
     - key: build-client-rust-1.101.0
       paths:
         - cargo/
-        - client/target/
+        - target/
   script:
-    # The last file it writes, so only there when all of it is
-    - test -f website/src/lib/client/generated/types.ts || client/build.sh
+    - made_from=$(find Cargo.toml Cargo.lock shared client -type f | sort | xargs sha256sum | sha256sum)
+    - |
+      if [ "$(cat $OUT/made-from 2> /dev/null)" != "$made_from" ]; then
+        client/build.sh
+        echo "$made_from" > $OUT/made-from
+      fi
   artifacts:
     paths:
       - website/src/lib/client/generated/
@@ -60,9 +62,9 @@ build-client:
         - .gitlab-ci.yml
         - website/**/*
         - client/**/*
-        - server/Cargo.toml
-        - server/game/protocol/**/*
-        - server/game/quiz/**/*
+        - shared/**/*
+        - Cargo.toml
+        - Cargo.lock
     # On a new branch GitLab counts every file as changed, unless told what to compare it with
     - if: $CI_COMMIT_BRANCH
       changes:
@@ -100,7 +102,7 @@ build-website-image:
     - build-client
     - check-website
     # Only there when the client changed
-    - job: check-client
+    - job: check-rust
       optional: true
   before_script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
@@ -120,7 +122,7 @@ deploy-website:
   needs:
     - build-client
     - check-website
-    - job: check-client
+    - job: check-rust
       optional: true
     # Pages can be told more by a newer server than they know of, but not the other way round
     - job: deploy-fuiz-cloudflare
@@ -170,7 +172,7 @@ openverse-token:
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
 
-# --- Game server and image server ---
+# --- Rust: the servers, the client and what they share ---
 
 # The exact Rust version, so a new release can't fail a deploy by itself.
 # Update it here (images and cache keys), in server/Dockerfile and in client/build.sh together.
@@ -183,80 +185,48 @@ openverse-token:
     CARGO_INCREMENTAL: "0"
     CARGO_PROFILE_DEV_DEBUG: "0"
 
-check-server:
+# All of the Rust at once: the servers, the client and what they share. The client is tested
+# against the game itself, so a change to either has to pass with the other.
+check-rust:
   extends: .rust
   stage: check
   # Only the jobs that run Cargo directly have a cache. The Rust version is in
   # the key so what an older compiler built is dropped; update it with the image.
   cache:
-    key: verify-rust-1.101.0
+    key: check-rust-1.101.0
     paths:
       - cargo/
-      - server/target/
+      - target/
   before_script:
     - rustc --version && cargo --version
     - rustup component add rustfmt clippy
   script:
-    - cd server
     - cargo fmt --all -- --check
-    - cargo clippy --all-targets --all-features -- -D warnings
-    - cargo doc --all --no-deps --document-private-items
-    - cargo test --all-features
+    - cargo clippy --locked --all-targets --all-features -- -D warnings
+    - cargo doc --locked --all --no-deps --document-private-items
+    - cargo test --locked --all-features
   rules:
     - !reference [.not-on-a-schedule, rules]
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes:
+      changes: &rust-changes
         - .gitlab-ci.yml
+        - Cargo.toml
+        - Cargo.lock
+        - rustfmt.toml
+        - shared/**/*
+        - client/**/*
         - server/**/*
     # On a new branch GitLab counts every file as changed, unless told what to compare it with
     - if: $CI_COMMIT_BRANCH
       changes:
-        paths:
-          - .gitlab-ci.yml
-          - server/**/*
+        paths: *rust-changes
         compare_to: refs/heads/main
 
-# --- Client ---
-
-# The part of an app that follows a game. It is tested against the game itself, so a change to
-# that runs these too.
-check-client:
-  extends: .rust
-  stage: check
-  cache:
-    key: client-rust-1.101.0
-    paths:
-      - cargo/
-      - client/target/
-  before_script:
-    - rustc --version && cargo --version
-    - rustup component add rustfmt clippy
-  script:
-    - cd client
-    - cargo fmt -- --check
-    - cargo clippy --locked --all-targets --all-features -- -D warnings
-    - cargo test --locked
-  rules:
-    - !reference [.not-on-a-schedule, rules]
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes: &client-changes
-        - .gitlab-ci.yml
-        - client/**/*
-        - server/game/protocol/**/*
-        - server/game/quiz/**/*
-        - server/game/logic/**/*
-    # On a new branch GitLab counts every file as changed, unless told what to compare it with
-    - if: $CI_COMMIT_BRANCH
-      changes:
-        paths: *client-changes
-        compare_to: refs/heads/main
-
-# One job for both images: they come from the same builder stage, so the second
-# only has to copy its binary. Compiled dependencies are kept as a layer in the
+# What people run themselves. Compiled dependencies are kept as a layer in the
 # registry, and are rebuilt when a manifest, Cargo.lock or the base image changes.
-build-server-images:
+build-server-image:
   extends: .docker
-  needs: [check-server]
+  needs: [check-rust]
   variables:
     BUILD_CACHE: $CI_REGISTRY_IMAGE/build-cache:latest
   before_script:
@@ -266,19 +236,22 @@ build-server-images:
     - docker buildx create --use ci
   script:
     - >-
-      docker buildx build --pull --push --target fuiz-server
+      docker buildx build --pull --push -f server/Dockerfile
       --cache-from type=registry,ref=$BUILD_CACHE
       --cache-to type=registry,ref=$BUILD_CACHE,mode=max
-      -t $CI_REGISTRY_IMAGE/fuiz-server:$CI_COMMIT_SHORT_SHA -t $CI_REGISTRY_IMAGE/fuiz-server:latest server
-    - >-
-      docker buildx build --pull --push --target corkboard-server
-      -t $CI_REGISTRY_IMAGE/corkboard-server:$CI_COMMIT_SHORT_SHA -t $CI_REGISTRY_IMAGE/corkboard-server:latest server
+      -t $CI_REGISTRY_IMAGE/fuiz-server:$CI_COMMIT_SHORT_SHA -t $CI_REGISTRY_IMAGE/fuiz-server:latest .
   rules:
     - !reference [.not-on-a-schedule, rules]
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
         - .gitlab-ci.yml
-        - server/**/*
+        - .dockerignore
+        - Cargo.toml
+        - Cargo.lock
+        - shared/**/*
+        - server/Dockerfile
+        - server/*/logic/**/*
+        - server/standalone/**/*
 
 # Cloudflare Workers deployment.
 #
@@ -305,7 +278,7 @@ build-server-images:
     key: ${CI_JOB_NAME_SLUG}-rust-1.101.0
     paths:
       - cargo/
-      - server/target/
+      - target/
       - .cache/
   before_script:
     - export PATH="$CARGO_HOME/bin:$BUN_INSTALL/bin:$PATH"
@@ -325,7 +298,7 @@ build-server-images:
 
 deploy-fuiz-cloudflare:
   extends: .deploy-worker
-  needs: [check-server]
+  needs: [check-rust]
   script:
     - cd server/game/cloudflare
     - bunx wrangler@$WRANGLER_VERSION deploy
@@ -334,10 +307,9 @@ deploy-fuiz-cloudflare:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
         - .gitlab-ci.yml
-        - server/Cargo.toml
-        - server/Cargo.lock
-        - server/game/protocol/**/*
-        - server/game/quiz/**/*
+        - Cargo.toml
+        - Cargo.lock
+        - shared/**/*
         - server/game/logic/**/*
         - server/game/cloudflare/src/**/*
         - server/game/cloudflare/Cargo.toml
@@ -345,7 +317,7 @@ deploy-fuiz-cloudflare:
 
 deploy-corkboard-cloudflare:
   extends: .deploy-worker
-  needs: [check-server]
+  needs: [check-rust]
   script:
     - cd server/corkboard/cloudflare
     - bunx wrangler@$WRANGLER_VERSION deploy
@@ -354,8 +326,8 @@ deploy-corkboard-cloudflare:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
         - .gitlab-ci.yml
-        - server/Cargo.toml
-        - server/Cargo.lock
+        - Cargo.toml
+        - Cargo.lock
         - server/corkboard/logic/**/*
         - server/corkboard/cloudflare/src/**/*
         - server/corkboard/cloudflare/Cargo.toml
@@ -364,7 +336,7 @@ deploy-corkboard-cloudflare:
 # TypeScript worker that fuiz-cloudflare binds to as COUNTER.
 deploy-counter:
   stage: deploy
-  needs: [check-server]
+  needs: [check-rust]
   image: oven/bun:latest
   script:
     - cd server/game/cloudflare/counter

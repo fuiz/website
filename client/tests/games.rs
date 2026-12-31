@@ -668,7 +668,7 @@ fn record() {
         }
     }
     let date = std::env::var("RECORD").expect("a date to keep them under");
-    let folder = "../server/game/protocol/tests/messages";
+    let folder = "../shared/protocol/tests/messages";
     fs::create_dir_all(folder).unwrap();
     fs::write(format!("{folder}/{date}-from-server.jsonl"), &kept["hears"].1).unwrap();
     fs::write(format!("{folder}/{date}-from-apps.jsonl"), &kept["says"].1).unwrap();

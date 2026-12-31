@@ -1,4 +1,4 @@
-//! Fuiz game server.
+//! Runs the games.
 
 mod clashmap;
 mod game_manager;
@@ -6,15 +6,10 @@ mod session;
 mod tick;
 
 use actix_web::{
-    App, HttpRequest, HttpResponse, HttpServer, Responder, get,
-    middleware::Logger,
-    post,
-    web::{self, Data},
+    HttpRequest, HttpResponse, Responder, get, post,
+    web::{self, Data, ServiceConfig},
 };
-use figment::{
-    Figment,
-    providers::{Env, Serialized},
-};
+use figment::{Figment, providers::Env};
 use fuiz::game::{IncomingGhostMessage, Options};
 use fuiz::{
     fuiz::config::Fuiz,
@@ -26,35 +21,9 @@ use fuiz::{
 use futures_util::StreamExt;
 use game_manager::GameManager;
 use garde::Validate;
-use serde::{Deserialize, Serialize};
 use serde_json::json;
 use session::Session;
 use std::time::Duration;
-
-extern crate pretty_env_logger;
-#[macro_use]
-extern crate log;
-
-/// Server configuration loaded from environment variables with sensible defaults.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-struct ServerConfig {
-    /// Hostname to bind to.
-    hostname: String,
-    /// Port to bind to.
-    port: u16,
-    /// Allowed CORS origins. Empty means permissive.
-    allowed_origins: Vec<String>,
-}
-
-impl Default for ServerConfig {
-    fn default() -> Self {
-        Self {
-            hostname: "0.0.0.0".into(),
-            port: 8080,
-            allowed_origins: Vec::new(),
-        }
-    }
-}
 
 /// How long a connection may go without a word, answers to pings included,
 /// before it counts as gone. A phone on a poor network easily takes several
@@ -91,9 +60,24 @@ impl Idle {
     }
 }
 
-struct AppState {
+/// The games going on, and the limits of what may be played.
+pub struct Games {
     game_manager: GameManager,
     settings: fuiz::settings::Settings,
+}
+
+impl Games {
+    pub fn from_env() -> Result<Self, Box<figment::Error>> {
+        Ok(Self {
+            game_manager: GameManager::default(),
+            settings: settings_figment().extract()?,
+        })
+    }
+}
+
+/// What this answers to, wherever it is put.
+pub fn routes(config: &mut ServiceConfig) {
+    config.service(add).service(alive).service(watch);
 }
 
 #[derive(serde::Deserialize, Validate)]
@@ -108,7 +92,7 @@ struct GameRequest {
 /// Creates a game from a validated quiz and options, returning its code and
 /// the host's watcher id.
 #[post("/add")]
-async fn add(data: Data<AppState>, request: web::Json<GameRequest>) -> impl Responder {
+async fn add(data: Data<Games>, request: web::Json<GameRequest>) -> impl Responder {
     let request = request.into_inner();
 
     if let Err(e) = request.validate_with(&data.settings) {
@@ -130,7 +114,7 @@ async fn add(data: Data<AppState>, request: web::Json<GameRequest>) -> impl Resp
             };
             let deserted = matches!(data.game_manager.is_deserted(game_id), Ok(true));
             if idle.a_minute_later(done, deserted) {
-                info!("clearing, {game_id}");
+                log::info!("clearing, {game_id}");
                 data.game_manager.remove_game(game_id);
                 break;
             }
@@ -145,12 +129,12 @@ async fn add(data: Data<AppState>, request: web::Json<GameRequest>) -> impl Resp
 
 /// Whether a game with this code is still going on.
 #[get("/alive/{game_id}")]
-async fn alive(data: web::Data<AppState>, game_id: web::Path<GameId>) -> impl Responder {
+async fn alive(data: web::Data<Games>, game_id: web::Path<GameId>) -> impl Responder {
     data.game_manager.exists(game_id.into_inner()).is_ok().to_string()
 }
 
 /// Has a game hear `alarm` once `delay` has passed.
-fn schedule_alarm(data: Data<AppState>, game_id: GameId, alarm: fuiz::AlarmMessage, delay: Duration) {
+fn schedule_alarm(data: Data<Games>, game_id: GameId, alarm: fuiz::AlarmMessage, delay: Duration) {
     actix_web::rt::spawn(async move {
         actix_web::rt::time::sleep(delay).await;
         let _ = data.game_manager.receive_alarm(game_id, &alarm, |alarm, delay| {
@@ -162,7 +146,7 @@ fn schedule_alarm(data: Data<AppState>, game_id: GameId, alarm: fuiz::AlarmMessa
 /// Opens the websocket a host or player plays a game over.
 #[get("/watch/{game_id}/{watcher_id}")]
 async fn watch(
-    data: web::Data<AppState>,
+    data: web::Data<Games>,
     req: HttpRequest,
     body: web::Payload,
     params: web::Path<(GameId, String)>,
@@ -234,63 +218,10 @@ async fn watch(
     Ok(response)
 }
 
-fn server_figment() -> Figment {
-    Figment::new()
-        .merge(Serialized::defaults(ServerConfig::default()))
-        .merge(Env::prefixed("FUIZ_"))
-}
-
 fn settings_figment() -> Figment {
     Figment::new()
         .merge(fuiz::settings::Settings::default())
         .merge(Env::prefixed("FUIZ_SETTINGS_").split("__"))
-}
-
-#[actix_web::main]
-async fn main() -> std::io::Result<()> {
-    pretty_env_logger::init();
-
-    let server_config: ServerConfig = server_figment()
-        .extract()
-        .expect("server configuration should be valid");
-
-    let settings: fuiz::settings::Settings = settings_figment().extract().expect("game settings should be valid");
-
-    let app_state = web::Data::new(AppState {
-        game_manager: GameManager::default(),
-        settings,
-    });
-
-    let origins = server_config.allowed_origins;
-
-    HttpServer::new(move || {
-        let app = App::new()
-            .wrap(Logger::default())
-            .app_data(app_state.clone())
-            .route("/hello", web::get().to(|| async { "Hello World!" }))
-            .service(alive)
-            .service(add)
-            .service(watch);
-
-        let mut cors = actix_cors::Cors::default()
-            .allowed_methods(vec!["GET", "POST"])
-            .allowed_headers(vec![
-                actix_web::http::header::AUTHORIZATION,
-                actix_web::http::header::ACCEPT,
-            ])
-            .allowed_header(actix_web::http::header::CONTENT_TYPE);
-        if origins.is_empty() {
-            cors = cors.allow_any_origin();
-        } else {
-            for origin in &origins {
-                cors = cors.allowed_origin(origin);
-            }
-        }
-        app.wrap(cors)
-    })
-    .bind((server_config.hostname.as_str(), server_config.port))?
-    .run()
-    .await
 }
 
 #[cfg(test)]
@@ -319,41 +250,6 @@ mod tests {
             assert!(!idle.a_minute_later(false, true));
         }
         assert_eq!((1..1000).find(|_| idle.a_minute_later(true, true)), Some(60));
-    }
-
-    #[test]
-    fn server_config_defaults() {
-        figment::Jail::expect_with(|_| {
-            let config: ServerConfig = server_figment().extract()?;
-            assert_eq!(config.hostname, "0.0.0.0");
-            assert_eq!(config.port, 8080);
-            assert_eq!(config.allowed_origins, [] as [String; 0]);
-            Ok(())
-        });
-    }
-
-    #[test]
-    fn server_config_from_env() {
-        figment::Jail::expect_with(|jail| {
-            jail.set_env("FUIZ_HOSTNAME", "127.0.0.1");
-            jail.set_env("FUIZ_PORT", "9000");
-
-            let config: ServerConfig = server_figment().extract()?;
-            assert_eq!(config.hostname, "127.0.0.1");
-            assert_eq!(config.port, 9000);
-            Ok(())
-        });
-    }
-
-    #[test]
-    fn server_config_multiple_origins() {
-        figment::Jail::expect_with(|jail| {
-            jail.set_env("FUIZ_ALLOWED_ORIGINS", r#"["https://fuiz.org","https://example.com"]"#);
-
-            let config: ServerConfig = server_figment().extract()?;
-            assert_eq!(config.allowed_origins, vec!["https://fuiz.org", "https://example.com"]);
-            Ok(())
-        });
     }
 
     #[test]

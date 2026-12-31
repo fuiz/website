@@ -30,6 +30,13 @@ export default defineConfig({
 		// wrong for text whose direction isn't that of its language.
 		lightningcss: { exclude: 4 }
 	},
+	// The servers are at the website's own address, as on fuiz.org: `cargo run -p fuiz-server`
+	server: {
+		proxy: {
+			'/api/game': { target: 'http://localhost:8080', ws: true },
+			'/api/images': 'http://localhost:8080'
+		}
+	},
 	// Else it is bundled ahead of time, without the plugin below
 	optimizeDeps: { exclude: ['temml'] },
 	plugins: [

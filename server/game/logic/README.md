@@ -13,4 +13,4 @@ Core game logic library for Fuiz. Handles quiz state, scoring, question types, a
 
 ## Usage
 
-This crate is used as a dependency by the `server` and `cloudflare` crates in this workspace.
+This crate is used as a dependency by the `fuiz-server` and `fuiz-cloudflare` crates in this workspace.

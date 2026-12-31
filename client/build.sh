@@ -1,13 +1,13 @@
 #!/bin/sh
 # Builds this crate for the website, into website/src/lib/client/generated. The website needs it
-# to run, so do this once, and again after a change here or to the protocol:
+# to run, so do this once, and again after a change here or in shared:
 #
 #   ./build.sh            with Rust from rustup
 #   ./build.sh --docker   without
 set -eu
 cd "$(dirname "$0")"
 image=rust:1.101.0
-bindgen=0.2.122
+bindgen=0.2.129
 out=../website/src/lib/client/generated
 
 if [ "${1:-}" = --docker ]; then
@@ -26,8 +26,8 @@ if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen $bindgen" ]; then
 fi
 # Where the code lies on this computer is none of the page's business.
 RUSTFLAGS="--remap-path-prefix=$(cd .. && pwd)=fuiz --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo" \
-	cargo build --locked --release --features web --lib --target wasm32-unknown-unknown
+	cargo build --locked --profile client --features web --lib --target wasm32-unknown-unknown
 wasm-bindgen --target web --out-dir "$out" --out-name client \
-	"${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/release/fuiz_client.wasm"
+	"${CARGO_TARGET_DIR:-../target}/wasm32-unknown-unknown/client/fuiz_client.wasm"
 # The types of what it says, for TypeScript
 cargo test --locked --release --features ts --test types -- --ignored

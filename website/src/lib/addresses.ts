@@ -2,7 +2,7 @@ import { env } from '$env/dynamic/public';
 
 /**
  * The servers are at the same address as the website, so that is all an app or somebody running
- * their own Fuiz has to know. Running them apart, as in development, needs the variables.
+ * their own Fuiz has to know. The variables are for servers that are somewhere else.
  */
 const game = () => env.PUBLIC_BACKEND_URL || env.PUBLIC_PLAY_URL + '/api/game';
 const images = () => env.PUBLIC_CORKBOARD_URL || env.PUBLIC_PLAY_URL + '/api/images';

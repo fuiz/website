@@ -3,7 +3,7 @@ use std::time::Duration;
 use enum_map::EnumMap;
 use thiserror::Error;
 
-use crate::{clashmap::ClashMap, session::Session, tick::SampledTick};
+use super::{clashmap::ClashMap, session::Session, tick::SampledTick};
 
 use fuiz::{
     AlarmMessage,
@@ -89,7 +89,7 @@ impl GameManager {
         let shared_game = Box::new(Game::new(fuiz, options, host_id, settings));
 
         loop {
-            let game_id = GameId::new(&mut crate::tick::SecureRng);
+            let game_id = GameId::new(&mut super::tick::SecureRng);
 
             let Some(mut game) = self.games[game_id].0.try_write() else {
                 continue;
@@ -210,8 +210,8 @@ mod tests {
     use serde_json::json;
     use tokio::sync::mpsc::UnboundedReceiver;
 
+    use super::super::session::Outgoing;
     use super::*;
-    use crate::session::Outgoing;
     use fuiz::game::{IncomingHostMessage, IncomingUnassignedMessage};
 
     fn game() -> (Box<GameManager>, GameId, Id) {
@@ -222,7 +222,7 @@ mod tests {
             .unwrap()
             .join()
             .unwrap();
-        let host = Id::from_rng(&mut crate::tick::SecureRng);
+        let host = Id::from_rng(&mut super::super::tick::SecureRng);
         let question = json!({ "TypeAnswer": {
             "title": "Question", "media": null, "introduce_slide": null, "introduce_question": null,
             "time_limit": null, "points_awarded": 1000, "answers": ["yes"],
@@ -234,7 +234,7 @@ mod tests {
     }
 
     fn join(manager: &GameManager, game_id: GameId, name: &str) -> (Id, Session, UnboundedReceiver<Outgoing>) {
-        let id = Id::from_rng(&mut crate::tick::SecureRng);
+        let id = Id::from_rng(&mut super::super::tick::SecureRng);
         let (session, queue) = Session::queued();
         manager.attach(game_id, id, &session).unwrap().unwrap();
         send(
@@ -326,7 +326,7 @@ mod tests {
             assert!(sent.iter().any(|sent| sent.contains("Summary")), "{sent:?}");
         }
 
-        let stranger = Id::from_rng(&mut crate::tick::SecureRng);
+        let stranger = Id::from_rng(&mut super::super::tick::SecureRng);
         let (session, _queue) = Session::queued();
         assert!(manager.admits(game_id, None).is_err());
         assert!(manager.admits(game_id, Some(stranger)).is_err());
