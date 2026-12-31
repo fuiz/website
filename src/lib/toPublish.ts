@@ -1,3 +1,5 @@
+import * as m from './paraglide/messages.js';
+import { locales } from './paraglide/runtime.js';
 import { remembered } from './remembered';
 import type { Creation } from './types';
 import { toSorted } from './util';
@@ -30,12 +32,29 @@ function copies(): Set<string> {
 	return found;
 }
 
+/** The quiz in the library that this one was copied from on this device, if it was */
+export function librarySource(uniqueId: string): string | undefined {
+	try {
+		for (const key of Object.keys(localStorage)) {
+			const id = /^copy_library_([^_]+)/.exec(key)?.[1];
+			if (id && localStorage.getItem(key)?.split(' ')[1] === uniqueId) return id;
+		}
+	} catch {
+		// Storage is blocked
+	}
+	return undefined;
+}
+
+/** Whether it still has no name, or the one every new quiz starts with, in any language */
+export const isUntitled = (title: string) =>
+	title.trim() === '' || locales.some((locale) => m.untitled({}, { locale }) === title.trim());
+
 /** The visitor's own quizzes that could go to the library, the last one worked on first. */
 export function quizzesToPublish(creations: Creation[]): Creation[] {
 	const copied = copies();
 	return toSorted(creations, (a, b) => b.lastEdited - a.lastEdited).filter(
 		({ uniqueId, title, slidesCount }) =>
-			title.trim() !== '' &&
+			!isUntitled(title) &&
 			slidesCount > 0 &&
 			!copied.has(uniqueId) &&
 			remembered.get(`published_${uniqueId}`) === undefined

@@ -60,6 +60,9 @@ export abstract class BaseGitClient {
 	 */
 	abstract createPullRequest(options: PROptions): Promise<PRResponse>;
 
+	/** The open pull/merge requests to the repository from whoever is signed in, newest first */
+	abstract getOwnOpenPullRequests(): Promise<{ title: string; url: string }[]>;
+
 	/**
 	 * Get file content from repository
 	 * @param path File path relative to repo root

@@ -1,13 +1,19 @@
 <script lang="ts">
+	import { localizedLanguageName } from '$lib/contentLanguages';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import { GRADE_ORDER, gradeLabel } from '$lib/gradeLabels';
+	import { isOtherLanguage } from '$lib/guessLanguage';
 	import { licenseUrl, PUBLISHED_LICENSE } from '$lib/licenses';
+	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
+	import { getLocale } from '$lib/paraglide/runtime.js';
 	import { subjectLabel, subjectsByLabel } from '$lib/subjectStyle';
+	import { isUntitled } from '$lib/toPublish';
 	import type { Base64Media } from '$lib/types';
 	import ContentLanguageSelect from '$lib/ui/ContentLanguageSelect.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import LibraryTile from '$lib/ui/LibraryTile.svelte';
+	import { fitting } from '$lib/ui/oneLineField';
 	import RegularCheckbox from '$lib/ui/regular-checkbox.svelte';
 	import SelectMenu from '$lib/ui/SelectMenu.svelte';
 	import SelectOption from '$lib/ui/SelectOption.svelte';
@@ -18,15 +24,19 @@
 	import Images from '~icons/ui/picture';
 	import Accurate from '~icons/ui/target';
 	import CoverPicker from './CoverPicker.svelte';
+	import QuizInTheWay, { type InTheWay } from './QuizInTheWay.svelte';
 
 	let {
-		title,
+		title = $bindable(),
+		nameless = false,
+		onTitled,
 		slidesCount,
 		images,
 		cover = $bindable(),
+		guess,
 		blocked,
-		fix,
 		publishError,
+		fix,
 		progress = undefined,
 		author = $bindable(''),
 		lang = $bindable(''),
@@ -36,16 +46,22 @@
 		onSubmit
 	}: {
 		title: string;
+		/** It has no name yet, so there is a field for it */
+		nameless?: boolean;
+		/** Called when a name was typed */
+		onTitled?: () => void;
 		slidesCount: number;
 		/** The slide images, to pick the cover from */
 		images: Base64Media[];
 		/** null for no picture */
 		cover?: Base64Media | null;
-		/** Why the quiz can't be published as it is: problems to fix in the editor, one per line */
-		blocked?: string[];
-		/** Where to fix the problem, in the quiz or in publishing it, when there is one place to go */
-		fix?: { label: string; href: string };
+		/** The language the quiz seems to be in */
+		guess?: string;
+		/** Why the quiz can't be published as it is, one per line, and where to go about it */
+		blocked?: { messages: string[]; fix?: { label: string; href: string }; quiz?: InTheWay };
+		/** What went wrong while publishing, and where to go about that */
 		publishError?: string;
+		fix?: { label: string; href: string };
 		/** Set while publishing: what to say, and how far along it is when that can be counted. */
 		progress?: { label: string; value: number | undefined };
 		author?: string;
@@ -69,6 +85,7 @@
 	let tried = $state(false);
 
 	let missing = $derived({
+		title: isUntitled(title),
 		subject: subjects.length === 0,
 		author: author.trim().length === 0,
 		agreement: !agreed
@@ -81,7 +98,9 @@
 
 	function submit() {
 		tried = true;
-		const first = (['subject', 'author', 'agreement'] as const).find((field) => missing[field]);
+		const first = (['title', 'subject', 'author', 'agreement'] as const).find(
+			(field) => missing[field]
+		);
 		if (first) {
 			form?.querySelector<HTMLElement>(`[data-field=${first}] :is(input, button)`)?.focus();
 			return;
@@ -130,7 +149,7 @@
 	<section class="preview" aria-label={m.how_it_appears()}>
 		<div class="tile-frame">
 			<LibraryTile
-				{title}
+				title={title.trim() || m.untitled()}
 				image={cover ? { src: cover.Image.Base64.data, alt: cover.Image.Base64.alt } : undefined}
 				{slidesCount}
 				community
@@ -141,7 +160,45 @@
 	</section>
 
 	<div class="card">
+		{#if blocked}
+			<div class="blocked" role="status">
+				<div class="reasons">
+					<strong>{m.cannot_publish()}</strong>
+					{#each blocked.messages as message, i (i)}
+						<p>{message}</p>
+					{/each}
+				</div>
+				{#if blocked.fix}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- passed resolved -->
+					<a class="fix" href={blocked.fix.href}>{blocked.fix.label}</a>
+				{/if}
+				{#if blocked.quiz}
+					<QuizInTheWay quiz={blocked.quiz} />
+				{/if}
+			</div>
+		{/if}
 		<div class="fields">
+			{#if nameless}
+				<div class={['field whole', { invalid: tried && missing.title }]} data-field="title">
+					<label class="name" for="publish-title">{m.fuiz_title()}</label>
+					<input
+						id="publish-title"
+						class="text-box"
+						type="text"
+						dir="auto"
+						maxlength={limits.fuiz.maxTitleLength}
+						aria-required="true"
+						aria-invalid={tried && missing.title}
+						aria-describedby={tried && missing.title ? 'publish-title-help' : undefined}
+						{@attach fitting(limits.fuiz.maxTitleLength)}
+						bind:value={title}
+						onchange={onTitled}
+					/>
+					{#if tried && missing.title}
+						<p id="publish-title-help" class="problem">{m.need_title()}</p>
+					{/if}
+				</div>
+			{/if}
 			<div class={['field', { invalid: tried && missing.subject }]} data-field="subject">
 				<span class="name">{m.subject()}</span>
 				{@render picker(
@@ -184,6 +241,13 @@
 			<div class="field">
 				<span class="name">{m.language()}</span>
 				<ContentLanguageSelect bind:value={lang} id="publish-language" />
+				{#if isOtherLanguage(lang, guess)}
+					<p class="help">
+						<button type="button" class="guess" onclick={() => (lang = guess)}>
+							{m.looks_like_language({ language: localizedLanguageName(guess, getLocale()) })}
+						</button>
+					</p>
+				{/if}
 			</div>
 		</div>
 
@@ -214,12 +278,12 @@
 				</span>
 			</div>
 			{#if tried && missing.agreement}
-				<p class="problem" role="alert">{m.need_agreement()}</p>
+				<p class="problem unconfirmed" role="alert">{m.need_agreement()}</p>
 			{/if}
 		</section>
 
-		{#if blocked ?? publishError}
-			<ErrorMessage errorMessage={blocked ?? publishError ?? ''} {fix} />
+		{#if publishError}
+			<ErrorMessage errorMessage={publishError} {fix} />
 		{/if}
 		<div class="submit">
 			<div class="button">
@@ -270,11 +334,42 @@
 		overflow: hidden;
 	}
 
+	/* Nothing beside it whose title it would have to match */
+	.tile-frame :global(.title) {
+		min-height: 0;
+	}
+
 	.card {
 		display: flex;
 		flex-direction: column;
 		gap: 1.8em;
 		padding: 1.6em;
+	}
+
+	.blocked {
+		--picture: 6.5em;
+		display: flex;
+		flex-direction: column;
+		align-items: start;
+		gap: 0.7em;
+		padding: 1em 1.1em;
+		border-radius: 0.7em;
+		background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+		line-height: 1.45;
+	}
+
+	.reasons {
+		display: grid;
+		gap: 0.25em;
+	}
+
+	.reasons p {
+		margin: 0;
+	}
+
+	.fix {
+		color: inherit;
+		font-weight: 700;
 	}
 
 	.fields {
@@ -326,7 +421,11 @@
 		}
 	}
 
-	#publish-author {
+	.whole {
+		grid-column: 1 / -1;
+	}
+
+	.field > input {
 		box-sizing: border-box;
 		width: 100%;
 		padding: 0.35em 0.6em;
@@ -352,6 +451,36 @@
 
 	.problem {
 		color: var(--danger);
+	}
+
+	/* Under the words rather than the box, and closer to them than to the button */
+	.unconfirmed {
+		margin-top: -0.6em;
+		/* the box and its gap, in this smaller type */
+		padding-inline-start: calc(1.85em / 0.85);
+	}
+
+	.guess {
+		appearance: none;
+		padding: 0;
+		border: none;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: start;
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+		cursor: pointer;
+	}
+
+	.guess:hover {
+		color: var(--on-surface);
+	}
+
+	.guess:focus-visible {
+		outline: 2px solid var(--on-surface);
+		outline-offset: 2px;
+		border-radius: 0.2em;
 	}
 
 	.rules {
@@ -481,6 +610,16 @@
 
 		.tile-frame :global(.media) {
 			aspect-ratio: 3 / 2;
+		}
+
+		/* Beside the picture there is room for a longer title */
+		.tile-frame :global(.title) {
+			-webkit-line-clamp: 3;
+			line-clamp: 3;
+		}
+
+		.tile-frame :global(.meta:not(:has(*))) {
+			display: none;
 		}
 
 		.tile-frame :global(.community),

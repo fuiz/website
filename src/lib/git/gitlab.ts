@@ -149,6 +149,13 @@ export class GitLabClient extends BaseGitClient {
 		};
 	}
 
+	async getOwnOpenPullRequests(): Promise<{ title: string; url: string }[]> {
+		const requests = await this.request<{ title: string; web_url: string }[]>(
+			`/projects/${this.projectPath}/merge_requests?state=opened&scope=created_by_me&per_page=100`
+		);
+		return requests.map(({ title, web_url }) => ({ title, url: web_url }));
+	}
+
 	async getFileContent(
 		path: string,
 		ref: string = 'main'

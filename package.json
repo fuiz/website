@@ -53,6 +53,7 @@
 		"@fontsource/fira-math": "^6.0.1",
 		"@fontsource/poppins": "^5.3.0",
 		"@oddbird/popover-polyfill": "^0.7.1",
+		"franc-min": "6.2.0",
 		"interestfor": "^1.0.8",
 		"jszip": "^3.10.1",
 		"object-hash": "^3.0.0",

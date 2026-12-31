@@ -72,7 +72,7 @@
 				<img src={image.Image.Base64.data} alt={image.Image.Base64.alt} {@attach fitTransparent} />
 			</button>
 		{/each}
-		<label class="choice upload" title={m.upload_image()}>
+		<label class={['choice upload', { only: choices.length === 0 }]} title={m.upload_image()}>
 			<input
 				type="file"
 				accept="image/png, image/jpeg, image/gif, image/webp, image/avif"
@@ -84,6 +84,7 @@
 				}}
 			/>
 			<AddPhotoAlternateOutline height="1.4em" width="1.4em" />
+			{#if choices.length === 0}<span aria-hidden="true">{m.upload_image()}</span>{/if}
 		</label>
 	</div>
 	{#if formatError}
@@ -157,6 +158,17 @@
 	.upload {
 		display: grid;
 		place-items: center;
+	}
+
+	/* With nothing to pick from, one that says what it does */
+	.only {
+		grid-column: 1 / -1;
+		grid-auto-flow: column;
+		justify-content: center;
+		gap: 0.5em;
+		aspect-ratio: auto;
+		padding: 0.7em;
+		font-weight: 600;
 	}
 
 	.upload:hover {
