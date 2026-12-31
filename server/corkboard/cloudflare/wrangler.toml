@@ -1,6 +1,14 @@
 name = "corkboard-cloudflare"
 main = "build/worker/shim.mjs"
 compatibility_date = "2024-11-17"
+workers_dev = false
+preview_urls = false
+routes = [
+    { pattern = "fuiz.org/api/images/*", zone_name = "fuiz.org" },
+    # The website's own server asks here, as a Worker can't reach another at its own address.
+    # Pages opened before the one above still use it too, and so does the status page.
+    { pattern = "corkboard.fuiz.org", zone_name = "fuiz.org", custom_domain = true },
+]
 
 kv_namespaces = [
     { binding = "IMAGES", id = "17bb70c345e54133b0a33164054607f7" },

@@ -333,7 +333,7 @@ impl DurableObject for Game {
     async fn fetch(&self, mut req: Request) -> Result<Response> {
         self.load_state().await;
 
-        if req.url()?.path().starts_with("/add") {
+        if req.url()?.path() == "/add" {
             let game_request = req.json::<GameRequest>().await?;
 
             let host_id = watcher::Id::from_rng(&mut SecureRng);
@@ -360,7 +360,7 @@ impl DurableObject for Game {
             return Response::ok(host_id.to_string());
         }
 
-        if req.url()?.path().starts_with("/alive") {
+        if req.url()?.path() == "/alive" {
             let Some(game) = self.borrow_game() else {
                 return Response::ok("false");
             };
@@ -492,6 +492,8 @@ impl DurableObject for Game {
     }
 
     async fn websocket_close(&self, ws: WebSocket, _code: usize, _reason: String, _was_clean: bool) -> Result<()> {
+        // Until this is said as well, whoever closed it is left waiting
+        let _ = ws.close(None, None::<String>);
         self.disconnected(&ws).await
     }
 
