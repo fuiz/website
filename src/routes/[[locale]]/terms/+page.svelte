@@ -15,13 +15,14 @@
 	<!-- Only in English, whatever the language of the page. -->
 	<article lang="en" dir="ltr">
 		<h1>Terms of Service</h1>
-		<p class="updated">Last updated: May 25, 2026</p>
+		<p class="updated">Last updated: December 30, 2026</p>
 
 		<p>
 			These Terms of Service ("Terms") govern your use of Fuiz (<Anchor href="https://fuiz.org"
 				>fuiz.org</Anchor
 			>), an open-source learning platform operated by
-			<Anchor href="https://beyondexpiry.org/">Beyond Expiry</Anchor>. By accessing or using Fuiz,
+			<Anchor href="https://beyondexpiry.org/">Beyond Expiry</Anchor> (Beyond Expiry Foundation
+			Ltd). By accessing or using Fuiz,
 			you agree to be bound by these Terms.
 		</p>
 
@@ -66,14 +67,22 @@
 		<h2 id="section-4">4. User-Generated Content</h2>
 		<p>
 			You retain ownership of any quiz content you create. By publishing a quiz to the public
-			library, you grant Fuiz a non-exclusive, worldwide, royalty-free license to host, display,
-			and distribute that content through the platform. You may request removal of your published
-			content at any time by contacting us.
+			library, you grant Beyond Expiry a non-exclusive, worldwide, royalty-free license to host,
+			display, and distribute that content through the platform. You may request removal of your
+			published content at any time by contacting us. Once removed, it no longer appears in the
+			library, but it may remain in the public history of the library on GitLab and in copies that
+			other people have made.
 		</p>
 		<p>
 			You are solely responsible for the content you create and publish. Content submitted to the
 			public library is subject to review by moderators, who may remove content that violates these
 			Terms or is otherwise inappropriate.
+		</p>
+
+		<p>
+			If something on Fuiz infringes your copyright, email
+			<Anchor href="mailto:info@fuiz.org">info@fuiz.org</Anchor> with the link, the work it copies,
+			and how to reach you. We remove content that infringes.
 		</p>
 
 		<h2 id="section-5">5. Third-Party Services</h2>
@@ -94,6 +103,18 @@
 			<li>
 				<strong>Cloudflare</strong>: Infrastructure provider. Subject to
 				<Anchor href="https://www.cloudflare.com/terms/">Cloudflare's Terms of Service</Anchor>.
+			</li>
+			<li>
+				<strong>Openverse and Wikimedia Commons</strong>: Used to search for free pictures. Subject
+				to
+				<Anchor href="https://docs.openverse.org/terms_of_service.html"
+					>Openverse's Terms of Service</Anchor
+				>
+				and
+				<Anchor href="https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use"
+					>Wikimedia's Terms of Use</Anchor
+				>. We only show pictures listed as free of copyright, but we do not check that each listing
+				is correct.
 			</li>
 		</ul>
 
@@ -147,8 +168,9 @@
 
 		<h2 id="section-12">12. Governing Law</h2>
 		<p>
-			These Terms shall be governed by and construed in accordance with applicable law, without
-			regard to conflict of law principles.
+			These Terms are governed by the laws of Massachusetts, USA, and disputes go to the courts
+			there. If you are a consumer who lives elsewhere, you keep any protection of your own
+			country's law that cannot be waived.
 		</p>
 
 		<h2 id="section-13">13. Contact</h2>

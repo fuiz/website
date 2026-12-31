@@ -23,6 +23,10 @@
 			<Anchor href="https://beyondexpiry.org/">Beyond Expiry</Anchor>. This policy describes what
 			data we collect, how we use it, and your rights regarding that data.
 		</p>
+		<p>
+			Beyond Expiry Foundation Ltd, a nonprofit in Massachusetts, USA, is responsible for the data
+			described here. See <Anchor href="#section-8">Section 8</Anchor> for how to reach us.
+		</p>
 
 		<h2 id="section-1">1. Data We Collect</h2>
 
@@ -31,18 +35,43 @@
 			When you host or play a quiz, we process player nicknames, answers, and scores in real time
 			over WebSocket connections. Game state (including the quiz content, nicknames, answers, and
 			scores) is held in transient Cloudflare Durable Object storage for the duration of the
-			session and is automatically deleted within one hour after the game ends. Short-lived game
-			ID mappings used to route players to a session are retained for up to 24 hours after the
-			game is created, after which they expire. We do not permanently store any player activity or
-			game session data.
+			session and is automatically deleted within one hour after the game ends. A game that is never
+			finished is deleted about one hour after everyone has left it.
+		</p>
+		<p>
+			A game code works for up to 24 hours after the game is created. The record behind it (the
+			code, an internal identifier, and the time the game was created) is then deleted, usually
+			within an hour.
+		</p>
+		<p>
+			We keep a total count of games and of players. It contains nothing about who played or what
+			they answered. We do not permanently store any other game session data.
 		</p>
 
-		<h3 id="section-1.2">1.2 Quiz Content</h3>
+		<h3 id="section-1.2">1.2 Quiz Content and Reports</h3>
 		<p>
-			Quizzes you create are stored locally in your browser using IndexedDB. We do not
-			permanently store this data on our servers. Your quiz content is transmitted to our game
-			server only when you start hosting a session (see <Anchor href="#section-1.1">Section 1.1</Anchor>), or when you choose to
-			publish it to the public library or back it up to Google Drive.
+			Quizzes you create are stored locally in your browser using IndexedDB. A quiz is sent to our
+			servers only when you:
+		</p>
+		<ul>
+			<li><strong>Host a game</strong> (see <Anchor href="#section-1.1">Section 1.1</Anchor>).</li>
+			<li>
+				<strong>Share it with a link</strong>: We store a copy of the quiz for 30 days. Anyone who
+				has the link can open it.
+			</li>
+			<li>
+				<strong>Publish it</strong> to the public library (see
+				<Anchor href="#section-1.6">Section 1.6</Anchor>).
+			</li>
+			<li>
+				<strong>Back it up to Google Drive</strong>: It passes through our server to your Google
+				Drive. We do not store a copy.
+			</li>
+		</ul>
+		<p>
+			After a game, the host can save a report, which contains the players' nicknames, answers, and
+			scores. Reports are stored in the host's browser until the host deletes them. If the host
+			backs up to Google Drive, reports are included. We do not store reports on our servers.
 		</p>
 
 		<h3 id="section-1.3">1.3 Authentication</h3>
@@ -51,14 +80,19 @@
 		</p>
 		<ul>
 			<li>
-				<strong>GitLab OAuth</strong> (for publishing to the quiz library): We receive your GitLab
-				username, display name, email address, and avatar URL. OAuth tokens are stored in
-				HTTP-only, secure cookies on your browser with a one-year expiry.
+				<strong>GitLab OAuth</strong> (for publishing to the quiz library): GitLab asks you to give
+				Fuiz full read and write access to your account through its API. We use it only to
+				read your username and display name, and to submit your quiz as described in
+				<Anchor href="#section-1.6">Section 1.6</Anchor>. GitLab also sends us your email address
+				and avatar URL, which we do not use. We do not store your account details or your OAuth
+				token on our servers. The token is stored in an HTTP-only, secure cookie on your browser
+				with a one-year expiry.
 			</li>
 			<li>
 				<strong>Google OAuth</strong> (for Google Drive backup): We receive an access token scoped
 				to your Google Drive app data folder only. Tokens are stored in HTTP-only, secure cookies
-				on your browser with a one-year expiry. We do not access any other Google account data.
+				on your browser with a one-year expiry, and not on our servers. We do not access any other
+				Google account data.
 			</li>
 		</ul>
 		<p>
@@ -74,8 +108,11 @@
 				integration (HTTP-only, secure, one-year expiry).
 			</li>
 			<li>
-				<strong>Session cookies</strong>: Short-lived CSRF protection tokens for OAuth flows
-				(ten-minute expiry).
+				<strong>Login cookies</strong>: Protect you while you log in to GitLab or Google, and
+				remember which page to return you to (ten-minute expiry).
+			</li>
+			<li>
+				<strong>Language cookie</strong>: Remembers the language you chose (400-day expiry).
 			</li>
 		</ul>
 		<p>
@@ -129,16 +166,25 @@
 			<li>Keywords automatically generated from your slide titles (see <Anchor href="#section-1.8">Section 1.8</Anchor>).</li>
 		</ul>
 		<p>
+			While you submit a quiz, our server holds a temporary copy of the submission for up to ten
+			minutes.
+		</p>
+		<p>
 			Once a submission is merged into the library, the quiz and its metadata are also synced into
 			our database so that the website can list and serve it. The database additionally stores
 			aggregate play and view counts per quiz.
+		</p>
+		<p>
+			If a published quiz is removed, it no longer appears in the library. It may remain in the
+			public history of the repository on GitLab, in the copy in your own GitLab account, and in
+			copies that other people have made.
 		</p>
 
 		<h3 id="section-1.7">1.7 Images</h3>
 		<p>
 			Images uploaded for use in quizzes are processed by our image service for format conversion
-			and caching. Uploaded images are stored for up to 24 hours and are not associated with any
-			user identity.
+			and caching. Uploaded images are stored for up to 24 hours, unless they are part of a quiz
+			you shared with a link or published, and are not associated with any user identity.
 		</p>
 		<p>
 			When you search for a picture in the quiz editor, our server sends your search words to
@@ -158,9 +204,19 @@
 			alongside the quiz in the public library.
 		</p>
 
-		<h2 id="section-2">2. Data We Do Not Collect</h2>
+		<h3 id="section-1.9">1.9 Why We Use This Data</h3>
+		<p>
+			We use data only to provide the features you use, and to keep Fuiz working. Where European
+			data protection law applies, our legal basis is providing the service you asked for and our
+			legitimate interest in running Fuiz.
+		</p>
+
+		<h2 id="section-2">2. Data We Do Not Keep</h2>
 		<ul>
-			<li>IP addresses</li>
+			<li>
+				IP addresses: we do not log or store them. Cloudflare, our host, sees them as any host does
+				(see <Anchor href="#section-3">Section 3</Anchor>).
+			</li>
 			<li>Device fingerprints or identifiers</li>
 			<li>Location or geolocation data</li>
 			<li>Browsing history or behavior analytics</li>
@@ -177,6 +233,13 @@
 			for details on their data handling practices.
 		</p>
 		<p>
+			We run Fuiz from the United States, and Cloudflare processes data for us in data centers
+			around the world. Its
+			<Anchor href="https://www.cloudflare.com/cloudflare-customer-dpa/"
+				>Data Processing Addendum</Anchor
+			> covers how it protects that data, including when it leaves Europe.
+		</p>
+		<p>
 			Self-hosted instances of Fuiz operate entirely on the host's own infrastructure and are not
 			subject to this policy.
 		</p>
@@ -185,22 +248,28 @@
 		<ul>
 			<li>
 				<strong>Game session data</strong>: Deleted automatically within one hour after the game
-				ends; game ID lookup mappings expire within 24 hours of game creation.
+				ends, or about one hour after everyone has left an unfinished game. Game codes stop working
+				within 24 hours of game creation and are deleted soon after.
 			</li>
 			<li>
-				<strong>Uploaded images</strong>: Automatically deleted within 24 hours of upload.
+				<strong>Quizzes shared with a link</strong>: Automatically deleted after 30 days.
+			</li>
+			<li>
+				<strong>Uploaded images</strong>: Automatically deleted within 24 hours of upload, unless
+				they are part of a shared or published quiz.
 			</li>
 			<li>
 				<strong>Authentication tokens</strong>: Stored in browser cookies for up to one year, or
 				until you log out or clear your cookies.
 			</li>
 			<li>
-				<strong>Locally stored quizzes</strong>: Persist in your browser's IndexedDB until you
-				delete them.
+				<strong>Locally stored quizzes and reports</strong>: Persist in your browser's IndexedDB
+				until you delete them.
 			</li>
 			<li>
 				<strong>Published quiz content</strong>: Retained in the public library indefinitely, or
-				until removed by the author or a moderator.
+				until removed by a moderator, including at the author's request. Copies may remain (see
+				<Anchor href="#section-1.6">Section 1.6</Anchor>).
 			</li>
 		</ul>
 
@@ -208,25 +277,47 @@
 		<p>You can at any time:</p>
 		<ul>
 			<li>Log out of GitLab or Google Drive to remove authentication cookies.</li>
-			<li>Clear your browser's cookies and local storage to remove all client-side data.</li>
+			<li>
+				Withdraw the access you gave Fuiz, in the settings of your
+				<Anchor href="https://gitlab.com/-/user_settings/applications">GitLab</Anchor> or
+				<Anchor href="https://myaccount.google.com/connections">Google</Anchor> account.
+			</li>
+			<li>
+				Clear the data that your browser keeps for Fuiz. This also deletes your quizzes and reports
+				from that browser.
+			</li>
 			<li>
 				Request removal of a published quiz by contacting us at
 				<Anchor href="mailto:info@fuiz.org">info@fuiz.org</Anchor>.
 			</li>
 		</ul>
+		<p>
+			The law where you live may also give you rights to see, correct, or delete your data, or to
+			object to how we use it. To use them, write to us at
+			<Anchor href="mailto:info@fuiz.org">info@fuiz.org</Anchor>. Most game data is gone within an
+			hour and is not tied to an account, so there is often nothing left to find. You can also
+			complain to your data protection authority.
+		</p>
 
 		<h2 id="section-6">6. Children's Privacy</h2>
 		<p>
-			Fuiz does not knowingly collect personal information from children. Since we do not require
-			accounts or collect identifying information during gameplay, children can participate in
-			quizzes without providing personal data.
+			Players of any age can join a game without an account. We do not ask for their age, email
+			address, or any other contact details. Players do type a nickname and answers, which the host
+			and others in the game can see, and these can contain personal information if a player puts
+			it there. A nickname does not have to be a real name, and a host can have Fuiz give out
+			random names instead.
+		</p>
+		<p>
+			We delete nicknames and answers as described in
+			<Anchor href="#section-1.1">Section 1.1</Anchor>. The host may keep a report on their own
+			device or in their own Google Drive. We never use what players type for advertising or
+			profiles, and we do not sell it. Parents and schools can write to us at
+			<Anchor href="mailto:info@fuiz.org">info@fuiz.org</Anchor>.
 		</p>
 
 		<h2 id="section-7">7. Changes to This Policy</h2>
 		<p>
-			We may update this policy from time to time. Changes will be posted on this page with an
-			updated date. Continued use of Fuiz after changes constitutes acceptance of the revised
-			policy.
+			We may update this policy from time to time. We post changes on this page and update the date.
 		</p>
 
 		<h2 id="section-8">8. Contact</h2>
@@ -234,6 +325,7 @@
 			If you have any questions about this privacy policy, contact us at
 			<Anchor href="mailto:info@fuiz.org">info@fuiz.org</Anchor>.
 		</p>
+		<p>Beyond Expiry Foundation Ltd, 234 Pearl St, Cambridge, MA 02139-4511, USA</p>
 	</article>
 </TypicalPage>
 
