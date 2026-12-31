@@ -1,5 +1,5 @@
 # Stage 1: Build
-# Keep the version the same as in .gitlab-ci.yml
+# Keep the version the same as in the .gitlab-ci.yml of the whole repository
 FROM rust:1.101.0-trixie AS builder
 
 WORKDIR /app
