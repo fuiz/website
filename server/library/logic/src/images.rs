@@ -26,7 +26,7 @@ pub fn key(id: &str, file: &str) -> Option<String> {
 /// at this address never does.
 pub(crate) fn address(id: &str, file: &str, version: Option<&str>) -> String {
     let version = version.map(|version| form_urlencoded::byte_serialize(version.as_bytes()).collect::<String>());
-    let version = version.map(|version| format!("?v={version}")).unwrap_or_default();
+    let version = version.map_or_default(|version| format!("?v={version}"));
     format!("/api/library/image/{id}/{file}{version}")
 }
 
