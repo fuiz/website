@@ -355,8 +355,6 @@ deploy-library-cloudflare:
         value=$(printenv $name) || { echo "$name is missing" >&2; exit 1; }
         echo "$name=$value"
       done > /tmp/secrets.env
-    # The website did this before, and a queue only takes one. TODO: remove once this ran.
-    - bunx wrangler@$WRANGLER_VERSION queues consumer worker remove fuiz-library-sync fuiz || true
     - bunx wrangler@$WRANGLER_VERSION deploy --secrets-file /tmp/secrets.env
   after_script:
     - rm -f /tmp/secrets.env
