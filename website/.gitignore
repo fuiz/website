@@ -26,6 +26,9 @@ vite.config.ts.timestamp-*
 # Paraglide
 src/lib/paraglide
 src/paraglide
+# Also in project.inlang/.gitignore, which Biome doesn't read
+project.inlang/.meta.json
+project.inlang/cache
 
 # Local demo route
 src/routes/\[\[locale\]\]/demo
