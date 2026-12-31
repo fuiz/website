@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
 	import { env } from '$env/dynamic/public';
+	import { askToKeep, isApp } from '$lib/browserStorage';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import { noteOwnQuizzes } from '$lib/landing/ownQuizzes';
 	import { captureList, type ListPlace, returnTo } from '$lib/listPlace';
+	import { keepOffline } from '$lib/offline/register';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import {
@@ -161,21 +163,32 @@
 		}
 	}
 
-	$effect(() => {
+	/** Also once there is a connection again, for what was changed without it */
+	function load() {
 		loadGallery().catch((error) => {
 			console.error('Failed to read the quizzes', error);
 			if (!isGallery(status)) status = 'blocked';
 		});
-	});
+	}
+
+	$effect(load);
 
 	$effect(() => {
 		if (isGallery(status)) noteOwnQuizzes(status.creations.length);
+	});
+
+	// Not before there is something to keep
+	let hasQuizzes = $derived(isGallery(status) && status.creations.length > 0);
+	$effect(() => {
+		if (hasQuizzes) askToKeep();
+		if (hasQuizzes || isApp()) keepOffline();
 	});
 
 	const title = m.create_title();
 	const description = m.create_desc();
 </script>
 
+<svelte:window ononline={load} />
 <svelte:document onvisibilitychange={catchUp} />
 
 <svelte:head>

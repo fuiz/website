@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { online } from 'svelte/reactivity/window';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { limits, type ShareResult } from '$lib/clientOnly';
@@ -87,6 +88,9 @@
 
 	/** The first few problems are enough to go on with, and the next follow as those are solved. */
 	const FEW = 5;
+	/** Without a connection there are no games and no links; the note about saving says so */
+	let isOffline = $derived(online.current === false);
+
 	let shown = $derived(problems.length > FEW + 1 ? problems.slice(0, FEW) : problems);
 </script>
 
@@ -138,6 +142,7 @@
 		{#if showPublish}
 			<IconButton
 				alt={m.publish_title()}
+				disabled={isOffline}
 				padding="0.4em"
 				onclick={() => goto(resolve(localizeHref('/publish?id=' + id)))}
 			>
@@ -146,7 +151,7 @@
 		{/if}
 		{#if showShare}
 			<div bind:this={shareWrapper} aria-busy={sharing}>
-				<IconButton alt={m.share()} padding="0.4em" onclick={share}>
+				<IconButton alt={m.share()} padding="0.4em" disabled={isOffline} onclick={share}>
 					{#if sharing}
 						<span class="spinner"><LoadingCircle borderWidth={2} /></span>
 					{:else}
@@ -163,6 +168,7 @@
 			<!-- With problems it looks out of use, but a press still tells what they are. -->
 			<FancyButton
 				muted={problems.length > 0}
+				disabled={isOffline && problems.length === 0}
 				interestfor={problems.length > 0 ? 'error-popover' : undefined}
 				onclick={() => {
 					if (problems.length > 0) problemList?.showPopover();

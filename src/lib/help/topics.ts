@@ -3,6 +3,7 @@ import Picture from '~icons/ui/add-picture';
 import Bars from '~icons/ui/bars';
 import Books from '~icons/ui/books';
 import Browser from '~icons/ui/browser';
+import Download from '~icons/ui/download';
 import Pencil from '~icons/ui/drawing-pencil';
 import Dumbbell from '~icons/ui/dumbbell';
 import Gear from '~icons/ui/gear';
@@ -119,6 +120,10 @@ export const topics: { name: string; topics: Topic[] }[] = [
 			{
 				slug: 'accessibility',
 				icon: OpenArms
+			},
+			{
+				slug: 'app',
+				icon: Download
 			},
 			{
 				slug: 'problems',

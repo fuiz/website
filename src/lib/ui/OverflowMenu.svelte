@@ -10,6 +10,7 @@
 		hint?: string;
 		/** Destructive items sort last and sit below a rule, in the error colour. */
 		danger?: boolean;
+		disabled?: boolean;
 		onclick: () => void;
 	};
 
@@ -77,6 +78,7 @@
 			icon={item.icon}
 			hint={item.hint}
 			danger={item.danger}
+			disabled={item.disabled}
 			onclick={() => {
 				popoverEl?.hidePopover();
 				item.onclick();

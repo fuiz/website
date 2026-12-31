@@ -79,6 +79,14 @@
 
 	glideBetweenPages();
 
+	// Else Chrome on Android offers the app over the page, also to a class that is joining a game.
+	// It stays in the browser's menu, and the help says so.
+	$effect(() => {
+		const keepBack = (event: Event) => event.preventDefault();
+		window.addEventListener('beforeinstallprompt', keepBack);
+		return () => window.removeEventListener('beforeinstallprompt', keepBack);
+	});
+
 	if (browser) fillInForOlderBrowsers();
 
 	// Only for browsers from before 2024

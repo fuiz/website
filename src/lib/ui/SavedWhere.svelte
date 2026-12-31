@@ -1,5 +1,8 @@
 <script lang="ts">
+	import { online } from 'svelte/reactivity/window';
+	import { onlyHere } from '$lib/browserStorage';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
+	import HelpLink from '$lib/help/HelpLink.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Database } from '$lib/storage';
 	import Browser from '~icons/ui/browser';
@@ -39,8 +42,15 @@
 	let logoutDialog = $state<ConfirmationDialog>();
 </script>
 
-<div class={['saved', { asking }]} role={syncFailed ? 'alert' : undefined}>
-	{#if asking}
+<div class={['saved', { asking: asking && online.current !== false }]} role={syncFailed && online.current !== false ? 'alert' : undefined}>
+	{#if online.current === false}
+		<!-- Whether there is a backup can't be asked now -->
+		<span class="icon" aria-hidden="true"><CloudOff /></span>
+		<p>
+			<strong>{m.offline()}</strong>
+			<span class="detail matters">{m.offline_quizzes()}</span>
+		</p>
+	{:else if asking}
 		<!-- Only its place -->
 	{:else if backup}
 		<span class={['icon', { failed: syncFailed, syncing }]} aria-hidden="true">
@@ -68,10 +78,16 @@
 			<button type="button" class="log-out" onclick={() => logoutDialog?.open()}>{m.log_out()}</button>
 		{/if}
 	{:else}
+		{const { title, detail, matters, canBeDeleted } = $derived(onlyHere())}
 		<span class="icon" aria-hidden="true"><Browser /></span>
 		<p>
-			<strong>{m.saved_in_browser()}</strong>
-			<span class="detail">{m.saved_in_browser_detail()}</span>
+			<strong>{title}</strong>
+			<span class={['detail', { matters }]}>
+				{detail}
+				{#if canBeDeleted}
+					<HelpLink to="/help/saving#when-safari-deletes-your-quizzes">{m.why_deleted()}</HelpLink>
+				{/if}
+			</span>
 		</p>
 		{#if provider}
 			<div class="action">
@@ -196,7 +212,7 @@
 		}
 
 		/* What it comes down to has to do, or it would push the quizzes off the screen */
-		.detail {
+		.detail:not(.matters) {
 			display: none;
 		}
 

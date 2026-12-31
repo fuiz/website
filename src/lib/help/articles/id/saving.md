@@ -1,6 +1,6 @@
 title: Tempat kuis Anda disimpan
 description: Di mana Fuiz menyimpan kuis Anda, dan cara membukanya di perangkat lain.
-words: simpan menyimpan tersimpan akun login masuk hilang lenyap kembalikan memulihkan pulihkan sinkron sinkronisasi cloud backup cadangan drive perangkat komputer hp ponsel penyimpanan hapus
+words: simpan menyimpan tersimpan akun login masuk hilang lenyap kembalikan memulihkan pulihkan sinkron sinkronisasi cloud backup cadangan drive perangkat komputer hp ponsel penyimpanan hapus safari 30
 
 ## Browser yang menyimpan kuis Anda {#which-browser-has-your-quizzes}
 
@@ -15,6 +15,14 @@ Di [{your_quizzes}](/create), tekan **{backup_to provider="Google Drive"}**. Fui
 Untuk mendapatkan kuis Anda di perangkat lain, tekan tombol yang sama di sana. Jika Anda mengubah satu kuis di dua perangkat secara bersamaan, kedua versinya disimpan.
 
 Fuiz tidak bisa melihat file Anda yang lain. Cadangannya tersembunyi, jadi tidak muncul di antara file Anda di Google Drive.
+
+## Kapan Safari menghapus kuis Anda {#when-safari-deletes-your-quizzes}
+
+Safari menghapus kuis dan laporan Anda setelah 30 hari Anda tidak memakai Fuiz. Hanya hari saat Anda memakai Safari yang dihitung. Sebelum Safari 18, batasnya 7 hari. Browser lain di iPhone atau iPad bisa melakukan hal yang sama.
+
+Hitungan dimulai lagi setiap kali Anda membuka Fuiz dan menekan sesuatu. Cadangan di Google Drive tetap ada. Untuk mendapatkan kembali kuis Anda, tekan **{backup_to provider="Google Drive"}** lagi.
+
+Sekolah yang mengelola iPad atau Mac miliknya bisa mematikan hal ini. Caranya, tambahkan `fuiz.org` ke pengaturan `CrossSiteTrackingPreventionRelaxedDomains`.
 
 ## Unduh kuis {#download-a-quiz}
 

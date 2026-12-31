@@ -1,6 +1,6 @@
 title: Viktorinalarınız harada saxlanılır
 description: Fuiz viktorinalarınızı harada saxlayır və onları başqa cihazda necə açmaq olar.
-words: saxlamaq yadda saxlamaq hesab giriş daxil olmaq itdi itib yoxa çıxdı silindi tapmıram bərpa qaytarmaq sinxron sinxronlaşdırma bulud yedək yedəkləmə google drive cihaz kompüter telefon yaddaş silmək
+words: saxlamaq yadda saxlamaq hesab giriş daxil olmaq itdi itib yoxa çıxdı silindi tapmıram bərpa qaytarmaq sinxron sinxronlaşdırma bulud yedək yedəkləmə google drive cihaz kompüter telefon yaddaş silmək safari 30
 
 ## Viktorinalarınız hansı brauzerdədir {#which-browser-has-your-quizzes}
 
@@ -15,6 +15,14 @@ Brauzerin məlumatlarını təmizləsəniz, viktorinalarınız silinir. Gizli p�
 Viktorinalarınızı başqa cihazda açmaq üçün orada həmin düyməni basın. Viktorinanı eyni vaxtda iki cihazda dəyişsəniz, hər iki versiya saxlanılır.
 
 Fuiz digər fayllarınızı görə bilmir. Yedək gizlidir, ona görə Google Drive-dakı fayllarınızın arasında görünmür.
+
+## Safari viktorinalarınızı nə vaxt silir {#when-safari-deletes-your-quizzes}
+
+Fuiz-dən 30 gün istifadə etməsəniz, Safari viktorinalarınızı və hesabatlarınızı silir. Yalnız Safari-dən istifadə etdiyiniz günlər sayılır. Safari 18-dən əvvəl bu müddət 7 gündür. iPhone və ya iPad-dəki digər brauzerlər də eyni şeyi edə bilər.
+
+Fuiz-i açıb nəyisə basdığınız hər dəfə say yenidən başlayır. Google Drive-dakı yedək qalır. Viktorinalarınızı oradan qaytarmaq üçün **{backup_to provider="Google Drive"}** düyməsini yenidən basın.
+
+iPad və ya Mac-larını idarə edən məktəb bunu söndürə bilər. Bunun üçün `fuiz.org` ünvanını `CrossSiteTrackingPreventionRelaxedDomains` parametrinə əlavə edir.
 
 ## Viktorinanı yükləyin {#download-a-quiz}
 

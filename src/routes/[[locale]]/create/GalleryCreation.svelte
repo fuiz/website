@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { online } from 'svelte/reactivity/window';
 	import { resolve } from '$app/paths';
 	import type { ShareResult } from '$lib/clientOnly';
 	import { shortDate } from '$lib/dates';
@@ -64,10 +65,13 @@
 
 	let quizHref = $derived(resolve(localizeHref(`/quiz/${id}`)));
 
+	/** For what needs a connection while there is none */
+	let offline = $derived(online.current === false ? { disabled: true, hint: m.offline() } : {});
+
 	let items = $derived<OverflowItem[]>([
-		{ label: m.host(), icon: SlideshowOutlineSharp, onclick: onplay },
+		{ label: m.host(), icon: SlideshowOutlineSharp, onclick: onplay, ...offline },
 		...(showShare
-			? [{ label: m.share(), icon: Share, onclick: () => outcome?.during(onshare()) }]
+			? [{ label: m.share(), icon: Share, onclick: () => outcome?.during(onshare()), ...offline }]
 			: []),
 		{ label: m.download(), icon: Download, onclick: ondownload },
 		// Holding a quiz selects it too, but nothing on a touch screen says so

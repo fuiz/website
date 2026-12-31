@@ -68,6 +68,13 @@
 	});
 </script>
 
+<!-- Without a connection there was no asking for one -->
+<svelte:window
+	ononline={async () => {
+		if (typeof status !== 'string' && !status.db.remote) await findBackup(await data.quiz.read);
+	}}
+/>
+
 <PageHead title={typeof status === 'string' ? m.edit() : status.config.title || m.edit()} />
 
 {#if status === 'loading'}

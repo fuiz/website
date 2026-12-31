@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { online } from 'svelte/reactivity/window';
 	import { afterNavigate, goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -108,15 +109,22 @@
 		outcome?.during(shareAndCopyURL(config));
 	}
 
+	/** Without a connection there are no games and no links */
+	let isOffline = $derived(online.current === false);
+
 	function menuItems(config: IdlessFullFuizConfig): OverflowItem[] {
+		const offline = isOffline ? { disabled: true, hint: m.offline() } : {};
 		return [
-			...(data.showShare ? [{ label: m.share(), icon: Share, onclick: () => share(config) }] : []),
+			...(data.showShare
+				? [{ label: m.share(), icon: Share, onclick: () => share(config), ...offline }]
+				: []),
 			...(data.showPublish
 				? [
 						{
 							label: m.publish(),
 							icon: Publish,
-							onclick: () => goto(resolve(localizeHref(`/publish?id=${id}`)))
+							onclick: () => goto(resolve(localizeHref(`/publish?id=${id}`))),
+							...offline
 						}
 					]
 				: []),
@@ -184,11 +192,12 @@
 						</FancyButton>
 						<FancyButton
 							palette="secondary"
-							disabled={problems !== undefined}
+							disabled={problems !== undefined || isOffline}
 							onclick={() => goto(resolve(localizeHref(`/quiz/${id}/host`)))}
 						>
 							<span class="action"><Slideshow height="1.1em" width="1.1em" /> {m.host()}</span>
 						</FancyButton>
+						{#if isOffline}<p class="problem">{m.offline()}</p>{/if}
 						{#if problems === undefined && canPractice(fuiz.config)}
 							<QuietButton onclick={() => goto(resolve(localizeHref(`/quiz/${id}/practice`)))}>
 								<Dumbbell height="1.2em" width="1.2em" aria-hidden="true" /> {m.practice()}

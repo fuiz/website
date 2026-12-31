@@ -15,6 +15,9 @@ const config = {
 				: // the Worker's entry wraps the app (worker/index.ts), so the app is written elsewhere
 					cloudflareAdapter({ config: 'wrangler.adapter.toml' }),
 
+		// Only whoever has quizzes gets it: lib/offline/register.ts
+		serviceWorker: { register: false },
+
 		paths: {
 			relative: false
 		},

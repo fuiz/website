@@ -1,6 +1,6 @@
 title: Waar je quizzen worden opgeslagen
 description: Waar Fuiz je quizzen bewaart, en hoe je ze op een ander apparaat krijgt.
-words: opslaan bewaren opgeslagen account inloggen aanmelden kwijt weg verdwenen verloren verwijderd terughalen herstellen synchroniseren sync cloud backup back-up apparaat computer telefoon opslag
+words: opslaan bewaren opgeslagen account inloggen aanmelden kwijt weg verdwenen verloren verwijderd terughalen herstellen synchroniseren sync cloud backup back-up apparaat computer telefoon opslag safari 30
 
 ## Welke browser je quizzen heeft {#which-browser-has-your-quizzes}
 
@@ -15,6 +15,14 @@ Druk bij [{your_quizzes}](/create) op **{backup_to provider="Google Drive"}**. F
 Om je quizzen op een ander apparaat te krijgen, druk je daar op dezelfde knop. Als je een quiz op twee apparaten tegelijk wijzigt, blijven beide versies bewaard.
 
 Fuiz kan je andere bestanden niet zien. De back-up is verborgen en staat dus niet tussen je bestanden in Google Drive.
+
+## Wanneer Safari je quizzen verwijdert {#when-safari-deletes-your-quizzes}
+
+Safari verwijdert je quizzen en rapporten als je Fuiz 30 dagen niet gebruikt. Alleen de dagen waarop je Safari gebruikt tellen mee. Vóór Safari 18 is het 7 dagen. Andere browsers op een iPhone of iPad kunnen hetzelfde doen.
+
+Het tellen begint opnieuw elke keer dat je Fuiz opent en ergens op drukt. Een back-up op Google Drive blijft bewaard. Om je quizzen terug te halen, druk je opnieuw op **{backup_to provider="Google Drive"}**.
+
+Een school die haar iPads of Macs beheert, kan dit uitzetten. Ze voegt `fuiz.org` toe aan de instelling `CrossSiteTrackingPreventionRelaxedDomains`.
 
 ## Een quiz downloaden {#download-a-quiz}
 

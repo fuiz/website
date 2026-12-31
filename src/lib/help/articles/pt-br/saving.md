@@ -1,6 +1,6 @@
 title: Onde seus quizzes ficam salvos
 description: Onde o Fuiz guarda seus quizzes e como tê-los em outro dispositivo.
-words: salvar salvo guardar conta login entrar perdi perdido sumiu sumiram desapareceu recuperar restaurar sincronizar nuvem backup drive dispositivo computador celular armazenamento apagar
+words: salvar salvo guardar conta login entrar perdi perdido sumiu sumiram desapareceu recuperar restaurar sincronizar nuvem backup drive dispositivo computador celular armazenamento apagar safari 30
 
 ## Qual navegador tem seus quizzes {#which-browser-has-your-quizzes}
 
@@ -15,6 +15,14 @@ Em [{your_quizzes}](/create), toque em **{backup_to provider="Google Drive"}**. 
 Para ter seus quizzes em outro dispositivo, toque no mesmo botão nele. Se você alterar um quiz em dois dispositivos ao mesmo tempo, as duas versões são mantidas.
 
 O Fuiz não consegue ver seus outros arquivos. O backup é oculto, então não aparece entre os seus arquivos no Google Drive.
+
+## Quando o Safari apaga seus quizzes {#when-safari-deletes-your-quizzes}
+
+O Safari apaga seus quizzes e relatórios após 30 dias sem usar o Fuiz. Só contam os dias em que você usa o Safari. Antes do Safari 18, são 7 dias. Outros navegadores no iPhone ou iPad podem fazer o mesmo.
+
+A contagem recomeça sempre que você abre o Fuiz e toca em algo. Um backup no Google Drive continua lá. Para recuperar seus quizzes, toque de novo em **{backup_to provider="Google Drive"}**.
+
+Uma escola que gerencia seus iPads ou Macs pode desativar isso. Ela adiciona `fuiz.org` ao ajuste `CrossSiteTrackingPreventionRelaxedDomains`.
 
 ## Baixar um quiz {#download-a-quiz}
 

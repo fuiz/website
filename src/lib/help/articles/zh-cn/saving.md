@@ -1,6 +1,6 @@
 title: 问答保存在哪里
 description: Fuiz 把你的问答保存在哪里，以及如何在其他设备上使用它们。
-words: 存储 储存 账号 登录 注册 丢失 不见了 消失 找不到 找回 恢复 同步 云端 云盘 网盘 备份 换设备 电脑 手机 删除
+words: 存储 储存 账号 登录 注册 丢失 不见了 消失 找不到 找回 恢复 同步 云端 云盘 网盘 备份 换设备 电脑 手机 删除 safari 30
 
 ## 哪个浏览器中有你的问答 {#which-browser-has-your-quizzes}
 
@@ -15,6 +15,14 @@ words: 存储 储存 账号 登录 注册 丢失 不见了 消失 找不到 找�
 要在另一台设备上使用你的问答，在那台设备上点按同一个按钮。如果你同时在两台设备上修改同一个问答，两个版本都会保留。
 
 Fuiz 看不到你的其他文件。备份是隐藏的，所以不会出现在 Google Drive 的文件中。
+
+## Safari 何时删除你的问答 {#when-safari-deletes-your-quizzes}
+
+如果 30 天不使用 Fuiz，Safari 会删除你的问答和报告。只计算你使用 Safari 的日子。在 Safari 18 之前，期限是 7 天。iPhone 或 iPad 上的其他浏览器也可能这样做。
+
+每次打开 Fuiz 并点按任意内容，都会重新开始计算。Google Drive 上的备份会保留。要从备份中恢复问答，再次点按**{backup_to provider="Google Drive"}**。
+
+管理 iPad 或 Mac 的学校可以关闭这一行为。方法是把 `fuiz.org` 添加到设置 `CrossSiteTrackingPreventionRelaxedDomains` 中。
 
 ## 下载问答 {#download-a-quiz}
 

@@ -15,7 +15,7 @@
 		/** A few words more, under it */
 		hint?: string | undefined;
 		danger?: boolean | undefined;
-		disabled?: boolean;
+		disabled?: boolean | undefined;
 		onclick: () => void;
 	} = $props();
 </script>

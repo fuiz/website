@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { online } from 'svelte/reactivity/window';
+	import { onlyHere } from '$lib/browserStorage';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { Database } from '$lib/storage';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
@@ -55,8 +57,11 @@
 				return m.changes_not_saved();
 			case 'saving':
 				return m.saving();
-			case 'here':
-				return `${m.saved_in_browser()}. ${m.saved_in_browser_detail()}`;
+			case 'here': {
+				if (online.current === false) return `${m.offline()}. ${m.offline_quizzes()}`;
+				const { title, detail } = onlyHere();
+				return `${title}. ${detail}`;
+			}
 			case 'backedUp':
 				return m.saved_everywhere({ provider });
 			case 'signedOut':

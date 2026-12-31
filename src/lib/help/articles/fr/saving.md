@@ -1,6 +1,6 @@
 title: Où sont enregistrés vos quiz
 description: Où Fuiz conserve vos quiz, et comment les avoir sur un autre appareil.
-words: enregistrer sauvegarder sauvegarde compte connexion connecter perdu disparu manquant introuvable récupérer retrouver restaurer synchroniser cloud drive appareil ordinateur téléphone stockage effacer supprimé
+words: enregistrer sauvegarder sauvegarde compte connexion connecter perdu disparu manquant introuvable récupérer retrouver restaurer synchroniser cloud drive appareil ordinateur téléphone stockage effacer supprimé safari 30
 
 ## Quel navigateur a vos quiz {#which-browser-has-your-quizzes}
 
@@ -15,6 +15,14 @@ Sur [{your_quizzes}](/create), appuyez sur **{backup_to provider="Google Drive"}
 Pour avoir vos quiz sur un autre appareil, appuyez sur le même bouton sur cet appareil. Si vous modifiez un quiz sur deux appareils en même temps, les deux versions sont conservées.
 
 Fuiz ne peut pas voir vos autres fichiers. La sauvegarde est cachée : elle n’apparaît pas parmi vos fichiers dans Google Drive.
+
+## Quand Safari supprime vos quiz {#when-safari-deletes-your-quizzes}
+
+Safari supprime vos quiz et vos rapports après 30 jours sans utiliser Fuiz. Seuls les jours où vous utilisez Safari comptent. Avant Safari 18, c’est 7 jours. Les autres navigateurs sur un iPhone ou un iPad peuvent faire de même.
+
+Le compte repart à zéro chaque fois que vous ouvrez Fuiz et appuyez sur quelque chose. Une sauvegarde sur Google Drive est conservée. Pour récupérer vos quiz, appuyez de nouveau sur **{backup_to provider="Google Drive"}**.
+
+Une école qui gère ses iPad ou ses Mac peut désactiver cela. Elle ajoute `fuiz.org` au réglage `CrossSiteTrackingPreventionRelaxedDomains`.
 
 ## Télécharger un quiz {#download-a-quiz}
 

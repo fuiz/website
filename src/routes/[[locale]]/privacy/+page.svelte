@@ -70,8 +70,9 @@
 		</ul>
 		<p>
 			After a game, the host can save a report, which contains the players' nicknames, answers, and
-			scores. Reports are stored in the host's browser until the host deletes them. If the host
-			backs up to Google Drive, reports are included. We do not store reports on our servers.
+			scores. Reports are stored in the host's browser until the host or the browser deletes them. If
+			the host backs up to Google Drive, reports are included. We do not store reports on our
+			servers.
 		</p>
 
 		<h3 id="section-1.3">1.3 Authentication</h3>
@@ -264,7 +265,8 @@
 			</li>
 			<li>
 				<strong>Locally stored quizzes and reports</strong>: Persist in your browser's IndexedDB
-				until you delete them.
+				until you delete them, or until the browser does. Safari deletes them if you do not use Fuiz
+				for some time (<Anchor href="/help/saving">Where your quizzes are saved</Anchor>).
 			</li>
 			<li>
 				<strong>Published quiz content</strong>: Retained in the public library indefinitely, or

@@ -129,6 +129,20 @@ describe('syncing', () => {
 		expect(await titles()).toEqual(['Mine', 'Theirs']);
 	});
 
+	it('brings everything back when the browser has deleted it', async () => {
+		await addCreation(quiz('a', 'A', 1, 'a picture'), db);
+		await addCreation(quiz('b', 'B'), db);
+		await settle();
+		// As Safari does after a while without a visit: all at once, and nothing says so
+		db = { ...db, local: memoryDatabase().database, remote: new GoogleDriveSync() };
+		await syncRemote(db);
+		expect(await titles()).toEqual(['A', 'B']);
+		expect(backedUp().sort()).toEqual(['a', 'b']);
+		const [a] = (await getLocalCreations(db)).filter(({ title }) => title === 'A');
+		expect((await getCreation(a.id, db))?.config.slides).toHaveLength(1);
+		expect(a.media).toBeDefined();
+	});
+
 	it('tells an editor that has the quiz open about a newer version', async () => {
 		const id = await addCreation(quiz('a', 'Old', 1), otherTab());
 		await putInDrive(quiz('a', 'Theirs', 7));

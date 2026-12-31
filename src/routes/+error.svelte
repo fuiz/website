@@ -20,6 +20,9 @@
 		else if (wasOffline) location.reload();
 	});
 
+	/** With a copy of the site on this device, there is somewhere to go */
+	let opensOffline = $derived(offline && !!navigator.serviceWorker?.controller);
+
 	let title = $derived(
 		missingQuiz
 			? m.library_quiz_missing()
@@ -42,6 +45,8 @@
 			: m.error_code({ code: page.status })}
 	action={missingQuiz
 		? { label: m.browse_library(), href: resolve(localizeHref('/library')) }
-		: undefined}
+		: opensOffline
+			? { label: m.your_quizzes(), href: resolve(localizeHref('/create')) }
+			: undefined}
 	retry={!missing}
 />
