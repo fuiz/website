@@ -1,0 +1,50 @@
+# Fuiz
+
+Host live quizzes freely
+
+<img src="website/static/favicon.svg" width="128" height="128" alt="Fuiz icon">
+
+[![License](https://img.shields.io/gitlab/license/fuiz/website?style=for-the-badge)](LICENSE)
+
+Fuiz is at [fuiz.org](https://fuiz.org/). Its code is here, in two parts:
+
+| Folder                | What it is                                                    |
+| --------------------- | ------------------------------------------------------------- |
+| [`website`](website/) | The website, in Svelte                                        |
+| [`server`](server/)   | The game server and the server that keeps pictures, in Rust   |
+
+## Running it
+
+To host Fuiz yourself, use [fuiz/self-hosted](https://gitlab.com/fuiz/self-hosted), a ready-to-use Docker Compose setup.
+
+To work on it, start these three, each in its own terminal:
+
+```bash
+cd server && cargo run -p fuiz-server
+```
+
+```bash
+cd server && cargo run -p corkboard-server
+```
+
+```bash
+cd website && bun install && ADAPTER=node bun run dev
+```
+
+The website needs a `.env.local` with the addresses of the other two. See [its README](website/README.md#developing).
+
+## Changing it
+
+A change to both parts can be one commit. [`.gitlab-ci.yml`](.gitlab-ci.yml) checks and deploys only the parts that changed, except for fuiz.org itself, which Cloudflare builds from `website/`.
+
+The server is updated apart from the website, and pages stay open for hours. So a change to what they say to each other has to work with the version before it.
+
+## Status
+
+[status.fuiz.org](https://status.fuiz.org/) shows whether everything is running.
+
+## License
+
+AGPL-3.0-or-later. See [LICENSE](LICENSE).
+
+Developed by [Beyond Expiry](https://beyondexpiry.org/).

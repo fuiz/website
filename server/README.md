@@ -1,6 +1,6 @@
-# Fuiz
+# Server
 
-A Rust monorepo for the Fuiz live quiz platform: real-time quiz games with multiple question types, team support, and leaderboards.
+The game server and the image server of Fuiz, in Rust: real-time quiz games with multiple question types, team support, and leaderboards.
 
 ## Structure
 
@@ -23,6 +23,8 @@ A Rust monorepo for the Fuiz live quiz platform: real-time quiz games with multi
 ## Getting Started
 
 Requires Rust 1.88+ (Edition 2024).
+
+From this folder:
 
 ```bash
 cargo build
@@ -55,7 +57,7 @@ Both servers read their settings from environment variables:
 | `CORKBOARD_STORAGE_DIR`     | `./corkboard-data` | Where uploaded images are stored                       |
 | `CORKBOARD_CACHE_SIZE`      | `268435456`        | In-memory image cache size in bytes (256 MiB)          |
 
-Game limits from [settings.rs](game/logic/src/settings.rs) can be overridden with `FUIZ_SETTINGS_`, using `__` between levels, for example `FUIZ_SETTINGS_FUIZ__MAX_PLAYER_COUNT=2000`. The website enforces its own copy of these limits in `src/lib/limits.ts`, so keep the two in sync.
+Game limits from [settings.rs](game/logic/src/settings.rs) can be overridden with `FUIZ_SETTINGS_`, using `__` between levels, for example `FUIZ_SETTINGS_FUIZ__MAX_PLAYER_COUNT=2000`. The website enforces its own copy of these limits in [limits.ts](../website/src/lib/limits.ts), so keep the two in sync.
 
 ## Self-Hosting
 

@@ -1,4 +1,4 @@
-// must be a subset of https://gitlab.com/fuiz/game-backend/-/raw/main/game/logic/src/settings.rs
+// must be a subset of server/game/logic/src/settings.rs
 export const limits = {
 	fuiz: {
 		maxSlidesCount: 500,

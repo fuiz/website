@@ -1,17 +1,9 @@
-# Fuiz
-
-Host live quizzes freely
-
-<img src="https://gitlab.com/fuiz/website/-/raw/main/static/favicon.svg?ref_type=heads" width="128" height="128" alt="Fuiz icon">
-
-[![License](https://img.shields.io/gitlab/license/fuiz/website?style=for-the-badge)](https://gitlab.com/fuiz/website/-/raw/main/LICENSE)
-
-## Dependencies
+# Website
 
 This is the code for the website (developed in Svelte). It relies on two other components to function properly:
 
-- Backend game server: Code is under [fuiz/game-backend](https://gitlab.com/fuiz/game-backend) (`game/` directory). The urls to it are defined by `PUBLIC_BACKEND_URL` and `PUBLIC_WS_URL`.
-- Backend image server: Code is under [fuiz/game-backend](https://gitlab.com/fuiz/game-backend) (`corkboard/` directory). The url to it is defined by `PUBLIC_CORKBOARD_URL`.
+- Backend game server: Code is under [`server/game`](../server/game/). The urls to it are defined by `PUBLIC_BACKEND_URL` and `PUBLIC_WS_URL`.
+- Backend image server: Code is under [`server/corkboard`](../server/corkboard/). The url to it is defined by `PUBLIC_CORKBOARD_URL`.
 
 Both have standalone server and Cloudflare Worker implementations. In production, the Cloudflare Workers are hosted at [api.fuiz.org](https://api.fuiz.org/) and [corkboard.fuiz.org](https://corkboard.fuiz.org/).
 
@@ -30,7 +22,7 @@ See [fuiz/self-hosted](https://gitlab.com/fuiz/self-hosted) for a ready-to-use D
 
 ## Developing
 
-After installing dependencies with `bun install`, start a development server with the Node adapter:
+From this folder, after installing dependencies with `bun install`, start a development server with the Node adapter:
 
 ```bash
 ADAPTER=node bun run dev
@@ -40,7 +32,7 @@ With the default Cloudflare adapter, development runs against Cloudflare's bindi
 
 While we use `bun` ourselves, `npm` should work just as fine.
 
-You might need the following environment variables (`.env.local`). The backend URLs match `cargo run -p fuiz-server` and `cargo run -p corkboard-server` from [fuiz/game-backend](https://gitlab.com/fuiz/game-backend):
+You might need the following environment variables (`.env.local`). The backend URLs match `cargo run -p fuiz-server` and `cargo run -p corkboard-server` from [`server`](../server/):
 
 ```bash
 # the link to the current hosted version, production: fuiz.org
@@ -70,7 +62,3 @@ AUTH_GOOGLE_REDIRECT_URI=
 Fuiz uses a GitLab-based publishing system where users authenticate with GitLab OAuth, submit fuizzes via pull requests, and maintainers review before merging. Once merged, a webhook automatically syncs the fuiz to the live library.
 
 See [GITLAB_PUBLISHING_SETUP.md](./GITLAB_PUBLISHING_SETUP.md) for complete setup instructions and environment variables.
-
-## Status
-
-The live components' status can be accessed on [status.fuiz.org](https://status.fuiz.org/).
