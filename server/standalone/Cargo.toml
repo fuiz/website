@@ -13,6 +13,9 @@ fuiz-protocol = { path = "../../shared/protocol" }
 figment = { version = "0.10", features = ["env"] }
 corkboard = { path = "../corkboard/logic" }
 library = { path = "../library/logic" }
+backup = { path = "../backup/logic" }
+server-common = { path = "../common" }
+http = "1.4"
 actix-cors = "0.7"
 actix-multipart = "0.8"
 actix-web = "4"
@@ -33,10 +36,10 @@ rusqlite = { version = "0.40", features = ["bundled"] }
 moka = { version = "0.12.15", features = ["future"] }
 thiserror = "2"
 uuid = { version = "1", features = ["v4", "serde"] }
-garde-actix-web = "0.13"
 garde = "0.23"
 parking_lot = "0.13"
 bytes = "1.5"
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
 tokio = { version = "1", features = ["fs", "sync"] }
 
 [dev-dependencies]

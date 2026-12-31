@@ -14,9 +14,7 @@ Fuiz funciona en el navegador de teléfonos, tabletas y ordenadores. Usa una ver
 
 Prueba Fuiz con datos móviles. Si así funciona, es la red la que lo bloquea. Envía estas direcciones a quienes administran la red y pídeles que las permitan todas:
 
-- `fuiz.org` es el sitio web.
-- `api.fuiz.org` hace funcionar las partidas. Usa WebSockets seguros en el puerto 443.
-- `corkboard.fuiz.org` tiene las imágenes durante una partida.
+- `fuiz.org` lo tiene todo, también las partidas. Estas usan WebSockets seguros en el puerto 443.
 - `api.openverse.org` y `upload.wikimedia.org` solo sirven para buscar imágenes.
 
 ## Si un jugador no puede unirse {#if-a-player-can-t-join}

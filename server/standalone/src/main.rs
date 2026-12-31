@@ -1,9 +1,11 @@
 //! Everything a Fuiz of one's own needs besides the website, as one program: it runs the games,
-//! holds their pictures, and looks things up in the library.
+//! holds their pictures, keeps the library, and backs up to Google Drive.
 
+mod backup;
 mod game;
 mod images;
 mod library;
+mod pass_on;
 
 use actix_web::{
     App, HttpServer,
@@ -56,6 +58,7 @@ fn routes(config: &mut ServiceConfig) {
                 .configure(images::routes),
         )
         .configure(library::routes)
+        .configure(backup::routes)
         .route("/hello", hello())
         .configure(game::routes)
         .configure(images::routes);
@@ -65,6 +68,18 @@ fn routes(config: &mut ServiceConfig) {
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     pretty_env_logger::init();
 
+    let arguments: Vec<_> = std::env::args().skip(1).collect();
+    match arguments.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        [] => serve().await,
+        ["import-library", repository] => library::import::everything(repository.as_ref(), None).await,
+        ["import-library", repository, limit] => {
+            library::import::everything(repository.as_ref(), Some(limit.parse()?)).await
+        }
+        _ => Err("usage: fuiz-server [import-library <copy of its repository> [how many]]".into()),
+    }
+}
+
+async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     let Config {
         hostname,
         port,
@@ -72,9 +87,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     } = config_figment().extract()?;
     let games = Data::new(game::Games::from_env()?);
     let images = Data::new(images::Images::from_env()?);
-    let library = Data::new(library::Library::from_env()?);
+    let library = library::Library::from_env()?;
+    let backup = Data::new(backup::from_env());
 
     actix_web::rt::spawn(images::Images::sweep(images.clone()));
+    actix_web::rt::spawn(library.clone().work());
+    let library = Data::new(library);
 
     HttpServer::new(move || {
         let mut cors = actix_cors::Cors::default()
@@ -92,6 +110,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .app_data(games.clone())
             .app_data(images.clone())
             .app_data(library.clone())
+            .app_data(backup.clone())
             .configure(routes)
             .wrap(Logger::default())
             .wrap(cors)

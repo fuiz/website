@@ -617,15 +617,6 @@ export type OnlineFuizMetadata = {
 /** An image for the library tile and quiz page only, never shown in the game */
 export type LibraryCover = { url: string; alt: string };
 
-export type FullOnlineFuiz = {
-	config: IdlessFullFuizConfig;
-	/**
-	 * Chosen when publishing; null for no picture. Without it the first slide image is the
-	 * cover.
-	 */
-	cover?: Base64Media | null;
-} & OnlineFuizMetadata;
-
 export type ReferencingOnlineFuiz = {
 	config: IdlessLocalReferenceFuizConfig;
 	/** false for no picture; without it the first slide image is the cover */

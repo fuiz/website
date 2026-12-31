@@ -4,10 +4,11 @@ use std::collections::HashSet;
 
 use fuiz_protocol::library::Quiz;
 use futures_util::future::{try_join, try_join_all};
+use server_common::Params;
 
 use crate::{
-    Database,
-    query::{Params, languages_of},
+    Broken, Host,
+    query::languages_of,
     quiz::{languages, quiz},
     search::{Filters, search},
 };
@@ -124,11 +125,7 @@ fn picks(locale: &str) -> Option<&'static [&'static str; SHOWN]> {
 /// The quizzes picked for the language of `?locale=`. A library that doesn't have them shows
 /// others: those people made first, and only ones with a picture, as a row of empty covers says
 /// nothing.
-///
-/// # Errors
-///
-/// When the database can't be reached.
-pub async fn ready_made<D: Database>(database: &D, asked: &str) -> Result<Vec<Quiz>, D::Error> {
+pub(crate) async fn ready_made(database: &impl Host, asked: &str) -> Result<Vec<Quiz>, Broken> {
     let params = Params::new(asked);
     let locale = params.get("locale").unwrap_or(OTHERWISE);
     let ids = picks(locale).or_else(|| picks(OTHERWISE)).into_iter().flatten();
@@ -169,7 +166,7 @@ fn has_cover(quiz: &Quiz) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{Entry, Library};
+    use crate::testing::{Entry, Memory};
 
     #[test]
     fn no_quiz_is_picked_twice() {
@@ -178,14 +175,14 @@ mod tests {
         assert!(picks(OTHERWISE).is_some());
     }
 
-    async fn shown(library: &Library, locale: &str) -> Vec<String> {
+    async fn shown(library: &Memory, locale: &str) -> Vec<String> {
         let quizzes = ready_made(library, &format!("locale={locale}")).await.unwrap();
         quizzes.into_iter().map(|quiz| quiz.id).collect()
     }
 
     #[tokio::test]
     async fn shows_what_was_picked_and_in_english_where_nothing_was() {
-        let library = Library::new();
+        let library = Memory::new();
         for (language, ids) in PICKS {
             for id in ids {
                 library.add(&Entry {
@@ -201,7 +198,7 @@ mod tests {
 
     #[tokio::test]
     async fn shows_others_with_a_cover_and_each_on_another_subject_if_it_can() {
-        let library = Library::new();
+        let library = Memory::new();
         for (id, subjects, cover, published) in [
             ("bare", "[]", None, "2026-01-05"),
             ("birds", r#"["Science"]"#, Some("a.png"), "2026-01-04"),

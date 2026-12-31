@@ -200,7 +200,7 @@ dependencies = [
  "bytes",
  "bytestring",
  "cfg-if",
- "cookie",
+ "cookie 0.16.2",
  "derive_more",
  "encoding_rs",
  "foldhash",
@@ -483,6 +483,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "backup"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "http 1.5.0",
+ "log",
+ "percent-encoding",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "server-common",
+ "thiserror",
+ "tokio",
+ "wiremock",
+]
+
+[[package]]
+name = "backup-cloudflare"
+version = "0.1.0"
+dependencies = [
+ "backup",
+ "console_log",
+ "getrandom 0.4.3",
+ "http 1.5.0",
+ "http-body-util",
+ "log",
+ "server-common",
+ "worker",
+ "worker-macros",
+]
+
+[[package]]
 name = "base64"
 version = "0.22.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -701,8 +733,17 @@ dependencies = [
  "itoa",
  "rustversion",
  "ryu",
- "serde",
  "static_assertions",
+]
+
+[[package]]
+name = "console_log"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "86919cef3e37b9356ccf54d4421208c17ecfda01beae61393e7ffd72916c0ef1"
+dependencies = [
+ "log",
+ "web-sys",
 ]
 
 [[package]]
@@ -725,6 +766,17 @@ name = "cookie"
 version = "0.16.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e859cd57d0710d9e06c381b550c06e76992472a8c6d527aecd2fc673dcc231fb"
+dependencies = [
+ "percent-encoding",
+ "time",
+ "version_check",
+]
+
+[[package]]
+name = "cookie"
+version = "0.18.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6d1051564d50bd034562c2205b1757823903e6bdf5f9cc4b0bb1d3d757889010"
 dependencies = [
  "percent-encoding",
  "time",
@@ -916,6 +968,9 @@ name = "deranged"
 version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e"
+dependencies = [
+ "serde_core",
+]
 
 [[package]]
 name = "derive-where"
@@ -1281,6 +1336,7 @@ dependencies = [
  "actix-multipart",
  "actix-web",
  "actix-ws",
+ "backup",
  "bytes",
  "corkboard",
  "dashmap",
@@ -1292,18 +1348,20 @@ dependencies = [
  "fuiz-protocol",
  "futures-util",
  "garde",
- "garde-actix-web",
  "getrandom 0.4.3",
+ "http 1.5.0",
  "library",
  "log",
  "mime",
  "moka",
  "parking_lot 0.13.0",
  "pretty_env_logger",
+ "reqwest",
  "rusqlite",
  "serde",
  "serde-hex",
  "serde_json",
+ "server-common",
  "thiserror",
  "tokio",
  "uuid",
@@ -1405,28 +1463,7 @@ checksum = "5d7f479d28d1daedf23970890723b8774d120aa627abcb33c1d7c93d0965e6c3"
 dependencies = [
  "compact_str",
  "garde_derive",
- "serde",
  "smallvec 1.16.4",
-]
-
-[[package]]
-name = "garde-actix-web"
-version = "0.13.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b1221593e50650bb5a75705824cf36020ae96d71f57d41db1062b408b933e7c7"
-dependencies = [
- "actix-http",
- "actix-router",
- "actix-web",
- "derive_more",
- "futures",
- "garde",
- "log",
- "mime",
- "pin-project-lite",
- "serde",
- "serde_urlencoded",
- "thiserror",
 ]
 
 [[package]]
@@ -2103,18 +2140,28 @@ dependencies = [
 name = "library"
 version = "0.1.0"
 dependencies = [
+ "bytes",
  "form_urlencoded",
  "fuiz-protocol",
+ "futures-channel",
  "futures-util",
+ "http 1.5.0",
+ "log",
+ "percent-encoding",
  "regex",
  "reqwest",
  "rusqlite",
  "serde",
  "serde_json",
+ "server-common",
+ "sha1",
  "subtle",
  "thiserror",
+ "time",
  "tokio",
+ "toml",
  "unicode-normalization",
+ "uuid",
  "wiremock",
 ]
 
@@ -2122,10 +2169,17 @@ dependencies = [
 name = "library-cloudflare"
 version = "0.1.0"
 dependencies = [
- "fuiz-protocol",
+ "bytes",
+ "console_log",
+ "corkboard",
+ "futures-util",
  "getrandom 0.4.3",
+ "http 1.5.0",
+ "http-body-util",
  "library",
+ "log",
  "serde",
+ "server-common",
  "worker",
  "worker-macros",
 ]
@@ -3274,6 +3328,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "serde_spanned"
+version = "1.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9c187e0a369471c550af028cba56d4f4fa2a489ad28151ae95a4d340a2a8b782"
+dependencies = [
+ "serde_core",
+]
+
+[[package]]
 name = "serde_urlencoded"
 version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3295,6 +3358,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "server-common"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "cookie 0.18.4",
+ "form_urlencoded",
+ "futures-util",
+ "getrandom 0.4.3",
+ "http 1.5.0",
+ "http-body",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "url",
+ "wiremock",
+]
+
+[[package]]
 name = "sha1"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3304,6 +3387,12 @@ dependencies = [
  "cpufeatures",
  "digest",
 ]
+
+[[package]]
+name = "sha1_smol"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbfa15b3dddfee50a0fff136974b3e1bde555604ba463834a7eb7deb6417705d"
 
 [[package]]
 name = "shlex"
@@ -3371,9 +3460,6 @@ name = "smallvec"
 version = "1.16.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0d5d4b1981b8bbbb7aed204cae5726d683d5d6ac7e74ec54122ea28f315e7c8"
-dependencies = [
- "serde",
-]
 
 [[package]]
 name = "socket2"
@@ -3553,6 +3639,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cdb87b95ec50ddfa440816d227a17b2ccbdda963a316a727fda0fc4334f7d134"
 dependencies = [
  "deranged",
+ "js-sys",
  "num-conv",
  "powerfmt",
  "serde_core",
@@ -3644,6 +3731,45 @@ dependencies = [
  "pin-project-lite",
  "tokio",
 ]
+
+[[package]]
+name = "toml"
+version = "1.2.3+spec-1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "26b1f26e9485c1fa43ee89fe76e9f3fb9e2e52bb227f8594b4d687496b83d073"
+dependencies = [
+ "indexmap",
+ "serde_core",
+ "serde_spanned",
+ "toml_datetime",
+ "toml_parser",
+ "toml_writer",
+ "winnow",
+]
+
+[[package]]
+name = "toml_datetime"
+version = "1.1.3+spec-1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "173f25c883cd2176a2d8212155638c0a60d484a9d84546d270866f40f56b6e49"
+dependencies = [
+ "serde_core",
+]
+
+[[package]]
+name = "toml_parser"
+version = "1.1.7+spec-1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0bb28d6e049a9766c3bd91a8326e6179f5b132dec87906bb97018ef7a2f3431a"
+dependencies = [
+ "winnow",
+]
+
+[[package]]
+name = "toml_writer"
+version = "1.2.0+spec-1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
 name = "tower"
@@ -3826,6 +3952,7 @@ dependencies = [
  "getrandom 0.4.3",
  "js-sys",
  "serde_core",
+ "sha1_smol",
  "wasm-bindgen",
 ]
 
@@ -4135,6 +4262,12 @@ name = "windows_x86_64_msvc"
 version = "0.52.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
+
+[[package]]
+name = "winnow"
+version = "1.0.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 
 [[package]]
 name = "wiremock"

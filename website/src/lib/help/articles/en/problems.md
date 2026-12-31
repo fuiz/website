@@ -14,9 +14,7 @@ Fuiz runs in the browser of phones, tablets and computers. Use an up-to-date Chr
 
 Try Fuiz on mobile data. If it works there, the network blocks it. Send these addresses to the people who run the network, and ask them to allow all of them:
 
-- `fuiz.org` is the website.
-- `api.fuiz.org` runs the games. It uses secure WebSockets on port 443.
-- `corkboard.fuiz.org` has the pictures during a game.
+- `fuiz.org` has everything, also the games. They use secure WebSockets on port 443.
 - `api.openverse.org` and `upload.wikimedia.org` are only for finding pictures.
 
 ## If a player can’t join {#if-a-player-can-t-join}

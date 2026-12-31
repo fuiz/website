@@ -11,10 +11,17 @@ workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-fuiz-protocol = { path = "../../../shared/protocol" }
+bytes = "1.5"
+console_log = "1"
+corkboard = { path = "../../corkboard/logic" }
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+http = "1.4"
+http-body-util = "0.1"
 library = { path = "../logic" }
+log = "0.4"
 serde = { version = "1.0", features = ["derive"] }
-worker = { version = "0.8", features = ["d1", "http"] }
-worker-macros = { version = "0.8", features = ["http"] }
+server-common = { path = "../../common" }
+worker = { version = "0.8", features = ["d1", "http", "queue"] }
+worker-macros = { version = "0.8", features = ["http", "queue"] }
 # Something below asks for random numbers, which come from the Worker
 getrandom = { version = "0.4.1", features = ["wasm_js"] }

@@ -4,16 +4,12 @@ compatibility_date = "2026-06-07"
 workers_dev = false
 preview_urls = false
 # The website asks here too, by way of its LIBRARY binding: a Worker can't reach another at the
-# address they share. What isn't in this list, such as publishing, the website still does itself.
+# address they share.
 routes = [
-    { pattern = "fuiz.org/api/library/offers*", zone_name = "fuiz.org" },
-    { pattern = "fuiz.org/api/library/browse*", zone_name = "fuiz.org" },
-    { pattern = "fuiz.org/api/library/more*", zone_name = "fuiz.org" },
-    { pattern = "fuiz.org/api/library/ready-made*", zone_name = "fuiz.org" },
-    { pattern = "fuiz.org/api/library/quiz/*", zone_name = "fuiz.org" },
-    { pattern = "fuiz.org/api/library/image/*", zone_name = "fuiz.org" },
-    { pattern = "fuiz.org/api/library/thumbnail/*", zone_name = "fuiz.org" },
+    { pattern = "fuiz.org/api/library/*", zone_name = "fuiz.org" },
     { pattern = "fuiz.org/api/pictures*", zone_name = "fuiz.org" },
+    { pattern = "fuiz.org/api/git/*", zone_name = "fuiz.org" },
+    { pattern = "fuiz.org/api/share*", zone_name = "fuiz.org" },
 ]
 
 [[d1_databases]]
@@ -29,9 +25,35 @@ bucket_name = "fuiz"
 binding = "NOTES"
 id = "c8aca143fe384d89aa82e431cf579069"
 
-# OPENVERSE_CLIENT_SECRET goes with this. It is a secret, which .gitlab-ci.yml sets
+[ai]
+binding = "AI"
+
+# What there is to do for the library (server/library/logic/src/sync.rs). One batch at a time, its
+# tasks together: up to 5 x 25 quizzes, which stays within GitLab's rate limits and the Worker's
+# limit of 1,000 requests per run.
+[[queues.producers]]
+binding = "TASKS"
+queue = "fuiz-library-sync"
+
+[[queues.consumers]]
+queue = "fuiz-library-sync"
+max_batch_size = 5
+max_batch_timeout = 5
+max_concurrency = 1
+max_retries = 8
+dead_letter_queue = "fuiz-library-sync-failed"
+
+# The whole library every day, in case a push was missed
+[triggers]
+crons = ["23 5 * * *"]
+
+# Nothing here is secret: the IDs only say which site is asking, and anyone who logs in sees them in
+# the link. These are, and .gitlab-ci.yml sets them: OPENVERSE_CLIENT_SECRET, GITLAB_CLIENT_SECRET,
+# GIT_WEBHOOK_SECRET and GIT_BOT_TOKEN.
 [vars]
 OPENVERSE_CLIENT_ID = "LpKM08qLOyWpccbFgshyyLDQm7qBXYw06yrvqgqH"
+GITLAB_CLIENT_ID = "68b2398ec5b27d3778e0426b9da3d0bf0de106a4906aaa6c24fc0128bdb56639"
+GITLAB_REDIRECT_URI = "https://fuiz.org/api/git/callback"
 
 [build]
 command = "worker-build --release"

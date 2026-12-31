@@ -1,4 +1,4 @@
-import type { LibraryOffers, LibraryQuiz } from '$lib/client';
+import type { LibraryOffers, LibraryQuiz, PublishingAccount } from '$lib/client';
 
 /** `fetch` of a page being loaded. `handleFetch` in hooks.server.ts knows the way to the library. */
 type Fetch = typeof globalThis.fetch;
@@ -40,7 +40,7 @@ export async function getOffers(fetch: Fetch): Promise<LibraryOffers> {
 	} catch (error) {
 		console.error('Failed to ask what the library has', error);
 	}
-	return { library: false, pictures: false };
+	return { library: false, pictures: false, publishing: false };
 }
 
 /** A few quizzes in a language, for a page that is about something else */
@@ -51,4 +51,23 @@ export async function getReadyMade(fetch: Fetch, locale: string): Promise<Librar
 		console.error('Failed to pick quizzes from the library', error);
 		return [];
 	}
+}
+
+/** Who is signed in to publish, if anyone */
+export async function getAccount(fetch: Fetch): Promise<PublishingAccount | undefined> {
+	const response = await fetch('/api/git/account');
+	if (response.ok) return response.json();
+	// Not signed in, or there is nowhere to
+	if (response.status !== 401 && response.status !== 404) {
+		console.error('Failed to get who is signed in', response.status);
+	}
+	return undefined;
+}
+
+/** What was put up under a share link, as it was sent */
+export async function getShared(fetch: Fetch, id: string): Promise<unknown> {
+	const response = await fetch(`/api/share/${encodeURIComponent(id)}`);
+	if (response.status === 404) return undefined;
+	if (!response.ok) throw new Error(`Failed to open a share link: ${response.status}`);
+	return response.json();
 }

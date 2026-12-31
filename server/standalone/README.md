@@ -1,6 +1,6 @@
 # Fuiz Server
 
-Runs games, holds their pictures and looks things up in the library: all that Fuiz needs besides the [website](../../website/). [fuiz/self-hosted](https://gitlab.com/fuiz/self-hosted) runs the two together. The Docker image is `registry.gitlab.com/fuiz/fuiz/fuiz-server`.
+Runs games, holds their pictures, looks things up in the library and backs up to Google Drive: all that Fuiz needs besides the [website](../../website/). [fuiz/self-hosted](https://gitlab.com/fuiz/self-hosted) runs the two together. The Docker image is `registry.gitlab.com/fuiz/fuiz/fuiz-server`.
 
 ## Running
 
@@ -27,7 +27,10 @@ They are environment variables:
 | `CORKBOARD_CACHE_SIZE`  | `268435456`        | How many bytes of them are also kept in memory                                |
 | `LIBRARY_DATABASE`      | `./library-data/fuiz.db` | What is said of each quiz in the library, in SQLite. It is made when there is none |
 | `LIBRARY_STORAGE_DIR`   | `./library-data/storage` | Where the questions and pictures of those are                            |
+| `GITLAB_…`, `GIT_…`     |                    | What [publishing](../library/README.md#publishing) needs                       |
+| `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `AI_MODEL` | | A model to find keywords for what is published, at anything that works like OpenAI. `AI_MODEL` is `gpt-4o-mini` unless set |
 | `OPENVERSE_CLIENT_ID`, `OPENVERSE_CLIENT_SECRET` | | An [account at Openverse](https://api.openverse.org/v1/#tag/auth), to search for free pictures |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_GOOGLE_REDIRECT_URI` | | What Google knows this by, for [backups](#backup) |
 
 The limits in [settings.rs](../../shared/quiz/src/settings.rs) can be changed with `FUIZ_SETTINGS_`, using `__` between levels:
 
@@ -64,7 +67,12 @@ Everything is also at the root, without `/api/game` and `/api/images`, for insta
 
 ## Library
 
-These are under `/api/library`. The website puts quizzes in the library, in the same database and files.
+These are under `/api/library`. [How quizzes get there](../library/README.md) is told apart. All of a repository can be imported at once, from a copy of it on this computer:
+
+```bash
+git clone https://gitlab.com/fuiz/library
+cargo run --release -p fuiz-server import-library library
+```
 
 | Request                    | What it does                                                                               |
 | -------------------------- | ------------------------------------------------------------------------------------------ |
@@ -74,6 +82,27 @@ These are under `/api/library`. The website puts quizzes in the library, in the 
 | `GET /quiz/{id}`           | What is said of a quiz                                                                     |
 | `GET /quiz/{id}/questions` | The quiz itself                                                                            |
 | `GET /image/{id}/{file}`   | A picture in it                                                                            |
-| `GET /offers`              | Whether there is a library here, and a search for pictures                                 |
+| `GET /offers`              | Whether there is a library here, a search for pictures, and a way to publish               |
+| `POST /publish-check`      | Whether something like a quiz is there already, before it is published                      |
+| `POST /publish`            | Sends a quiz to the repository, and tells how far that is, a line at a time                 |
+| `POST /git-webhook`, `/manual-sync` | Takes over what changed in the repository                                          |
 
 What comes back is in [`shared/protocol`](../../shared/protocol/src/library.rs). `GET /api/pictures?q=` searches for free pictures.
+
+People log in to publish at `/api/git/login` and come back to the page in `return`. `GET /api/git/account` says who they are. Nothing of that is kept here either: the login is in a cookie.
+
+`POST /api/share` keeps a quiz for 30 days and returns an id, and `GET /api/share/{id}` returns the quiz.
+
+## Backup
+
+People can keep a copy of their quizzes and reports in their own Google Drive. For that, make an OAuth client for a web application in the [Google Cloud console](https://console.cloud.google.com/auth/clients), in a project with the Drive API, and set the three `AUTH_GOOGLE_` variables above. `AUTH_GOOGLE_REDIRECT_URI` is `https://<your domain>/api/gdrive/callback`, and Google has to be told the same.
+
+These are under `/api/gdrive`. Nothing is kept here: the login is in a cookie.
+
+| Request                                | What it does                                                                     |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET /status`                          | Whether there are backups here, and whether they are logged in                   |
+| `GET /login`, `/callback`, `/logout`   | Go to Google and come back to the page in `return`                               |
+| `GET /fuiz`, `/reports`                | Which quizzes or reports there are, and which version of each                    |
+| `GET`, `POST`, `PUT`, `DELETE /fuiz/{id}` or `/reports/{id}` | One of them. With `replaces`, only if it is still that version |
+| `HEAD`, `GET`, `POST /images/{hash}`   | A picture in them                                                                |

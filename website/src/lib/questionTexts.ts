@@ -21,8 +21,3 @@ export function questionTexts(config: { slides: object[] }): string[][] {
 		return texts.map((text) => text.trim()).filter(Boolean);
 	});
 }
-
-const plain = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
-
-/** The same for two questions that ask the same with the same answers, in any order */
-export const sameQuestion = (texts: string[]) => texts.map(plain).sort().join('\n');

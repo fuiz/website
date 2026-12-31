@@ -1,18 +1,4 @@
-import type {
-	Ai,
-	D1Database,
-	KVNamespace,
-	Queue,
-	R2Bucket,
-	Rpc,
-	Service
-} from '@cloudflare/workers-types';
-import type { BaseAI } from '$lib/ai/base';
-import type { BaseBlobStorage } from '$lib/blob/base';
-import type { BaseDatabase } from '$lib/db/base';
-import type { BaseKVStore } from '$lib/kv/base';
-import type { SyncQueue } from '$lib/scripts/syncQueue';
-import type { SyncTask } from '$lib/scripts/syncTasks';
+import type { Rpc, Service } from '@cloudflare/workers-types';
 
 type CountersObject = {
 	[key: string]: number;
@@ -45,26 +31,11 @@ declare global {
 			/** The picture shown where a link to the page is shared */
 			preview?: { src: string; alt: string };
 		}
-		interface Locals {
-			ai?: BaseAI;
-			blobStorage?: BaseBlobStorage;
-			database?: BaseDatabase;
-			shareStore?: BaseKVStore;
-			publishJobsStore?: BaseKVStore;
-			syncQueue?: SyncQueue;
-		}
 		interface Platform {
-			ctx?: { waitUntil(promise: Promise<unknown>): void };
 			env?: {
-				BUCKET?: R2Bucket;
-				PUBLISH_JOBS?: KVNamespace;
-				DATABASE?: D1Database;
-				MAP?: KVNamespace;
-				AI?: Ai;
 				COUNTER?: CounterWorker;
 				/** The library server */
-				LIBRARY?: { fetch(url: string): Promise<Response> };
-				SYNC_QUEUE?: Queue<SyncTask>;
+				LIBRARY?: { fetch(url: string, init: { headers: HeadersInit }): Promise<Response> };
 			};
 		}
 	}

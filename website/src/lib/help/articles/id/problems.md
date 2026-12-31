@@ -14,9 +14,7 @@ Fuiz berjalan di browser ponsel, tablet, dan komputer. Gunakan Chrome, Edge, Fir
 
 Coba Fuiz dengan data seluler. Jika berfungsi, berarti jaringan memblokirnya. Kirim alamat-alamat ini kepada pengelola jaringan, dan minta mereka mengizinkan semuanya:
 
-- `fuiz.org` adalah situs webnya.
-- `api.fuiz.org` menjalankan permainan. Alamat ini memakai WebSocket aman di port 443.
-- `corkboard.fuiz.org` menyediakan gambar selama permainan.
+- `fuiz.org` berisi semuanya, termasuk permainan. Permainan memakai WebSocket aman di port 443.
 - `api.openverse.org` dan `upload.wikimedia.org` hanya untuk mencari gambar.
 
 ## Jika pemain tidak bisa bergabung {#if-a-player-can-t-join}

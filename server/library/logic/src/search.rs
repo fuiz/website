@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::{
-    Database, Statement, Value,
+    Broken, Host, Statement, Value,
     quiz::{COLUMNS, QuizRow},
 };
 
@@ -411,13 +411,13 @@ fn statements(way: &Way, filters: &Filters, limit: u32, offset: u32) -> (Stateme
 }
 
 /// The quizzes that match, best first.
-pub(crate) async fn search<D: Database>(
-    database: &D,
+pub(crate) async fn search(
+    database: &impl Host,
     typed: &str,
     filters: &Filters,
     limit: u32,
     offset: u32,
-) -> Result<Page, D::Error> {
+) -> Result<Page, Broken> {
     #[derive(Deserialize)]
     struct Count {
         count: u32,
@@ -442,10 +442,7 @@ pub(crate) struct SubjectCount {
 }
 
 /// How many there are on each subject, most first.
-pub(crate) async fn subject_counts<D: Database>(
-    database: &D,
-    filters: &Filters,
-) -> Result<Vec<SubjectCount>, D::Error> {
+pub(crate) async fn subject_counts(database: &impl Host, filters: &Filters) -> Result<Vec<SubjectCount>, Broken> {
     let mut wanted = Where::new(filters);
     wanted.and("j.value IS NOT NULL".to_owned(), []);
     let sql = format!(
@@ -460,22 +457,22 @@ pub(crate) async fn subject_counts<D: Database>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{Entry, Library};
+    use crate::testing::{Entry, Memory};
 
     /// Finds quizzes by their ids.
-    async fn find(library: &Library, typed: &str, filters: &Filters) -> (Vec<String>, bool) {
+    async fn find(library: &Memory, typed: &str, filters: &Filters) -> (Vec<String>, bool) {
         let page = search(library, typed, filters, 24, 0).await.unwrap();
         assert_eq!(page.total as usize, page.results.len());
         (page.results.into_iter().map(|quiz| quiz.id).collect(), page.close)
     }
 
-    async fn ids(library: &Library, typed: &str) -> Vec<String> {
+    async fn ids(library: &Memory, typed: &str) -> Vec<String> {
         find(library, typed, &Filters::default()).await.0
     }
 
     /// Titles in a language, each with its id.
-    fn titles(language: &'static str, titles: &[(&str, &'static str)]) -> Library {
-        let library = Library::new();
+    fn titles(language: &'static str, titles: &[(&str, &'static str)]) -> Memory {
+        let library = Memory::new();
         for &(id, title) in titles {
             library.add(&Entry {
                 title,
@@ -566,7 +563,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_subject_is_found_by_its_name_after_the_titles_with_it() {
-        let library = Library::new();
+        let library = Memory::new();
         library.add(&Entry {
             title: "植物",
             subjects: r#"["Science"]"#,
@@ -593,7 +590,7 @@ mod tests {
 
     #[tokio::test]
     async fn everything_asked_for_has_to_be_so() {
-        let library = Library::new();
+        let library = Memory::new();
         for (id, language, subjects, grades, generated) in [
             ("en", "en", r#"["Geography"]"#, r#"["University","Other"]"#, false),
             ("de", "de", r#"["Geography"]"#, "[]", false),
@@ -636,7 +633,7 @@ mod tests {
 
     #[tokio::test]
     async fn without_a_search_peoples_own_come_first_and_then_the_newest() {
-        let library = Library::new();
+        let library = Memory::new();
         for (id, published, generated) in [
             ("new-generated", "2026-03-01", true),
             ("old", "2025-01-01", false),
@@ -653,7 +650,7 @@ mod tests {
 
     #[tokio::test]
     async fn subjects_are_counted_among_what_is_asked_for() {
-        let library = Library::new();
+        let library = Memory::new();
         for (id, language, subjects) in [
             ("a", "en", r#"["Science","Math"]"#),
             ("b", "en", r#"["Science"]"#),
@@ -700,7 +697,7 @@ mod tests {
 
     #[tokio::test]
     async fn arabic_authors_are_found_after_titles() {
-        let library = Library::new();
+        let library = Memory::new();
         library.add(&Entry {
             author: "علوم",
             published: "2026-05-01",

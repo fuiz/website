@@ -9,7 +9,7 @@ import {
 } from '../src/lib/storage';
 import { GoogleDriveSync } from '../src/lib/storage/providers/googleDrive';
 import { saveState } from '../src/routes/[[locale]]/create/saveState';
-import { FakeGoogle } from './fakeGoogle';
+import { FakeBackup } from './fakeBackup';
 import { memoryDatabase } from './memoryIndexedDB';
 
 const settled = {
@@ -37,7 +37,7 @@ test('says it is in the backup only once it is there', () => {
 
 /** A quiz in a browser, saved once with `answer` for what the site's API says about it. */
 async function saveWith(answer?: number) {
-	const google = new FakeGoogle();
+	const google = new FakeBackup();
 	google.install();
 	spyOn(console, 'error').mockImplementation(() => {});
 	const db: Database = {

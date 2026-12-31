@@ -14,9 +14,7 @@ Fuiz läuft im Browser von Handys, Tablets und Computern. Verwende eine aktuelle
 
 Probier Fuiz über mobile Daten aus. Wenn es damit funktioniert, blockiert das Netzwerk Fuiz. Schick diese Adressen an die Leute, die das Netzwerk betreuen, und bitte sie, alle freizugeben:
 
-- `fuiz.org` ist die Website.
-- `api.fuiz.org` betreibt die Spiele. Die Adresse nutzt sichere WebSockets über Port 443.
-- `corkboard.fuiz.org` liefert die Bilder während eines Spiels.
+- `fuiz.org` liefert alles, auch die Spiele. Diese nutzen sichere WebSockets über Port 443.
 - `api.openverse.org` und `upload.wikimedia.org` sind nur für die Suche nach Bildern.
 
 ## Wenn ein Spieler nicht beitreten kann {#if-a-player-can-t-join}

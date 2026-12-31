@@ -131,6 +131,8 @@ deploy-website:
       optional: true
     - job: deploy-library-cloudflare
       optional: true
+    - job: deploy-backup-cloudflare
+      optional: true
   # One at a time, and never an older one after a newer one
   resource_group: fuiz.org
   environment:
@@ -252,6 +254,7 @@ build-server-image:
         - Cargo.lock
         - shared/**/*
         - server/Dockerfile
+        - server/common/**/*
         - server/*/logic/**/*
         - server/standalone/**/*
 
@@ -335,14 +338,25 @@ deploy-corkboard-cloudflare:
         - server/corkboard/cloudflare/Cargo.toml
         - server/corkboard/cloudflare/wrangler.toml
 
-# The library and the search for pictures. Its one secret is set along with it, from the same
-# variable that openverse-token proves itself with.
+# The library, publishing to it, share links and the search for pictures. Without one of its secrets
+# something would stop working, so then it stays as it is. They are masked and protected variables:
+# - GITLAB_CLIENT_SECRET, of the application on GitLab that people log in with to publish
+# - GIT_BOT_TOKEN, which can read the library's repository
+# - GIT_WEBHOOK_SECRET, which the webhook of that repository has as well
+# - OPENVERSE_CLIENT_SECRET, the same that openverse-token has
 deploy-library-cloudflare:
   extends: .deploy-worker
   needs: [check-rust]
   script:
     - cd server/library/cloudflare
-    - (umask 077 && echo "OPENVERSE_CLIENT_SECRET=$OPENVERSE_CLIENT_SECRET" > /tmp/secrets.env)
+    - |
+      umask 077
+      for name in GITLAB_CLIENT_SECRET GIT_BOT_TOKEN GIT_WEBHOOK_SECRET OPENVERSE_CLIENT_SECRET; do
+        value=$(printenv $name) || { echo "$name is missing" >&2; exit 1; }
+        echo "$name=$value"
+      done > /tmp/secrets.env
+    # The website did this before, and a queue only takes one. TODO: remove once this ran.
+    - bunx wrangler@$WRANGLER_VERSION queues consumer worker remove fuiz-library-sync fuiz || true
     - bunx wrangler@$WRANGLER_VERSION deploy --secrets-file /tmp/secrets.env
   after_script:
     - rm -f /tmp/secrets.env
@@ -353,11 +367,37 @@ deploy-library-cloudflare:
         - .gitlab-ci.yml
         - Cargo.toml
         - Cargo.lock
-        - shared/protocol/**/*
+        - shared/**/*
+        - server/common/**/*
+        - server/corkboard/logic/**/*
         - server/library/logic/**/*
         - server/library/cloudflare/src/**/*
         - server/library/cloudflare/Cargo.toml
         - server/library/cloudflare/wrangler.toml
+
+# Backups to Google Drive. Without the secret nobody could get to theirs, so then it stays as it is.
+deploy-backup-cloudflare:
+  extends: .deploy-worker
+  needs: [check-rust]
+  script:
+    - test -n "$AUTH_GOOGLE_SECRET"
+    - cd server/backup/cloudflare
+    - (umask 077 && echo "AUTH_GOOGLE_SECRET=$AUTH_GOOGLE_SECRET" > /tmp/secrets.env)
+    - bunx wrangler@$WRANGLER_VERSION deploy --secrets-file /tmp/secrets.env
+  after_script:
+    - rm -f /tmp/secrets.env
+  rules:
+    - !reference [.not-on-a-schedule, rules]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - .gitlab-ci.yml
+        - Cargo.toml
+        - Cargo.lock
+        - server/common/**/*
+        - server/backup/logic/**/*
+        - server/backup/cloudflare/src/**/*
+        - server/backup/cloudflare/Cargo.toml
+        - server/backup/cloudflare/wrangler.toml
 
 # TypeScript worker that fuiz-cloudflare binds to as COUNTER.
 deploy-counter:

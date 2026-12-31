@@ -94,7 +94,6 @@
 			asking={status.asking}
 			backup={status.backup}
 			showPublish={data.showPublish}
-			showShare={data.showShare}
 			initialSlide={(Number(page.url.searchParams.get('slide')) || 1) - 1}
 		/>
 	{/key}

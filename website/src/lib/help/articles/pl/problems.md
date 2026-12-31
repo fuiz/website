@@ -14,9 +14,7 @@ Fuiz działa w przeglądarce na telefonach, tabletach i komputerach. Używaj akt
 
 Wypróbuj Fuiz przez internet mobilny. Jeśli tam działa, blokuje go sieć. Wyślij te adresy osobom, które zarządzają siecią, i poproś o odblokowanie wszystkich:
 
-- `fuiz.org` to strona internetowa.
-- `api.fuiz.org` obsługuje gry. Korzysta z bezpiecznych połączeń WebSocket na porcie 443.
-- `corkboard.fuiz.org` dostarcza obrazy podczas gry.
+- `fuiz.org` zawiera wszystko, także gry. Korzystają one z bezpiecznych połączeń WebSocket na porcie 443.
 - `api.openverse.org` i `upload.wikimedia.org` służą tylko do wyszukiwania obrazów.
 
 ## Jeśli gracz nie może dołączyć {#if-a-player-can-t-join}

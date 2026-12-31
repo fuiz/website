@@ -1,0 +1,15 @@
+name = "backup-cloudflare"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-06-07"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "fuiz.org/api/gdrive/*", zone_name = "fuiz.org" }]
+
+# The ID only says which site is asking, and anyone who logs in sees it in the link.
+# AUTH_GOOGLE_SECRET goes with it. That is a secret, which .gitlab-ci.yml sets
+[vars]
+AUTH_GOOGLE_ID = "130098521103-4nahk6elfefffkkhujlf4hdv73rb7fku.apps.googleusercontent.com"
+AUTH_GOOGLE_REDIRECT_URI = "https://fuiz.org/api/gdrive/callback"
+
+[build]
+command = "worker-build --release"

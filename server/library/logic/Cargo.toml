@@ -10,16 +10,26 @@ workspace = true
 [dependencies]
 # What the library and the apps say to each other
 fuiz-protocol = { path = "../../../shared/protocol" }
+server-common = { path = "../../common" }
+bytes = "1.5"
 form_urlencoded = "1.2"
-futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+futures-channel = "0.3"
+futures-util = { version = "0.3", default-features = false, features = ["alloc", "async-await-macro", "std"] }
+http = "1.4"
+log = "0.4"
+percent-encoding = "2.3"
 # Asks other sites, the same way on a computer and on Cloudflare
 reqwest = { version = "0.13", default-features = false, features = ["form", "json", "query", "rustls"] }
 regex = { version = "1", default-features = false, features = ["std", "unicode-case", "unicode-gencat", "unicode-script"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+sha1 = "0.11"
 subtle = "2"
 thiserror = "2.0"
+time = { version = "0.3", features = ["formatting", "macros", "parsing", "serde", "wasm-bindgen"] }
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 unicode-normalization = "0.1"
+uuid = { version = "1", features = ["v5"] }
 
 [dev-dependencies]
 rusqlite = { version = "0.40", features = ["bundled"] }

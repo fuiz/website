@@ -14,9 +14,7 @@ Fuiz telefon, planşet və kompüterlərin brauzerində işləyir. Chrome, Edge,
 
 Fuiz-i mobil internetlə yoxlayın. Orada işləyirsə, onu şəbəkə bloklayır. Bu ünvanları şəbəkəyə cavabdeh olan şəxslərə göndərin və hamısına icazə vermələrini xahiş edin:
 
-- `fuiz.org` saytdır.
-- `api.fuiz.org` oyunları işlədir. O, 443 portunda təhlükəsiz WebSocket bağlantısından istifadə edir.
-- `corkboard.fuiz.org` oyun zamanı şəkilləri verir.
+- `fuiz.org` hər şeyi, o cümlədən oyunları əhatə edir. Oyunlar 443 portunda təhlükəsiz WebSocket bağlantısından istifadə edir.
 - `api.openverse.org` və `upload.wikimedia.org` yalnız şəkil tapmaq üçündür.
 
 ## Oyunçu qoşula bilmirsə {#if-a-player-can-t-join}

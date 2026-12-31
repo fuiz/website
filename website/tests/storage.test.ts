@@ -12,15 +12,15 @@ import {
 import { GoogleDriveSync } from '../src/lib/storage/providers/googleDrive';
 import { deletedQuizzes } from '../src/lib/storage/quizSync';
 import { deletedHere } from '../src/lib/storage/utils';
-import { FakeGoogle } from './fakeGoogle';
+import { FakeBackup } from './fakeBackup';
 import { memoryDatabase } from './memoryIndexedDB';
 
-let drive: FakeGoogle;
+let drive: FakeBackup;
 let db: Database;
 let memory: ReturnType<typeof memoryDatabase>;
 
 beforeEach(() => {
-	drive = new FakeGoogle();
+	drive = new FakeBackup();
 	drive.install();
 	spyOn(console, 'error').mockImplementation(() => {});
 	memory = memoryDatabase();
@@ -66,8 +66,7 @@ const putInDrive = async ({ uniqueId, ...stored }: ExportedFuiz) => {
 };
 
 /** The quizzes in the backup */
-const backedUp = () =>
-	drive.files.filter(({ mimeType }) => mimeType === 'application/json').map(({ name }) => name);
+const backedUp = () => drive.files.filter(({ kind }) => kind === 'fuiz').map(({ name }) => name);
 
 /** The titles on this device, whatever order they are in. */
 const titles = async () => (await getLocalCreations(db)).map(({ title }) => title).sort();
@@ -210,7 +209,7 @@ describe('backing up what is saved', () => {
 		await updateCreation(id, quiz('a', 'A', 2, 'data:,photo'), db);
 		await settle();
 		expect(drive.quiz('a')?.versionId).toBe(2);
-		expect(drive.files.filter(({ mimeType }) => mimeType === 'text/plain')).toHaveLength(1);
+		expect(drive.files.filter(({ kind }) => kind === 'images')).toHaveLength(1);
 	});
 
 	it('asks for each picture once', async () => {

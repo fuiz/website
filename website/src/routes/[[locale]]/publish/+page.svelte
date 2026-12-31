@@ -3,6 +3,7 @@
 
 	import { page } from '$app/state';
 	import { env } from '$env/dynamic/public';
+	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
@@ -44,7 +45,9 @@
 	<link rel="canonical" href={localizeHref(`${env.PUBLIC_PLAY_URL}/publish`)} />
 </svelte:head>
 
-{#if id}
+{#if !data.showPublish}
+	<ErrorPage title={m.publish_unavailable()} retry />
+{:else if id}
 	{const filteredId = $derived(id)}
 	{#await loadDatabase().then((db) => joinCreation(db, filteredId))}
 		<Loading />

@@ -3,6 +3,7 @@
 
 use fuiz_protocol::library::Query;
 use serde::de::{DeserializeOwned, IntoDeserializer, value::Error};
+use server_common::Params;
 
 /// The longest search that is looked up.
 const MAX_TERM_LENGTH: usize = 200;
@@ -10,33 +11,9 @@ const MAX_TERM_LENGTH: usize = 200;
 /// What `lang` is for every language.
 const ALL_LANGUAGES: &str = "all";
 
-/// What comes after the `?` of an address.
-pub(crate) struct Params(Vec<(String, String)>);
-
-impl Params {
-    pub(crate) fn new(query: &str) -> Self {
-        Self(form_urlencoded::parse(query.as_bytes()).into_owned().collect())
-    }
-
-    /// The first of that name
-    pub(crate) fn get(&self, name: &str) -> Option<&str> {
-        self.0
-            .iter()
-            .find(|(key, _)| key == name)
-            .map(|(_, value)| value.as_str())
-    }
-
-    fn all<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a str> {
-        self.0
-            .iter()
-            .filter(move |(key, _)| key == name)
-            .map(|(_, value)| value.as_str())
-    }
-
-    /// Those that are one of the values of `T`, by the names those have in JSON
-    fn known<T: DeserializeOwned>(&self, name: &str) -> Vec<T> {
-        self.all(name).filter_map(named).collect()
-    }
+/// Those of a name that are one of the values of `T`, by the names those have in JSON.
+fn known<T: DeserializeOwned>(params: &Params, name: &str) -> Vec<T> {
+    params.all(name).filter_map(named).collect()
 }
 
 /// The value with this name in JSON, if there is one.
@@ -81,8 +58,8 @@ pub(crate) fn read(params: &Params, available: &[String]) -> Query {
     Query {
         term: term(params.get("q").unwrap_or_default()),
         languages,
-        subjects: params.known("subject"),
-        grades: params.known("grade"),
+        subjects: known(params, "subject"),
+        grades: known(params, "grade"),
         community: params.get("community") == Some("1"),
     }
 }

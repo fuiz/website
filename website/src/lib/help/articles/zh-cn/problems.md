@@ -14,9 +14,7 @@ Fuiz 在手机、平板电脑和电脑的浏览器中运行。使用最新版本
 
 用移动数据试试 Fuiz。如果可以使用，就是网络屏蔽了它。把以下地址发给网络管理员，请他们全部放行：
 
-- `fuiz.org` 是网站。
-- `api.fuiz.org` 负责运行游戏。它在 443 端口上使用安全的 WebSocket 连接。
-- `corkboard.fuiz.org` 提供游戏中的图片。
+- `fuiz.org` 提供所有内容，包括游戏。游戏在 443 端口上使用安全的 WebSocket 连接。
 - `api.openverse.org` 和 `upload.wikimedia.org` 只用于搜索图片。
 
 ## 如果玩家无法加入 {#if-a-player-can-t-join}

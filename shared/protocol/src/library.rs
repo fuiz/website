@@ -144,6 +144,8 @@ pub struct Offers {
     pub library: bool,
     /// A search for free pictures
     pub pictures: bool,
+    /// Somewhere to log in, and send a quiz to the library
+    pub publishing: bool,
 }
 
 /// A picture free of any rights, so that nobody has to be credited for it.
@@ -168,4 +170,54 @@ pub struct FoundPictures {
     pub pictures: Vec<FoundPicture>,
     /// There is another page after this one
     pub more: bool,
+}
+
+/// Who is logged in to publish.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PublishingAccount"))]
+pub struct Account {
+    /// What they call themselves
+    pub name: String,
+}
+
+/// Whether there is a reason not to publish a quiz.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct PublishCheck {
+    /// One like it in the library
+    pub in_library: Option<FoundInLibrary>,
+    /// Where it waits to be let in, as it was sent already
+    pub waiting: Option<String>,
+}
+
+/// A quiz in the library with questions of one that is about to be published.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct FoundInLibrary {
+    /// The one in the library
+    pub quiz: Quiz,
+    /// Every question is in it, rather than most of them
+    pub all: bool,
+}
+
+/// How far publishing a quiz has come. Each is sent on a line of its own once it starts, and the
+/// last two end it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "kebab-case")]
+pub enum Publishing {
+    /// Words to find it by
+    Keywords,
+    /// A copy of the library's repository, in their account
+    Fork,
+    /// A place in there for the quiz
+    Branch,
+    /// The quiz and its pictures
+    Files,
+    /// The request to take it into the library
+    MergeRequest,
+    /// It is sent, and this is where to follow it
+    Done(String),
+    /// It didn't work. Trying again goes on from where it stopped
+    Failed,
 }

@@ -30,7 +30,6 @@
 		onshare,
 		ondownload,
 		showPublish,
-		showShare,
 		history,
 		saved,
 		db,
@@ -46,7 +45,6 @@
 		onshare: () => Promise<ShareResult>;
 		ondownload: () => void;
 		showPublish?: boolean;
-		showShare?: boolean;
 		history: { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void };
 		/** Where the changes are by now */
 		saved: SaveState | undefined;
@@ -149,18 +147,16 @@
 				<Publish height="1.1em" />
 			</IconButton>
 		{/if}
-		{#if showShare}
-			<div bind:this={shareWrapper} aria-busy={sharing}>
-				<IconButton alt={m.share()} padding="0.4em" disabled={isOffline} onclick={share}>
-					{#if sharing}
-						<span class="spinner"><LoadingCircle borderWidth={2} /></span>
-					{:else}
-						<Share height="1.1em" />
-					{/if}
-				</IconButton>
-				<CopyOutcome bind:this={outcome} source={shareWrapper} below />
-			</div>
-		{/if}
+		<div bind:this={shareWrapper} aria-busy={sharing}>
+			<IconButton alt={m.share()} padding="0.4em" disabled={isOffline} onclick={share}>
+				{#if sharing}
+					<span class="spinner"><LoadingCircle borderWidth={2} /></span>
+				{:else}
+					<Share height="1.1em" />
+				{/if}
+			</IconButton>
+			<CopyOutcome bind:this={outcome} source={shareWrapper} below />
+		</div>
 		<IconButton alt={m.download()} padding="0.4em" onclick={ondownload}>
 			<Download height="1.1em" />
 		</IconButton>

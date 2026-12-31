@@ -1,0 +1,23 @@
+[package]
+name = "backup-cloudflare"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+backup = { path = "../logic" }
+console_log = "1"
+http = "1.4"
+http-body-util = "0.1"
+log = "0.4"
+server-common = { path = "../../common" }
+worker = { version = "0.8", features = ["http"] }
+worker-macros = { version = "0.8", features = ["http"] }
+# Something below asks for random numbers, which come from the Worker
+getrandom = { version = "0.4.1", features = ["wasm_js"] }

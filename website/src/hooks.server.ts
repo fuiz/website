@@ -1,52 +1,25 @@
-import type { Handle, HandleFetch, ServerInit } from '@sveltejs/kit';
+import type { Handle, HandleFetch } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
-import { createAI } from '$lib/ai/factory';
-import { createBlobStorage } from '$lib/blob/factory';
-import { createDatabase } from '$lib/db';
-import { createKVStore } from '$lib/kv/factory';
 import { defineServerLocaleStrategies, hasLocalePrefix } from '$lib/localeStrategies';
 import { deLocalizeUrl } from '$lib/paraglide/runtime';
 import { paraglideMiddleware } from '$lib/paraglide/server';
-import { createSyncQueue, startSyncWorker } from '$lib/scripts/syncQueue';
 
 defineServerLocaleStrategies();
 
-/** On a long-running server, sync queued library fuizzes in the background */
-export const init: ServerInit = async () => {
-	// Cloudflare runs queued syncs itself (worker/index.ts), and Workers don't keep timers
-	if (globalThis.navigator?.userAgent === 'Cloudflare-Workers') return;
-	if (!env.GIT_BOT_TOKEN) return;
-	const database = await createDatabase();
-	const bucket = await createBlobStorage();
-	if (database && bucket) startSyncWorker(database, bucket);
-};
-
-/** What the library server answers. The rest of /api is here. */
-const LIBRARY = /^\/api\/library\/(offers|browse|more|ready-made|quiz)\b/;
+/** What the library server answers */
+const LIBRARY = /^\/api\/(library|git|share)\//;
 
 /** Goes straight to the library server, rather than out to the internet and back in */
 export const handleFetch: HandleFetch = async ({ event, request, fetch }) => {
-	const { pathname, search } = new URL(request.url);
-	if (!LIBRARY.test(pathname)) return fetch(request);
+	const { origin, pathname, search } = new URL(request.url);
+	if (origin !== event.url.origin || !LIBRARY.test(pathname)) return fetch(request);
 	const library = event.platform?.env?.LIBRARY;
-	if (library) return library.fetch(request.url);
-	return env.LIBRARY_URL ? fetch(env.LIBRARY_URL + pathname + search) : fetch(request);
+	const headers = { cookie: event.request.headers.get('cookie') ?? '' };
+	if (library) return library.fetch(request.url, { headers });
+	return fetch((env.LIBRARY_URL ?? origin) + pathname + search, { headers });
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
-	event.locals.database = await createDatabase(event.platform?.env?.DATABASE);
-	event.locals.blobStorage = await createBlobStorage(event.platform?.env?.BUCKET);
-	event.locals.ai = await createAI(event.platform?.env?.AI);
-	event.locals.shareStore = await createKVStore(event.platform?.env?.MAP, 'kv_share');
-	event.locals.publishJobsStore = await createKVStore(
-		event.platform?.env?.PUBLISH_JOBS,
-		'kv_publish_jobs'
-	);
-	event.locals.syncQueue = createSyncQueue(
-		event.platform,
-		event.locals.database,
-		event.locals.blobStorage
-	);
 	// An address with no route at all goes on, to the page that says so
 	if (event.route.id !== null && !event.route.id.startsWith('/[[locale]]')) {
 		// If the route is not localized

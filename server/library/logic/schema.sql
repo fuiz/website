@@ -18,25 +18,18 @@
 --
 -- PUBLISHING FLOW
 -- ---------------
--- 1. User creates fuiz in app
--- 2. User clicks "Publish" and authenticates with GitLab/GitHub
--- 3. App creates PR with TOML + images to upstream repo
--- 4. Maintainer reviews and merges PR
--- 5. Webhook triggers sync script:
---    - Fetches processed config from R2
---    - Downloads images from Git, uploads to Corkboard
---    - Generates thumbnail
---    - Inserts into fuizzes table
--- 6. Fuiz appears in public library
+-- 1. Someone makes a fuiz, chooses "Publish" and logs in to GitLab
+-- 2. The library server opens a merge request with it, in their name (src/publish.rs)
+-- 3. Somebody reviews and merges that
+-- 4. GitLab tells the library server (src/push.rs), which stores the fuiz and its images,
+--    and puts a row for it in here (src/quiz_sync.rs)
 --
--- UPDATE FLOW
--- -----------
--- Same as publish, but preserves play_count and view_count
+-- An update goes the same way, and keeps played_count, view_count and published_at.
 --
 -- REPOSITORY STRUCTURE
 -- --------------------
 -- Each fuiz is stored in a directory named by its id, inside grouping directories
--- (see src/lib/libraryPaths.ts):
+-- (see src/paths.rs):
 --   community/{uuid1}/
 --     config.toml
 --     abc123def456.png
@@ -133,36 +126,9 @@ CREATE TRIGGER IF NOT EXISTS "fuizzes_fts_update" AFTER UPDATE OF title, author,
 END;
 
 -- ============================================================================
--- SYNC QUEUE
--- ============================================================================
--- Fuizzes waiting to be synced from Git. Webhooks and full syncs only add rows
--- here and return; the queue is worked through in time-boxed batches
--- (POST /api/library/sync-queue), so no single request has to sync the whole
--- library. One row per fuiz directory: queuing it again replaces the pending entry.
---
---   commit_sha NULL: look up the latest commit when syncing
---   tree_sha: the directory's tree id when known; the fuiz is skipped if it already has it
---   force = 1: re-process even if the commit is unchanged
--- ============================================================================
-CREATE TABLE IF NOT EXISTS "sync_queue" (
-    "path" text NOT NULL,                        -- fuiz directory in Git, e.g. community/{id}
-    "commit_sha" text DEFAULT NULL,
-    "commit_date" TIMESTAMP DEFAULT NULL,
-    "tree_sha" text DEFAULT NULL,
-    "force" integer NOT NULL DEFAULT 0,
-    "attempts" integer NOT NULL DEFAULT 0,
-    "last_error" text DEFAULT NULL,
-    "queued_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    PRIMARY KEY (path)
-);
-
-CREATE INDEX IF NOT EXISTS "sync_queue_next" ON "sync_queue" ("attempts", "queued_at");
-
--- ============================================================================
 -- FULL SYNC PAGES
 -- ============================================================================
--- The listing pages of each full sync (src/lib/scripts/syncTasks.ts). A page
+-- The listing pages of each full sync (src/sync.rs). A page
 -- registers the pages it leads to before it is marked done, so once none is
 -- left undone the whole repository was listed, and the fuizzes that full sync
 -- didn't find can be checked for deletion.

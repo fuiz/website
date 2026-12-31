@@ -7,7 +7,7 @@ pub(crate) fn is_id(id: &str) -> bool {
 }
 
 /// Pictures are called `<hash>.<ending>`.
-fn is_file(name: &str) -> bool {
+pub(crate) fn is_file(name: &str) -> bool {
     let is_name = |text: &str| {
         let mut bytes = text.bytes();
         !text.is_empty() && bytes.all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
@@ -18,8 +18,13 @@ fn is_file(name: &str) -> bool {
 }
 
 /// Under which name a picture of a quiz is stored. Nothing for what can't be one.
-pub fn key(id: &str, file: &str) -> Option<String> {
-    (is_id(id) && is_file(file)).then(|| format!("library/{id}/{file}"))
+pub(crate) fn key(id: &str, file: &str) -> Option<String> {
+    (is_id(id) && is_file(file)).then(|| format!("{}{file}", keys_of(id)))
+}
+
+/// How the names of all pictures of a quiz start.
+pub(crate) fn keys_of(id: &str) -> String {
+    format!("library/{id}/")
 }
 
 /// Where a browser finds it. The version is another one whenever the quiz changes, so that what is
@@ -30,8 +35,11 @@ pub(crate) fn address(id: &str, file: &str, version: Option<&str>) -> String {
     format!("/api/library/image/{id}/{file}{version}")
 }
 
+/// The kind of a file that isn't a picture.
+pub(crate) const UNKNOWN: &str = "application/octet-stream";
+
 /// What kind of picture a file is, by its ending.
-pub fn content_type(file: &str) -> &'static str {
+pub(crate) fn content_type(file: &str) -> &'static str {
     match file.rsplit('.').next().unwrap_or_default() {
         "apng" => "image/apng",
         "avif" => "image/avif",
@@ -40,12 +48,12 @@ pub fn content_type(file: &str) -> &'static str {
         "png" => "image/png",
         "svg" => "image/svg+xml",
         "webp" => "image/webp",
-        _ => "application/octet-stream",
+        _ => UNKNOWN,
     }
 }
 
 /// How long a browser may keep a picture, given what came after the `?` of its address.
-pub fn cache_control(query: &str) -> &'static str {
+pub(crate) fn cache_control(query: &str) -> &'static str {
     if form_urlencoded::parse(query.as_bytes()).any(|(name, _)| name == "v") {
         "public, max-age=31536000, immutable"
     } else {

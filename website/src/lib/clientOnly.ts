@@ -391,8 +391,8 @@ async function shareURL(config: IdlessFullFuizConfig): Promise<string> {
 		body = new Blob([JSON.stringify(await withSmallPictures(config))]);
 	}
 	if (body.size > MAX_SHARED_BYTES) throw new TooBigToShare();
-	const res = await fetch('/share', {
-		method: 'PUT',
+	const res = await fetch('/api/share', {
+		method: 'POST',
 		headers: { 'content-type': 'application/json' },
 		body
 	});

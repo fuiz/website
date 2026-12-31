@@ -217,6 +217,5 @@
 		kept={status.kept}
 		onsync={loadGallery}
 		db={status.db}
-		showShare={data.showShare}
 	/>
 {/if}

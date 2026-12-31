@@ -1,22 +1,26 @@
-//! Looks things up in the library, and finds free pictures.
+//! Looks things up in the library, publishes to it, and keeps it like its repository.
 
-use std::{fmt::Display, path::PathBuf};
+use std::path::PathBuf;
 
-use ::library::{images, pictures};
+use ::library::PLACES;
 use actix_web::{
     HttpRequest, HttpResponse,
-    http::{StatusCode, header},
-    web::{self, Data, Path, ServiceConfig},
+    web::{self, Bytes, Data, PayloadConfig, ServiceConfig},
 };
+use computer::{Computer, Model};
 use figment::{
     Figment,
     providers::{Env, Serialized},
 };
-use fuiz_protocol::library::Offers;
 use serde::{Deserialize, Serialize};
-use store::{Files, Notes, Rows};
 
-mod store;
+use crate::pass_on;
+
+mod computer;
+pub mod import;
+
+/// Larger than anything the library takes, so that it can say so itself.
+const MAX_SIZE: usize = 26 << 20;
 
 /// Read from environment variables.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -42,141 +46,55 @@ fn config_figment() -> Figment {
         .merge(Env::prefixed("LIBRARY_"))
 }
 
-/// The library there is, and a search for pictures if this has an account for that.
+fn var(name: &str) -> String {
+    std::env::var(name).unwrap_or_default()
+}
+
+fn computer() -> Result<Computer, Box<dyn std::error::Error>> {
+    let config: Config = config_figment().extract()?;
+    let model = Model::new(var("OPENAI_BASE_URL"), var("OPENAI_API_KEY"), var("AI_MODEL"));
+    Computer::new(&config.database, config.storage_dir, model)
+}
+
+/// The library there is on this computer.
+#[derive(Clone)]
 pub struct Library {
-    rows: Rows,
-    files: Files,
-    pictures: Option<pictures::Pictures>,
-    notes: Notes,
+    library: ::library::Library<Computer>,
+    computer: Computer,
 }
 
 impl Library {
+    fn new(computer: Computer, var: impl Fn(&str) -> String) -> Self {
+        Self {
+            library: ::library::Library::new(computer.clone(), var),
+            computer,
+        }
+    }
+
     pub fn from_env() -> Result<Self, Box<dyn std::error::Error>> {
-        let config: Config = config_figment().extract()?;
-        let var = |name| std::env::var(name).unwrap_or_default();
-        Ok(Self {
-            rows: Rows::open(&config.database)?,
-            files: Files(config.storage_dir),
-            pictures: pictures::Pictures::new(var("OPENVERSE_CLIENT_ID"), var("OPENVERSE_CLIENT_SECRET")),
-            notes: Notes::default(),
-        })
+        Ok(Self::new(computer()?, var))
+    }
+
+    /// Does what waits to be done, for as long as the server runs.
+    pub async fn work(self) {
+        self.computer.work(async |task| self.library.run(task).await).await;
     }
 }
 
 /// What this answers to.
 pub fn routes(config: &mut ServiceConfig) {
-    let get = web::get;
-    config
-        .service(
-            web::scope("/api/library")
-                .route("/offers", get().to(offers))
-                .route("/browse", get().to(browse))
-                .route("/more", get().to(more))
-                .route("/ready-made", get().to(ready_made))
-                .route("/quiz/{id}", get().to(quiz))
-                .route("/quiz/{id}/questions", get().to(questions))
-                .route("/image/{id}/{file}", get().to(image))
-                .route("/thumbnail/{id}", get().to(thumbnail)),
-        )
-        .route("/api/pictures", get().to(search_pictures))
-        .route("/api/pictures/token", web::post().to(bring_token));
-}
-
-type Answer = Result<HttpResponse, actix_web::Error>;
-
-fn failed(error: impl Display) -> actix_web::Error {
-    log::error!("The library couldn't be read: {error}");
-    actix_web::error::ErrorInternalServerError("The library couldn't be read")
-}
-
-fn not_found() -> actix_web::Error {
-    actix_web::error::ErrorNotFound("Not found")
-}
-
-async fn offers(library: Data<Library>) -> Answer {
-    Ok(HttpResponse::Ok().json(Offers {
-        library: ::library::exists(&library.rows).await.map_err(failed)?,
-        pictures: library.pictures.is_some(),
-    }))
-}
-
-async fn browse(library: Data<Library>, request: HttpRequest) -> Answer {
-    let listing = ::library::browse(&library.rows, request.query_string()).await;
-    Ok(HttpResponse::Ok().json(listing.map_err(failed)?))
-}
-
-async fn more(library: Data<Library>, request: HttpRequest) -> Answer {
-    let page = ::library::more(&library.rows, request.query_string()).await;
-    Ok(HttpResponse::Ok().json(page.map_err(failed)?))
-}
-
-async fn ready_made(library: Data<Library>, request: HttpRequest) -> Answer {
-    let quizzes = ::library::ready_made(&library.rows, request.query_string()).await;
-    Ok(HttpResponse::Ok().json(quizzes.map_err(failed)?))
-}
-
-async fn quiz(library: Data<Library>, id: Path<String>) -> Answer {
-    let quiz = ::library::quiz(&library.rows, &id).await.map_err(failed)?;
-    Ok(HttpResponse::Ok().json(quiz.ok_or_else(not_found)?))
-}
-
-async fn questions(library: Data<Library>, id: Path<String>) -> Answer {
-    let key = ::library::questions_key(&id).ok_or_else(not_found)?;
-    let questions = library.files.questions(key).await.ok_or_else(not_found)?;
-    Ok(HttpResponse::Ok()
-        .content_type(header::ContentType::json())
-        .body(questions))
-}
-
-async fn image(library: Data<Library>, path: Path<(String, String)>, request: HttpRequest) -> Answer {
-    let (id, file) = path.into_inner();
-    let key = images::key(&id, &file).ok_or_else(not_found)?;
-    let picture = library.files.picture(&key).await.ok_or_else(not_found)?;
-    Ok(HttpResponse::Ok()
-        .content_type(images::content_type(&file))
-        .insert_header((header::CACHE_CONTROL, images::cache_control(request.query_string())))
-        .insert_header((header::X_CONTENT_TYPE_OPTIONS, "nosniff"))
-        .body(picture))
-}
-
-/// Sends links from before pictures were stored apart to where they are.
-async fn thumbnail(library: Data<Library>, id: Path<String>) -> Answer {
-    let quiz = ::library::quiz(&library.rows, &id).await.map_err(failed)?;
-    let thumbnail = quiz.and_then(|quiz| quiz.thumbnail).ok_or_else(not_found)?;
-    Ok(HttpResponse::MovedPermanently()
-        .insert_header((header::LOCATION, thumbnail))
-        .finish())
-}
-
-/// What went wrong with pictures, in HTTP.
-fn no_pictures(error: &pictures::Error) -> actix_web::Error {
-    if let pictures::Error::Unreachable(error) = error {
-        log::error!("Failed to search for pictures: {error}");
+    for place in PLACES {
+        config.service(
+            web::scope(place)
+                .app_data(PayloadConfig::new(MAX_SIZE))
+                .default_service(web::to(answer)),
+        );
     }
-    let status = StatusCode::from_u16(error.status_code()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
-    actix_web::error::InternalError::new("No pictures", status).into()
 }
 
-async fn search_pictures(library: Data<Library>, request: HttpRequest) -> Answer {
-    let pictures = library.pictures.as_ref().ok_or_else(not_found)?;
-    // The searches there are in a day are for this site
-    let from = request.headers().get("sec-fetch-site");
-    if from.is_some_and(|from| from == "cross-site") {
-        return Err(not_found());
-    }
-    let found = pictures.search(&library.notes, request.query_string()).await;
-    Ok(HttpResponse::Ok()
-        .insert_header((header::CACHE_CONTROL, pictures::CACHE_CONTROL))
-        .json(found.map_err(|error| no_pictures(&error))?))
-}
-
-async fn bring_token(library: Data<Library>, request: HttpRequest, body: web::Bytes) -> Answer {
-    let pictures = library.pictures.as_ref().ok_or_else(not_found)?;
-    let authorization = request.headers().get(header::AUTHORIZATION);
-    let authorization = authorization.and_then(|value| value.to_str().ok()).unwrap_or_default();
-    let brought = pictures.bring(&library.notes, authorization, &body).await;
-    brought.map_err(|error| no_pictures(&error))?;
-    Ok(HttpResponse::NoContent().finish())
+async fn answer(library: Data<Library>, request: HttpRequest, body: Bytes) -> actix_web::Result<HttpResponse> {
+    let request = pass_on::request(&request, body)?;
+    pass_on::answer(library.library.answer(&request).await)
 }
 
 #[cfg(test)]
@@ -184,7 +102,6 @@ async fn bring_token(library: Data<Library>, request: HttpRequest, body: web::By
 mod tests {
     use actix_web::{
         App,
-        dev::ServiceResponse,
         test::{TestRequest, call_service, init_service, read_body, read_body_json},
     };
 
@@ -202,60 +119,27 @@ mod tests {
     }
 
     #[actix_web::test]
-    async fn a_quiz_is_found_with_its_questions_and_its_picture() {
-        let dir = std::env::temp_dir().join(format!("library-test-{}", std::process::id()));
-        std::fs::create_dir_all(dir.join("binary/library/one")).unwrap();
-        std::fs::write(dir.join("one.json"), r#"{"config":{}}"#).unwrap();
-        std::fs::write(dir.join("binary/library/one/a.webp"), "picture").unwrap();
-        let library = Library {
-            rows: Rows::with(
-                "INSERT INTO fuizzes (id, storage_id, title, author, language, slides_count, thumbnail_file, \
-                git_commit_sha) VALUES ('one', 'one', 'Volcanoes', 'Someone', 'en', 3, 'a.webp', 'v1')",
-            ),
-            files: Files(dir.clone()),
-            pictures: None,
-            notes: Notes::default(),
-        };
+    async fn requests_and_answers_are_passed_on() {
+        let dir = std::env::temp_dir().join(format!("library-routes-{}", std::process::id()));
+        let computer = Computer::new(&dir.join("fuiz.db"), dir.join("storage"), None).unwrap();
+        let library = Library::new(computer, |_| String::new());
         let app = init_service(App::new().app_data(Data::new(library)).configure(routes)).await;
-        let get = async |path: &str| call_service(&app, TestRequest::get().uri(path).to_request()).await;
 
-        let header =
-            |response: &ServiceResponse, name| response.headers().get(name).unwrap().to_str().unwrap().to_owned();
+        let quiz = r#"{"title":"Mine","slides":[]}"#;
+        let share = TestRequest::post().uri("/api/share").set_payload(quiz).to_request();
+        let id: String = read_body_json(call_service(&app, share).await).await;
+        let shared = TestRequest::get().uri(&format!("/api/share/{id}")).to_request();
+        assert_eq!(read_body(call_service(&app, shared).await).await, quiz);
 
-        let listing: serde_json::Value = read_body_json(get("/api/library/browse?q=volcano").await).await;
-        let image = "/api/library/image/one/a.webp?v=v1";
-        assert_eq!(listing["results"][0]["thumbnail"], image);
-        let quiz: serde_json::Value = read_body_json(get("/api/library/quiz/one").await).await;
-        assert_eq!(quiz, listing["results"][0]);
-
-        let questions = get("/api/library/quiz/one/questions").await;
-        assert_eq!(header(&questions, "content-type"), "application/json");
-        assert_eq!(read_body(questions).await, r#"{"config":{}}"#);
-
-        let picture = get(image).await;
-        assert_eq!(header(&picture, "content-type"), "image/webp");
-        assert!(header(&picture, "cache-control").contains("immutable"));
-        assert_eq!(read_body(picture).await, "picture");
-        assert_eq!(header(&get("/api/library/thumbnail/one").await, "location"), image);
-
-        let offers: Offers = read_body_json(get("/api/library/offers").await).await;
-        assert_eq!(
-            offers,
-            Offers {
-                library: true,
-                pictures: false
-            }
-        );
-
-        for path in [
-            "/api/library/quiz/two",
-            "/api/library/quiz/two/questions",
-            "/api/library/quiz/..%2Fone/questions",
-            "/api/library/image/one/b.webp",
-            "/api/library/thumbnail/two",
-            "/api/pictures?q=sun",
+        for (path, status) in [
+            ("/api/library/offers", 200),
+            ("/api/library/browse?q=sun", 200),
+            ("/api/library/quiz/one", 404),
+            ("/api/git/account", 401),
+            ("/api/pictures?q=sun", 404),
         ] {
-            assert_eq!(get(path).await.status(), 404, "{path}");
+            let request = TestRequest::get().uri(path).to_request();
+            assert_eq!(call_service(&app, request).await.status(), status, "{path}");
         }
         std::fs::remove_dir_all(dir).unwrap();
     }

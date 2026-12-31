@@ -5,8 +5,7 @@ workers_dev = false
 preview_urls = false
 routes = [
     { pattern = "fuiz.org/api/images/*", zone_name = "fuiz.org" },
-    # The website's own server asks here, as a Worker can't reach another at its own address.
-    # Pages opened before the one above still use it too, and so does the status page.
+    # Pages opened before the one above still use this, and so does the status page.
     { pattern = "corkboard.fuiz.org", zone_name = "fuiz.org", custom_domain = true },
 ]
 

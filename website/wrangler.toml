@@ -1,7 +1,7 @@
 #:schema node_modules/wrangler/config-schema.json
 name = "fuiz"
 compatibility_date = "2026-06-07"
-main = "worker/index.ts"
+main = ".svelte-kit/cloudflare/_worker.js"
 assets = { directory = ".svelte-kit/cloudflare", binding = "ASSETS" }
 compatibility_flags = ["nodejs_compat", "nodejs_als"]
 services = [
@@ -13,62 +13,11 @@ services = [
 workers_dev = false
 preview_urls = true
 
-[alias]
-"bun:sqlite" = "./src/lib/stubs/bun-sqlite.ts"
-
-
-# Nothing here is secret: the IDs only say which site is asking, and anyone who signs in sees them
-# in the link. These are, and are set with `bunx wrangler secret put <name>`: AUTH_GOOGLE_SECRET,
-# GITLAB_CLIENT_SECRET, GIT_BOT_TOKEN and GIT_WEBHOOK_SECRET.
+# Nothing here is secret
 [vars]
-AUTH_GOOGLE_ID = "130098521103-4nahk6elfefffkkhujlf4hdv73rb7fku.apps.googleusercontent.com"
-AUTH_GOOGLE_REDIRECT_URI = "https://fuiz.org/api/gdrive/callback"
-GITLAB_CLIENT_ID = "68b2398ec5b27d3778e0426b9da3d0bf0de106a4906aaa6c24fc0128bdb56639"
-GITLAB_REDIRECT_URI = "https://fuiz.org/api/git/callback"
-GIT_PROVIDER = "gitlab"
-GIT_REPO_OWNER = "fuiz"
-GIT_REPO_NAME = "library"
-GIT_DEFAULT_BRANCH = "main"
 PUBLIC_DISPLAY_PLAY_URL = "fuiz.org"
 PUBLIC_PLAY_URL = "https://fuiz.org"
-# A Worker can't reach another at the address both share
-CORKBOARD_URL = "https://corkboard.fuiz.org"
 
-[ai]
-binding = "AI"
-
-[[d1_databases]]
-binding = "DATABASE"
-database_name = "fuiz"
-database_id = "51b4dee7-59e7-42d9-9b90-9be2d4e6500e"
-
-[[r2_buckets]]
-binding = "BUCKET"
-bucket_name = "fuiz"
-
-[[kv_namespaces]]
-binding = "MAP"
-id = "c8aca143fe384d89aa82e431cf579069"
-
-[[kv_namespaces]]
-binding = "PUBLISH_JOBS"
-id = "6f60c7ca01bb45ba84f5ccb5c16eb4b6"
-
-# Library sync tasks (src/lib/scripts/syncQueue.ts), consumed by worker/index.ts. One batch
-# at a time, its tasks together: up to 5 x 25 fuizzes, which stays within GitLab's rate limits
-# and the Worker's limit of 1,000 requests per run.
-[[queues.producers]]
-binding = "SYNC_QUEUE"
-queue = "fuiz-library-sync"
-
-[[queues.consumers]]
-queue = "fuiz-library-sync"
-max_batch_size = 5
-max_batch_timeout = 5
-max_concurrency = 1
-max_retries = 8
-dead_letter_queue = "fuiz-library-sync-failed"
-
-# A full library sync every day, in case a push was missed (worker/index.ts)
+# There was one, and it stays until this says that there is none
 [triggers]
-crons = ["23 5 * * *"]
+crons = []

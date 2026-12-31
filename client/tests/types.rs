@@ -56,6 +56,9 @@ fn write_types() {
     types.visit::<library::Page>();
     types.visit::<library::Offers>();
     types.visit::<library::FoundPictures>();
+    types.visit::<library::Account>();
+    types.visit::<library::PublishCheck>();
+    types.visit::<library::Publishing>();
 
     let mut text = "// Written by client/build.sh, from client/src/view.rs, shared/protocol and what is used there.\n\
         import type { FuizOptions, IdlessFuizConfig, Media, TextOrMedia } from '$lib/types';\n"

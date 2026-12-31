@@ -115,9 +115,7 @@
 	function menuItems(config: IdlessFullFuizConfig): OverflowItem[] {
 		const offline = isOffline ? { disabled: true, hint: m.offline() } : {};
 		return [
-			...(data.showShare
-				? [{ label: m.share(), icon: Share, onclick: () => share(config), ...offline }]
-				: []),
+			{ label: m.share(), icon: Share, onclick: () => share(config), ...offline },
 			...(data.showPublish
 				? [
 						{

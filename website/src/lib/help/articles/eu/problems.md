@@ -14,9 +14,7 @@ Fuiz mugikorren, tableten eta ordenagailuen nabigatzailean dabil. Erabili Chrome
 
 Probatu Fuiz datu mugikorrekin. Horrela badabil, sareak blokeatzen du. Bidali helbide hauek sarearen arduradunei, eta eskatu guztiak baimentzeko:
 
-- `fuiz.org` webgunea da.
-- `api.fuiz.org` zerbitzariak jokoak kudeatzen ditu. WebSocket seguruak erabiltzen ditu 443 atakan.
-- `corkboard.fuiz.org` zerbitzariak irudiak ditu jokoan zehar.
+- `fuiz.org` helbidean dago dena, baita jokoak ere. Jokoek WebSocket seguruak erabiltzen dituzte 443 atakan.
 - `api.openverse.org` eta `upload.wikimedia.org` irudiak bilatzeko bakarrik dira.
 
 ## Jokalari bat ezin bada sartu {#if-a-player-can-t-join}

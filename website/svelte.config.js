@@ -9,11 +9,7 @@ const config = {
 	preprocess: [vitePreprocess()],
 
 	kit: {
-		adapter:
-			adapterName === 'node'
-				? nodeAdapter()
-				: // the Worker's entry wraps the app (worker/index.ts), so the app is written elsewhere
-					cloudflareAdapter({ config: 'wrangler.adapter.toml' }),
+		adapter: adapterName === 'node' ? nodeAdapter() : cloudflareAdapter(),
 
 		// Only whoever has quizzes gets it: lib/offline/register.ts
 		serviceWorker: { register: false },

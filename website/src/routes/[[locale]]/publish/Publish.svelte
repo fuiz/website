@@ -2,7 +2,8 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import type { LibraryQuiz } from '$lib/client';
+	import { urlifyBase64 } from '$lib';
+	import type { LibraryQuiz, PublishCheck } from '$lib/client';
 	import { guessLanguage, startingLanguage } from '$lib/guessLanguage';
 	import { addIds } from '$lib/ids';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
@@ -10,17 +11,16 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime.js';
 	import { lintProblemMessages, onlyProblemSlide } from '$lib/question-types/lintMessages';
-	import { questionTexts, sameQuestion } from '$lib/questionTexts';
+	import { questionTexts } from '$lib/questionTexts';
 	import { type ExportedFuiz, getCreation, loadDatabase, updateCreation } from '$lib/storage';
 	import { isUntitled, librarySource, notePublished } from '$lib/toPublish';
-	import { type Base64Media, type FullOnlineFuiz, getMedia } from '$lib/types';
-	import type { PublishCheck } from '../../api/library/publish-check/+server';
-	import type { PublishingState } from '../../api/library/publish-stream/types';
+	import { type Base64Media, getMedia } from '$lib/types';
 	import { publishDraft } from './draft';
 	import PublishForm from './PublishForm.svelte';
 	import PublishLoginRequired from './PublishLoginRequired.svelte';
 	import PublishStopped from './PublishStopped.svelte';
 	import PublishSubmitted from './PublishSubmitted.svelte';
+	import { type PublishingStep, Refused, sendQuiz } from './send';
 
 	let {
 		creation = $bindable(),
@@ -54,8 +54,9 @@
 				}
 	);
 
-	const texts = untrack(() => questionTexts(creation.config));
-	const guess = untrack(() => guessLanguage([creation.config.title, ...texts.flat()]));
+	const guess = untrack(() =>
+		guessLanguage([creation.config.title, ...questionTexts(creation.config).flat()])
+	);
 
 	const draft = untrack(() => publishDraft(id));
 	const kept = draft.fields();
@@ -67,7 +68,7 @@
 	let agreed = $state(kept?.agreed ?? false);
 	let accountName = $state(kept?.accountName);
 
-	let check = $state<PublishCheck>({});
+	let check = $state<PublishCheck>({ in_library: null, waiting: null });
 
 	/** Asked once the page opens, so that nobody fills in the form for nothing */
 	async function checkQuiz() {
@@ -77,7 +78,7 @@
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
 					title: creation.config.title,
-					questions: texts.filter((question) => question.length > 0).map(sameQuestion),
+					slides: urlifyBase64(creation.config)[0].slides,
 					source: librarySource(creation.uniqueId)
 				})
 			});
@@ -90,16 +91,16 @@
 
 	/** Someone may send a newer version of their own, but not the same or somebody else's */
 	let copyOf = $derived(
-		check.inLibrary &&
-			(check.inLibrary.all ||
-				check.inLibrary.fuiz.generated ||
-				check.inLibrary.fuiz.author.trim().toLowerCase() !== author.trim().toLowerCase())
-			? check.inLibrary.fuiz
+		check.in_library &&
+			(check.in_library.all ||
+				check.in_library.quiz.generated ||
+				check.in_library.quiz.author.trim().toLowerCase() !== author.trim().toLowerCase())
+			? check.in_library.quiz
 			: undefined
 	);
 
 	/** Nothing in the form would change that */
-	let isCopy = $derived(copyOf && (check.inLibrary?.all || copyOf.generated));
+	let isCopy = $derived(copyOf && (check.in_library?.all || copyOf.generated));
 
 	let copy = $derived(
 		copyOf && {
@@ -159,7 +160,7 @@
 	});
 
 	let loginUrl = $derived(
-		`${resolve('/api/git/login')}?provider=gitlab&return=${encodeURIComponent(page.url.pathname + page.url.search)}`
+		`${resolve('/api/git/login')}?return=${encodeURIComponent(page.url.pathname + page.url.search)}`
 	);
 
 	let prUrl = $state<string>();
@@ -168,17 +169,17 @@
 	/** The sign-in ran out while the form was filled in */
 	let signedOut = $state(false);
 
-	let publishingState = $state<PublishingState | null>(null);
+	let step = $state<PublishingStep>();
 
 	/** True from the moment the form is submitted until the publish ends either way. */
 	let publishing = $state(false);
 
-	const steps: { state: PublishingState; label: () => string }[] = [
-		{ state: 'generating-keywords', label: m.publishing_keywords },
-		{ state: 'forking', label: m.publishing_fork },
-		{ state: 'creating-branch', label: m.publishing_branch },
-		{ state: 'uploading', label: m.publishing_files },
-		{ state: 'creating-pr', label: m.publishing_merge_request }
+	const steps: { step: PublishingStep; label: () => string }[] = [
+		{ step: 'keywords', label: m.publishing_keywords },
+		{ step: 'fork', label: m.publishing_fork },
+		{ step: 'branch', label: m.publishing_branch },
+		{ step: 'files', label: m.publishing_files },
+		{ step: 'merge-request', label: m.publishing_merge_request }
 	];
 
 	/**
@@ -187,7 +188,7 @@
 	 */
 	let progress = $derived.by(() => {
 		if (!publishing) return undefined;
-		const index = steps.findIndex((step) => step.state === publishingState);
+		const index = steps.findIndex((known) => known.step === step);
 		if (index === -1) return { label: m.submit_for_review(), value: undefined };
 		return { label: steps[index].label(), value: index / steps.length };
 	});
@@ -213,8 +214,6 @@
 		switch (code) {
 			case 'git_auth_required':
 				return m.publish_signed_out();
-			case 'publish_not_configured':
-				return m.publish_unavailable();
 			case 'invalid_cover':
 				return m.publish_bad_cover();
 			case 'too_big':
@@ -235,73 +234,33 @@
 			return;
 		}
 
-		const fuiz: FullOnlineFuiz = {
-			author: author.trim(),
-			subjects,
-			grades,
-			language: lang,
-			config: { ...creation.config, title: title.trim() },
-			// the first slide image is the cover without saying so; none has to be said
-			...(cover === null && images.length > 0 ? { cover: null } : {}),
-			...(cover && cover.Image.Base64.data !== images[0]?.Image.Base64.data ? { cover } : {})
-		};
+		const first = images[0]?.Image.Base64.data;
+		// The first picture is the cover without saying so, but none has to be said
+		const isFirst = cover === null ? !first : cover?.Image.Base64.data === first;
 
 		try {
-			const initResponse = await fetch('/api/library/publish-init', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ fuiz })
-			});
-
-			if (!initResponse.ok) {
-				const { error } = await initResponse.json().catch(() => ({ error: undefined }));
-				publishing = false;
-				publishError = publishProblem(error);
-				signedOut = error === 'git_auth_required';
-				return;
-			}
-
-			const { jobId } = await initResponse.json();
-
-			publishingState = 'generating-keywords';
-
-			const eventSource = new EventSource(`/api/library/publish-stream?job=${jobId}`);
-
-			eventSource.addEventListener('progress', (e) => {
-				const data = JSON.parse(e.data);
-				publishingState = data.state;
-			});
-
-			eventSource.addEventListener('complete', async (e) => {
-				const data = JSON.parse(e.data);
-				publishing = false;
-				publishingState = null;
-				prUrl = data.pr_url;
-				notePublished(creation.uniqueId);
-				eventSource.close();
-			});
-
-			eventSource.addEventListener('error', () => {
-				publishing = false;
-				publishingState = null;
-				publishError = m.publish_failed();
-				eventSource.close();
-			});
-
-			eventSource.onerror = () => {
-				if (eventSource.readyState === EventSource.CLOSED) {
-					if (publishingState !== null) {
-						publishing = false;
-						publishingState = null;
-						publishError = m.publish_failed();
-					}
+			prUrl = await sendQuiz(
+				{
+					author: author.trim(),
+					subjects,
+					grades,
+					language: lang,
+					config: { ...creation.config, title: title.trim() },
+					...(isFirst ? {} : { cover })
+				},
+				(started) => {
+					step = started;
 				}
-			};
-		} catch (err) {
+			);
+			notePublished(creation.uniqueId);
+		} catch (error) {
+			const refusal = error instanceof Refused ? error.message : undefined;
+			publishError = publishProblem(refusal);
+			signedOut = refusal === 'git_auth_required';
+			console.error('Failed to publish', error);
+		} finally {
 			publishing = false;
-			publishingState = null;
-			publishError = m.publish_failed();
-			console.error('Publish error:', err);
+			step = undefined;
 		}
 	}
 </script>

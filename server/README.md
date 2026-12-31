@@ -1,6 +1,6 @@
 # Servers
 
-What runs live games, what holds their pictures, and what looks things up in the library, in Rust.
+What runs live games, what holds their pictures, what looks things up in the library, and what backs up to Google Drive, in Rust.
 
 ## Structure
 
@@ -12,8 +12,11 @@ All of them do the same on fuiz.org, where they are on Cloudflare Workers, as on
 | [`game/cloudflare`](game/cloudflare/)           | Runs them on Cloudflare, at `fuiz.org/api/game`              |
 | [`corkboard/logic`](corkboard/logic/)           | Prepares pictures                                            |
 | [`corkboard/cloudflare`](corkboard/cloudflare/) | Holds them on Cloudflare, at `fuiz.org/api/images`           |
-| [`library/logic`](library/logic/)               | The library, and the search for free pictures                |
-| [`library/cloudflare`](library/cloudflare/)     | Has them on Cloudflare, at `fuiz.org/api/library` and `/api/pictures` |
+| [`library/logic`](library/)                     | The library, publishing to it, share links, and the search for free pictures |
+| [`library/cloudflare`](library/cloudflare/)     | Has them on Cloudflare, at `fuiz.org/api/library`, `/api/git`, `/api/share` and `/api/pictures` |
+| [`backup/logic`](backup/logic/)                 | Backs up quizzes and reports to someone's own Google Drive   |
+| [`backup/cloudflare`](backup/cloudflare/)       | Does that on Cloudflare, at `fuiz.org/api/gdrive`            |
+| [`common`](common/)                             | What the library and backups share, such as logging in       |
 | [`standalone`](standalone/)                     | Does all of it as one program, for hosting Fuiz yourself     |
 
 What a quiz is, and what is said to the apps, is in [`shared`](../shared/).

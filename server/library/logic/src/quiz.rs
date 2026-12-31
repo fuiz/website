@@ -3,7 +3,7 @@
 use fuiz_protocol::library::Quiz;
 use serde::Deserialize;
 
-use crate::{Database, Statement, images};
+use crate::{Broken, Host, Statement, images};
 
 /// The columns a [`QuizRow`] is made of, of the table called `f`.
 pub(crate) const COLUMNS: &str = "f.id, f.title, f.author, f.language, f.subjects, f.grades, f.slides_count, \
@@ -55,30 +55,17 @@ impl From<QuizRow> for Quiz {
     }
 }
 
-/// Whether there is a library at all.
-///
-/// # Errors
-///
-/// When the database can't be reached.
-pub async fn exists<D: Database>(database: &D) -> Result<bool, D::Error> {
+/// Whether there is anything in the library.
+pub(crate) async fn exists(database: &impl Host) -> Result<bool, Broken> {
     #[derive(Deserialize)]
-    struct Column {}
-    let sql = "PRAGMA table_info(fuizzes)".to_owned();
-    let columns: Vec<Column> = database
-        .rows(Statement {
-            sql,
-            values: Vec::new(),
-        })
-        .await?;
-    Ok(!columns.is_empty())
+    struct Found {}
+    let sql = "SELECT 1 FROM fuizzes LIMIT 1".to_owned();
+    let found: Vec<Found> = database.rows(Statement::new(sql, [])).await?;
+    Ok(!found.is_empty())
 }
 
 /// The quiz with this id.
-///
-/// # Errors
-///
-/// When the database can't be reached.
-pub async fn quiz<D: Database>(database: &D, id: &str) -> Result<Option<Quiz>, D::Error> {
+pub(crate) async fn quiz(database: &impl Host, id: &str) -> Result<Option<Quiz>, Broken> {
     let statement = Statement {
         sql: format!("SELECT {COLUMNS} FROM fuizzes f WHERE f.id = ?"),
         values: vec![id.into()],
@@ -86,23 +73,13 @@ pub async fn quiz<D: Database>(database: &D, id: &str) -> Result<Option<Quiz>, D
     Ok(database.rows::<QuizRow>(statement).await?.pop().map(Quiz::from))
 }
 
-/// Under which name the questions of a quiz are stored, as JSON. Nothing for what is no id.
-pub fn questions_key(id: &str) -> Option<&str> {
-    images::is_id(id).then_some(id)
-}
-
 /// Every language there are quizzes in.
-pub(crate) async fn languages<D: Database>(database: &D) -> Result<Vec<String>, D::Error> {
+pub(crate) async fn languages(database: &impl Host) -> Result<Vec<String>, Broken> {
     #[derive(Deserialize)]
     struct Row {
         language: String,
     }
     let sql = "SELECT DISTINCT language FROM fuizzes WHERE language <> '' ORDER BY language".to_owned();
-    let rows: Vec<Row> = database
-        .rows(Statement {
-            sql,
-            values: Vec::new(),
-        })
-        .await?;
+    let rows: Vec<Row> = database.rows(Statement::new(sql, [])).await?;
     Ok(rows.into_iter().map(|row| row.language).collect())
 }

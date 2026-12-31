@@ -16,13 +16,13 @@ import {
 import { GoogleDriveSync } from '../src/lib/storage/providers/googleDrive';
 import { deletedQuizzes } from '../src/lib/storage/quizSync';
 import { deletedHere } from '../src/lib/storage/utils';
-import { FakeGoogle } from './fakeGoogle';
+import { FakeBackup } from './fakeBackup';
 import { memoryDatabase } from './memoryIndexedDB';
 
 const other = (title: string) => m.other_version({ title });
 const settle = () => Bun.sleep(150);
 
-let google: FakeGoogle;
+let backup: FakeBackup;
 let now: number;
 
 /** A browser with the site open: what it stores, and whether it can reach the network. */
@@ -130,17 +130,17 @@ async function expectEverywhere(...titles: string[]) {
 	const sorted = [...titles].sort();
 	expect(await laptop.titles()).toEqual(sorted);
 	expect(await desktop.titles()).toEqual(sorted);
-	expect(google.titles()).toEqual(sorted);
-	google.calls = [];
+	expect(backup.titles()).toEqual(sorted);
+	backup.calls = [];
 	await syncBoth();
-	expect(google.calls.filter((call) => call !== 'GET fuiz')).toEqual([]);
+	expect(backup.calls.filter((call) => call !== 'GET fuiz')).toEqual([]);
 }
 
 beforeEach(() => {
 	takeKept();
 	now = 1_000_000;
-	google = new FakeGoogle();
-	google.install();
+	backup = new FakeBackup();
+	backup.install();
 	spyOn(console, 'error').mockImplementation(() => {});
 	laptop = new Device();
 	desktop = new Device();
@@ -164,7 +164,7 @@ async function shared(title = 'Quiz') {
 	await laptop.add(title);
 	await syncBoth();
 	expect(await desktop.titles()).toEqual([title]);
-	google.calls = [];
+	backup.calls = [];
 }
 
 describe('a quiz edited on two devices before they synced', () => {
@@ -196,7 +196,7 @@ describe('a quiz edited on two devices before they synced', () => {
 			[laptop, desktop],
 			[desktop, laptop]
 		]) {
-			google.files = [];
+			backup.files = [];
 			laptop.memory = memoryDatabase();
 			desktop.memory = memoryDatabase();
 			await shared();
@@ -218,7 +218,7 @@ describe('a quiz edited on two devices before they synced', () => {
 		await laptop.edit('Quiz', 'Laptop');
 		desktop.online = true;
 		await desktop.edit('Quiz', 'Desktop');
-		expect(google.titles()).toEqual(['Desktop', other('Laptop')].sort());
+		expect(backup.titles()).toEqual(['Desktop', other('Laptop')].sort());
 		await expectEverywhere('Desktop', other('Laptop'));
 	});
 
@@ -373,7 +373,7 @@ describe('a quiz edited on one device', () => {
 		await laptop.edit('Quiz', 'Edited');
 		await deleteCreation(id, desktop.db);
 		await settle();
-		expect(google.titles()).toEqual([]);
+		expect(backup.titles()).toEqual([]);
 		await laptop.sync();
 		// The page it was deleted on is still open
 		await desktop.sync();
@@ -389,7 +389,7 @@ describe('a quiz edited on one device', () => {
 		desktop.online = true;
 		await deleteCreation(id, desktop.db);
 		await settle();
-		expect(google.titles()).toEqual(['Edited']);
+		expect(backup.titles()).toEqual(['Edited']);
 		await expectEverywhere('Edited');
 	});
 
@@ -398,7 +398,7 @@ describe('a quiz edited on one device', () => {
 		const [id] = await laptop.find('Quiz');
 		await deleteCreation(id, laptop.withBackup);
 		await settle();
-		expect(google.titles()).toEqual([]);
+		expect(backup.titles()).toEqual([]);
 	});
 });
 
@@ -407,7 +407,7 @@ describe('a sync cut short', () => {
 	const interrupted = async (act: () => Promise<void>, titles: string[]) => {
 		for (const lost of ['request', 'answer']) {
 			for (let at = 1; at < 12; at++) {
-				google.files = [];
+				backup.files = [];
 				laptop.memory = memoryDatabase();
 				desktop.memory = memoryDatabase();
 				await shared();
@@ -416,12 +416,12 @@ describe('a sync cut short', () => {
 					if (++count >= at) throw new TypeError('Failed to fetch');
 				};
 				await act();
-				if (lost === 'request') google.before = () => cut() as Promise<undefined>;
-				else google.after = cut;
+				if (lost === 'request') backup.before = () => cut() as Promise<undefined>;
+				else backup.after = cut;
 				await laptop.sync().catch(() => {});
 				await desktop.sync().catch(() => {});
-				google.before = async () => undefined;
-				google.after = async () => {};
+				backup.before = async () => undefined;
+				backup.after = async () => {};
 				await expectEverywhere(...titles);
 			}
 		}
@@ -447,22 +447,22 @@ describe('a sync cut short', () => {
 	it('knows a version it sent without hearing back', async () => {
 		await shared();
 		await laptop.edit('Quiz', 'Laptop');
-		google.after = async (method) => {
+		backup.after = async (method) => {
 			if (method === 'PUT') throw new TypeError('Failed to fetch');
 		};
 		await laptop.sync().catch(() => {});
-		google.after = async () => {};
+		backup.after = async () => {};
 		// Edited on from there on both sides of the lost answer
 		await laptop.edit('Laptop', 'Laptop 2');
 		await laptop.sync();
 		await expectEverywhere('Laptop 2');
 
-		google.after = async (method) => {
+		backup.after = async (method) => {
 			if (method === 'PUT') throw new TypeError('Failed to fetch');
 		};
 		await laptop.edit('Laptop 2', 'Laptop 3');
 		await laptop.sync().catch(() => {});
-		google.after = async () => {};
+		backup.after = async () => {};
 		await desktop.sync();
 		await desktop.edit('Laptop 3', 'Desktop');
 		await expectEverywhere('Desktop');
@@ -477,7 +477,7 @@ describe('a sync cut short', () => {
 		expect(desktop.sync()).rejects.toThrow('full');
 		await desktop.sync().catch(() => {});
 		expect(await desktop.titles()).toEqual(['Desktop']);
-		expect(google.titles()).toEqual(['Laptop']);
+		expect(backup.titles()).toEqual(['Laptop']);
 		desktop.memory.disk.full = false;
 		await expectEverywhere('Laptop', other('Desktop'));
 	});
@@ -496,7 +496,7 @@ class OldDevice {
 	}
 
 	async sync() {
-		const there = google.quiz('q');
+		const there = backup.quiz('q');
 		if (!there) return;
 		const { versionId } = this.stored ?? { versionId: -1 };
 		if (there.versionId > versionId) this.stored = there;
@@ -566,7 +566,7 @@ describe('quizzes from before this was kept count of', () => {
 				delete (quiz as { from?: string }).from;
 			}
 		}
-		for (const file of google.files) {
+		for (const file of backup.files) {
 			const { history: _, ...config } = JSON.parse(file.content);
 			file.content = JSON.stringify(config);
 		}
@@ -728,10 +728,10 @@ describe('a quiz open in the editor', () => {
 		await desktop.edit('Quiz', 'Desktop');
 		await desktop.sync();
 		await phone.edit('One', 'Two');
-		google.before = async (_, path) =>
+		backup.before = async (_, path) =>
 			path === 'fuiz/q' ? new Response(null, { status: 500 }) : undefined;
 		await phone.sync().catch(() => {});
-		google.before = async () => undefined;
+		backup.before = async () => undefined;
 		expect(await phone.titles()).toEqual([other('One'), 'Two'].sort());
 		return phone;
 	}
@@ -761,37 +761,16 @@ describe('a quiz open in the editor', () => {
 describe('a file in Drive that says nothing about its version', () => {
 	it('comes down and does not keep the others from it', async () => {
 		await laptop.add('Quiz');
-		google.files.push({
-			id: 'bare',
+		backup.files.push({
 			name: 'bare',
-			mimeType: 'application/json',
+			kind: 'fuiz',
+			versionId: 0,
+			lastEdited: 0,
 			content: JSON.stringify(content('Bare'))
 		});
 		await expectEverywhere('Bare', 'Quiz');
 		await desktop.edit('Bare', 'Edited');
 		await expectEverywhere('Edited', 'Quiz');
-	});
-});
-
-describe('a search in Drive that is behind', () => {
-	/** What was found when it was last up to date */
-	const behind = () => {
-		const files = structuredClone(google.files);
-		const found = google.found;
-		google.found = (key, value) => files.filter((file) => file[key] === value);
-		return () => {
-			google.found = found;
-		};
-	};
-
-	it('does not give what is in a file the number of an earlier version', async () => {
-		await shared();
-		const catchUp = behind();
-		await laptop.edit('Quiz', 'Laptop');
-		await laptop.sync();
-		const remote = new GoogleDriveSync();
-		expect(await remote.get('q')).toMatchObject({ versionId: 1, config: { title: 'Laptop' } });
-		catchUp();
 	});
 });
 
@@ -822,7 +801,7 @@ describe('anything at all', () => {
 		);
 
 	const run = async (seed: number, count: number) => {
-		google.files = [];
+		backup.files = [];
 		const next = chance(seed);
 		const devices = Array.from({ length: count }, () => new Device());
 		const pick = <T>(list: T[]) => list[Math.floor(next() * list.length)];
@@ -850,12 +829,12 @@ describe('anything at all', () => {
 			} else {
 				let left = next() < 0.4 ? Math.floor(next() * 6) : Infinity;
 				const lost = next() < 0.5 ? 'before' : 'after';
-				google[lost] = async () => {
+				backup[lost] = async () => {
 					if (left-- <= 0) throw new TypeError('Failed to fetch');
 					return undefined as never;
 				};
 				await device.sync().catch(() => {});
-				google[lost] = async () => undefined as never;
+				backup[lost] = async () => undefined as never;
 			}
 		}
 		await settle();

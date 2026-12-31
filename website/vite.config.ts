@@ -35,9 +35,11 @@ export default defineConfig({
 		proxy: {
 			'/api/game': { target: 'http://localhost:8080', ws: true },
 			'/api/images': 'http://localhost:8080',
+			'/api/library': 'http://localhost:8080',
 			'/api/pictures': 'http://localhost:8080',
-			'^/api/library/(offers|browse|more|ready-made|quiz|image|thumbnail)\\b':
-				'http://localhost:8080'
+			'/api/git': 'http://localhost:8080',
+			'/api/share': 'http://localhost:8080',
+			'/api/gdrive': 'http://localhost:8080'
 		}
 	},
 	// Else it is bundled ahead of time, without the plugin below

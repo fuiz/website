@@ -1,7 +1,7 @@
 # Library Cloudflare
 
-The library and the picture search of fuiz.org, as a Worker. The quizzes are in D1 and R2, where the
-website puts them when they change on GitLab.
+[The library](../README.md) of fuiz.org, as a Worker. What is said of each quiz is in D1 and the quizzes themselves in R2. Share
+links are in KV, and what there still is to take over from GitLab is in a queue.
 
 ## Development
 
@@ -15,4 +15,8 @@ bunx wrangler dev
 
 ## Deployment
 
-GitLab does that, see `.gitlab-ci.yml`.
+GitLab does that, see `.gitlab-ci.yml`. A change to the database has to be made before, from `migrations`:
+
+```bash
+bunx wrangler d1 migrations apply fuiz --remote
+```

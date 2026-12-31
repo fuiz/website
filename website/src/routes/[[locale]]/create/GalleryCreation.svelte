@@ -34,8 +34,7 @@
 		ondelete,
 		onplay,
 		ondownload,
-		onshare,
-		showShare
+		onshare
 	}: {
 		id: number;
 		title: string;
@@ -54,7 +53,6 @@
 		ondownload: () => void;
 		/** Shares the quiz, and says whether its link was copied */
 		onshare: () => Promise<ShareResult>;
-		showShare?: boolean;
 	} = $props();
 
 	/** One whose title was cleared still needs something to be called. */
@@ -70,9 +68,7 @@
 
 	let items = $derived<OverflowItem[]>([
 		{ label: m.host(), icon: SlideshowOutlineSharp, onclick: onplay, ...offline },
-		...(showShare
-			? [{ label: m.share(), icon: Share, onclick: () => outcome?.during(onshare()), ...offline }]
-			: []),
+		{ label: m.share(), icon: Share, onclick: () => outcome?.during(onshare()), ...offline },
 		{ label: m.download(), icon: Download, onclick: ondownload },
 		// Holding a quiz selects it too, but nothing on a touch screen says so
 		...(selecting ? [] : [{ label: m.select(), icon: CheckBoxOutline, onclick: ontoggle }]),

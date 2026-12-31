@@ -14,9 +14,7 @@ Fuiz draait in de browser van telefoons, tablets en computers. Gebruik een recen
 
 Probeer Fuiz via mobiele data. Als het daar werkt, blokkeert het netwerk het. Stuur deze adressen naar de mensen die het netwerk beheren, en vraag of ze alle adressen willen toestaan:
 
-- `fuiz.org` is de website.
-- `api.fuiz.org` laat de spellen draaien. Het gebruikt beveiligde WebSockets op poort 443.
-- `corkboard.fuiz.org` heeft de afbeeldingen tijdens een spel.
+- `fuiz.org` heeft alles, ook de spellen. Die gebruiken beveiligde WebSockets op poort 443.
 - `api.openverse.org` en `upload.wikimedia.org` zijn alleen voor het zoeken van afbeeldingen.
 
 ## Als een speler niet kan meedoen {#if-a-player-can-t-join}

@@ -6,10 +6,11 @@ use fuiz_protocol::library::{FoundPicture, FoundPictures};
 use regex::Regex;
 use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
+use server_common::Params;
 use subtle::ConstantTimeEq;
 use thiserror::Error;
 
-use crate::{Notes, query::Params};
+use crate::{Broken, Host};
 
 const OPENVERSE: &str = "https://api.openverse.org/v1/";
 
@@ -32,7 +33,7 @@ const SHORTEST: u64 = 60;
 
 /// Why there are no pictures.
 #[derive(Debug, Error)]
-pub enum Error {
+pub(crate) enum Error {
     /// It isn't something that can be searched for
     #[error("nothing to search for")]
     BadRequest,
@@ -42,26 +43,30 @@ pub enum Error {
     /// Openverse can't be reached, or says nothing useful
     #[error("Openverse can't be reached: {0}")]
     Unreachable(#[from] reqwest::Error),
+    /// The token can't be kept
+    #[error("{0}")]
+    Broken(#[from] Broken),
 }
 
 impl Error {
     /// What that is in HTTP.
-    pub fn status_code(&self) -> u16 {
+    pub(crate) fn status(&self) -> StatusCode {
         match self {
-            Self::BadRequest => 400,
-            Self::NotAllowed => 401,
-            Self::Unreachable(_) => 502,
+            Self::BadRequest => StatusCode::BAD_REQUEST,
+            Self::NotAllowed => StatusCode::UNAUTHORIZED,
+            Self::Unreachable(_) => StatusCode::BAD_GATEWAY,
+            Self::Broken(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
 }
 
 /// How long a page of pictures may be kept: it hardly changes, and searches are limited.
-pub const CACHE_CONTROL: &str = "public, max-age=86400";
+pub(crate) const CACHE_CONTROL: &str = "public, max-age=86400";
 
 /// Searches in the name of whoever runs this server. Without an account Openverse answers ten
 /// searches a day, so there is no search until someone has [one](https://api.openverse.org/v1/#tag/auth).
 #[derive(Debug, Clone)]
-pub struct Pictures {
+pub(crate) struct Pictures {
     openverse: String,
     id: String,
     secret: String,
@@ -84,7 +89,7 @@ struct Token {
 
 impl Pictures {
     /// With an account, unless either half of it is empty.
-    pub fn new(id: String, secret: String) -> Option<Self> {
+    pub(crate) fn new(id: String, secret: String) -> Option<Self> {
         (!id.is_empty() && !secret.is_empty()).then(|| Self {
             openverse: OPENVERSE.to_owned(),
             id,
@@ -94,11 +99,7 @@ impl Pictures {
     }
 
     /// The pictures for `?q=` on the `page` that is asked for.
-    ///
-    /// # Errors
-    ///
-    /// When there is nothing to search for, or Openverse doesn't answer.
-    pub async fn search(&self, notes: &impl Notes, asked: &str) -> Result<FoundPictures, Error> {
+    pub(crate) async fn search(&self, host: &impl Host, asked: &str) -> Result<FoundPictures, Error> {
         let params = Params::new(asked);
         let words = params.get("q").unwrap_or_default().trim();
         let words: String = words.chars().take(MAX_WORDS_LENGTH).collect();
@@ -108,7 +109,7 @@ impl Pictures {
             return Err(Error::BadRequest);
         };
 
-        let kept = notes.read(TOKEN).await;
+        let kept = host.note(TOKEN).await?;
         let kept = kept.and_then(|kept| serde_json::from_str::<Token>(&kept).ok());
         let response = match kept {
             Some(token) => Some(self.ask(&words, page, &token.value).await?),
@@ -116,7 +117,7 @@ impl Pictures {
         };
         let response = match response {
             Some(response) if response.status() != StatusCode::UNAUTHORIZED => response,
-            _ => self.ask(&words, page, &self.new_token(notes).await?).await?,
+            _ => self.ask(&words, page, &self.new_token(host).await?).await?,
         };
         let found: Results = response.error_for_status()?.json().await?;
         Ok(FoundPictures {
@@ -144,7 +145,7 @@ impl Pictures {
     /// Openverse gives out a few tokens an hour to each address, and on Cloudflare many sites share
     /// one. So a scheduled job on GitLab gets them for fuiz.org and [brings](Self::bring) them. A
     /// server with an address of its own can simply ask.
-    async fn new_token(&self, notes: &impl Notes) -> reqwest::Result<String> {
+    async fn new_token(&self, host: &impl Host) -> Result<String, Error> {
         let given: Given = self
             .http
             .post(format!("{}auth_tokens/token/", self.openverse))
@@ -159,23 +160,19 @@ impl Pictures {
             .error_for_status()?
             .json()
             .await?;
-        keep(notes, &given).await;
+        keep(host, &given).await?;
         Ok(given.access_token)
     }
 
     /// Takes a token just as Openverse gave it, from who has the secret that this has as well:
     /// `Authorization: Bearer <secret>`.
-    ///
-    /// # Errors
-    ///
-    /// When it is from someone else, or no token.
-    pub async fn bring(&self, notes: &impl Notes, authorization: &str, body: &[u8]) -> Result<(), Error> {
+    pub(crate) async fn bring(&self, host: &impl Host, authorization: &str, body: &[u8]) -> Result<(), Error> {
         let expected = format!("Bearer {}", self.secret);
         if !bool::from(expected.as_bytes().ct_eq(authorization.as_bytes())) {
             return Err(Error::NotAllowed);
         }
         let given: Given = serde_json::from_slice(body).map_err(|_| Error::BadRequest)?;
-        if given.access_token.is_empty() || !keep(notes, &given).await {
+        if given.access_token.is_empty() || !keep(host, &given).await? {
             return Err(Error::BadRequest);
         }
         Ok(())
@@ -183,16 +180,16 @@ impl Pictures {
 }
 
 /// Writes down a token, unless it ends too soon for that.
-async fn keep(notes: &impl Notes, given: &Given) -> bool {
+async fn keep(host: &impl Host, given: &Given) -> Result<bool, Broken> {
     let seconds = given.expires_in.saturating_sub(MARGIN);
     let token = Token {
         value: given.access_token.clone(),
     };
     let Some(text) = serde_json::to_string(&token).ok().filter(|_| seconds >= SHORTEST) else {
-        return false;
+        return Ok(false);
     };
-    notes.write(TOKEN, text, seconds).await;
-    true
+    host.keep_note(TOKEN, text, seconds).await?;
+    Ok(true)
 }
 
 #[derive(Deserialize)]
@@ -270,8 +267,6 @@ fn wikimedia_copy(url: &str, width: u32, size: u32) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use std::{cell::RefCell, collections::HashMap};
-
     use serde_json::json;
     use wiremock::{
         Mock, MockServer, ResponseTemplate,
@@ -279,19 +274,7 @@ mod tests {
     };
 
     use super::*;
-
-    #[derive(Default)]
-    struct Pad(RefCell<HashMap<String, (String, u64)>>);
-
-    impl Notes for Pad {
-        async fn read(&self, name: &str) -> Option<String> {
-            self.0.borrow().get(name).map(|(text, _)| text.clone())
-        }
-
-        async fn write(&self, name: &str, text: String, seconds: u64) {
-            self.0.borrow_mut().insert(name.to_owned(), (text, seconds));
-        }
-    }
+    use crate::testing::Memory;
 
     /// Openverse, which takes only the token `good`, and gives it out so many times.
     async fn openverse(gives: u64) -> (MockServer, Pictures) {
@@ -326,31 +309,33 @@ mod tests {
     #[tokio::test]
     async fn a_token_is_asked_for_once() {
         let (_server, pictures) = openverse(1).await;
-        let pad = Pad::default();
+        let pad = Memory::new();
         let found = pictures.search(&pad, "q=sun").await.unwrap();
         assert_eq!((found.pictures.len(), found.more), (1, true));
         assert!(!pictures.search(&pad, "q=sun&page=2").await.unwrap().more);
         // It is forgotten a little before it ends
-        assert_eq!(pad.0.borrow()[TOKEN].1, 43140);
+        assert_eq!(pad.notes.borrow()[TOKEN].1, 43140);
     }
 
     #[tokio::test]
     async fn a_token_that_is_refused_makes_way_for_another() {
         let (_server, pictures) = openverse(1).await;
-        let pad = Pad::default();
-        pad.write(TOKEN, r#"{"value":"old","until":1}"#.to_owned(), 100).await;
+        let pad = Memory::new();
+        pad.keep_note(TOKEN, r#"{"value":"old","until":1}"#.to_owned(), 100)
+            .await
+            .unwrap();
         assert!(pictures.search(&pad, "q=sun").await.is_ok());
-        assert_eq!(pad.read(TOKEN).await.unwrap(), r#"{"value":"good"}"#);
+        assert_eq!(pad.note(TOKEN).await.unwrap().unwrap(), r#"{"value":"good"}"#);
     }
 
     #[tokio::test]
     async fn a_token_is_taken_only_from_who_has_the_secret() {
         let (_server, pictures) = openverse(0).await;
-        let pad = Pad::default();
+        let pad = Memory::new();
         let good = br#"{"access_token":"good","expires_in":43200}"#;
         let bring = async |authorization, body: &[u8]| {
             let brought = pictures.bring(&pad, authorization, body).await;
-            brought.map_err(|error| error.status_code())
+            brought.map_err(|error| error.status().as_u16())
         };
         assert_eq!(bring("Bearer guess", good).await, Err(401));
         assert_eq!(bring("", good).await, Err(401));
@@ -362,7 +347,7 @@ mod tests {
             bring("Bearer secret", br#"{"access_token":"good","expires_in":70}"#).await,
             Err(400)
         );
-        assert_eq!(pad.read(TOKEN).await, None);
+        assert_eq!(pad.note(TOKEN).await.unwrap(), None);
 
         assert_eq!(bring("Bearer secret", good).await, Ok(()));
         assert!(pictures.search(&pad, "q=sun").await.is_ok());
@@ -372,8 +357,8 @@ mod tests {
     async fn only_a_search_for_something_is_passed_on() {
         let (server, pictures) = openverse(0).await;
         for asked in ["", "q=+", "q=sun&page=0", "q=sun&page=21", "q=sun&page=x"] {
-            let error = pictures.search(&Pad::default(), asked).await.unwrap_err();
-            assert_eq!(error.status_code(), 400, "{asked}");
+            let error = pictures.search(&Memory::new(), asked).await.unwrap_err();
+            assert_eq!(error.status().as_u16(), 400, "{asked}");
         }
         assert!(server.received_requests().await.unwrap().is_empty());
         assert!(Pictures::new("me".to_owned(), String::new()).is_none());

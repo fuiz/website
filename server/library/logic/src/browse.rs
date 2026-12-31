@@ -4,10 +4,10 @@ use std::collections::HashSet;
 
 use fuiz_protocol::library::{Listing, Page, Query, Quiz, Row, Subject};
 use futures_util::future::{try_join, try_join_all};
+use server_common::Params;
 
 use crate::{
-    Database,
-    query::{self, Params},
+    Broken, Host, query,
     quiz::languages,
     search::{Filters, search, subject_counts},
 };
@@ -30,11 +30,7 @@ fn named(params: &Params) -> Option<Subject> {
 
 /// What the library shows for what comes after the `?` of an address. Rows by subject where that
 /// asks for nothing in particular, and otherwise the first page of what was found.
-///
-/// # Errors
-///
-/// When the database can't be reached.
-pub async fn browse<D: Database>(database: &D, asked: &str) -> Result<Listing, D::Error> {
+pub(crate) async fn browse(database: &impl Host, asked: &str) -> Result<Listing, Broken> {
     let params = Params::new(asked);
     let available_languages = languages(database).await?;
     let query = query::read(&params, &available_languages);
@@ -59,11 +55,7 @@ pub async fn browse<D: Database>(database: &D, asked: &str) -> Result<Listing, D
 }
 
 /// A page further on in what was found, from the `offset` that is asked for.
-///
-/// # Errors
-///
-/// When the database can't be reached.
-pub async fn more<D: Database>(database: &D, asked: &str) -> Result<Page, D::Error> {
+pub(crate) async fn more(database: &impl Host, asked: &str) -> Result<Page, Broken> {
     let params = Params::new(asked);
     let query = query::read(&params, &languages(database).await?);
     let offset = params.get("offset").and_then(|offset| offset.parse().ok());
@@ -81,7 +73,7 @@ pub async fn more<D: Database>(database: &D, asked: &str) -> Result<Page, D::Err
     .await
 }
 
-async fn rows<D: Database>(database: &D, query: &Query) -> Result<Vec<Row>, D::Error> {
+async fn rows(database: &impl Host, query: &Query) -> Result<Vec<Row>, Broken> {
     let filters = Filters::from(query);
     let community = Filters {
         community: true,
@@ -140,11 +132,11 @@ fn ids(quizzes: &[Quiz]) -> impl Iterator<Item = String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{Entry, Library};
+    use crate::testing::{Entry, Memory};
 
     #[tokio::test]
     async fn someone_who_looks_around_gets_a_row_for_each_subject() {
-        let library = Library::new();
+        let library = Memory::new();
         library.add(&Entry {
             subjects: r#"["Science"]"#,
             ..Entry::new("own")
@@ -184,7 +176,7 @@ mod tests {
 
     #[tokio::test]
     async fn someone_who_asks_for_something_gets_pages_of_it() {
-        let library = Library::new();
+        let library = Memory::new();
         for number in 0..30 {
             library.add(&Entry {
                 title: "Rivers",
@@ -208,7 +200,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_name_of_a_subject_finds_what_is_on_it() {
-        let library = Library::new();
+        let library = Memory::new();
         library.add(&Entry {
             title: "Römische Kaiser",
             subjects: r#"["History"]"#,

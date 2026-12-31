@@ -66,8 +66,7 @@
 		signedOut = false,
 		kept = [],
 		onsync,
-		db,
-		showShare
+		db
 	}: {
 		creations: Creation[];
 		pendingCreations?: Creation[];
@@ -82,7 +81,6 @@
 		kept?: string[];
 		onsync: () => void;
 		db: Database;
-		showShare?: boolean;
 	} = $props();
 
 	/** How many saved reports each quiz has, keyed by the quiz's `uniqueId`. */
@@ -570,7 +568,6 @@
 							{lastEdited}
 							{slidesCount}
 							{media}
-							{showShare}
 							{selecting}
 							selected={selected.includes(id)}
 							ontoggle={() => toggle(id)}

@@ -37,7 +37,6 @@
 		asking,
 		backup,
 		showPublish,
-		showShare,
 		initialSlide = 0
 	}: {
 		id: number;
@@ -49,7 +48,6 @@
 		/** How it goes to bring the quiz and its backup to the same version, begun on opening it */
 		backup: Promise<BackupOutcome> | undefined;
 		showPublish?: boolean;
-		showShare?: boolean;
 		/** The slide to open on, from 0 */
 		initialSlide?: number;
 	} = $props();
@@ -574,7 +572,6 @@
 		bind:title={config.title}
 		{id}
 		{showPublish}
-		{showShare}
 		onshare={onShare}
 		ondownload={onDownload}
 		{problems}

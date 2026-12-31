@@ -1,0 +1,24 @@
+[package]
+name = "backup"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bytes = "1.5"
+http = "1.4"
+log = "0.4"
+percent-encoding = "2"
+server-common = { path = "../../common" }
+# Asks Google, the same way on a computer and on Cloudflare
+reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["raw_value"] }
+thiserror = "2.0"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
+wiremock = "0.6"

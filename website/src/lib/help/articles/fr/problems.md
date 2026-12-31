@@ -14,9 +14,7 @@ Fuiz fonctionne dans le navigateur des téléphones, des tablettes et des ordina
 
 Essayez Fuiz avec les données mobiles. S’il marche ainsi, c’est le réseau qui le bloque. Envoyez ces adresses aux personnes qui gèrent le réseau, et demandez-leur de les autoriser toutes :
 
-- `fuiz.org` est le site.
-- `api.fuiz.org` fait tourner les parties. Cette adresse utilise des WebSockets sécurisés sur le port 443.
-- `corkboard.fuiz.org` contient les images pendant une partie.
+- `fuiz.org` contient tout, y compris les parties. Elles utilisent des WebSockets sécurisés sur le port 443.
 - `api.openverse.org` et `upload.wikimedia.org` ne servent qu’à chercher des images.
 
 ## Si un joueur ne peut pas entrer {#if-a-player-can-t-join}
