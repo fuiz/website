@@ -13,8 +13,16 @@ preview_urls = true
 "bun:sqlite" = "./src/lib/stubs/bun-sqlite.ts"
 
 
+# Nothing here is secret: the IDs only say which site is asking, and anyone who signs in sees them
+# in the link. These are, and are set with `bunx wrangler secret put <name>`: AUTH_GOOGLE_SECRET,
+# GITLAB_CLIENT_SECRET, GIT_BOT_TOKEN, GIT_WEBHOOK_SECRET and OPENVERSE_CLIENT_SECRET.
+# Which Bun builds the site is a build variable in Cloudflare's dashboard.
 [vars]
-BUN_VERSION = "1.3.14"
+AUTH_GOOGLE_ID = "130098521103-4nahk6elfefffkkhujlf4hdv73rb7fku.apps.googleusercontent.com"
+AUTH_GOOGLE_REDIRECT_URI = "https://fuiz.org/api/gdrive/callback"
+GITLAB_CLIENT_ID = "68b2398ec5b27d3778e0426b9da3d0bf0de106a4906aaa6c24fc0128bdb56639"
+GITLAB_REDIRECT_URI = "https://fuiz.org/api/git/callback"
+OPENVERSE_CLIENT_ID = "LpKM08qLOyWpccbFgshyyLDQm7qBXYw06yrvqgqH"
 GIT_PROVIDER = "gitlab"
 GIT_REPO_OWNER = "fuiz"
 GIT_REPO_NAME = "library"
