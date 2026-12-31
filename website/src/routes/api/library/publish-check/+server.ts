@@ -21,7 +21,7 @@ const orNothing = <T>(promise: Promise<T>) =>
 		return undefined;
 	});
 
-export const POST: RequestHandler = async ({ request, locals, cookies }) => {
+export const POST: RequestHandler = async ({ request, fetch, cookies }) => {
 	const provider = getAuthenticatedProvider(cookies);
 	const tokens = provider && getTokens(cookies, provider);
 	if (!provider || !tokens) return json({ error: 'git_auth_required' }, { status: 401 });
@@ -47,7 +47,7 @@ export const POST: RequestHandler = async ({ request, locals, cookies }) => {
 		orNothing(
 			findInLibrary(
 				{ title, questions, source: typeof source === 'string' ? source : undefined },
-				locals
+				fetch
 			)
 		),
 		orNothing((async () => createGitClient(provider, tokens).getOwnOpenPullRequests())())

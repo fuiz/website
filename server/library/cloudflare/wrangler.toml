@@ -1,0 +1,37 @@
+name = "library-cloudflare"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-06-07"
+workers_dev = false
+preview_urls = false
+# The website asks here too, by way of its LIBRARY binding: a Worker can't reach another at the
+# address they share. What isn't in this list, such as publishing, the website still does itself.
+routes = [
+    { pattern = "fuiz.org/api/library/offers*", zone_name = "fuiz.org" },
+    { pattern = "fuiz.org/api/library/browse*", zone_name = "fuiz.org" },
+    { pattern = "fuiz.org/api/library/more*", zone_name = "fuiz.org" },
+    { pattern = "fuiz.org/api/library/ready-made*", zone_name = "fuiz.org" },
+    { pattern = "fuiz.org/api/library/quiz/*", zone_name = "fuiz.org" },
+    { pattern = "fuiz.org/api/library/image/*", zone_name = "fuiz.org" },
+    { pattern = "fuiz.org/api/library/thumbnail/*", zone_name = "fuiz.org" },
+    { pattern = "fuiz.org/api/pictures*", zone_name = "fuiz.org" },
+]
+
+[[d1_databases]]
+binding = "DATABASE"
+database_name = "fuiz"
+database_id = "51b4dee7-59e7-42d9-9b90-9be2d4e6500e"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "fuiz"
+
+[[kv_namespaces]]
+binding = "NOTES"
+id = "c8aca143fe384d89aa82e431cf579069"
+
+# OPENVERSE_CLIENT_SECRET goes with this. It is a secret, which .gitlab-ci.yml sets
+[vars]
+OPENVERSE_CLIENT_ID = "LpKM08qLOyWpccbFgshyyLDQm7qBXYw06yrvqgqH"
+
+[build]
+command = "worker-build --release"

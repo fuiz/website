@@ -1,4 +1,4 @@
-import type { Handle, ServerInit } from '@sveltejs/kit';
+import type { Handle, HandleFetch, ServerInit } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { createAI } from '$lib/ai/factory';
 import { createBlobStorage } from '$lib/blob/factory';
@@ -19,6 +19,18 @@ export const init: ServerInit = async () => {
 	const database = await createDatabase();
 	const bucket = await createBlobStorage();
 	if (database && bucket) startSyncWorker(database, bucket);
+};
+
+/** What the library server answers. The rest of /api is here. */
+const LIBRARY = /^\/api\/library\/(offers|browse|more|ready-made|quiz)\b/;
+
+/** Goes straight to the library server, rather than out to the internet and back in */
+export const handleFetch: HandleFetch = async ({ event, request, fetch }) => {
+	const { pathname, search } = new URL(request.url);
+	if (!LIBRARY.test(pathname)) return fetch(request);
+	const library = event.platform?.env?.LIBRARY;
+	if (library) return library.fetch(request.url);
+	return env.LIBRARY_URL ? fetch(env.LIBRARY_URL + pathname + search) : fetch(request);
 };
 
 export const handle: Handle = async ({ event, resolve }) => {

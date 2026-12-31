@@ -3,7 +3,7 @@
  */
 
 import type { D1Database } from '@cloudflare/workers-types';
-import type { Statement } from './search';
+import type { Statement } from './base';
 import { SqlDatabase } from './sql';
 
 export class D1DatabaseAdapter extends SqlDatabase {

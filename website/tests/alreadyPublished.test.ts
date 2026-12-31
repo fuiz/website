@@ -34,22 +34,24 @@ describe('questionTexts', () => {
 });
 
 describe('findInLibrary', () => {
-	const row = {
+	const quiz = {
 		id: 'one',
 		title: 'Space',
 		author: 'Fuiz Library',
-		generated: 1,
-		slides_count: 3,
-		thumbnail_file: 'a.webp'
+		generated: true,
+		slides_count: 3
 	};
+	/** The library server with one quiz in it, which a search finds or not */
 	const library = (byTitle: boolean) =>
-		({
-			database: {
-				getById: async (id: string) => (id === 'one' ? row : null),
-				search: async () => ({ results: byTitle ? [row] : [], total: 1, close: false })
-			},
-			blobStorage: { get: async () => JSON.stringify({ config: original }) }
-		}) as unknown as Parameters<typeof findInLibrary>[1];
+		(async (path: string) => {
+			const { pathname } = new URL(path, 'http://localhost');
+			const answer = {
+				'/api/library/more': { results: byTitle ? [quiz] : [], total: 1, close: false },
+				'/api/library/quiz/one': quiz,
+				'/api/library/quiz/one/questions': { config: original }
+			}[pathname];
+			return answer ? Response.json(answer) : new Response('', { status: 404 });
+		}) as typeof fetch;
 	const keys = (slides: object[]) => questionTexts({ slides }).map(sameQuestion);
 	const own = [question('Mine?', 'Yes', 'No'), question('Also mine?', 'Yes', 'No')];
 
@@ -62,7 +64,6 @@ describe('findInLibrary', () => {
 			fuiz: { id: 'one', title: 'Space', generated: true, slides_count: 3 },
 			all: true
 		});
-		expect(found?.fuiz.thumbnail).toContain('one');
 	});
 
 	it('finds a renamed copy when it was made on this device', async () => {

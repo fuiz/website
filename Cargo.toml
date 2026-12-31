@@ -8,6 +8,8 @@ members = [
     "server/game/cloudflare",
     "server/corkboard/logic",
     "server/corkboard/cloudflare",
+    "server/library/logic",
+    "server/library/cloudflare",
     "server/standalone",
 ]
 
@@ -26,6 +28,7 @@ cast_sign_loss = "allow"
 cast_possible_truncation = "allow"
 cast_precision_loss = "allow"
 ignored_unit_patterns = "allow"
+unused_async_trait_impl = "allow"
 struct_field_names = "allow"
 doc_markdown = "allow"
 wildcard_imports = "allow"

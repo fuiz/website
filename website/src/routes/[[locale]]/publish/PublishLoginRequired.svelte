@@ -1,7 +1,8 @@
 <script lang="ts">
+	import type { LibraryQuiz } from '$lib/client';
 	import MediaFallback from '$lib/media/MediaFallback.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import type { Base64Media, PublishedFuiz } from '$lib/types';
+	import type { Base64Media } from '$lib/types';
 	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
 	import LibraryTile from '$lib/ui/LibraryTile.svelte';
 
@@ -17,7 +18,7 @@
 		title: string;
 		slidesCount: number;
 		cover: Base64Media | null | undefined;
-		others: PublishedFuiz[];
+		others: LibraryQuiz[];
 	} = $props();
 
 	/** Always two, whatever the library has to show */

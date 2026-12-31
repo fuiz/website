@@ -1,8 +1,9 @@
-//! Everything a Fuiz of one's own needs besides the website, as one program: it runs the games
-//! and holds their pictures.
+//! Everything a Fuiz of one's own needs besides the website, as one program: it runs the games,
+//! holds their pictures, and looks things up in the library.
 
 mod game;
 mod images;
+mod library;
 
 use actix_web::{
     App, HttpServer,
@@ -43,8 +44,8 @@ fn config_figment() -> Figment {
         .merge(Env::prefixed("FUIZ_"))
 }
 
-/// Where everything is. That is the same as on fuiz.org, and also the root: installations from
-/// before this was one program send requests there.
+/// Where everything is. That is the same as on fuiz.org. Games and their pictures are also at the
+/// root: installations from before this was one program send requests there.
 fn routes(config: &mut ServiceConfig) {
     let hello = || web::get().to(|| async { "Hello World!" });
     config
@@ -54,6 +55,7 @@ fn routes(config: &mut ServiceConfig) {
                 .route("/hello", hello())
                 .configure(images::routes),
         )
+        .configure(library::routes)
         .route("/hello", hello())
         .configure(game::routes)
         .configure(images::routes);
@@ -70,6 +72,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     } = config_figment().extract()?;
     let games = Data::new(game::Games::from_env()?);
     let images = Data::new(images::Images::from_env()?);
+    let library = Data::new(library::Library::from_env()?);
 
     actix_web::rt::spawn(images::Images::sweep(images.clone()));
 
@@ -88,6 +91,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         App::new()
             .app_data(games.clone())
             .app_data(images.clone())
+            .app_data(library.clone())
             .configure(routes)
             .wrap(Logger::default())
             .wrap(cors)

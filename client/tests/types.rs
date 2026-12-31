@@ -1,4 +1,4 @@
-//! Writes down for TypeScript what there is to draw and to answer.
+//! Writes down for TypeScript what there is to draw and to answer, and what the library says.
 #![cfg(feature = "ts")]
 
 use std::{any::TypeId, collections::BTreeMap, fs};
@@ -7,6 +7,7 @@ use fuiz_client::{
     HostUpdate, PlayerUpdate,
     view::{Answer, PracticeView},
 };
+use fuiz_protocol::library;
 use ts_rs::{Config, TS, TypeVisitor};
 
 /// These are in `$lib/types` already, as part of a quiz. There a picture can also be one that
@@ -51,8 +52,12 @@ fn write_types() {
     types.visit::<HostUpdate>();
     types.visit::<PracticeView>();
     types.visit::<Answer>();
+    types.visit::<library::Listing>();
+    types.visit::<library::Page>();
+    types.visit::<library::Offers>();
+    types.visit::<library::FoundPictures>();
 
-    let mut text = "// Written by client/build.sh, from client/src/view.rs and what is used there.\n\
+    let mut text = "// Written by client/build.sh, from client/src/view.rs, shared/protocol and what is used there.\n\
         import type { FuizOptions, IdlessFuizConfig, Media, TextOrMedia } from '$lib/types';\n"
         .to_string();
     for one in types.found.values() {

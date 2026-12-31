@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import type { LibraryQuiz } from '$lib/client';
 	import { namedGrades } from '$lib/gradeLabels';
 	import { localizeHref } from '$lib/paraglide/runtime.js';
 	import { subjectLabel } from '$lib/subjectStyle';
-	import type { PublishedFuiz } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import LibraryTile from '$lib/ui/LibraryTile.svelte';
 
@@ -13,7 +13,7 @@
 		showCommunity = true,
 		subject = data.subjects[0]
 	}: {
-		data: PublishedFuiz;
+		data: LibraryQuiz;
 		showLanguage?: boolean;
 		/** Off where everything listed is community made anyway */
 		showCommunity?: boolean;
@@ -24,9 +24,9 @@
 </script>
 
 <Card
-	href={resolve(localizeHref(`/library/public/${data.storage_id}`))}
+	href={resolve(localizeHref(`/library/public/${data.id}`))}
 	padding="0"
-	data-fuiz={data.storage_id}
+	data-fuiz={data.id}
 >
 	<LibraryTile
 		title={data.title}

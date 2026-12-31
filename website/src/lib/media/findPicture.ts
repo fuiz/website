@@ -1,5 +1,5 @@
 import { createContext } from 'svelte';
-import type { FoundPicture } from './pictureSearch';
+import type { FoundPicture } from '$lib/client';
 
 /** What a picture is looked for: where it goes, and beside what the search opens */
 export type PictureRequest = {

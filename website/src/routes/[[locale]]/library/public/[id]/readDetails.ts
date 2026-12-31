@@ -1,5 +1,7 @@
 import { introduceQuestions } from '$lib/canonicalize';
-import type { IdlessFuizConfig, OnlineFuizMetadata, PublishedFuiz, Source } from '$lib/types';
+import type { LibraryQuiz } from '$lib/client';
+import { getQuestions } from '$lib/server/library';
+import type { IdlessFuizConfig, OnlineFuizMetadata, Source } from '$lib/types';
 
 export type FuizDetails = {
 	config: IdlessFuizConfig;
@@ -9,15 +11,14 @@ export type FuizDetails = {
 
 /** The questions and credits of a published fuiz, which are kept apart from what lists show. */
 export async function readDetails(
-	fuiz: PublishedFuiz,
-	storage: App.Locals['blobStorage']
+	fuiz: LibraryQuiz,
+	fetch: typeof globalThis.fetch
 ): Promise<FuizDetails | null> {
-	const raw = await storage?.get(String(fuiz.id));
 	// Images are links to /api/library/image (or inline base64 for fuizzes synced
 	// before images were stored separately)
 	let onlineFuiz: ({ config: IdlessFuizConfig } & OnlineFuizMetadata) | undefined;
 	try {
-		onlineFuiz = raw ? JSON.parse(raw) : undefined;
+		onlineFuiz = await getQuestions(fetch, fuiz.id);
 	} catch (cause) {
 		console.error('Unreadable fuiz file', fuiz.id, cause);
 	}

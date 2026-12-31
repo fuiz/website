@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import type { LibraryQuiz } from '$lib/client';
 	import { guessLanguage, startingLanguage } from '$lib/guessLanguage';
 	import { addIds } from '$lib/ids';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
@@ -12,7 +13,7 @@
 	import { questionTexts, sameQuestion } from '$lib/questionTexts';
 	import { type ExportedFuiz, getCreation, loadDatabase, updateCreation } from '$lib/storage';
 	import { isUntitled, librarySource, notePublished } from '$lib/toPublish';
-	import { type Base64Media, type FullOnlineFuiz, getMedia, type PublishedFuiz } from '$lib/types';
+	import { type Base64Media, type FullOnlineFuiz, getMedia } from '$lib/types';
 	import type { PublishCheck } from '../../api/library/publish-check/+server';
 	import type { PublishingState } from '../../api/library/publish-stream/types';
 	import { publishDraft } from './draft';
@@ -32,7 +33,7 @@
 		/** Who is signed in to publish */
 		account: { name: string } | undefined;
 		/** A few from the library, to show this one among */
-		others: PublishedFuiz[];
+		others: LibraryQuiz[];
 	} = $props();
 
 	/**

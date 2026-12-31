@@ -1,7 +1,5 @@
 import { env } from '$env/dynamic/private';
 import { imagesUrl } from './addresses';
-import { libraryImageUrl } from './libraryImages';
-import type { PublishedFuiz, PublishedFuizDB } from './types';
 import { bring } from './util';
 
 export function dataURIToBlob(dataURI: string): Blob {
@@ -58,16 +56,4 @@ export async function getThumbnail(
 export function thumbnailContentType(bytes: Uint8Array): string {
 	const isPng = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
 	return isPng ? 'image/png' : 'image/avif';
-}
-
-export function fixPublish(p: PublishedFuizDB): PublishedFuiz {
-	return {
-		...p,
-		// A URL rather than inline data, so listing pages stay small and thumbnails get cached
-		thumbnail: p.thumbnail_file ? libraryImageUrl(p.id, p.thumbnail_file, p.git_commit_sha) : null,
-		subjects: p.subjects ? JSON.parse(p.subjects) : [],
-		grades: p.grades ? JSON.parse(p.grades) : [],
-		published_at: new Date(p.published_at),
-		generated: p.generated === 1
-	};
 }

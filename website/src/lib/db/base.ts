@@ -1,12 +1,10 @@
 /**
- * Base database abstract class
- * Provides a high-level interface for fuiz library database operations
+ * What the sync of the library asks of its database. Looking things up is up to the library server
+ * (server/library), whose schema.sql has the tables.
  */
 
-import type { PublishedFuizDB } from '$lib/types';
-
-type Grade = typeof import('$lib/types').grades[number];
-type Subject = typeof import('$lib/types').subjects[number];
+/** Something to ask the database, with a value for each `?` */
+export type Statement = { sql: string; params: (string | number | null)[] };
 
 export type FuizInsertData = {
 	id: string;
@@ -48,24 +46,6 @@ export type FuizExistingStats = {
 /** What a full sync compares against the repository */
 export type FuizSyncState = { id: string; path: string | null; git_tree_sha: string | null };
 
-export type SearchFilters = {
-	languages?: string[];
-	subjects?: Subject[];
-	grades?: Grade[];
-	/** Only fuizzes people made, not generated ones */
-	community?: boolean;
-	/** The subject whose name was searched for: its fuizzes are found as well */
-	named?: Subject;
-};
-
-export type SearchPage = {
-	results: PublishedFuizDB[];
-	/** Number of matches over all pages */
-	total: number;
-	/** Nothing matched what was typed; these come close to it */
-	close: boolean;
-};
-
 /** A fuiz waiting to be synced from Git */
 export type QueuedSync = {
 	/** The fuiz directory in Git */
@@ -92,19 +72,6 @@ export type SyncQueueStatus = {
 export const MAX_SYNC_ATTEMPTS = 5;
 
 export abstract class BaseDatabase {
-	abstract tableExists(): Promise<boolean>;
-	abstract getById(id: string): Promise<PublishedFuizDB | null>;
-	/** How many fuizzes each subject has under the filters, most first */
-	abstract subjectCounts(filters: SearchFilters): Promise<{ subject: string; count: number }[]>;
-
-	/** Matches for a search term and filters, best first; newest first when there is no term */
-	abstract search(
-		term: string,
-		filters: SearchFilters,
-		limit: number,
-		offset?: number
-	): Promise<SearchPage>;
-	abstract getDistinctLanguages(): Promise<string[]>;
 	abstract getExistingStats(id: string): Promise<FuizExistingStats | null>;
 	/** Inserts the fuiz, or replaces every field of the existing row in one statement */
 	abstract upsertFuiz(data: FuizInsertData): Promise<void>;

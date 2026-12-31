@@ -1,20 +1,15 @@
 import { error } from '@sveltejs/kit';
-import { fixPublish } from '$lib/serverOnlyUtils';
+import { getQuiz } from '$lib/server/library';
 import type { PageServerLoad } from './$types';
 import { readDetails } from './readDetails';
 
 const MOMENT_MS = 120;
 
-export const load = (async ({ params, locals, isDataRequest }) => {
-	const published = await locals.database?.getById(params.id);
+export const load = (async ({ params, fetch, isDataRequest }) => {
+	const fuiz = await getQuiz(fetch, params.id);
+	if (!fuiz) error(404, 'fuiz was not found');
 
-	if (!published) {
-		error(404, 'fuiz was not found');
-	}
-
-	const fuiz = fixPublish(published);
-
-	const details = readDetails(fuiz, locals.blobStorage);
+	const details = readDetails(fuiz, fetch);
 
 	const isHereSoon = Promise.race([
 		details.then(

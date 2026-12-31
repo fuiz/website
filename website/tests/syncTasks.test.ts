@@ -17,7 +17,7 @@ import {
 	type SyncDeps
 } from '../src/lib/scripts/syncTasks';
 
-const schema = await Bun.file(`${import.meta.dir}/../src/schema.sql`).text();
+const schema = await Bun.file(`${import.meta.dir}/../../server/library/logic/schema.sql`).text();
 
 const A = '0b6f3c2e-1d4a-4f6b-9c1e-2a3b4c5d6e7f';
 const B = 'f9ca26f6-32e9-59c9-b835-77478e8aee86';
@@ -77,11 +77,21 @@ class FakeGit {
 let git: FakeGit;
 let deps: SyncDeps;
 let db: SQLiteDatabase;
+let library: string;
+
+/** What the library has on a quiz */
+const stored = async (id: string) =>
+	new Database(library)
+		.query<{ title: string; thumbnail_file: string | null }, string>(
+			'SELECT title, thumbnail_file FROM fuizzes WHERE id = ?'
+		)
+		.get(id);
 
 beforeEach(() => {
 	const dir = mkdtempSync(join(tmpdir(), 'fuiz-sync-'));
-	new Database(join(dir, 'test.db')).exec(schema);
-	db = new SQLiteDatabase(join(dir, 'test.db'));
+	library = join(dir, 'test.db');
+	new Database(library).exec(schema);
+	db = new SQLiteDatabase(library);
 	git = new FakeGit();
 	deps = {
 		client: git as unknown as BaseGitClient,
@@ -249,7 +259,7 @@ describe('fuiz tasks', () => {
 		};
 		await runTask(fuiz(path, { tree_sha: 'old-tree-2' }), deps);
 		expect(refs).toEqual([undefined]);
-		expect((await db.getById(A))?.title).toBe('Fixed');
+		expect((await stored(A))?.title).toBe('Fixed');
 	});
 
 	it('keeps a fuiz that moved within the same push, and deletes one that is gone', async () => {
@@ -284,7 +294,7 @@ describe('fuizzes tasks', () => {
 		expect((await runTask(three(), deps)).next).toEqual([]);
 		expect(git.batches).toHaveLength(1);
 		expect(git.reads).toEqual([]);
-		for (const id of [A, B, C]) expect((await db.getById(id))?.title).toBe(`generated/x/${id}`);
+		for (const id of [A, B, C]) expect((await stored(id))?.title).toBe(`generated/x/${id}`);
 	});
 
 	it('reads each config on its own when that fails, and deletes a fuiz that is gone', async () => {
@@ -315,7 +325,7 @@ describe('fuizzes tasks', () => {
 		git.rateLimit = false;
 		git.files[`${a}/config.toml`] = config('must not be read');
 		await runTask(three(), deps);
-		expect((await db.getById(A))?.title).toBe(a);
+		expect((await stored(A))?.title).toBe(a);
 		expect(await db.getExistingStats(C)).not.toBeNull();
 	});
 
@@ -325,7 +335,7 @@ describe('fuizzes tasks', () => {
 		await runTask(fuiz(a, { ...newer, force: true }), deps);
 		git.getTextFiles = async (paths) => new Map(paths.map((p) => [p, config('Old')]));
 		await runTask(fuizzes(fuiz(a, { tree_sha: 'ta' })), deps);
-		expect((await db.getById(A))?.title).toBe('Fixed');
+		expect((await stored(A))?.title).toBe('Fixed');
 	});
 
 	it('waits in the sync table as single fuizzes', async () => {
@@ -345,7 +355,7 @@ describe('images', () => {
 		expect(git.reads).toContain(`${path}/${file}`);
 		git.reads = [];
 		await runTask(fuiz(path, { force: true }), deps);
-		expect((await db.getById(A))?.thumbnail_file).toBe(file);
+		expect((await stored(A))?.thumbnail_file).toBe(file);
 		return git.reads.includes(`${path}/${file}`);
 	};
 

@@ -26,6 +26,7 @@ use serde::{Deserialize, Serialize};
 mod content;
 pub mod game;
 mod incoming;
+pub mod library;
 pub mod slides;
 
 pub use content::{Image, Media, TextOrMedia};

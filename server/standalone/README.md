@@ -1,6 +1,6 @@
 # Fuiz Server
 
-Runs games and holds their pictures: all that Fuiz needs besides the [website](../../website/). [fuiz/self-hosted](https://gitlab.com/fuiz/self-hosted) runs the two together. The Docker image is `registry.gitlab.com/fuiz/fuiz/fuiz-server`.
+Runs games, holds their pictures and looks things up in the library: all that Fuiz needs besides the [website](../../website/). [fuiz/self-hosted](https://gitlab.com/fuiz/self-hosted) runs the two together. The Docker image is `registry.gitlab.com/fuiz/fuiz/fuiz-server`.
 
 ## Running
 
@@ -25,6 +25,9 @@ They are environment variables:
 | `FUIZ_ALLOWED_ORIGINS`  | `[]`               | Websites at other addresses that may use this (JSON array); empty lets all of them |
 | `CORKBOARD_STORAGE_DIR` | `./corkboard-data` | Where pictures are stored; `/data` in the Docker image                        |
 | `CORKBOARD_CACHE_SIZE`  | `268435456`        | How many bytes of them are also kept in memory                                |
+| `LIBRARY_DATABASE`      | `./library-data/fuiz.db` | What is said of each quiz in the library, in SQLite. It is made when there is none |
+| `LIBRARY_STORAGE_DIR`   | `./library-data/storage` | Where the questions and pictures of those are                            |
+| `OPENVERSE_CLIENT_ID`, `OPENVERSE_CLIENT_SECRET` | | An [account at Openverse](https://api.openverse.org/v1/#tag/auth), to search for free pictures |
 
 The limits in [settings.rs](../../shared/quiz/src/settings.rs) can be changed with `FUIZ_SETTINGS_`, using `__` between levels:
 
@@ -58,3 +61,19 @@ These are under `/api/images`. A picture is sent as the `image` field of a multi
 JPEG, PNG, GIF, WebP and still AVIF pictures keep their format, and lose all metadata but the color profile and orientation. HEIC, JPEG XL and animated AVIF are refused with `415`, since only Safari displays them. Others become PNG. Pictures over 50 million pixels are refused. Still AVIF pictures can't be made smaller, so those up to 1 MiB are their own thumbnail.
 
 Everything is also at the root, without `/api/game` and `/api/images`, for installations from when these were two servers.
+
+## Library
+
+These are under `/api/library`. The website puts quizzes in the library, in the same database and files.
+
+| Request                    | What it does                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------ |
+| `GET /browse`              | What there is for `?q=`, `lang`, `subject`, `grade` and `community`, or a row for each subject. Without `lang` that is in the language of `locale` |
+| `GET /more`                | Another page of that, from `offset`                                                        |
+| `GET /ready-made`          | Three good ones in the language of `locale`                                                |
+| `GET /quiz/{id}`           | What is said of a quiz                                                                     |
+| `GET /quiz/{id}/questions` | The quiz itself                                                                            |
+| `GET /image/{id}/{file}`   | A picture in it                                                                            |
+| `GET /offers`              | Whether there is a library here, and a search for pictures                                 |
+
+What comes back is in [`shared/protocol`](../../shared/protocol/src/library.rs). `GET /api/pictures?q=` searches for free pictures.

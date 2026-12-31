@@ -36,8 +36,3 @@ export function libraryImageUrl(fuizId: string, file: string, version: string | 
 export function libraryThumbnailFile(extension: string): string {
 	return `_thumbnail.${extension}`;
 }
-
-/** Long-lived when the URL carries a version, short otherwise */
-export function libraryImageCacheControl(versioned: boolean): string {
-	return versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=3600';
-}

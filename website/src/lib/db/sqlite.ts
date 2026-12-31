@@ -3,7 +3,7 @@
  */
 
 import { Database } from 'bun:sqlite';
-import type { Statement } from './search';
+import type { Statement } from './base';
 import { SqlDatabase } from './sql';
 
 export class SQLiteDatabase extends SqlDatabase {
@@ -13,12 +13,6 @@ export class SQLiteDatabase extends SqlDatabase {
 		super();
 		this.db = new Database(path);
 		this.db.exec('PRAGMA journal_mode = WAL');
-	}
-
-	/** Makes the tables of a library that is new. One that exists is left as it is. */
-	createTables(schema: string): void {
-		const table = this.db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'fuizzes'").get();
-		if (!table) this.db.exec(schema);
 	}
 
 	protected async all<T>({ sql, params }: Statement): Promise<T[]> {

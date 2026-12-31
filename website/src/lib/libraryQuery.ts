@@ -6,19 +6,10 @@
  * fuizzes in it; `lang=all` shows every language.
  */
 
-import { grades, type PublishedFuiz, subjects } from '$lib/types';
-
-type Grade = (typeof grades)[number];
-export type Subject = (typeof subjects)[number];
-
-export type LibraryQuery = {
-	term: string;
-	/** Empty for every language */
-	languages: string[];
-	subjects: Subject[];
-	grades: Grade[];
-	community: boolean;
-};
+import type { LibraryQuery } from '$lib/client';
+import type { Locale } from '$lib/paraglide/runtime';
+import { subjectNamed } from '$lib/subjectStyle';
+import { grades, subjects } from '$lib/types';
 
 const ALL_LANGUAGES = 'all';
 
@@ -87,25 +78,14 @@ export function libraryQueryString(
 export const isBrowsing = (query: LibraryQuery) =>
 	!query.term.trim() && !query.subjects.length && !query.grades.length && !query.community;
 
-/** The subject with this exact name, if it is one */
-export const asSubject = (name: string): Subject | undefined => subjects.find((s) => s === name);
-
-export type LibraryRow = {
-	/** A subject, or null for the community row */
-	subject: Subject | null;
-	total: number;
-	fuizzes: PublishedFuiz[];
-};
-
-export type LibraryListing = {
-	query: LibraryQuery;
-	availableLanguages: string[];
-	/** Rows by subject when browsing, otherwise null and the results are a grid */
-	rows: LibraryRow[] | null;
-	results: PublishedFuiz[];
-	total: number;
-	/** Nothing matched the search as typed; the results only come close */
-	close?: boolean;
-	/** The server couldn't be reached, so there is nothing to show */
-	failed?: boolean;
-};
+/**
+ * What to ask the library server for the page at an address. Its own language and the names of
+ * subjects in it are for the page to know.
+ */
+export function libraryQuestion(params: URLSearchParams, locale: Locale): URLSearchParams {
+	const asked = new URLSearchParams(params);
+	asked.set('locale', locale);
+	const named = subjectNamed(searchTerm(params.get('q') ?? ''), locale);
+	if (named) asked.set('named', named);
+	return asked;
+}

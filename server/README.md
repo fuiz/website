@@ -1,10 +1,10 @@
 # Servers
 
-What runs live games, and what holds their pictures, in Rust.
+What runs live games, what holds their pictures, and what looks things up in the library, in Rust.
 
 ## Structure
 
-Both do the same on fuiz.org, where they are on Cloudflare Workers, as on a computer of one's own. So what they do is in `logic`, and the rest is only how it is reached.
+All of them do the same on fuiz.org, where they are on Cloudflare Workers, as on a computer of one's own. So what they do is in `logic`, and the rest is only how it is reached.
 
 | Crate                                           | What it is                                                   |
 | ----------------------------------------------- | ------------------------------------------------------------ |
@@ -12,7 +12,9 @@ Both do the same on fuiz.org, where they are on Cloudflare Workers, as on a comp
 | [`game/cloudflare`](game/cloudflare/)           | Runs them on Cloudflare, at `fuiz.org/api/game`              |
 | [`corkboard/logic`](corkboard/logic/)           | Prepares pictures                                            |
 | [`corkboard/cloudflare`](corkboard/cloudflare/) | Holds them on Cloudflare, at `fuiz.org/api/images`           |
-| [`standalone`](standalone/)                     | Does both as one program, for hosting Fuiz yourself          |
+| [`library/logic`](library/logic/)               | The library, and the search for free pictures                |
+| [`library/cloudflare`](library/cloudflare/)     | Has them on Cloudflare, at `fuiz.org/api/library` and `/api/pictures` |
+| [`standalone`](standalone/)                     | Does all of it as one program, for hosting Fuiz yourself     |
 
 What a quiz is, and what is said to the apps, is in [`shared`](../shared/).
 

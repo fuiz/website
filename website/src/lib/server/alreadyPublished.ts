@@ -1,13 +1,10 @@
+import type { LibraryPage, LibraryQuiz } from '$lib/client';
 import { questionTexts, sameQuestion } from '$lib/questionTexts';
-import { fixPublish } from '$lib/serverOnlyUtils';
-import type { PublishedFuiz } from '$lib/types';
+import { askLibrary, getQuestions, getQuiz } from './library';
 
 /** A quiz in the library with the questions of the one being published */
 export type FoundInLibrary = {
-	fuiz: Pick<
-		PublishedFuiz,
-		'id' | 'title' | 'author' | 'generated' | 'language' | 'subjects' | 'slides_count'
-	> & { thumbnail: string | null; thumbnail_alt: string | null };
+	fuiz: LibraryQuiz;
 	/** Every question is in it, rather than most of them */
 	all: boolean;
 };
@@ -22,49 +19,24 @@ const CANDIDATES = 5;
  */
 export async function findInLibrary(
 	quiz: { title: string; questions: string[]; source?: string },
-	{ database, blobStorage }: Pick<App.Locals, 'database' | 'blobStorage'>
+	fetch: typeof globalThis.fetch
 ): Promise<FoundInLibrary | undefined> {
 	const { questions, source } = quiz;
-	if (!database || !blobStorage || questions.length === 0) return undefined;
+	if (questions.length === 0) return undefined;
 
+	const asked = new URLSearchParams({ q: quiz.title, lang: 'all' });
 	const [copied, alike] = await Promise.all([
-		source ? database.getById(source) : null,
-		quiz.title.trim() ? database.search(quiz.title, {}, CANDIDATES) : undefined
+		source ? getQuiz(fetch, source) : undefined,
+		quiz.title.trim() ? askLibrary<LibraryPage>(fetch, `more?${asked}`) : undefined
 	]);
-	const candidates = [...(copied ? [copied] : []), ...(alike?.results ?? [])];
+	const candidates = [...(copied ? [copied] : []), ...(alike?.results.slice(0, CANDIDATES) ?? [])];
 
-	for (const candidate of candidates) {
-		const raw = await blobStorage.get(String(candidate.id));
-		if (!raw) continue;
-		const { config } = JSON.parse(raw);
-		const there = new Set(questionTexts(config).map(sameQuestion));
+	for (const fuiz of candidates) {
+		const published = await getQuestions<{ config: { slides: object[] } }>(fetch, fuiz.id);
+		if (!published) continue;
+		const there = new Set(questionTexts(published.config).map(sameQuestion));
 		const same = questions.filter((question) => there.has(question)).length;
-		if (same * 2 < questions.length) continue;
-		const {
-			id,
-			title,
-			author,
-			generated,
-			language,
-			subjects,
-			slides_count,
-			thumbnail,
-			thumbnail_alt
-		} = fixPublish(candidate);
-		return {
-			fuiz: {
-				id,
-				title,
-				author,
-				generated,
-				language,
-				subjects,
-				slides_count,
-				thumbnail: thumbnail ?? null,
-				thumbnail_alt: thumbnail_alt ?? null
-			},
-			all: same === questions.length
-		};
+		if (same * 2 >= questions.length) return { fuiz, all: same === questions.length };
 	}
 	return undefined;
 }

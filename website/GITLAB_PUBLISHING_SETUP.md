@@ -92,13 +92,13 @@ To create `GIT_BOT_TOKEN`:
 
 ### 5. Database Setup
 
-With SQLite this happens by itself. With D1, run the SQL from `src/schema.sql` to create:
+With SQLite the library server does this by itself. With D1, run the SQL from `server/library/logic/schema.sql` to create:
 
 - `fuizzes` - Published fuizzes with metadata
 - `fuizzes_fts` - The full-text search index over them, kept in step by triggers
 - `sync_queue` - Fuizzes waiting to be synced from Git
 
-A database created from an older `src/schema.sql` is upgraded with the files in `migrations/`
+A database created from an older `server/library/logic/schema.sql` is upgraded with the files in `migrations/`
 (`bunx wrangler d1 migrations apply fuiz --remote`), followed by a forced full sync to move
 thumbnails into blob storage: `GIT_WEBHOOK_SECRET=... bun scripts/sync-library.ts https://fuiz.org --full --force`.
 

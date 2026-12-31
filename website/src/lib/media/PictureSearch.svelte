@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import type { FoundPicture, FoundPictures } from '$lib/client';
 	import * as m from '$lib/paraglide/messages.js';
 	import { composes } from '$lib/typing';
 	import ChevronLeft from '~icons/ui/chevron-left';
@@ -8,7 +9,6 @@
 	import FoundImage from './FoundImage.svelte';
 	import { fetchPicture, type PictureRequest } from './findPicture';
 	import { pictureRows } from './pictureRows';
-	import type { FoundPicture, FoundPictures } from './pictureSearch';
 
 	/** Free pictures from the web, to pick one for a question or an answer. */
 

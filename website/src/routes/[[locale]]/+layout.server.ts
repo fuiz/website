@@ -1,24 +1,11 @@
 import { env } from '$env/dynamic/private';
 import { env as publicEnv } from '$env/dynamic/public';
-import { canSearchPictures } from '$lib/server/openverse';
+import { getOffers } from '$lib/server/library';
 import type { LayoutServerLoad } from './$types';
 
-/** Once there, the library stays: without this, every page of the site waits for the database. */
-let libraryExists = false;
-
-export const load = (async ({ locals }) => {
+export const load = (async ({ locals, fetch }) => {
 	const selfHosted = publicEnv.PUBLIC_SELF_HOSTED === 'true';
-	let showLibrary = false;
-
-	// Check if database and blob storage are configured
-	if (locals.database && locals.blobStorage) {
-		try {
-			libraryExists ||= await locals.database.tableExists();
-			showLibrary = libraryExists;
-		} catch {
-			showLibrary = false;
-		}
-	}
+	const { library: showLibrary, pictures: showPictureSearch } = await getOffers(fetch);
 
 	// Check if publish functionality is fully configured
 	const showPublish =
@@ -46,6 +33,6 @@ export const load = (async ({ locals }) => {
 		showLibrary,
 		showPublish,
 		showShare,
-		showPictureSearch: canSearchPictures()
+		showPictureSearch
 	};
 }) satisfies LayoutServerLoad;

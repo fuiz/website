@@ -158,7 +158,7 @@
 		copyProblem = undefined;
 		try {
 			// a quiz that has been updated in the library since is a new one to copy
-			const id = await copyOnce(`library_${fuiz.id}_${fuiz.git_commit_sha ?? ''}`, download);
+			const id = await copyOnce(`library_${fuiz.id}_${fuiz.version ?? ''}`, download);
 			if (left) return;
 			await goto(resolve(localizeHref(`/quiz/${id}/${open}`)));
 		} catch (error) {

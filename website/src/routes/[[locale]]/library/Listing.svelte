@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { navigating, page } from '$app/state';
 	import { moveItems } from '$lib/animation/moveItems.svelte';
+	import type { LibraryQuery, LibraryQuiz, LibraryRow } from '$lib/client';
 	import { localizedLanguageName, matchesLanguage } from '$lib/contentLanguages';
 	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
@@ -12,9 +13,8 @@
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import {
 		isBrowsing,
-		type LibraryQuery,
-		type LibraryRow,
 		libraryQueryString,
+		libraryQuestion,
 		MAX_OFFSET,
 		MAX_TERM_LENGTH,
 		searchTerm
@@ -25,7 +25,7 @@
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import { subjectIcon, subjectLabel, subjectsByLabel } from '$lib/subjectStyle';
 	import { noteSuggestion, quizzesToPublish } from '$lib/toPublish';
-	import type { Creation, PublishedFuiz } from '$lib/types';
+	import type { Creation } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import OverflowMenu, { type OverflowItem } from '$lib/ui/OverflowMenu.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
@@ -56,7 +56,7 @@
 		availableLanguages: string[];
 		/** Rows by subject when browsing, otherwise null and the results are a grid */
 		rows: LibraryRow[] | null;
-		results: PublishedFuiz[];
+		results: LibraryQuiz[];
 		total: number;
 		/** Nothing matched as typed, so these only come close */
 		close?: boolean;
@@ -176,7 +176,7 @@
 	}
 
 	/** Fuizzes from "load more", after the first page */
-	let more = $state<PublishedFuiz[]>([]);
+	let more = $state<LibraryQuiz[]>([]);
 	let loadingMore = $state(false);
 	let moreFailed = $state(false);
 	let grid = $state<HTMLElement>();
@@ -218,7 +218,7 @@
 		tiles()[saved.opened]?.focus({ preventScroll: true });
 	}
 	type Saved = {
-		more: PublishedFuiz[];
+		more: LibraryQuiz[];
 		scrollY: number;
 		/** Which of the tiles had the focus, or -1 */
 		opened: number;
@@ -230,13 +230,10 @@
 		const current = generation;
 		loadingMore = true;
 		moreFailed = false;
-		// the language is always given, since the endpoint's locale can differ from the page's
-		const search = queryString(query);
 		const shown = list.length;
-		const extra = `lang=${encodeURIComponent(query.languages.join(',') || 'all')}&offset=${offset}`;
-		const page: { results: PublishedFuiz[] } | undefined = await fetch(
-			`${resolve(localizeHref('/library/search'))}${search ? `${search}&` : '?'}${extra}`
-		)
+		const asked = libraryQuestion(new URLSearchParams(queryString(query)), locale);
+		asked.set('offset', String(offset));
+		const page: { results: LibraryQuiz[] } | undefined = await fetch(`/api/library/more?${asked}`)
 			.then((res) => (res.ok ? res.json() : undefined))
 			.catch(() => undefined);
 		if (current !== generation) return;
@@ -280,9 +277,7 @@
 	/** Tiles name their language unless every result is in the same one */
 	let showLanguage = $derived(query.languages.length !== 1);
 	/** Each once: a fuiz published in the meantime pushes others onto the next page as well */
-	let list = $derived([
-		...new Map([...results, ...more].map((fuiz) => [fuiz.storage_id, fuiz])).values()
-	]);
+	let list = $derived([...new Map([...results, ...more].map((fuiz) => [fuiz.id, fuiz])).values()]);
 	const motion = moveItems(
 		() => list,
 		() => grid
@@ -486,7 +481,7 @@
 						{#if row.subject === null}{@render publishOwn()}{/if}
 					</div>
 					<div class="row">
-						{#each row.fuizzes as fuiz (fuiz.storage_id)}
+						{#each row.quizzes as fuiz (fuiz.id)}
 							<OnlinePublised data={fuiz} {showLanguage} subject={row.subject ? null : undefined} showCommunity={row.subject !== null} />
 						{/each}
 						{@render seeAll(row)}
@@ -508,7 +503,7 @@
 				{m.results_shown_of_total({ shown: formatNumber(list.length), total: formatNumber(total) })}
 			</div>
 			<div class="grid" bind:this={grid}>
-				{#each list as fuiz (fuiz.storage_id)}
+				{#each list as fuiz (fuiz.id)}
 					<OnlinePublised
 						data={fuiz}
 						{showLanguage}

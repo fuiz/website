@@ -3,7 +3,6 @@
  * bun:sqlite). Each adapter only supplies how to run a statement.
  */
 
-import type { PublishedFuizDB } from '$lib/types';
 import {
 	BaseDatabase,
 	type FuizExistingStats,
@@ -11,17 +10,9 @@ import {
 	type FuizSyncState,
 	MAX_SYNC_ATTEMPTS,
 	type QueuedSync,
-	type SearchFilters,
-	type SearchPage,
+	type Statement,
 	type SyncQueueStatus
 } from './base';
-import {
-	buildSearchQuery,
-	buildSubjectCountQuery,
-	FUIZ_COLUMNS,
-	type Statement,
-	searchMatches
-} from './search';
 
 const INSERT_COLUMNS = [
 	'id',
@@ -72,51 +63,6 @@ export abstract class SqlDatabase extends BaseDatabase {
 	protected abstract run(statement: Statement): Promise<void>;
 	/** Runs the statements in one transaction */
 	protected abstract batch(statements: Statement[]): Promise<void>;
-
-	async tableExists(): Promise<boolean> {
-		try {
-			return (await this.all({ sql: 'PRAGMA table_info(fuizzes)', params: [] })).length > 0;
-		} catch {
-			return false;
-		}
-	}
-
-	async getById(id: string): Promise<PublishedFuizDB | null> {
-		return this.first<PublishedFuizDB>({
-			sql: `SELECT ${FUIZ_COLUMNS.join(', ')} FROM fuizzes WHERE id = ?`,
-			params: [id]
-		});
-	}
-
-	async search(
-		term: string,
-		filters: SearchFilters,
-		limit: number,
-		offset = 0
-	): Promise<SearchPage> {
-		const matches = term.trim() ? searchMatches(term, filters.named) : [undefined];
-		for (const match of matches) {
-			const { page, count } = buildSearchQuery(match?.by ?? null, filters, limit, offset);
-			const [results, total] = await Promise.all([
-				this.all<PublishedFuizDB>(page),
-				this.first<{ n: number }>(count)
-			]);
-			if (total?.n) return { results, total: total.n, close: match?.close ?? false };
-		}
-		return { results: [], total: 0, close: false };
-	}
-
-	async subjectCounts(filters: SearchFilters): Promise<{ subject: string; count: number }[]> {
-		return this.all<{ subject: string; count: number }>(buildSubjectCountQuery(filters));
-	}
-
-	async getDistinctLanguages(): Promise<string[]> {
-		const rows = await this.all<{ language: string }>({
-			sql: "SELECT DISTINCT language FROM fuizzes WHERE language IS NOT NULL AND language <> '' ORDER BY language",
-			params: []
-		});
-		return rows.map((r) => r.language);
-	}
 
 	async getExistingStats(id: string): Promise<FuizExistingStats | null> {
 		return this.first<FuizExistingStats>({

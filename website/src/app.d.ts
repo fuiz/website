@@ -62,6 +62,8 @@ declare global {
 				MAP?: KVNamespace;
 				AI?: Ai;
 				COUNTER?: CounterWorker;
+				/** The library server */
+				LIBRARY?: { fetch(url: string): Promise<Response> };
 				SYNC_QUEUE?: Queue<SyncTask>;
 			};
 		}

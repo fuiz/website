@@ -1,11 +1,12 @@
 # Website
 
-This is the code for the website (developed in Svelte). It relies on two other components to function properly:
+This is the code for the website (developed in Svelte). It relies on three other components to function properly:
 
 - Backend game server: Code is under [`server/game`](../server/game/). The website looks for it at its own address, under `/api/game`, unless `PUBLIC_BACKEND_URL` says otherwise.
 - Backend image server: Code is under [`server/corkboard`](../server/corkboard/). It is looked for under `/api/images`, unless `PUBLIC_CORKBOARD_URL` says otherwise.
+- Library server: Code is under [`server/library`](../server/library/). It is looked for under `/api/library`, and the website's own server asks at `LIBRARY_URL` if there is one. It also searches for free pictures, under `/api/pictures`. Publishing and what else keeps the library up to date is still in the website.
 
-Both have standalone server and Cloudflare Worker implementations. In production, Cloudflare sends `fuiz.org/api/game` and `fuiz.org/api/images` to their Workers, and everything else to the website's. The Workers still answer at `api.fuiz.org` and `corkboard.fuiz.org` too, where they used to be.
+All have standalone server and Cloudflare Worker implementations. In production, Cloudflare sends what is for them to their Workers, and everything else to the website's. The first two still answer at `api.fuiz.org` and `corkboard.fuiz.org` too, where they used to be.
 
 ## Self-Hosting
 

@@ -561,26 +561,6 @@ export type FuizOptions = {
 	presentation?: Presentation;
 };
 
-export type PublishedFuizDB = {
-	id: string;
-	storage_id: number;
-	git_commit_sha: string | null;
-	title: string;
-	author: string;
-	published_at: string;
-	subjects: string | null;
-	grades: string | null;
-	slides_count: number;
-	played_count: number;
-	/** Name of the stored image used as the thumbnail, served like any other library image */
-	thumbnail_file: string | null;
-	thumbnail_alt: string | null;
-	language: string;
-	license: string | null;
-	/** 1 when the fuiz was generated from open sources rather than written by its author */
-	generated: number;
-};
-
 export const grades = ['University', 'Secondary-School', 'Primary-School', 'Other'] as const;
 
 export const subjects = [
@@ -613,18 +593,6 @@ export type Modify<T, R extends PartialAny<T>> = Omit<T, keyof R> & R;
 type PartialAny<T> = {
 	[P in keyof T]?: any;
 };
-
-export type PublishedFuiz = Modify<
-	PublishedFuizDB,
-	{
-		thumbnail: string | null;
-		subjects: string[];
-		grades: string[];
-		published_at: Date;
-		language: string;
-		generated: boolean;
-	}
->;
 
 /** Where a fuiz's content comes from, for attribution */
 export type Source = {

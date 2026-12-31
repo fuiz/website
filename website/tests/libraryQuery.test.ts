@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { libraryQueryString, readLibraryQuery } from '../src/lib/libraryQuery';
+import { libraryQueryString, libraryQuestion, readLibraryQuery } from '../src/lib/libraryQuery';
 
 const available = ['de', 'en', 'fr'];
 const read = (search: string, site = 'en') =>
@@ -56,4 +56,13 @@ describe('default language', () => {
 			'?lang=all'
 		);
 	});
+});
+
+it('the library is told the language, and the subject that goes by the name typed in it', () => {
+	const ask = (search: string) => `${libraryQuestion(new URLSearchParams(search), 'de')}`;
+	expect(ask('q=geschichte+&community=1')).toBe(
+		'q=geschichte+&community=1&locale=de&named=History'
+	);
+	expect(ask('q=histoire')).toBe('q=histoire&locale=de');
+	expect(ask('')).toBe('locale=de');
 });
