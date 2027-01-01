@@ -124,9 +124,7 @@ deploy-website:
     - check-website
     - job: check-rust
       optional: true
-    # Pages can be told more by a newer server than they know of, but not the other way round
-    - job: deploy-fuiz-cloudflare
-      optional: true
+    # The game server goes after it, as said there. These answer the pages, so they go first.
     - job: deploy-corkboard-cloudflare
       optional: true
     - job: deploy-library-cloudflare
