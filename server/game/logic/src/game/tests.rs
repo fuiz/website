@@ -895,6 +895,10 @@ fn finished_slides_reach_the_players_recap() {
         .find(|message| message.contains(r#""Recap":["#))
         .expect("the reconnecting player is sent their recap");
     assert!(recap.contains(r#""answer":"Wrong Answer""#), "{recap}");
+    assert!(
+        recap.contains(r#""choices":[{"content":{"Text":"Correct Answer"},"correct":true}"#),
+        "{recap}"
+    );
 }
 
 /// Team options carry private fields, so build them the way a request does.

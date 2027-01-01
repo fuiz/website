@@ -238,13 +238,9 @@ impl Table {
         let mut alone = practice.view().recap.remove(0);
         assert!(practice.view().slide.is_none());
         (alone.index, alone.number, alone.points) = (entry.index, entry.number, entry.points);
-        // Which are mixed up anew,
+        // Which are mixed up anew.
         alone.symbols.clone_from(&entry.symbols);
-        // whoever wasn't there for the results doesn't know what there was to pick from,
-        if entry.choices.is_none() {
-            alone.choices = None;
-        }
-        // and what others would see is evened out.
+        // What others would see is evened out.
         if ["TypeAnswer", "FreeText"].iter().any(|kind| !slide[kind].is_null()) {
             alone.answer.clone_from(&entry.answer);
         }

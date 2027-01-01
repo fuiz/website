@@ -9,7 +9,7 @@ use fuiz_protocol::{
         order, pin, poll, scale, slider, type_answer,
     },
 };
-use fuiz_quiz::SlideConfig;
+use fuiz_quiz::{SlideConfig, multiple_choice::AnswerChoice, order::symbols};
 use serde::Serialize;
 
 use crate::{
@@ -190,8 +190,20 @@ impl Practice {
             graded: verdict != Verdict::Recorded,
             verdict,
             points: None,
+            choices: match config {
+                SlideConfig::MultipleChoice(config) => {
+                    Some(config.answers.iter().map(AnswerChoice::to_message).collect())
+                }
+                _ => None,
+            },
+            symbols: match &*up.now {
+                SyncMessage::Order(order::SyncMessage::AnswersResults { answers, shown, .. }) => {
+                    Some(symbols(shown, answers))
+                }
+                _ => None,
+            },
         };
-        Some(RecapEntry::with(told, Some(up)))
+        Some(told.into())
     }
 }
 

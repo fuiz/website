@@ -100,3 +100,29 @@ fn valid_labels(labels: &AxisLabels, limits: &Settings) -> garde::Result {
 pub fn describe(items: &[String]) -> String {
     items.join(" → ")
 }
+
+/// The symbol each item, now in the right order, had while players were sorting them: its place
+/// back then. Someone looking for "the green one" finds it under the same symbol.
+pub fn symbols(shown: &[String], right: &[String]) -> Vec<usize> {
+    let mut left: Vec<Option<&String>> = shown.iter().map(Some).collect();
+    let found: Option<Vec<usize>> = right
+        .iter()
+        .map(|item| {
+            let at = left.iter().position(|other| *other == Some(item))?;
+            left[at] = None;
+            Some(at)
+        })
+        .collect();
+    found.unwrap_or_else(|| (0..right.len()).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::symbols;
+
+    #[test]
+    fn two_items_that_read_the_same_keep_a_symbol_each() {
+        let items = |all: [&str; 3]| all.map(str::to_owned);
+        assert_eq!(symbols(&items(["B", "A", "A"]), &items(["A", "A", "B"])), [1, 2, 0]);
+    }
+}

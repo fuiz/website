@@ -2,7 +2,7 @@
 
 use fuiz_protocol::{
     IncomingPlayerMessage, Media,
-    game::{self, Verdict},
+    game::Verdict,
     slides::{
         Question, SyncMessage, UpdateMessage, brainstorm, free_text, info_slide,
         multiple_choice::{self, PossiblyHidden},
@@ -10,7 +10,7 @@ use fuiz_protocol::{
     },
 };
 
-use crate::view::{Answer, Asked, ChoiceResult, Coming, Outcome, PinPoint, RecapChoice, RecapEntry, SlideView, Task};
+use crate::view::{Answer, Asked, ChoiceResult, Coming, Outcome, PinPoint, SlideView, Task};
 
 /// The slide that is up.
 #[derive(Debug, Clone, PartialEq)]
@@ -784,44 +784,4 @@ fn asked_alone(from: &Question<String>) -> SlideView {
 /// Places in a list as Rust has them.
 pub(crate) fn places(picks: &[u32]) -> Vec<usize> {
     picks.iter().map(|pick| *pick as usize).collect()
-}
-
-impl RecapEntry {
-    /// An entry with what its slide looked like, if the results of that are still up.
-    pub(crate) fn with(told: game::RecapEntry<String>, up: Option<&Slide>) -> Self {
-        let mut entry = Self::from(told);
-        match up.filter(|up| up.index() == entry.index).map(|up| &*up.now) {
-            Some(SyncMessage::MultipleChoice(multiple_choice::SyncMessage::AnswersResults {
-                answers,
-                results,
-                ..
-            })) => {
-                let choices = answers.iter().zip(results).map(|(content, result)| RecapChoice {
-                    content: content.clone().into(),
-                    correct: result.correct,
-                });
-                entry.choices = Some(choices.collect());
-            }
-            Some(SyncMessage::Order(order::SyncMessage::AnswersResults { answers, shown, .. })) => {
-                entry.symbols = Some(symbols(shown, answers));
-            }
-            _ => {}
-        }
-        entry
-    }
-}
-
-/// The symbol each item, now in the right order, had while players were sorting them: its place
-/// back then. Someone looking for "the green one" finds it under the same symbol.
-fn symbols(shown: &[String], right: &[String]) -> Vec<u32> {
-    let mut left: Vec<Option<&String>> = shown.iter().map(Some).collect();
-    let found: Option<Vec<u32>> = right
-        .iter()
-        .map(|item| {
-            let at = left.iter().position(|other| *other == Some(item))?;
-            left[at] = None;
-            Some(at as u32)
-        })
-        .collect();
-    found.unwrap_or_else(|| (0..right.len() as u32).collect())
 }

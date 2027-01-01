@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_with::DurationMilliSeconds;
 use uuid::Uuid;
 
-use crate::{HostScreen, slides};
+use crate::{HostScreen, TextOrMedia, slides};
 
 /// Auto-advance as the host's controls show it.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -384,4 +384,19 @@ pub struct RecapEntry<S> {
     /// Points earned on the slide, absent when the game hides scores. In a team
     /// game these are the team's.
     pub points: Option<u64>,
+    /// What there was to pick from, absent where that wasn't some choices.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub choices: Option<Vec<RecapChoice<S>>>,
+    /// Which colour and symbol the items of an order had, in the right order.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub symbols: Option<Vec<usize>>,
+}
+
+/// One of the choices of a slide in a player's recap.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RecapChoice<S> {
+    /// What it says.
+    pub content: TextOrMedia<S>,
+    /// Whether it was right.
+    pub correct: bool,
 }

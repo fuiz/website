@@ -440,23 +440,17 @@ mod answers {
     }
 
     #[test]
-    fn show_which_colour_an_item_had_in_the_recap() {
+    fn show_the_order_that_was_up_before_the_results() {
         let sort = open(
             "Order",
             2,
             &json!({ "answers": ["B", "A", "A"], "axis_labels": { "from": "low" } }),
         );
         let told = json!({ "Order": { "AnswersResults": { "answers": ["A", "A", "B"], "results": [1, 0] } } });
-        let entry = |index: usize| json!({ "Game": { "RecapEntry": { "index": index, "question": "?" } } });
-        let mut player = player(&[sort, told]);
         shows(
-            player.view(),
+            player(&[sort, told]).view(),
             &json!({ "slide": { "outcome": { "shown": ["B", "A", "A"], "axis_labels": { "from": "low" } } } }),
         );
-        tell(&mut player, &[entry(1)], 0.0);
-        let recap = tell(&mut player, &[entry(2)], 0.0).recap;
-        let symbols = |at: usize| serde_json::to_value(&recap).unwrap()[at]["symbols"].take();
-        assert_eq!((symbols(0), symbols(1)), (Json::Null, json!([1, 2, 0])));
     }
 }
 

@@ -10,6 +10,7 @@ use std::{
     time::Duration,
 };
 
+use fuiz_quiz::multiple_choice::AnswerChoice;
 use itertools::Itertools;
 use rustc_hash::{FxBuildHasher, FxHashMap};
 use serde::{Deserialize, Serialize};
@@ -382,6 +383,16 @@ pub trait AnswerHandler<AnswerType>: HasSlideCore {
         None
     }
 
+    /// What there was to pick from, for a slide with right and wrong choices.
+    fn recap_choices(&self) -> Option<Vec<AnswerChoice>> {
+        None
+    }
+
+    /// Which colour and symbol the items to sort had, in the right order.
+    fn recap_symbols(&self) -> Option<Vec<usize>> {
+        None
+    }
+
     /// This slide as the recap keeps it once the slide is over. The game
     /// numbers it, since only the game knows which slides came before.
     fn recap(&self, index: usize) -> SlideRecap {
@@ -393,6 +404,8 @@ pub trait AnswerHandler<AnswerType>: HasSlideCore {
             correct_answer: self.describe_correct_answer(),
             explanation: self.explanation().map(str::to_owned),
             graded,
+            choices: self.recap_choices(),
+            symbols: self.recap_symbols(),
             answers: self
                 .user_answers()
                 .iter()

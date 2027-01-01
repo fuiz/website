@@ -295,15 +295,7 @@ impl Player {
                 return None;
             }
             game::SyncMessage::Recap(entries) => {
-                let before = std::mem::take(&mut self.recap);
                 self.recap = entries.into_iter().map(RecapEntry::from).collect();
-                // The server doesn't know what the slides looked like.
-                for entry in &mut self.recap {
-                    if let Some(old) = before.iter().find(|old| old.index == entry.index) {
-                        entry.choices.clone_from(&old.choices);
-                        entry.symbols.clone_from(&old.symbols);
-                    }
-                }
                 update.recap = Some(self.recap.clone());
                 return None;
             }
@@ -366,7 +358,7 @@ impl Player {
                 self.scores(place, score.map(Into::into), known)
             }
             game::UpdateMessage::RecapEntry(told) => {
-                let entry = RecapEntry::with(told, known.and_then(State::on_slide));
+                let entry = RecapEntry::from(told);
                 self.recap.retain(|other| other.index != entry.index);
                 self.recap.push(entry);
                 self.recap.sort_by_key(|entry| entry.index);

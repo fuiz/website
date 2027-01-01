@@ -5,6 +5,7 @@
 //! slide: what was asked, what they answered, and what was right.
 
 pub use fuiz_protocol::game::Verdict;
+use fuiz_quiz::multiple_choice::AnswerChoice;
 use rustc_hash::FxHashMap;
 #[cfg(feature = "serializable")]
 use serde::{Deserialize, Serialize};
@@ -49,6 +50,12 @@ pub struct SlideRecap {
     /// Whether answers on this slide are right or wrong at all.
     #[cfg_attr(feature = "serializable", serde(default))]
     pub(crate) graded: bool,
+    /// What there was to pick from, where that was some choices.
+    #[cfg_attr(feature = "serializable", serde(default))]
+    pub(crate) choices: Option<Vec<AnswerChoice>>,
+    /// Which colour and symbol the items of an order had, in the right order.
+    #[cfg_attr(feature = "serializable", serde(default))]
+    pub(crate) symbols: Option<Vec<usize>>,
     /// Every answer on file, by the player who gave it.
     pub(crate) answers: FxHashMap<Id, GivenAnswer>,
 }
@@ -68,6 +75,11 @@ impl SlideRecap {
             graded: self.graded,
             verdict: given.map_or(Verdict::Unanswered, |given| given.verdict),
             points,
+            choices: self
+                .choices
+                .as_ref()
+                .map(|choices| choices.iter().map(AnswerChoice::to_message).collect()),
+            symbols: self.symbols.clone(),
         }
     }
 }
@@ -86,6 +98,8 @@ mod tests {
             correct_answer: correct_answer.map(str::to_owned),
             explanation: None,
             graded: correct_answer.is_some(),
+            choices: None,
+            symbols: None,
             answers: FxHashMap::default(),
         }
     }

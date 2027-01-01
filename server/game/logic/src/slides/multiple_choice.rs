@@ -126,6 +126,10 @@ impl AnswerHandler<Vec<usize>> for State {
         self.config.describe_right()
     }
 
+    fn recap_choices(&self) -> Option<Vec<AnswerChoice>> {
+        Some(self.config.answers.clone())
+    }
+
     fn max_points(&self) -> u64 {
         self.config.points_awarded
     }

@@ -43,28 +43,12 @@ describe('a player', () => {
 
 	test('can look back at the choices, pictures included', () => {
 		const picture = { Media: { Image: { Corkboard: { id: 'abc', alt: '' } } } };
-		const [, { recap }] = hear(
-			{
-				MultipleChoice: {
-					AnswersResults: {
-						index: 0,
-						count: 2,
-						question: '?',
-						media: null,
-						answers: [{ Text: 'A' }, picture],
-						results: [
-							{ count: 1, correct: false },
-							{ count: 0, correct: true }
-						]
-					}
-				}
-			},
-			{
-				Game: {
-					RecapEntry: { index: 0, number: 1, question: '?', graded: true, verdict: 'Correct' }
-				}
-			}
-		);
+		const choices = [
+			{ content: { Text: 'A' }, correct: false },
+			{ content: picture, correct: true }
+		];
+		const entry = { index: 0, number: 1, question: '?', graded: true, verdict: 'Correct', choices };
+		const [{ recap }] = hear({ Game: { RecapEntry: entry } });
 		expect(recapFrom(recap ?? [])[0].choices).toEqual([
 			{ text: 'A', correct: false },
 			{ text: '#2', media: picture.Media, correct: true }

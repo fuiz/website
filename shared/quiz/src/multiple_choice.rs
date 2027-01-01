@@ -1,6 +1,6 @@
 //! One or more right answers among a few.
 
-use fuiz_protocol::slides::multiple_choice::AnswerMode;
+use fuiz_protocol::{game::RecapChoice, slides::multiple_choice::AnswerMode};
 use std::time::Duration;
 
 use garde::Validate;
@@ -79,6 +79,16 @@ pub struct AnswerChoice {
     /// The content of this answer choice (text or media)
     #[garde(custom(valid_content))]
     pub content: TextOrMedia,
+}
+
+impl AnswerChoice {
+    /// The same as messages have it in a player's recap.
+    pub fn to_message<'a, S: From<&'a str>>(&'a self) -> RecapChoice<S> {
+        RecapChoice {
+            content: self.content.to_message(),
+            correct: self.correct,
+        }
+    }
 }
 
 /// How much of the points some picks earn, from 0 to 1. `right` says of each choice whether it is.

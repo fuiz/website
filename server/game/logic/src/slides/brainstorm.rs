@@ -191,6 +191,8 @@ impl AnswerHandler<Vec<usize>> for State {
             correct_answer: None,
             graded: false,
             explanation: None,
+            choices: None,
+            symbols: None,
             // Of someone who did both, the later entry, their ideas, stays.
             answers: voted
                 .chain(gave_ideas)

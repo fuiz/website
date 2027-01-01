@@ -10,6 +10,7 @@ pub use fuiz_protocol::slides::order::Phase;
 use fuiz_protocol::slides::{Question, order as protocol};
 use fuiz_quiz::Media;
 pub use fuiz_quiz::order::SlideConfig;
+use fuiz_quiz::order::symbols;
 use std::time::Duration;
 
 use crate::tick::{Rng, Tick};
@@ -127,6 +128,10 @@ impl AnswerHandler<Vec<String>> for State {
 
     fn describe_correct_answer(&self) -> Option<String> {
         Some(self.describe_answer(&self.config.answers))
+    }
+
+    fn recap_symbols(&self) -> Option<Vec<usize>> {
+        Some(symbols(&self.shuffled_answers, &self.config.answers))
     }
 
     fn max_points(&self) -> u64 {

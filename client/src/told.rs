@@ -488,6 +488,15 @@ pub struct RecapChoice {
     pub correct: bool,
 }
 
+impl From<game::RecapChoice<String>> for RecapChoice {
+    fn from(from: game::RecapChoice<String>) -> Self {
+        Self {
+            content: from.content.into(),
+            correct: from.correct,
+        }
+    }
+}
+
 impl From<game::RecapEntry<String>> for RecapEntry {
     fn from(from: game::RecapEntry<String>) -> Self {
         Self {
@@ -501,9 +510,12 @@ impl From<game::RecapEntry<String>> for RecapEntry {
             graded: from.graded,
             verdict: from.verdict,
             points: from.points,
-            // The server doesn't know what the slides looked like.
-            choices: None,
-            symbols: None,
+            choices: from
+                .choices
+                .map(|choices| choices.into_iter().map(RecapChoice::from).collect()),
+            symbols: from
+                .symbols
+                .map(|symbols| symbols.into_iter().map(|symbol| symbol as u32).collect()),
         }
     }
 }
