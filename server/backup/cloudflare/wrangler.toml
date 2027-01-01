@@ -14,7 +14,7 @@ routes = [
 [vars]
 AUTH_GOOGLE_ID = "130098521103-4nahk6elfefffkkhujlf4hdv73rb7fku.apps.googleusercontent.com"
 AUTH_GOOGLE_REDIRECT_URI = "https://fuiz.org/api/gdrive/callback"
-AUTH_ONEDRIVE_ID = ""
+AUTH_ONEDRIVE_ID = "fce93ddf-5a54-4818-9f0c-88b78a5a4a28"
 AUTH_ONEDRIVE_REDIRECT_URI = "https://fuiz.org/api/onedrive/callback"
 
 [build]
