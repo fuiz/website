@@ -6,7 +6,7 @@
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
 	import { NAME_DELAY, type Placed, podiumReveal, type Standings } from '$lib/game/podium';
 	import TextBar from '$lib/game/TextBar.svelte';
-	import { formatNumber } from '$lib/numbers';
+	import { formatNumber } from '$lib/language/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import HostLayout from '$lib/question-types/common/host/HostLayout.svelte';
 	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/common/host/types';

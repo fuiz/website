@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { libraryQueryString, libraryQuestion, readLibraryQuery } from '../src/lib/libraryQuery';
+import {
+	libraryQueryString,
+	libraryQuestion,
+	readLibraryQuery
+} from '../src/lib/library/libraryQuery';
 
 const available = ['de', 'en', 'fr'];
 const read = (search: string, site = 'en') =>

@@ -1,4 +1,4 @@
-import { remembered } from '../remembered';
+import { remembered } from '$lib/remembered';
 
 /** A quiz edited on two devices, whose other version is now a quiz of its own called `title` */
 export type Kept = { id: number; title: string };

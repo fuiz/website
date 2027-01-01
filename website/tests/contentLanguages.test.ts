@@ -3,7 +3,7 @@ import {
 	localizedLanguageName,
 	matchesLanguage,
 	nativeLanguageName
-} from '../src/lib/contentLanguages';
+} from '../src/lib/language/contentLanguages';
 
 describe('finding a language', () => {
 	it('goes by its own name, its name here, and its code', () => {

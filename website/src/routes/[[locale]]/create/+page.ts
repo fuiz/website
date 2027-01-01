@@ -1,7 +1,7 @@
-import { isStarted } from '$lib/firstPage';
+import { isStarted } from '$lib/navigation/firstPage';
 import { getLocalCreations, getLocalReports, loadLocalOnly } from '$lib/storage';
+import { creationsEqual, FIRST_PICTURES, galleryCache } from '$lib/storage/galleryCache';
 import type { PageLoad } from './$types';
-import { creationsEqual, FIRST_PICTURES, galleryCache } from './galleryCache';
 
 /**
  * Coming from another page, the quizzes are read before this one is shown: a quiz that was just

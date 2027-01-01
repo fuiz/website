@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { type Palette, paletteClass } from '$lib/palette';
+	import { type Palette, paletteClass } from './palette';
 
 	let {
 		palette,

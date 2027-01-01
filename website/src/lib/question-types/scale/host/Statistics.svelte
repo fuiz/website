@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ScalePicker from '$lib/game/ScalePicker.svelte';
-	import { formatNumber } from '$lib/numbers';
+	import { formatNumber } from '$lib/language/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import StatisticsLayout from '$lib/question-types/common/host/StatisticsLayout.svelte';
 	import type { StatisticsProps } from '$lib/question-types/common/host/types';

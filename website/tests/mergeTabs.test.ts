@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { addIds, removeIds } from '../src/lib/ids';
+import { slideBody } from '../src/lib/editor/convert';
+import { amend, begin, record, redo, undo } from '../src/lib/editor/history';
+import { applyChange, changeOf, type Quiz } from '../src/lib/editor/mergeTabs';
+import { addIds, removeIds } from '../src/lib/quiz/ids';
 import {
 	addCreation,
 	type Database,
@@ -10,11 +13,8 @@ import {
 	replaceCreation,
 	takeKept
 } from '../src/lib/storage';
+import { newId } from '../src/lib/text/typing';
 import type { Base64Media, IdlessFuizConfig } from '../src/lib/types';
-import { newId } from '../src/lib/typing';
-import { slideBody } from '../src/routes/[[locale]]/create/convert';
-import { amend, begin, record, redo, undo } from '../src/routes/[[locale]]/create/history';
-import { applyChange, changeOf, type Quiz } from '../src/routes/[[locale]]/create/mergeTabs';
 import { memoryDatabase } from './memoryIndexedDB';
 
 const question = (title: string, more = {}) => ({

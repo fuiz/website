@@ -11,7 +11,6 @@
 		type Presentation,
 		Role
 	} from '$lib/client';
-	import { getFuizOrigin } from '$lib/clientOnly';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import Reconnecting from '$lib/feedback/Reconnecting.svelte';
@@ -21,7 +20,6 @@
 	import { connect, idKey, type LiveConnection } from '$lib/game/liveConnection';
 	import { hasWinner } from '$lib/game/podium';
 	import { musicWasOn, openGame } from '$lib/gameOptions';
-	import { addIds } from '$lib/ids';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { setPresentation } from '$lib/presentation.svelte';
@@ -35,6 +33,8 @@
 	} from '$lib/question-types/common/host/types';
 	import { answersScreen, statisticsScreen } from '$lib/question-types/host';
 	import InfoSlideContent from '$lib/question-types/info-slide/host/Content.svelte';
+	import { getFuizOrigin } from '$lib/quiz/fuizOrigin';
+	import { addIds } from '$lib/quiz/ids';
 	import { remembered } from '$lib/remembered';
 	import { toSorted } from '$lib/util';
 	import { type AnswersSoFar, answersSoFar, gameResults } from './answersSoFar';

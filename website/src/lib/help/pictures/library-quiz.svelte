@@ -1,7 +1,7 @@
 <script lang="ts">
 	import planet from '$lib/assets/example_planet.svg';
+	import { subjectLabel } from '$lib/library/subjectStyle';
 	import * as m from '$lib/paraglide/messages.js';
-	import { subjectLabel } from '$lib/subjectStyle';
 	import LibraryTile from '$lib/ui/LibraryTile.svelte';
 </script>
 

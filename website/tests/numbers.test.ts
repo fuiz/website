@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { formatNumber } from '../src/lib/numbers';
+import { formatNumber } from '../src/lib/language/numbers';
+import { formatPercent } from '../src/lib/language/percent';
 import { overwriteGetLocale } from '../src/lib/paraglide/runtime';
-import { formatPercent } from '../src/lib/percent';
 
 describe('formatNumber', () => {
 	afterEach(() => overwriteGetLocale(() => 'en'));

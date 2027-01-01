@@ -1,4 +1,4 @@
-import { plain } from '$lib/titleSearch';
+import { plain } from '$lib/text/titleSearch';
 import type { Part } from './article';
 
 export type Article = { slug: string; title: string; words: string; parts: Part[] };

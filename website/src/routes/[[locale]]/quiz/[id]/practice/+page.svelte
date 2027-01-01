@@ -8,8 +8,8 @@
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
+	import Practice from '$lib/play/Practice.svelte';
 	import { canPractice } from '$lib/question-types/slides';
-	import Practice from '../../../play/Practice.svelte';
 
 	let { data } = $props();
 

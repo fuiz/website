@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { readFuiz } from '$lib/fuizFile';
+import { readFuiz } from '$lib/quiz/fuizFile';
 import { getShared } from '$lib/server/library';
 import type { IdlessFullFuizConfig } from '$lib/types';
 import type { PageServerLoad } from './$types';

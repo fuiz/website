@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { introduceQuestions } from '../src/lib/canonicalize';
+import { introduceQuestions } from '../src/lib/quiz/canonicalize';
 import type { IdlessFuizConfig } from '../src/lib/types';
 
 const slide = (introduce_question?: number | null) => ({

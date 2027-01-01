@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { parse } from 'smol-toml';
-import { stringifyToml } from '../src/lib';
+import { stringifyToml } from '../src/lib/quiz/writeFuiz';
 import type { IdlessLocalReferenceFuizConfig, ReferencingOnlineFuiz } from '../src/lib/types';
 
 function makeConfig(

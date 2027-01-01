@@ -1,6 +1,6 @@
-import type { Presentation } from './client';
-import { createOptionalContext } from './context';
-import { resolveSymbolSet, type SymbolSet } from './symbols';
+import type { Presentation } from '$lib/client';
+import { createOptionalContext } from '$lib/context';
+import { resolveSymbolSet, type SymbolSet } from '$lib/symbols';
 
 /** The presentation as components use it, with every name looked up. */
 export type Look = {

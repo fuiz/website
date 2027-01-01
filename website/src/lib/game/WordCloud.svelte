@@ -1,8 +1,8 @@
 <script lang="ts">
 	import EmptyState from '$lib/feedback/EmptyState.svelte';
-	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
 	import type { FreeTextEntry } from '$lib/types';
+	import { paletteClass } from '$lib/ui/palette';
 	import { longestRun } from '$lib/ui/textWidth';
 	import Bubbles from '~icons/ui/bubbles';
 

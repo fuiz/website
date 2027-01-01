@@ -5,7 +5,7 @@
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import PageHead from '$lib/layout/PageHead.svelte';
-	import { copyOnce } from '$lib/libraryCopies';
+	import { copyOnce } from '$lib/library/libraryCopies';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 

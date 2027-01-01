@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { remembered } from '$lib/remembered';
+import { remembered } from '../src/lib/remembered';
 
 const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 

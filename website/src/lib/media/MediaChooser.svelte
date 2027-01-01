@@ -4,8 +4,8 @@
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import { appear } from '$lib/question-types/common/editor/motion';
+	import { composes } from '$lib/text/typing';
 	import type { Media } from '$lib/types';
-	import { composes } from '$lib/typing';
 	import { fitting } from '$lib/ui/oneLineField';
 	import AddPhotoAlternateOutline from '~icons/ui/add-picture';
 	import DeleteOutline from '~icons/ui/bin';

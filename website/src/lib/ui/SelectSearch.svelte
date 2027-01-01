@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
-	import { composes } from '$lib/typing';
+	import { composes } from '$lib/text/typing';
 	import Search from '~icons/ui/search';
 
 	/** Narrows down the choices of a SelectMenu that has many */

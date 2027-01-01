@@ -11,11 +11,11 @@
 	import { browser } from '$app/environment';
 	import { navigating, page } from '$app/state';
 	import { openPopoversFromTheirButtons } from '$lib/animation/openFrom';
-	import { siteStarted } from '$lib/firstPage';
-	import { fillInForOlderBrowsers } from '$lib/olderBrowsers';
+	import { glideBetweenPages } from '$lib/animation/tileTransition';
+	import { fillInForOlderBrowsers } from '$lib/browser/olderBrowsers';
+	import { restoreTypedFields } from '$lib/browser/typedFields';
+	import { siteStarted } from '$lib/navigation/firstPage';
 	import * as m from '$lib/paraglide/messages.js';
-	import { glideBetweenPages } from '$lib/tileTransition';
-	import { restoreTypedFields } from '$lib/typedFields';
 	import { clearOldGames } from './[[locale]]/host/answersSoFar';
 
 	let { children }: { children?: Snippet } = $props();

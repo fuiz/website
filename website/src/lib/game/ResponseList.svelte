@@ -6,7 +6,7 @@
 
 <script lang="ts">
 	import { carryOver } from '$lib/animation/carryOver.svelte';
-	import { paletteClass } from '$lib/palette';
+	import { paletteClass } from '$lib/ui/palette';
 	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import Bubbles from '~icons/ui/bubbles';

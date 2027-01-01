@@ -7,8 +7,8 @@
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
-	import { captureList, type ListPlace, returnTo } from '$lib/listPlace';
 	import Crumbs from '$lib/navigation/Crumbs.svelte';
+	import { captureList, type ListPlace, returnTo } from '$lib/navigation/listPlace';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import {
@@ -19,7 +19,7 @@
 		loadLocalOnly,
 		type ReportId
 	} from '$lib/storage';
-	import { matchesSearch, SEARCHABLE } from '$lib/titleSearch';
+	import { matchesSearch, SEARCHABLE } from '$lib/text/titleSearch';
 	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import ReportCard from '$lib/ui/ReportCard.svelte';

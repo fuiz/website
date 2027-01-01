@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import { slideKind } from '../src/lib/question-types/slides';
-import { getQuestionType, type Slide } from '../src/lib/types';
 import {
 	applyToAll,
 	changeSlide,
@@ -8,7 +6,9 @@ import {
 	type Forms,
 	followsAll,
 	isDragged
-} from '../src/routes/[[locale]]/create/convert';
+} from '../src/lib/editor/convert';
+import { slideKind } from '../src/lib/question-types/slides';
+import { getQuestionType, type Slide } from '../src/lib/types';
 
 const base = { title: 'Q', introduce_question: 3000, time_limit: 20000, points_awarded: 500 };
 const text = (Text: string, correct: boolean, id: number) => ({ content: { Text }, correct, id });

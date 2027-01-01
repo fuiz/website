@@ -1,5 +1,5 @@
+import { formatNumber } from '$lib/language/numbers';
 import { limits } from '$lib/limits';
-import { formatNumber } from '$lib/numbers';
 import * as m from '$lib/paraglide/messages.js';
 import type { GenericFuizConfig } from '$lib/types';
 import { lintProblems, slideTypeLabel } from '../slides';

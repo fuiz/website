@@ -13,8 +13,8 @@
 	import MoveGrip from '$lib/question-types/common/editor/MoveGrip.svelte';
 	import { appear, glide, vanish } from '$lib/question-types/common/editor/motion';
 	import SlideEditorLayout from '$lib/question-types/common/editor/SlideEditorLayout.svelte';
+	import { newId } from '$lib/text/typing';
 	import type { OrderSlide } from '$lib/types';
-	import { newId } from '$lib/typing';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';

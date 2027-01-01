@@ -2,7 +2,7 @@
 	import { expoOut } from 'svelte/easing';
 	import { prefersReducedMotion, Tween } from 'svelte/motion';
 	import type { EasingFunction } from 'svelte/transition';
-	import { formatNumber } from '$lib/numbers';
+	import { formatNumber } from '$lib/language/numbers';
 
 	let {
 		value,

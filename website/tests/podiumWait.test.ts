@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { podiumWait, podiumWaits } from '../src/routes/[[locale]]/play/podiumWait';
+import { podiumWait, podiumWaits } from '../src/lib/play/podiumWait';
 
 describe('podiumWait', () => {
 	const stored = new Map<string, string>();

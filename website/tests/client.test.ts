@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { PlayerSession } from '../src/lib/client';
 import { initSync } from '../src/lib/client/generated/client';
-import { nameProblemText, recapFrom, screenFrom } from '../src/routes/[[locale]]/play/fromClient';
+import { nameProblemText, recapFrom, screenFrom } from '../src/lib/play/fromClient';
 
 /**
  * What the client makes of messages is tested where it is written, in client/tests. This is

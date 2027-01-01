@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatNumber } from '$lib/numbers';
+	import { formatNumber } from '$lib/language/numbers';
 </script>
 
 <div class="shown bars">

@@ -1,4 +1,4 @@
-import { formatNumber } from '$lib/numbers';
+import { formatNumber } from '$lib/language/numbers';
 import type { SliderRange } from '$lib/types';
 
 /** How many decimals a number is written with, leaving out the noise of floats. */

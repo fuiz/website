@@ -1,4 +1,5 @@
 import { expect, spyOn, test } from 'bun:test';
+import { saveState } from '../src/lib/editor/saveState';
 import {
 	type BackupOutcome,
 	catchUpWithBackup,
@@ -8,7 +9,6 @@ import {
 	replaceCreation
 } from '../src/lib/storage';
 import { GoogleDriveSync } from '../src/lib/storage/providers/googleDrive';
-import { saveState } from '../src/routes/[[locale]]/create/saveState';
 import { FakeBackup } from './fakeBackup';
 import { memoryDatabase } from './memoryIndexedDB';
 

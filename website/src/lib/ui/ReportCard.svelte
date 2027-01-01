@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { dateFormatter } from '$lib/dates';
+	import { dateFormatter } from '$lib/language/dates';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
-	import { formatAccuracy, headcount, overallAccuracy } from '$lib/reports';
+	import { formatAccuracy, headcount, overallAccuracy } from '$lib/reports/reports';
 	import type { InternalReport, ReportId } from '$lib/storage';
 	import Card from '$lib/ui/Card.svelte';
 	import Groups from '~icons/ui/people';

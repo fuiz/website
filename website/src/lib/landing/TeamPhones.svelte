@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
 	import { symbolSets } from '$lib/symbols';
 	import FitText, { fitMetrics } from '$lib/ui/FitText.svelte';
+	import { paletteClass } from '$lib/ui/palette';
 	import PhoneFrame from './PhoneFrame.svelte';
 
 	/**

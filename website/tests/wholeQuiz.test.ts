@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { wholeQuiz } from '../src/lib/wholeQuiz';
+import { wholeQuiz } from '../src/lib/quiz/wholeQuiz';
 
 const quiz = {
 	title: 'Space',

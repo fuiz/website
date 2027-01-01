@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { ShownAnswer } from '$lib/answers';
 	import SmallPicture from '$lib/media/SmallPicture.svelte';
-	import { paletteClass } from '$lib/palette';
 	import { getLook } from '$lib/presentation.svelte';
 	import { symbolFor } from '$lib/symbols';
 	import Formatted from '$lib/text/Formatted.svelte';
+	import { paletteClass } from '$lib/ui/palette';
 
 	/** One of the choices in small, in the colour and with the symbol it has on every screen. */
 	let {

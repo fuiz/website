@@ -1,4 +1,4 @@
-import type { Media, TextOrMedia } from './types';
+import type { Media, TextOrMedia } from '$lib/types';
 
 /** An answer as the screens show it: its words, or a picture that they describe */
 export type ShownAnswer = { text: string; media?: Media | undefined };

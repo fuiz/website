@@ -17,13 +17,15 @@
 	import QuestionTypes from '$lib/landing/QuestionTypes.svelte';
 	import TeamPhones from '$lib/landing/TeamPhones.svelte';
 	import YourQuizzes from '$lib/landing/YourQuizzes.svelte';
+	import { formatNumber } from '$lib/language/numbers';
 	import Footer from '$lib/layout/Footer.svelte';
 	import MainHeader from '$lib/layout/MainHeader.svelte';
+	import OnlinePublished from '$lib/library/OnlinePublished.svelte';
 	import Anchor from '$lib/navigation/Anchor.svelte';
-	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import type { Database } from '$lib/storage';
+	import { galleryCache } from '$lib/storage/galleryCache';
 	import type { Creation } from '$lib/types';
 	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
 	import SavedWhere from '$lib/ui/SavedWhere.svelte';
@@ -32,8 +34,6 @@
 	import Computer from '~icons/ui/computer';
 	import DrawingPencil from '~icons/ui/drawing-pencil';
 	import type { Snapshot } from './$types';
-	import { galleryCache } from './create/galleryCache';
-	import OnlinePublised from './library/OnlinePublised.svelte';
 
 	let { data } = $props();
 
@@ -178,7 +178,7 @@
 				</div>
 				<div class="shelf">
 					{#each data.readyMade as fuiz (fuiz.id)}
-						<OnlinePublised
+						<OnlinePublished
 							data={fuiz}
 							showCommunity={false}
 							showLanguage={!isIn(fuiz.language)}

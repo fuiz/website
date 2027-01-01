@@ -2,9 +2,9 @@
 	import { flushSync } from 'svelte';
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
 	import { sharedPlaces } from '$lib/game/podium';
-	import { formatNumber } from '$lib/numbers';
+	import { formatNumber } from '$lib/language/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import { type PlayerRow, scoreLevel } from '$lib/reports';
+	import { type PlayerRow, scoreLevel } from '$lib/reports/reports';
 
 	let {
 		rows,

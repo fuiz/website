@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { NameProblem } from '$lib/client';
 	import * as m from '$lib/paraglide/messages.js';
+	import { nameProblemText } from '$lib/play/fromClient';
 	import Textfield from '$lib/ui/Textfield.svelte';
 	import EntryForm from './EntryForm.svelte';
-	import { nameProblemText } from './fromClient';
 	import { charactersOver } from './playerName';
 
 	let {

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { ShownAnswer } from '$lib/answers';
+	import { formatNumber } from '$lib/language/numbers';
 	import SmallPicture from '$lib/media/SmallPicture.svelte';
-	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import Card from '$lib/ui/Card.svelte';

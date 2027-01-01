@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { questionTexts } from '../src/lib/questionTexts';
-import { isUntitled } from '../src/lib/toPublish';
+import { isUntitled } from '../src/lib/library/toPublish';
+import { questionTexts } from '../src/lib/quiz/questionTexts';
 
 const question = (title: string, ...answers: string[]) => ({
 	MultipleChoice: {

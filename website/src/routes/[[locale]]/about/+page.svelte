@@ -5,11 +5,11 @@
 	import sebastian from '$lib/assets/people/Sebastian.webp';
 	import yichen from '$lib/assets/people/Yichen.webp';
 	import { version } from '$lib/client/generated/version';
+	import { formatNumber } from '$lib/language/numbers';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import Anchor from '$lib/navigation/Anchor.svelte';
 	import TitleLink from '$lib/navigation/TitleLink.svelte';
-	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import { locales, localizeHref } from '$lib/paraglide/runtime';
 	import Mug from '~icons/ui/mug';

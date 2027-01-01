@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Marked from '$lib/text/Marked.svelte';
-	import { composes } from '$lib/typing';
+	import { composes } from '$lib/text/typing';
 	import { oneLineField } from './oneLineField';
 
 	let {

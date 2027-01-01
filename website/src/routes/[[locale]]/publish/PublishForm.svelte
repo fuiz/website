@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { localizedLanguageName } from '$lib/contentLanguages';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
-	import { GRADE_ORDER, gradeLabel } from '$lib/gradeLabels';
-	import { isOtherLanguage } from '$lib/guessLanguage';
-	import { licenseUrl, PUBLISHED_LICENSE } from '$lib/licenses';
+	import { localizedLanguageName } from '$lib/language/contentLanguages';
+	import { isOtherLanguage } from '$lib/language/guessLanguage';
+	import { GRADE_ORDER, gradeLabel } from '$lib/library/gradeLabels';
+	import { licenseUrl, PUBLISHED_LICENSE } from '$lib/library/licenses';
+	import { subjectLabel, subjectsByLabel } from '$lib/library/subjectStyle';
+	import { isUntitled } from '$lib/library/toPublish';
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
-	import { subjectLabel, subjectsByLabel } from '$lib/subjectStyle';
-	import { isUntitled } from '$lib/toPublish';
 	import type { Base64Media } from '$lib/types';
 	import ContentLanguageSelect from '$lib/ui/ContentLanguageSelect.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';

@@ -1,4 +1,4 @@
-import { onceRead } from '$lib/firstPage';
+import { onceRead } from '$lib/navigation/firstPage';
 import { findCreationByUniqueId, getReport, loadLocalOnly } from '$lib/storage';
 import type { PageLoad } from './$types';
 

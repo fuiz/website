@@ -13,7 +13,7 @@ import {
 	reportToCsv,
 	responsesToCsv,
 	scoreLevel
-} from '../src/lib/reports';
+} from '../src/lib/reports/reports';
 import type { ReportBody } from '../src/lib/storage';
 
 function makeReport(overrides: Partial<ReportBody> = {}): ReportBody {

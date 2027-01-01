@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import JSZip from 'jszip';
 import { parse } from 'smol-toml';
-import { stringifyToml, urlifyBase64 } from '../src/lib';
-import { canonicalize } from '../src/lib/canonicalize';
-import { createZip, type ImportProblems, loadFuizzes } from '../src/lib/clientOnly';
-import { readFuiz } from '../src/lib/fuizFile';
+import { canonicalize } from '../src/lib/quiz/canonicalize';
+import { createZip } from '../src/lib/quiz/downloadFuiz';
+import { readFuiz } from '../src/lib/quiz/fuizFile';
+import { type ImportProblems, loadFuizzes } from '../src/lib/quiz/importFuiz';
+import { stringifyToml, urlifyBase64 } from '../src/lib/quiz/writeFuiz';
 import type { IdlessFullFuizConfig } from '../src/lib/types';
 
 const info = (title: string, media?: unknown) => ({ InfoSlide: { title, media } });

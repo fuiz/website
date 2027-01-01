@@ -11,7 +11,7 @@ import {
 	typeable,
 	unquoteCells,
 	writeNumber
-} from '../src/lib/typing';
+} from '../src/lib/text/typing';
 
 describe('oneLine', () => {
 	it('keeps the words of pasted lines apart', () => {

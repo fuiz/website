@@ -1,9 +1,9 @@
 <script lang="ts">
 	import SmallPicture from '$lib/media/SmallPicture.svelte';
-	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import type { IdlessMultipleChoiceSlide } from '$lib/types';
+	import { paletteClass } from '$lib/ui/palette';
 	import Check from '~icons/ui/check';
 
 	let {

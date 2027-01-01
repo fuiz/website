@@ -6,7 +6,6 @@
 	import { resolve } from '$app/paths';
 	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import { MAX_TEAM_SIZE } from '$lib/client/generated/limits';
-	import { addIds, getFuizOrigin, playIdlessConfig, type StartProgress } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
@@ -19,6 +18,9 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime.js';
 	import { lintProblemMessages, onlyProblemSlide } from '$lib/question-types/common/lintMessages';
+	import { getFuizOrigin } from '$lib/quiz/fuizOrigin';
+	import { addIds } from '$lib/quiz/ids';
+	import { playIdlessConfig, type StartProgress } from '$lib/quiz/startGame';
 	import type { CreationId, ExportedFuiz } from '$lib/storage';
 	import SymbolSetSelect from '$lib/symbols/SymbolSetSelect.svelte';
 	import {

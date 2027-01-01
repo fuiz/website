@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { paletteClass } from '$lib/palette';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import type { IdlessOrderSlide } from '$lib/types';
+	import { paletteClass } from '$lib/ui/palette';
 
 	let {
 		slide,

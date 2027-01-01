@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { paletteClass } from '$lib/palette';
 	import ThumbnailLayout from '$lib/question-types/common/editor/ThumbnailLayout.svelte';
 	import { lintIssueMessage } from '$lib/question-types/common/lintMessages';
 	import type { PollSlide } from '$lib/types';
+	import { paletteClass } from '$lib/ui/palette';
 	import { poll } from '../slide';
 
 	let {

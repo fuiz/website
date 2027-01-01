@@ -1,6 +1,6 @@
 import { limits } from '$lib/limits';
+import { fitBytes, oneLine } from '$lib/text/typing';
 import type { IdlessFullFuizConfig } from '$lib/types';
-import { fitBytes, oneLine } from '$lib/typing';
 import type { Rows } from './read';
 
 type Slide = IdlessFullFuizConfig['slides'][number];

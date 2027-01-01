@@ -2,7 +2,7 @@ import { tick } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import { limits } from '$lib/limits';
 import { isInCodeBlock } from '$lib/text/markup';
-import { composes, copiedText, fitBytes, splitList } from '$lib/typing';
+import { composes, copiedText, fitBytes, splitList } from '$lib/text/typing';
 
 export type AnswerList = {
 	/** The answers as they are now */

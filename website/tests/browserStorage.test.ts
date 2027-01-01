@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { type Browser, daysKept, isSeparateApp } from '../src/lib/browserStorage';
+import { type Browser, daysKept, isSeparateApp } from '../src/lib/browser/browserStorage';
 
 const browser = (its: Partial<Browser> = {}): Browser => ({
 	vendor: 'Google Inc.',

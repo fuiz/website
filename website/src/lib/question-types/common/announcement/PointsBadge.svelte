@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatNumber } from '$lib/numbers';
+	import { formatNumber } from '$lib/language/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 
 	// Points are almost always the site default (1000), so a number on every

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { formatNumber } from '$lib/numbers';
+	import { formatNumber } from '$lib/language/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import {
@@ -13,7 +13,7 @@
 		questionMaxima,
 		questionRows,
 		scoredQuestionCount
-	} from '$lib/reports';
+	} from '$lib/reports/reports';
 	import type { ReportBody } from '$lib/storage';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import { plainText } from '$lib/text/markup';

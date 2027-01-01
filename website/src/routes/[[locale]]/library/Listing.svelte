@@ -5,12 +5,13 @@
 	import { navigating, page } from '$app/state';
 	import { moveItems } from '$lib/animation/moveItems.svelte';
 	import type { LibraryQuery, LibraryQuiz, LibraryRow } from '$lib/client';
-	import { localizedLanguageName, matchesLanguage } from '$lib/contentLanguages';
 	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
-	import { GRADE_ORDER, gradeLabel } from '$lib/gradeLabels';
 	import { mayHaveQuizzes } from '$lib/landing/ownQuizzes';
+	import { localizedLanguageName, matchesLanguage } from '$lib/language/contentLanguages';
+	import { formatNumber } from '$lib/language/numbers';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
+	import { GRADE_ORDER, gradeLabel } from '$lib/library/gradeLabels';
 	import {
 		isBrowsing,
 		libraryQueryString,
@@ -18,13 +19,13 @@
 		MAX_OFFSET,
 		MAX_TERM_LENGTH,
 		searchTerm
-	} from '$lib/libraryQuery';
+	} from '$lib/library/libraryQuery';
+	import OnlinePublished from '$lib/library/OnlinePublished.svelte';
+	import { subjectIcon, subjectLabel, subjectsByLabel } from '$lib/library/subjectStyle';
+	import { noteSuggestion, quizzesToPublish } from '$lib/library/toPublish';
 	import TitleLink from '$lib/navigation/TitleLink.svelte';
-	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
-	import { subjectIcon, subjectLabel, subjectsByLabel } from '$lib/subjectStyle';
-	import { noteSuggestion, quizzesToPublish } from '$lib/toPublish';
 	import type { Creation } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import OverflowMenu, { type OverflowItem } from '$lib/ui/OverflowMenu.svelte';
@@ -41,7 +42,6 @@
 	import Publish from '~icons/ui/paper-plane';
 	import Search from '~icons/ui/search';
 	import FilterMenu from './FilterMenu.svelte';
-	import OnlinePublised from './OnlinePublised.svelte';
 
 	let {
 		query,
@@ -482,7 +482,7 @@
 					</div>
 					<div class="row">
 						{#each row.quizzes as fuiz (fuiz.id)}
-							<OnlinePublised data={fuiz} {showLanguage} subject={row.subject ? null : undefined} showCommunity={row.subject !== null} />
+							<OnlinePublished data={fuiz} {showLanguage} subject={row.subject ? null : undefined} showCommunity={row.subject !== null} />
 						{/each}
 						{@render seeAll(row)}
 					</div>
@@ -504,7 +504,7 @@
 			</div>
 			<div class="grid" bind:this={grid}>
 				{#each list as fuiz (fuiz.id)}
-					<OnlinePublised
+					<OnlinePublished
 						data={fuiz}
 						{showLanguage}
 						subject={query.subjects.find((s) => fuiz.subjects.includes(s))}

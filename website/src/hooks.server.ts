@@ -1,6 +1,6 @@
 import type { Handle, HandleFetch } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
-import { defineServerLocaleStrategies, hasLocalePrefix } from '$lib/localeStrategies';
+import { defineServerLocaleStrategies, hasLocalePrefix } from '$lib/language/localeStrategies';
 import { deLocalizeUrl } from '$lib/paraglide/runtime';
 import { paraglideMiddleware } from '$lib/paraglide/server';
 

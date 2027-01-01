@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
 	import { env } from '$env/dynamic/public';
-	import { askToKeep, isApp } from '$lib/browserStorage';
+	import { askToKeep, isApp } from '$lib/browser/browserStorage';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
 	import { noteOwnQuizzes } from '$lib/landing/ownQuizzes';
-	import { captureList, type ListPlace, returnTo } from '$lib/listPlace';
+	import { captureList, type ListPlace, returnTo } from '$lib/navigation/listPlace';
 	import { keepOffline } from '$lib/offline/register';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
@@ -20,9 +20,14 @@
 		syncRemoteReports,
 		takeKept
 	} from '$lib/storage';
+	import {
+		creationsEqual,
+		FIRST_PICTURES,
+		type GalleryStatus,
+		galleryCache
+	} from '$lib/storage/galleryCache';
 	import type { Snapshot } from './$types';
 	import Gallery from './Gallery.svelte';
-	import { creationsEqual, FIRST_PICTURES, type GalleryStatus, galleryCache } from './galleryCache';
 
 	let { data } = $props();
 

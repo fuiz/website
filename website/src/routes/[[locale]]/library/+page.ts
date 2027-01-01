@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { browser } from '$app/environment';
 import type { LibraryListing } from '$lib/client';
-import { libraryQuestion, readLibraryQuery } from '$lib/libraryQuery';
+import { libraryQuestion, readLibraryQuery } from '$lib/library/libraryQuery';
 import { getLocale } from '$lib/paraglide/runtime';
 import type { PageLoad } from './$types';
 

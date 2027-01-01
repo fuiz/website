@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatNumber } from '$lib/numbers';
+	import { formatNumber } from '$lib/language/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import ExpandMore from '~icons/ui/chevron-down';
 	import ExpandLess from '~icons/ui/chevron-up';

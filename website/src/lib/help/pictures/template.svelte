@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { downloadSpreadsheetTemplate } from '$lib/clientOnly';
 	import * as m from '$lib/paraglide/messages.js';
+	import { downloadSpreadsheetTemplate } from '$lib/spreadsheet/downloadTemplate';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Download from '~icons/ui/download';
 </script>

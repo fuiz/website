@@ -1,5 +1,5 @@
-import { introduceQuestions } from '$lib/canonicalize';
 import type { LibraryQuiz } from '$lib/client';
+import { introduceQuestions } from '$lib/quiz/canonicalize';
 import { getQuestions } from '$lib/server/library';
 import type { IdlessFuizConfig, OnlineFuizMetadata, Source } from '$lib/types';
 

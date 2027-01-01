@@ -19,19 +19,19 @@
 	import Announcer from '$lib/game/Announcer.svelte';
 	import { keepAwake } from '$lib/game/keepAwake';
 	import { connect, idKey, type LiveConnection } from '$lib/game/liveConnection';
-	import { addIds } from '$lib/ids';
 	import * as m from '$lib/paraglide/messages.js';
+	import { recapFrom, type Screen, screenFrom } from '$lib/play/fromClient';
+	import { hasPodium, podiumWaits } from '$lib/play/podiumWait';
+	import { loadScreens, type Screens } from '$lib/play/screens';
 	import { setPresentation } from '$lib/presentation.svelte';
 	import { setPlayerGame } from '$lib/question-types/common/player/game';
+	import { addIds } from '$lib/quiz/ids';
 	import { remembered } from '$lib/remembered';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import ChooseName from './ChooseName.svelte';
-	import { recapFrom, type Screen, screenFrom } from './fromClient';
 	import Join from './Join.svelte';
 	import { forgetSummary, readSummary, writeSummary } from './keptSummary';
 	import { readOwnAnswer, writeOwnAnswer } from './ownAnswer';
-	import { hasPodium, podiumWaits } from './podiumWait';
-	import { loadScreens, type Screens } from './screens';
 
 	let {
 		code,

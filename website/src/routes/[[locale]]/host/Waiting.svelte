@@ -8,7 +8,7 @@
 	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import { leave } from '$lib/animation/leave';
 	import bee3 from '$lib/assets/music/bee3.mp3';
-	import { copyText } from '$lib/clientOnly';
+	import { copyText } from '$lib/browser/copyText';
 	import MorePlaces from '$lib/game/MorePlaces.svelte';
 	import PlayersList from '$lib/game/PlayersList.svelte';
 	import QrCode from '$lib/game/QRCode.svelte';

@@ -2,8 +2,8 @@
 	import { onDestroy } from 'svelte';
 	import Modal from '$lib/feedback/Modal.svelte';
 	import { rememberMusic } from '$lib/gameOptions';
+	import { formatNumber } from '$lib/language/numbers';
 	import Fullscreen from '$lib/layout/Fullscreen.svelte';
-	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import DarkModeSwitcher from '$lib/ui/DarkModeSwitcher.svelte';

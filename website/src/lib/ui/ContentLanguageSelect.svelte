@@ -4,7 +4,7 @@
 		localizedLanguageName,
 		matchesLanguage,
 		nativeLanguageName
-	} from '$lib/contentLanguages';
+	} from '$lib/language/contentLanguages';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime.js';
 	import Language from '~icons/ui/globe';

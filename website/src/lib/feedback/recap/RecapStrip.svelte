@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { celebration, streakRun } from '$lib/feedback/celebration';
-	import { formatNumber } from '$lib/numbers';
+	import { formatNumber } from '$lib/language/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getPlayerGame } from '$lib/question-types/common/player/game';
 	import LocalFireDepartment from '~icons/ui/flame';

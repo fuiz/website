@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from 'bun:test';
-import { fillInForOlderBrowsers } from '../src/lib/olderBrowsers';
+import { fillInForOlderBrowsers } from '../src/lib/browser/olderBrowsers';
 
 const { toSorted } = Array.prototype;
 const { timeout } = AbortSignal;

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import LeaderboardRecord from '$lib/game/LeaderboardRecord.svelte';
-	import { formatNumber } from '$lib/numbers';
-	import { medalColors } from '$lib/palette';
+	import { formatNumber } from '$lib/language/numbers';
 	import * as m from '$lib/paraglide/messages.js';
+	import { medalColors } from '$lib/ui/palette';
 	import Medal from '~icons/ui/medal';
 	import PhoneFrame from './PhoneFrame.svelte';
 

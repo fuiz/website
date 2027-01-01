@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import { localizeHref } from '$lib/paraglide/runtime';
-	import Practice from '../../../../play/Practice.svelte';
+	import Practice from '$lib/play/Practice.svelte';
 
 	let { data } = $props();
 

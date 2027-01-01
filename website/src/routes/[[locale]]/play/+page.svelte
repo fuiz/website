@@ -6,10 +6,10 @@
 	import { readGameCode } from '$lib/game/connection';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
+	import { loadScreens } from '$lib/play/screens';
 	import Join from './Join.svelte';
 	import { readSummary } from './keptSummary';
 	import Play from './Play.svelte';
-	import { loadScreens } from './screens';
 
 	// A link that lost its code asks for one, like the page without.
 	let code = $derived(readGameCode(page.url.searchParams.get('code') ?? ''));

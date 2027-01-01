@@ -1,5 +1,5 @@
 import objectHash from 'object-hash';
-import { canonicalize } from '../canonicalize';
+import { canonicalize } from '$lib/quiz/canonicalize';
 import {
 	allMedia,
 	type Base64Media,

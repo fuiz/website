@@ -1,7 +1,7 @@
 import { answerText, isBlank } from '$lib/answers';
 import { limits } from '$lib/limits';
 import * as m from '$lib/paraglide/messages.js';
-import { byteLength, newId } from '$lib/typing';
+import { byteLength, newId } from '$lib/text/typing';
 import { hasDuplicates } from '../common/lint';
 import { atLeastTwo, type SlideType } from '../common/slideType';
 

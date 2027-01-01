@@ -1,5 +1,5 @@
-import { stringifyToml, urlifyBase64, urlifyImage } from '$lib';
 import type { Publishing } from '$lib/client';
+import { stringifyToml, urlifyBase64, urlifyImage } from '$lib/quiz/writeFuiz';
 import type { Base64Media, IdlessFullFuizConfig, OnlineFuizMetadata } from '$lib/types';
 
 /** What the form has, and the quiz */

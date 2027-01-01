@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'bun:test';
 import { parse } from 'smol-toml';
-import { stringifyToml, urlifyBase64 } from '../src/lib';
 import { answerText, isBlank, shownAnswer, withText } from '../src/lib/answers';
-import { canonicalize } from '../src/lib/canonicalize';
-import { createZip, type ImportProblems, loadFuizzes } from '../src/lib/clientOnly';
+import { convertSlide } from '../src/lib/editor/convert';
 import { replyParts } from '../src/lib/feedback/recap/replyParts';
-import { readFuiz } from '../src/lib/fuizFile';
 import { lintProblems } from '../src/lib/question-types/slides';
+import { canonicalize } from '../src/lib/quiz/canonicalize';
+import { createZip } from '../src/lib/quiz/downloadFuiz';
+import { readFuiz } from '../src/lib/quiz/fuizFile';
+import { type ImportProblems, loadFuizzes } from '../src/lib/quiz/importFuiz';
+import { stringifyToml, urlifyBase64 } from '../src/lib/quiz/writeFuiz';
 import {
 	allMedia,
 	type IdlessFullFuizConfig,
@@ -14,7 +16,6 @@ import {
 	mapIdlessSlidesMediaSync,
 	type Slide
 } from '../src/lib/types';
-import { convertSlide } from '../src/routes/[[locale]]/create/convert';
 
 const picture = (alt: string, data = alt): Media => ({
 	Image: { Base64: { data: `data:image/svg+xml;base64,${btoa(data)}`, alt, hash: data } }

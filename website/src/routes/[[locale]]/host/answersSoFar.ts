@@ -1,4 +1,4 @@
-import { removeIds } from '$lib/ids';
+import { removeIds } from '$lib/quiz/ids';
 import type { FuizConfig } from '$lib/types';
 import type { SummaryView } from './fromClient';
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { addIds } from '../src/lib/ids';
+import { addIds } from '../src/lib/quiz/ids';
 import {
 	answersSoFar,
 	clearOldGames,

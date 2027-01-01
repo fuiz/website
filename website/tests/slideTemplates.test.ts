@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { fixTimes } from '../src/lib/canonicalize';
-import { removeIds } from '../src/lib/clientOnly';
 import { limits } from '../src/lib/limits';
 import type { LintIssue } from '../src/lib/question-types/common/lint';
 import { isDegenerateShape, isPinOnTarget } from '../src/lib/question-types/pin/shared/correctness';
 import { lintSlide, slideKind } from '../src/lib/question-types/slides';
 import { slideGroups, slideTemplates } from '../src/lib/question-types/templates';
+import { fixTimes } from '../src/lib/quiz/canonicalize';
+import { removeIds } from '../src/lib/quiz/ids';
 import { getQuestionType, type PinShape, questionTypes, type Slide } from '../src/lib/types';
 
 /** Every slide the add-slide picker can produce, freshly created. */

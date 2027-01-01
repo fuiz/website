@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { matchesSearch } from '../src/lib/titleSearch';
+import { matchesSearch } from '../src/lib/text/titleSearch';
 
 describe('matchesSearch', () => {
 	it('finds words in any order, whatever their case and accents', () => {

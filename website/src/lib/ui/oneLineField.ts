@@ -1,6 +1,6 @@
 import type { Attachment } from 'svelte/attachments';
 import { isInCodeBlock } from '$lib/text/markup';
-import { fitBytes, oneLine } from '$lib/typing';
+import { fitBytes, oneLine } from '$lib/text/typing';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 

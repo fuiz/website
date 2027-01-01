@@ -1,13 +1,13 @@
 <script lang="ts">
+	import { formatNumber } from '$lib/language/numbers';
+	import { formatPercent } from '$lib/language/percent';
 	import SmallPicture from '$lib/media/SmallPicture.svelte';
-	import { formatNumber } from '$lib/numbers';
-	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
-	import { formatPercent } from '$lib/percent';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import { plainText } from '$lib/text/markup';
 	import type { Media } from '$lib/types';
 	import { longestWord } from '$lib/ui/FitText.svelte';
+	import { paletteClass } from '$lib/ui/palette';
 	import Check from '~icons/ui/check';
 
 	export type ResultBar = {

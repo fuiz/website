@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { dateFormatter } from '../src/lib/dates';
+import { dateFormatter } from '../src/lib/language/dates';
 import { overwriteGetLocale } from '../src/lib/paraglide/runtime';
 
 describe('dateFormatter', () => {

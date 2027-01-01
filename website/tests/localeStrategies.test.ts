@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { defineServerLocaleStrategies } from '../src/lib/localeStrategies';
+import { defineServerLocaleStrategies } from '../src/lib/language/localeStrategies';
 import { paraglideMiddleware } from '../src/lib/paraglide/server';
 
 defineServerLocaleStrategies();

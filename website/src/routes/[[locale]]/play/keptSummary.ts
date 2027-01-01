@@ -1,5 +1,5 @@
 import type { RecapEntry } from '$lib/feedback/recap/context';
-import type { SummaryView } from './fromClient';
+import type { SummaryView } from '$lib/play/fromClient';
 
 /**
  * The end of the last game played in this tab. The server forgets a game soon after it is

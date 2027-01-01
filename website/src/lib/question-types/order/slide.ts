@@ -1,6 +1,6 @@
 import { limits } from '$lib/limits';
 import * as m from '$lib/paraglide/messages.js';
-import { newId } from '$lib/typing';
+import { newId } from '$lib/text/typing';
 import { lintTexts } from '../common/lint';
 import { atLeastTwo, type SlideType } from '../common/slideType';
 

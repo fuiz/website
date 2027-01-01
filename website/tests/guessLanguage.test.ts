@@ -1,5 +1,9 @@
 import { expect, test } from 'bun:test';
-import { guessLanguage, isOtherLanguage, startingLanguage } from '../src/lib/guessLanguage';
+import {
+	guessLanguage,
+	isOtherLanguage,
+	startingLanguage
+} from '../src/lib/language/guessLanguage';
 
 const vietnamese = [
 	'Vua nào nổi tiếng là người khôn ngoan nhất trong các vua Y-sơ-ra-ên?',

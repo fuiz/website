@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { parseNumber, writeNumber } from '$lib/typing';
+	import { parseNumber, writeNumber } from '$lib/text/typing';
 	import Textfield from './Textfield.svelte';
 
 	/**

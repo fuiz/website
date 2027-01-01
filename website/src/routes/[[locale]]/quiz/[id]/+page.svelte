@@ -3,22 +3,25 @@
 	import { afterNavigate, goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { addIds, downloadFuiz, shareAndCopyURL } from '$lib/clientOnly';
-	import { dateFormatter } from '$lib/dates';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
+	import { dateFormatter } from '$lib/language/dates';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
-	import { openedFrom } from '$lib/listPlace';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import Crumbs from '$lib/navigation/Crumbs.svelte';
+	import { openedFrom } from '$lib/navigation/listPlace';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
 	import { lintProblemMessages } from '$lib/question-types/common/lintMessages';
 	import { canPractice } from '$lib/question-types/slides';
-	import { formatAccuracy, headcount, outcomeTotals, overallAccuracy } from '$lib/reports';
+	import { downloadFuiz } from '$lib/quiz/downloadFuiz';
+	import { addIds } from '$lib/quiz/ids';
+	import { shareAndCopyURL } from '$lib/quiz/shareFuiz';
+	import { formatAccuracy, headcount, outcomeTotals, overallAccuracy } from '$lib/reports/reports';
 	import { deleteCreation, loadLocalOnly } from '$lib/storage';
+	import { galleryCache } from '$lib/storage/galleryCache';
 	import type { IdlessFullFuizConfig } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import CopyOutcome from '$lib/ui/CopyOutcome.svelte';
@@ -38,7 +41,6 @@
 	import Groups from '~icons/ui/people';
 	import Slideshow from '~icons/ui/screen-play';
 	import Share from '~icons/ui/share';
-	import { galleryCache } from '../../create/galleryCache';
 
 	let { data } = $props();
 

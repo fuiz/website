@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { online } from 'svelte/reactivity/window';
 	import { resolve } from '$app/paths';
-	import type { ShareResult } from '$lib/clientOnly';
-	import { shortDate } from '$lib/dates';
-	import { longPress } from '$lib/longPress';
+	import { shortDate } from '$lib/language/dates';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime.js';
+	import type { ShareResult } from '$lib/quiz/shareFuiz';
 	import type { Media } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import CopyOutcome from '$lib/ui/CopyOutcome.svelte';
+	import { longPress } from '$lib/ui/longPress';
 	import type { OverflowItem } from '$lib/ui/OverflowMenu.svelte';
 	import OverflowMenu from '$lib/ui/OverflowMenu.svelte';
 	import RegularCheckbox from '$lib/ui/regular-checkbox.svelte';

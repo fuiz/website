@@ -3,24 +3,19 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { moveItems } from '$lib/animation/moveItems.svelte';
-	import {
-		downloadFuiz,
-		downloadFuizzes,
-		downloadSpreadsheetTemplate,
-		type ImportProblems,
-		loadFuizzes,
-		type ShareResult,
-		shareAndCopyURL
-	} from '$lib/clientOnly';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import HelpLink from '$lib/help/HelpLink.svelte';
+	import { listNames } from '$lib/language/listNames';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
-	import { listNames } from '$lib/listNames';
 	import TitleLink from '$lib/navigation/TitleLink.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
+	import { downloadFuiz, downloadFuizzes } from '$lib/quiz/downloadFuiz';
+	import { type ImportProblems, loadFuizzes } from '$lib/quiz/importFuiz';
+	import { type ShareResult, shareAndCopyURL } from '$lib/quiz/shareFuiz';
+	import { downloadSpreadsheetTemplate } from '$lib/spreadsheet/downloadTemplate';
 	import {
 		addCreation,
 		type CreationId,
@@ -32,7 +27,7 @@
 		type InternalReport,
 		type ReportId
 	} from '$lib/storage';
-	import { matchesSearch, SEARCHABLE } from '$lib/titleSearch';
+	import { matchesSearch, SEARCHABLE } from '$lib/text/titleSearch';
 	import { type Creation, getMedia, type IdlessFullFuizConfig, type Media } from '$lib/types';
 	import FancyAnchorButton from '$lib/ui/FancyAnchorButton.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';

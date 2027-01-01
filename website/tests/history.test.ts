@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { begin, record, redo, undo, whereChanged } from '../src/routes/[[locale]]/create/history';
+import { begin, record, redo, undo, whereChanged } from '../src/lib/editor/history';
 
 const quiz = (...titles: string[]) => ({ slides: titles.map((title) => ({ title })) });
 

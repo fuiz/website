@@ -12,8 +12,8 @@
 	} from '$lib/question-types/common/editor/answerList';
 	import { appear, glide, vanish } from '$lib/question-types/common/editor/motion';
 	import { isTrueFalse } from '$lib/question-types/multiple-choice/shared/trueFalse';
+	import { newId } from '$lib/text/typing';
 	import type { MultipleChoiceAnswer } from '$lib/types';
-	import { newId } from '$lib/typing';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Add from '~icons/ui/add';
 	import Answer from './Answer.svelte';

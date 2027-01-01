@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { localizedLanguageName } from '$lib/contentLanguages';
+	import { localizedLanguageName } from '$lib/language/contentLanguages';
 	import { fitTransparent } from '$lib/media/fitTransparent';
 	import MediaFallback from '$lib/media/MediaFallback.svelte';
 	import { whenBroken } from '$lib/media/whenBroken';

@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, expect, test } from 'bun:test';
-import { notePublished, quizzesToPublish } from '../src/lib/toPublish';
+import { notePublished, quizzesToPublish } from '../src/lib/library/toPublish';
 import type { Creation } from '../src/lib/types';
 
 const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');

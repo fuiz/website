@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { formatNumber } from '$lib/numbers';
-	import { paletteClass } from '$lib/palette';
+	import { formatNumber } from '$lib/language/numbers';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getTextDirection } from '$lib/paraglide/runtime';
 	import { getLook } from '$lib/presentation.svelte';
 	import { symbolFor } from '$lib/symbols';
 	import Formatted from '$lib/text/Formatted.svelte';
+	import { paletteClass } from '$lib/ui/palette';
 	import { type PlacedItem, toMove } from './replyParts';
 
 	/**

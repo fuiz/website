@@ -2,25 +2,25 @@
 	import { onDestroy, tick } from 'svelte';
 	import { afterNavigate, goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { embedLinkedMedia } from '$lib/clientOnly';
-	import { localizedLanguageName } from '$lib/contentLanguages';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
-	import { namedGrades } from '$lib/gradeLabels';
+	import { localizedLanguageName } from '$lib/language/contentLanguages';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
-	import { copyOnce } from '$lib/libraryCopies';
-	import { licenseUrl } from '$lib/licenses';
-	import { openedFrom } from '$lib/listPlace';
+	import { namedGrades } from '$lib/library/gradeLabels';
+	import { copyOnce } from '$lib/library/libraryCopies';
+	import { licenseUrl } from '$lib/library/licenses';
+	import { subjectLabel } from '$lib/library/subjectStyle';
 	import { fitTransparent } from '$lib/media/fitTransparent';
 	import { getImageInfo } from '$lib/media/imageInfo';
 	import MediaFallback from '$lib/media/MediaFallback.svelte';
 	import { whenBroken } from '$lib/media/whenBroken';
 	import Crumbs from '$lib/navigation/Crumbs.svelte';
+	import { openedFrom } from '$lib/navigation/listPlace';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
 	import AnswersPreview from '$lib/question-types/common/AnswersPreview.svelte';
 	import { canPractice, isScored } from '$lib/question-types/slides';
-	import { subjectLabel } from '$lib/subjectStyle';
+	import { embedLinkedMedia } from '$lib/quiz/linkedPictures';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import {
 		getMedia,

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { paletteClass } from '$lib/palette';
 	import { getLook } from '$lib/presentation.svelte';
 	import { symbolFor } from '$lib/symbols';
+	import { paletteClass } from '$lib/ui/palette';
 
 	let { statistics = [] }: { statistics?: { count: number; correct: boolean }[] } = $props();
 

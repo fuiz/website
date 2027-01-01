@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { formatPercent } from '$lib/language/percent';
 	import * as m from '$lib/paraglide/messages.js';
-	import { formatPercent } from '$lib/percent';
 	import type { ScaleLabels, ScaleStyle } from '$lib/types';
 
 	/**

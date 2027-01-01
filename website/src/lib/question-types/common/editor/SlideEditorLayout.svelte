@@ -8,8 +8,8 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import FormatBar from '$lib/text/FormatBar.svelte';
 	import { plainText } from '$lib/text/markup';
+	import { composes, copiedText, shortcutLetter, splitQuestion } from '$lib/text/typing';
 	import { dropEmptyMarks, toggleMark } from '$lib/text/writing';
-	import { composes, copiedText, shortcutLetter, splitQuestion } from '$lib/typing';
 	import { isWritingLines, LEFT_OUT, pasteAnswers, pasteInstead } from './answerList';
 	import { getProblem } from './problem';
 

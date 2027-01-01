@@ -2,7 +2,7 @@
 	import { tick } from 'svelte';
 	import type { FoundPicture, FoundPictures } from '$lib/client';
 	import * as m from '$lib/paraglide/messages.js';
-	import { composes } from '$lib/typing';
+	import { composes } from '$lib/text/typing';
 	import ChevronLeft from '~icons/ui/chevron-left';
 	import ChevronRight from '~icons/ui/chevron-right';
 	import Search from '~icons/ui/search';

@@ -12,8 +12,8 @@
 	import { appear, glide, vanish } from '$lib/question-types/common/editor/motion';
 	import SlideEditorLayout from '$lib/question-types/common/editor/SlideEditorLayout.svelte';
 	import { answersAlike } from '$lib/question-types/type-answer/shared';
+	import { newId, typeable } from '$lib/text/typing';
 	import type { TypeAnswer } from '$lib/types';
-	import { newId, typeable } from '$lib/typing';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';

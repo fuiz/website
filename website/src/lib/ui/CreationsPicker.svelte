@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { shortDate } from '$lib/dates';
 	import EmptyState from '$lib/feedback/EmptyState.svelte';
+	import { shortDate } from '$lib/language/dates';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime.js';

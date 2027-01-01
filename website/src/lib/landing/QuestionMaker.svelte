@@ -3,12 +3,12 @@
 	import { isStill } from '$lib/animation/settle';
 	import EmptyAnswerButton from '$lib/game/EmptyAnswerButton.svelte';
 	import TextAnswerButton from '$lib/game/TextAnswerButton.svelte';
+	import { formatNumber } from '$lib/language/numbers';
 	import { limits } from '$lib/limits';
-	import { formatNumber } from '$lib/numbers';
-	import { paletteClass } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
 	import { symbolSets } from '$lib/symbols';
 	import { fitMetrics } from '$lib/ui/FitText.svelte';
+	import { paletteClass } from '$lib/ui/palette';
 	import { type FirstQuestion, isExample, withTitle } from './firstQuestion';
 	import PhoneFrame from './PhoneFrame.svelte';
 	import WrittenField from './WrittenField.svelte';

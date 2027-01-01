@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { page } from '$app/state';
+	import Editor from '$lib/editor/Editor.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import MissingQuiz from '$lib/feedback/MissingQuiz.svelte';
 	import StorageBlocked from '$lib/feedback/StorageBlocked.svelte';
-	import { addIds } from '$lib/ids';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import { addIds } from '$lib/quiz/ids';
 	import {
 		type BackupOutcome,
 		type CreationId,
@@ -16,7 +17,6 @@
 		loadDatabase
 	} from '$lib/storage';
 	import type { Base64Media, GenericFuizConfig } from '$lib/types';
-	import Editor from '../../../create/Editor.svelte';
 
 	let { data } = $props();
 

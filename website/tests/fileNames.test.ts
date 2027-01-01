@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { findBeside, imageType, isOwnFile, safeFileName } from '../src/lib/fileNames';
+import { findBeside, imageType, isOwnFile, safeFileName } from '../src/lib/files/fileNames';
 
 describe('safeFileName', () => {
 	it('drops what a file name cannot hold', () => {

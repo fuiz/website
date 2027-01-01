@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { enlarge, putBack } from '$lib/animation/enlarge';
 	import * as m from '$lib/paraglide/messages.js';
-	import { qrcodegen } from '$lib/qrcodegen';
+	import { qrcodegen } from '$lib/vendor/qrcodegen';
 
 	let {
 		url,

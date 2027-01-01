@@ -1,5 +1,5 @@
 import { tick } from 'svelte';
-import { isGliding } from '$lib/tileTransition';
+import { isGliding } from './tileTransition';
 
 const MOVE_MS = 320;
 const APPEAR_MS = 220;

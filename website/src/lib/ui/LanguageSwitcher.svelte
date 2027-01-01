@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { nativeLanguageName } from '$lib/contentLanguages';
-	import { chooseLocale, localesByName } from '$lib/localeStrategies';
+	import { nativeLanguageName } from '$lib/language/contentLanguages';
+	import { chooseLocale, localesByName } from '$lib/language/localeStrategies';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, type Locale } from '$lib/paraglide/runtime.js';
 	import Language from '~icons/ui/globe';

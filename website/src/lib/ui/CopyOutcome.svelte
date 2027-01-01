@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { opensFrom } from '$lib/animation/openFrom';
-	import type { ShareResult } from '$lib/clientOnly';
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import type { ShareResult } from '$lib/quiz/shareFuiz';
 
 	let {
 		source,

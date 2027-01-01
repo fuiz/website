@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { online } from 'svelte/reactivity/window';
-	import { howToInstall, onlyHere } from '$lib/browserStorage';
+	import { howToInstall, onlyHere } from '$lib/browser/browserStorage';
 	import ConfirmationDialog from '$lib/feedback/ConfirmationDialog.svelte';
 	import HelpLink from '$lib/help/HelpLink.svelte';
 	import * as m from '$lib/paraglide/messages.js';
