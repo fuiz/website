@@ -12,7 +12,7 @@ Fuiz adları, cavabları və xalları oyun bitdikdən sonra bir saat ərzində s
 
 ## Sizdə nə qalır {#what-you-keep}
 
-[Hesabatı](/help/reports) saxlasanız, orada oyunçuların adları, cavabları və xalları olur. Hesabat siz onu silənə qədər brauzerinizdə saxlanılır. [Google Drive-a yedəkləyirsinizsə](/help/saving), hesabat orada da olur.
+[Hesabatı](/help/reports) saxlasanız, orada oyunçuların adları, cavabları və xalları olur. Hesabat siz onu silənə qədər brauzerinizdə saxlanılır. [Google Drive-a yaxud OneDrive-a yedəkləyirsinizsə](/help/saving), hesabat orada da olur.
 
 ## Reklam və izləmə {#ads-and-tracking}
 

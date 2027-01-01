@@ -26,7 +26,7 @@ Fuiz ez dago App Storen edo Google Playn. Aplikazioa webgunea bera da, bere leih
 
 ## Zein quiz dituen aplikazioak {#which-quizzes-the-app-has}
 
-Safaritik gehitutako aplikazioa hutsik hasten da. Ez ditu Safariko quizak, eta Safarik ez ditu aplikaziokoak. Denak bietan izateko, sakatu **{back_up}** botoia bietan, [{your_quizzes}](/create) orrian.
+Safaritik gehitutako aplikazioa hutsik hasten da. Ez ditu Safariko quizak, eta Safarik ez ditu aplikaziokoak. Denak bietan izateko, sakatu **{back_up}** botoia bietan, [{your_quizzes}](/create) orrian, eta aukeratu zerbitzu bera.
 
 Safarik [denbora baten ondoren quizak ezabatzen ditu](/help/saving#when-safari-deletes-your-quizzes), baina ez aplikaziokoak. Aplikazioa ezabatzen baduzu, haren quizak ere ezaba daitezke.
 

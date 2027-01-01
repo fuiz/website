@@ -12,7 +12,7 @@ Fuiz deletes the names, answers and scores within an hour after the game ends.
 
 ## What you keep {#what-you-keep}
 
-If you save a [report](/help/reports), it has the names, answers and scores of the players. The report is saved in your browser until you delete it. If you [back up to Google Drive](/help/saving), the report is there too.
+If you save a [report](/help/reports), it has the names, answers and scores of the players. The report is saved in your browser until you delete it. If you [back up to Google Drive or OneDrive](/help/saving), the report is there too.
 
 ## Ads and tracking {#ads-and-tracking}
 

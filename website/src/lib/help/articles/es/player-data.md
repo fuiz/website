@@ -12,7 +12,7 @@ Fuiz borra los nombres, las respuestas y las puntuaciones en la hora siguiente a
 
 ## Qué guardas tú {#what-you-keep}
 
-Si guardas un [informe](/help/reports), contiene los nombres, las respuestas y las puntuaciones de los jugadores. El informe queda guardado en tu navegador hasta que lo borres. Si [respaldas en Google Drive](/help/saving), el informe también está allí.
+Si guardas un [informe](/help/reports), contiene los nombres, las respuestas y las puntuaciones de los jugadores. El informe queda guardado en tu navegador hasta que lo borres. Si [respaldas en Google Drive u OneDrive](/help/saving), el informe también está allí.
 
 ## Anuncios y rastreo {#ads-and-tracking}
 

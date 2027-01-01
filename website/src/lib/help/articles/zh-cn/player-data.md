@@ -12,7 +12,7 @@ Fuiz 会在游戏结束后一小时内删除名字、回答和得分。
 
 ## 你保存的内容 {#what-you-keep}
 
-如果你保存[报告](/help/reports)，其中会有玩家的名字、回答和得分。报告保存在你的浏览器中，直到你将其删除。如果你[备份到 Google Drive](/help/saving)，那里也会有这份报告。
+如果你保存[报告](/help/reports)，其中会有玩家的名字、回答和得分。报告保存在你的浏览器中，直到你将其删除。如果你[备份到 Google Drive 或 OneDrive](/help/saving)，那里也会有这份报告。
 
 ## 广告和跟踪 {#ads-and-tracking}
 

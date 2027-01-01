@@ -12,7 +12,7 @@ Fuiz usuwa nicki, odpowiedzi i wyniki w ciągu godziny od zakończenia gry.
 
 ## Co zostaje u ciebie {#what-you-keep}
 
-Jeśli zapiszesz [raport](/help/reports), będą w nim nicki, odpowiedzi i wyniki graczy. Raport jest zapisany w twojej przeglądarce, dopóki go nie usuniesz. Jeśli [tworzysz kopię na Google Drive](/help/saving), raport jest też tam.
+Jeśli zapiszesz [raport](/help/reports), będą w nim nicki, odpowiedzi i wyniki graczy. Raport jest zapisany w twojej przeglądarce, dopóki go nie usuniesz. Jeśli [tworzysz kopię na Google Drive lub OneDrive](/help/saving), raport jest też tam.
 
 ## Reklamy i śledzenie {#ads-and-tracking}
 

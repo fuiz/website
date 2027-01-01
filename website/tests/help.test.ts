@@ -117,7 +117,7 @@ test('what people ask leads to where it is explained', () => {
 	expect(first('how do i host a game')).toBe('host');
 	expect(first('hosting')).toBe('host');
 	expect(first('kahoot')).toBe('spreadsheets#import-from-kahoot-quizizz-blooket-or-gimkit');
-	expect(first('google drive')).toBe('saving#back-up-to-google-drive');
+	expect(first('google drive')).toBe('saving#back-up-to-google-drive-or-onedrive');
 	expect(first('unlimited time')).toBe('settings#unlimited-time');
 	expect(first('lost my quiz')).toBe('saving');
 	expect(first('photo')).toBe('pictures');

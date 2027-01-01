@@ -12,7 +12,7 @@ O Fuiz exclui os nomes, as respostas e a pontuação em até uma hora depois do 
 
 ## O que fica com você {#what-you-keep}
 
-Se você salvar um [relatório](/help/reports), ele terá os nomes, as respostas e a pontuação dos jogadores. O relatório fica salvo no seu navegador até você excluí-lo. Se você [faz backup no Google Drive](/help/saving), o relatório também fica lá.
+Se você salvar um [relatório](/help/reports), ele terá os nomes, as respostas e a pontuação dos jogadores. O relatório fica salvo no seu navegador até você excluí-lo. Se você [faz backup no Google Drive ou OneDrive](/help/saving), o relatório também fica lá.
 
 ## Anúncios e rastreamento {#ads-and-tracking}
 

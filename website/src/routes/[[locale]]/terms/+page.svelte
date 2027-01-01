@@ -37,8 +37,8 @@
 		<h2 id="section-2">2. Eligibility</h2>
 		<p>
 			There are no age restrictions for participating in quizzes as a player. Features that require
-			third-party authentication (publishing quizzes, Google Drive backup) are subject to the age
-			requirements of those third-party services (GitLab, Google).
+			third-party authentication (publishing quizzes, backing up to Google Drive or OneDrive) are subject to the age
+			requirements of those third-party services (GitLab, Google, Microsoft).
 		</p>
 
 		<h2 id="section-3">3. User Conduct</h2>
@@ -110,6 +110,10 @@
 			<li>
 				<strong>Google</strong>: Used for optional Google Drive backup. Subject to
 				<Anchor href="https://policies.google.com/terms">Google's Terms of Service</Anchor>.
+			</li>
+			<li>
+				<strong>Microsoft</strong>: Used for optional OneDrive backup. Subject to the
+				<Anchor href="https://www.microsoft.com/servicesagreement">Microsoft Services Agreement</Anchor>.
 			</li>
 			<li>
 				<strong>Cloudflare</strong>: Infrastructure provider. Subject to

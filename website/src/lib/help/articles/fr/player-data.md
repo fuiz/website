@@ -12,7 +12,7 @@ Fuiz supprime les noms, les réponses et les scores dans l’heure qui suit la f
 
 ## Ce que vous conservez {#what-you-keep}
 
-Si vous enregistrez un [rapport](/help/reports), il contient les noms, les réponses et les scores des joueurs. Le rapport reste enregistré dans votre navigateur jusqu’à ce que vous le supprimiez. Si vous [sauvegardez sur Google Drive](/help/saving), le rapport s’y trouve aussi.
+Si vous enregistrez un [rapport](/help/reports), il contient les noms, les réponses et les scores des joueurs. Le rapport reste enregistré dans votre navigateur jusqu’à ce que vous le supprimiez. Si vous [sauvegardez sur Google Drive ou OneDrive](/help/saving), le rapport s’y trouve aussi.
 
 ## Publicité et suivi {#ads-and-tracking}
 

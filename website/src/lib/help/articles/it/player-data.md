@@ -12,7 +12,7 @@ Fuiz elimina i nomi, le risposte e i punteggi entro un’ora dalla fine della pa
 
 ## Cosa conservi tu {#what-you-keep}
 
-Se salvi un [report](/help/reports), contiene i nomi, le risposte e i punteggi dei giocatori. Il report resta salvato nel tuo browser finché non lo elimini. Se [fai il backup su Google Drive](/help/saving), il report è anche lì.
+Se salvi un [report](/help/reports), contiene i nomi, le risposte e i punteggi dei giocatori. Il report resta salvato nel tuo browser finché non lo elimini. Se [fai il backup su Google Drive o OneDrive](/help/saving), il report è anche lì.
 
 ## Pubblicità e tracciamento {#ads-and-tracking}
 

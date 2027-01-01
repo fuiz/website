@@ -12,7 +12,7 @@ Fuizek izenak, erantzunak eta puntuazioak ezabatzen ditu, jokoa amaitu eta ordub
 
 ## Zer gordetzen duzun zuk {#what-you-keep}
 
-[Txosten](/help/reports) bat gordetzen baduzu, jokalarien izenak, erantzunak eta puntuazioak ditu. Txostena zure nabigatzailean gordetzen da, zuk ezabatu arte. [Babeskopia Google Driven](/help/saving) egiten baduzu, txostena han ere badago.
+[Txosten](/help/reports) bat gordetzen baduzu, jokalarien izenak, erantzunak eta puntuazioak ditu. Txostena zure nabigatzailean gordetzen da, zuk ezabatu arte. [Babeskopia Google Driven edo OneDriven](/help/saving) egiten baduzu, txostena han ere badago.
 
 ## Iragarkiak eta jarraipena {#ads-and-tracking}
 

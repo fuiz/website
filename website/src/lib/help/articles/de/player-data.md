@@ -12,7 +12,7 @@ Fuiz löscht die Namen, Antworten und Punktestände innerhalb einer Stunde nach 
 
 ## Was du behältst {#what-you-keep}
 
-Wenn du einen [Bericht](/help/reports) speicherst, enthält er die Namen, Antworten und Punktestände der Spieler. Der Bericht bleibt in deinem Browser gespeichert, bis du ihn löschst. Wenn du [auf Google Drive sicherst](/help/saving), ist der Bericht auch dort.
+Wenn du einen [Bericht](/help/reports) speicherst, enthält er die Namen, Antworten und Punktestände der Spieler. Der Bericht bleibt in deinem Browser gespeichert, bis du ihn löschst. Wenn du [auf Google Drive oder OneDrive sicherst](/help/saving), ist der Bericht auch dort.
 
 ## Werbung und Tracking {#ads-and-tracking}
 

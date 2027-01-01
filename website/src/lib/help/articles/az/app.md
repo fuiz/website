@@ -26,7 +26,7 @@ Fuiz App Store və ya Google Play-də yoxdur. Tətbiq öz pəncərəsində açı
 
 ## Tətbiqdə hansı viktorinalar var {#which-quizzes-the-app-has}
 
-Safari-dən əlavə edilən tətbiq boş başlayır. Orada Safari-dəki viktorinalar yoxdur, Safari-də də tətbiqdəkilər yoxdur. Hamısının hər ikisində olması üçün hər ikisində [{your_quizzes}](/create) səhifəsində **{back_up}** düyməsini basın.
+Safari-dən əlavə edilən tətbiq boş başlayır. Orada Safari-dəki viktorinalar yoxdur, Safari-də də tətbiqdəkilər yoxdur. Hamısının hər ikisində olması üçün hər ikisində [{your_quizzes}](/create) səhifəsində **{back_up}** düyməsini basın və eyni xidməti seçin.
 
 Safari [bir müddət sonra viktorinaları silir](/help/saving#when-safari-deletes-your-quizzes), amma tətbiqdəkiləri silmir. Tətbiqi silsəniz, onun viktorinaları da silinə bilər.
 

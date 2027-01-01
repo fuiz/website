@@ -12,7 +12,7 @@ Fuiz verwijdert de namen, antwoorden en scores binnen een uur nadat het spel is 
 
 ## Wat jij bewaart {#what-you-keep}
 
-Als je een [rapport](/help/reports) opslaat, staan de namen, antwoorden en scores van de spelers erin. Het rapport blijft in je browser staan tot je het verwijdert. Als je [een back-up maakt op Google Drive](/help/saving), staat het rapport daar ook.
+Als je een [rapport](/help/reports) opslaat, staan de namen, antwoorden en scores van de spelers erin. Het rapport blijft in je browser staan tot je het verwijdert. Als je [een back-up maakt op Google Drive of OneDrive](/help/saving), staat het rapport daar ook.
 
 ## Reclame en tracking {#ads-and-tracking}
 

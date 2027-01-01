@@ -12,7 +12,7 @@ Fuiz menghapus nama, jawaban, dan skor dalam waktu satu jam setelah permainan be
 
 ## Yang Anda simpan {#what-you-keep}
 
-Jika Anda menyimpan [laporan](/help/reports), isinya mencakup nama, jawaban, dan skor pemain. Laporan disimpan di browser Anda sampai Anda menghapusnya. Jika Anda [mencadangkan ke Google Drive](/help/saving), laporan itu juga ada di sana.
+Jika Anda menyimpan [laporan](/help/reports), isinya mencakup nama, jawaban, dan skor pemain. Laporan disimpan di browser Anda sampai Anda menghapusnya. Jika Anda [mencadangkan ke Google Drive atau OneDrive](/help/saving), laporan itu juga ada di sana.
 
 ## Iklan dan pelacakan {#ads-and-tracking}
 

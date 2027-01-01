@@ -64,14 +64,14 @@
 				<Anchor href="#section-1.6">Section 1.6</Anchor>).
 			</li>
 			<li>
-				<strong>Back it up to Google Drive</strong>: It passes through our server to your Google
-				Drive. We do not store a copy.
+				<strong>Back it up to Google Drive or OneDrive</strong>: It passes through our server to
+				your own storage there. We do not store a copy.
 			</li>
 		</ul>
 		<p>
 			After a game, the host can save a report, which contains the players' nicknames, answers, and
 			scores. Reports are stored in the host's browser until the host or the browser deletes them. If
-			the host backs up to Google Drive, reports are included. We do not store reports on our
+			the host backs up to Google Drive or OneDrive, reports are included. We do not store reports on our
 			servers.
 		</p>
 
@@ -95,6 +95,12 @@
 				on your browser with a one-year expiry, and not on our servers. We do not access any other
 				Google account data.
 			</li>
+			<li>
+				<strong>Microsoft OAuth</strong> (for OneDrive backup): We receive an access token scoped
+				to the folder for Fuiz in your OneDrive only. Tokens are stored in HTTP-only, secure
+				cookies on your browser with a one-year expiry, and not on our servers. We do not access
+				any other Microsoft account data.
+			</li>
 		</ul>
 		<p>
 			We do not create user accounts or maintain user profiles. Clearing your cookies or logging
@@ -105,12 +111,12 @@
 		<p>We use cookies strictly for functionality. These include:</p>
 		<ul>
 			<li>
-				<strong>Authentication cookies</strong>: Store OAuth tokens for GitLab and Google Drive
-				integration (HTTP-only, secure, one-year expiry).
+				<strong>Authentication cookies</strong>: Store OAuth tokens for GitLab, Google Drive, and
+				OneDrive integration (HTTP-only, secure, one-year expiry).
 			</li>
 			<li>
-				<strong>Login cookies</strong>: Protect you while you log in to GitLab or Google, and
-				remember which page to return you to (ten-minute expiry).
+				<strong>Login cookies</strong>: Protect you while you log in to GitLab, Google, or Microsoft,
+				and remember which page to return you to (ten-minute expiry).
 			</li>
 			<li>
 				<strong>Language cookie</strong>: Remembers the language you chose (400-day expiry).
@@ -278,11 +284,12 @@
 		<h2 id="section-5">5. Your Rights</h2>
 		<p>You can at any time:</p>
 		<ul>
-			<li>Log out of GitLab or Google Drive to remove authentication cookies.</li>
+			<li>Log out of GitLab, Google Drive, or OneDrive to remove authentication cookies.</li>
 			<li>
 				Withdraw the access you gave Fuiz, in the settings of your
-				<Anchor href="https://gitlab.com/-/user_settings/applications">GitLab</Anchor> or
-				<Anchor href="https://myaccount.google.com/connections">Google</Anchor> account.
+				<Anchor href="https://gitlab.com/-/user_settings/applications">GitLab</Anchor>,
+				<Anchor href="https://myaccount.google.com/connections">Google</Anchor>, or
+				<Anchor href="https://account.microsoft.com/privacy/app-access">Microsoft</Anchor> account.
 			</li>
 			<li>
 				Clear the data that your browser keeps for Fuiz. This also deletes your quizzes and reports
@@ -312,7 +319,7 @@
 		<p>
 			We delete nicknames and answers as described in
 			<Anchor href="#section-1.1">Section 1.1</Anchor>. The host may keep a report on their own
-			device or in their own Google Drive. We never use what players type for advertising or
+			device or in their own Google Drive or OneDrive. We never use what players type for advertising or
 			profiles, and we do not sell it. Parents and schools can write to us at
 			<Anchor href="mailto:info@fuiz.org">info@fuiz.org</Anchor>.
 		</p>
