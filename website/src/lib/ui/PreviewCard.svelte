@@ -41,7 +41,7 @@
 	}
 
 	.title {
-		font-weight: 600;
+		font-weight: 500;
 		word-break: break-word;
 	}
 

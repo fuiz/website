@@ -74,7 +74,6 @@
 	.label {
 		overflow: hidden;
 		text-overflow: ellipsis;
-		font-weight: 600;
 	}
 
 	.hint {

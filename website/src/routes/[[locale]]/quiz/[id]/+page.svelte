@@ -365,7 +365,7 @@
 
 	.run-when {
 		flex: 1;
-		font-weight: 700;
+		font-weight: 500;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;

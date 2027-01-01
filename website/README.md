@@ -48,3 +48,14 @@ LIBRARY_URL="http://localhost:8080"
 ```
 
 Publishing, share links and backing up to Google Drive are up to the server. [Its README](../server/standalone/README.md) has what those need.
+
+## Bold text
+
+What is bold is read first, so most text isn't:
+
+- Bold: headings, scores and other numbers that are the point of a screen, and a few words in a sentence.
+- Weight 500: buttons, and the name of a card or a row with details under it.
+- Regular: everything else. Links are underlined, and what is picked or current has a background, so neither needs
+  to be bold as well. Nor does a list in which every row would be.
+
+Question and answers in a game are an exception, since they are read from across the room.

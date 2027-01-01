@@ -39,7 +39,7 @@
 		background: var(--surface);
 		color: inherit;
 		font: inherit;
-		font-weight: 600;
+		font-weight: 500;
 		cursor: pointer;
 	}
 

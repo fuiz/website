@@ -287,7 +287,7 @@
 	}
 
 	.team {
-		font-weight: 600;
+		font-weight: 500;
 	}
 
 	.members {

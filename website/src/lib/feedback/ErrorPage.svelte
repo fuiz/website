@@ -99,6 +99,6 @@
 
 	/* As bold as the link beside it */
 	.strong {
-		font-weight: bold;
+		font-weight: 500;
 	}
 </style>

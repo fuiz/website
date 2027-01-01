@@ -114,7 +114,6 @@
 		background: color-mix(in srgb, black 60%, transparent);
 		color: white;
 		font-size: 0.7em;
-		font-weight: 600;
 	}
 
 	.community :global(svg) {
@@ -146,7 +145,6 @@
 		background: color-mix(in srgb, black 60%, transparent);
 		color: white;
 		font-size: 0.7em;
-		font-weight: 600;
 	}
 
 	.info {
@@ -155,7 +153,7 @@
 	}
 
 	.title {
-		font-weight: 600;
+		font-weight: 500;
 		font-size: calc(1em * var(--fit, 1));
 		/* smaller letters keep the lines, and what is below them, where they are */
 		line-height: calc(1.25 / var(--fit, 1));

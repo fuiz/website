@@ -398,7 +398,6 @@
 		color: inherit;
 		border-radius: 0.15em;
 		font-size: 1.1em;
-		font-weight: 600;
 		text-decoration-thickness: 0.08em;
 		text-underline-offset: 0.2em;
 	}
@@ -488,7 +487,6 @@
 		background: var(--surface-container-high);
 		box-shadow: inset 0 -0.15em color-mix(in srgb, var(--on-surface) 22%, transparent);
 		color: inherit;
-		font-weight: 600;
 		text-decoration: none;
 	}
 

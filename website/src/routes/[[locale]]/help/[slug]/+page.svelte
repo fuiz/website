@@ -116,7 +116,7 @@
 		margin: 1.1em 0.72em 0.3em;
 		color: var(--on-surface-variant);
 		font-size: 0.9em;
-		font-weight: 600;
+		font-weight: 400;
 		line-height: 1.3;
 	}
 
@@ -197,7 +197,6 @@
 		background: var(--surface-raised);
 		box-shadow: var(--raised-shadow);
 		color: inherit;
-		font-weight: 600;
 		line-height: 1.3;
 		text-decoration: none;
 	}

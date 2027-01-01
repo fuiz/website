@@ -12,7 +12,6 @@
 <style>
 	a {
 		color: inherit;
-		font-weight: 600;
 		text-underline-offset: 0.2em;
 	}
 </style>

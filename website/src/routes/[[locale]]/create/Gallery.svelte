@@ -680,7 +680,7 @@
 		align-items: center;
 		gap: 0.3em;
 		font: inherit;
-		font-weight: 700;
+		font-weight: 500;
 		font-size: 0.85em;
 		color: inherit;
 		background: none;
@@ -814,7 +814,7 @@
 		background: none;
 		color: var(--on-surface);
 		font: inherit;
-		font-weight: 600;
+		font-weight: 500;
 		text-align: start;
 		text-decoration: underline;
 		text-underline-offset: 0.15em;

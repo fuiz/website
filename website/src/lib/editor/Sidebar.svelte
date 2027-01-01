@@ -494,7 +494,7 @@
 	.notice button {
 		appearance: none;
 		font: inherit;
-		font-weight: bold;
+		font-weight: 500;
 		color: var(--primary-ink);
 		background: none;
 		border: 1px solid transparent;

@@ -29,7 +29,7 @@
 		display: block;
 		height: 100%;
 		padding: 5px;
-		font-weight: bold;
+		font-weight: 500;
 		box-sizing: border-box;
 	}
 </style>

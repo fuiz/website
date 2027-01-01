@@ -26,7 +26,6 @@
 	a {
 		color: inherit;
 		border-radius: 0.15em;
-		font-weight: 600;
 		text-decoration: underline;
 		text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
 		text-decoration-thickness: 0.08em;
@@ -47,7 +46,6 @@
 		display: inline-flex;
 		align-items: center;
 		padding: 0.2em;
-		font-weight: 400;
 		color: var(--on-surface-variant);
 		text-decoration: none;
 	}

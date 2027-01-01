@@ -99,7 +99,7 @@
 		border-radius: 0.2em;
 		color: inherit;
 		font-size: 1.15em;
-		font-weight: 600;
+		font-weight: 500;
 		line-height: 1.25;
 		text-decoration: none;
 		overflow-wrap: anywhere;

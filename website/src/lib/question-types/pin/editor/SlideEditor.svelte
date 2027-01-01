@@ -362,6 +362,5 @@
 	.warn {
 		color: var(--danger);
 		outline: none;
-		font-weight: 600;
 	}
 </style>

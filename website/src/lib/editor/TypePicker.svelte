@@ -179,7 +179,7 @@
 	.slide-type-title {
 		display: block;
 		font-family: var(--alternative-font);
-		font-weight: 700;
+		font-weight: 500;
 		font-size: 0.95em;
 	}
 

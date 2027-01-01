@@ -353,7 +353,6 @@
 		border-radius: 1em;
 		background: var(--hover);
 		font-size: 0.9em;
-		font-weight: 600;
 		overflow-wrap: anywhere;
 	}
 

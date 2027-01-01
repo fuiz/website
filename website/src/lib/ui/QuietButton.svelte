@@ -53,7 +53,7 @@
 		background-color: var(--surface-container-high);
 		color: inherit;
 		font: inherit;
-		font-weight: 600;
+		font-weight: 500;
 		cursor: pointer;
 		transition: opacity var(--quick) var(--ease-out);
 	}

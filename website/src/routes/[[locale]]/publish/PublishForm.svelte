@@ -558,7 +558,6 @@
 		position: relative;
 		z-index: 1;
 		color: inherit;
-		font-weight: 700;
 		white-space: nowrap;
 	}
 

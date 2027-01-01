@@ -187,7 +187,6 @@
 
 	.chip.selected .label {
 		color: var(--on-surface);
-		font-weight: 600;
 	}
 
 	.trailing {

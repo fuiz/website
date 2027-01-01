@@ -168,7 +168,6 @@
 		gap: 0.5em;
 		aspect-ratio: auto;
 		padding: 0.7em;
-		font-weight: 600;
 	}
 
 	.upload:hover {

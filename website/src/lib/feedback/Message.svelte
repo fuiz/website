@@ -49,7 +49,7 @@
 		box-sizing: border-box;
 		border-radius: 0.7em;
 		gap: 10px;
-		font-weight: bold;
+		font-weight: 500;
 		background: var(--bg);
 		color: var(--fg);
 		word-wrap: anywhere;

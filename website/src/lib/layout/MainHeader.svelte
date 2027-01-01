@@ -60,7 +60,6 @@
 		padding: 0.5em;
 		border-radius: 0.5em;
 		color: inherit;
-		font-weight: 600;
 		text-decoration: none;
 		white-space: nowrap;
 		transition: background-color var(--quick) var(--ease-out);

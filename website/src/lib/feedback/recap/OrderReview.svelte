@@ -131,7 +131,7 @@
 		background: var(--btn-bg);
 		box-shadow: 0 0.15em 0 var(--btn-deep);
 		color: var(--btn-fg, #fff);
-		font-weight: 600;
+		font-weight: 500;
 		line-height: 1.2;
 	}
 

@@ -322,7 +322,7 @@
 		href={hrefWith(row.subject ? { subjects: [row.subject] } : { community: true })}
 	>
 		<span class="see-all-arrow"><ChevronRight height="1.6em" width="1.6em" /></span>
-		<span class="see-all-label">{m.see_all({ count: formatNumber(row.total) })}</span>
+		<span>{m.see_all({ count: formatNumber(row.total) })}</span>
 		<span class="see-all-name">{row.subject ? subjectLabel(row.subject) : m.community()}</span>
 	</Card>
 {/snippet}
@@ -760,9 +760,6 @@
 		hyphens: auto;
 	}
 
-	.see-all-label {
-		font-weight: 600;
-	}
 
 	.see-all-name {
 		font-size: 0.75em;
@@ -841,7 +838,7 @@
 	.load-more {
 		font: inherit;
 		font-family: var(--alternative-font);
-		font-weight: 600;
+		font-weight: 500;
 		background: var(--surface);
 		color: inherit;
 		border: 1px solid var(--outline);

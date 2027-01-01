@@ -400,7 +400,7 @@
 
 	.link {
 		font-size: 0.8em;
-		font-weight: 700;
+		font-weight: 500;
 		color: inherit;
 	}
 

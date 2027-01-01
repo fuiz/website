@@ -259,7 +259,7 @@
 		background: var(--on-surface);
 		color: var(--surface);
 		font-size: 0.7em;
-		font-weight: 700;
+		font-weight: 500;
 		font-variant-numeric: tabular-nums;
 	}
 

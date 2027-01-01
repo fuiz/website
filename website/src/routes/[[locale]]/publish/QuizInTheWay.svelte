@@ -72,7 +72,7 @@
 	}
 
 	.title {
-		font-weight: 600;
+		font-weight: 500;
 		overflow-wrap: anywhere;
 	}
 

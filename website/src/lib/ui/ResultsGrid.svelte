@@ -223,7 +223,7 @@
 	}
 
 	.name {
-		font-weight: 600;
+		font-weight: 500;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;

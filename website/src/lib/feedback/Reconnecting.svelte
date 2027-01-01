@@ -45,7 +45,7 @@
 		border-radius: 2em;
 		background: var(--on-surface);
 		color: var(--surface);
-		font-weight: 700;
+		font-weight: 500;
 		animation: appear var(--appear) var(--ease-out);
 	}
 

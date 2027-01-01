@@ -39,7 +39,6 @@
 		padding: 0.5em 0.65em;
 		border-radius: 0.6em;
 		color: inherit;
-		font-weight: 600;
 		line-height: 1.3;
 		text-decoration: none;
 	}

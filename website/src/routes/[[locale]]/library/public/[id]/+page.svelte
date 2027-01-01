@@ -521,9 +521,6 @@
 		line-height: 1.3;
 	}
 
-	.based-on a {
-		font-weight: 600;
-	}
 
 	.muted {
 		font-size: 0.85em;
@@ -532,7 +529,6 @@
 
 	.based-on .all-credits {
 		font-size: 0.85em;
-		font-weight: 400;
 		opacity: 0.8;
 	}
 
@@ -563,7 +559,7 @@
 		border-radius: 999px;
 		border: 1px solid color-mix(in srgb, var(--on-surface) 22%, transparent);
 		font-size: 0.8em;
-		font-weight: 600;
+		font-weight: 500;
 		line-height: 1.4;
 		text-decoration: none;
 		white-space: nowrap;
@@ -638,7 +634,7 @@
 	}
 
 	.credit-title {
-		font-weight: 600;
+		font-weight: 500;
 	}
 
 	.credit-meta {

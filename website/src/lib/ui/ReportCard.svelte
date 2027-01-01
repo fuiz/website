@@ -44,7 +44,7 @@
 
 <style>
 	.title {
-		font-weight: 700;
+		font-weight: 500;
 		overflow-wrap: anywhere;
 	}
 

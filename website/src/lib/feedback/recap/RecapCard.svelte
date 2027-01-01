@@ -201,7 +201,7 @@
 	}
 
 	.value {
-		font-weight: 600;
+		font-weight: 500;
 		line-height: 1.3;
 		overflow-wrap: anywhere;
 	}

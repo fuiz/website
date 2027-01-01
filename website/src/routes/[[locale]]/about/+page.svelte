@@ -293,7 +293,7 @@
 
 	.name {
 		font-size: 1.15em;
-		font-weight: 700;
+		font-weight: 500;
 	}
 
 	.team a:hover .name {
@@ -312,7 +312,6 @@
 		margin-top: 1.1em;
 		color: var(--on-surface-variant);
 		font-size: 1.1em;
-		font-weight: 600;
 	}
 
 	.columns {
@@ -345,7 +344,6 @@
 		background: var(--surface-container-high);
 		box-shadow: inset 0 -0.15em color-mix(in srgb, var(--on-surface) 22%, transparent);
 		color: inherit;
-		font-weight: 600;
 		line-height: 1.4;
 		text-decoration: none;
 	}
