@@ -1,13 +1,14 @@
 //! What the website loads. Updates come out, and answers go in, as plain JavaScript objects of the
 //! types that `build.sh` writes down.
 
-use serde::{Deserialize, Serialize};
+use serde::{Serialize, de::DeserializeOwned};
 use wasm_bindgen::prelude::*;
 
-use crate::{Host, Player, Practice, view::Answer};
+use crate::{Connection, Happened, Host, Past, Player, Practice, Role, view::Answer};
 
 #[wasm_bindgen(typescript_custom_section)]
-const TYPES: &str = "import type { Answer, Fuiz, HostUpdate, PlayerUpdate, PracticeView } from './types';";
+const TYPES: &str =
+    "import type { Answer, Fuiz, Happened, HostUpdate, PlayerUpdate, PracticeView, Todo } from './types';";
 
 #[wasm_bindgen]
 extern "C" {
@@ -23,10 +24,29 @@ fn object(value: &impl Serialize) -> JsValue {
     from_json(&serde_json::to_string(value).unwrap_or_default())
 }
 
-/// An answer, if it is one.
-fn answer_from(value: &JsValue) -> Option<Answer> {
-    let answer = serde_json::from_str::<serde_json::Value>(&to_json(value)).ok()?;
-    Answer::deserialize(answer).ok()
+/// What an object stands for, if it is of that type.
+fn read<T: DeserializeOwned>(value: &JsValue) -> Option<T> {
+    let value = serde_json::from_str::<serde_json::Value>(&to_json(value)).ok()?;
+    T::deserialize(value).ok()
+}
+
+/// Looks after the connection to one game.
+#[wasm_bindgen]
+pub struct ConnectionSession(Connection);
+
+#[wasm_bindgen]
+#[allow(missing_docs)]
+impl ConnectionSession {
+    /// For a connection that was opened at `now`.
+    #[wasm_bindgen(constructor)]
+    pub fn new(role: Role, past: Past, now: f64) -> Self {
+        Self(Connection::new(role, past, random(), now))
+    }
+
+    #[wasm_bindgen(unchecked_return_type = "Todo")]
+    pub fn tell(&mut self, #[wasm_bindgen(unchecked_param_type = "Happened")] what: &JsValue, now: f64) -> JsValue {
+        object(&self.0.tell(read(what).unwrap_or(Happened::Wake), now))
+    }
 }
 
 /// One player's side of a game.
@@ -50,7 +70,7 @@ impl PlayerSession {
 
     #[wasm_bindgen(unchecked_return_type = "PlayerUpdate")]
     pub fn answer(&mut self, #[wasm_bindgen(unchecked_param_type = "Answer")] answer: &JsValue, now: f64) -> JsValue {
-        object(&answer_from(answer).map_or_default(|answer| self.0.answer(answer, now)))
+        object(&read::<Answer>(answer).map_or_default(|answer| self.0.answer(answer, now)))
     }
 
     #[wasm_bindgen(unchecked_return_type = "PlayerUpdate")]
@@ -64,10 +84,6 @@ impl PlayerSession {
 
     pub fn doubt_answer(&mut self, now: f64) {
         self.0.doubt_answer(now);
-    }
-
-    pub fn trust_answer(&mut self) {
-        self.0.trust_answer();
     }
 
     pub fn give_up(&mut self) {
@@ -196,7 +212,7 @@ impl PracticeSession {
     }
 
     pub fn answer(&mut self, #[wasm_bindgen(unchecked_param_type = "Answer")] answer: &JsValue) {
-        if let Some(answer) = answer_from(answer) {
+        if let Some(answer) = read::<Answer>(answer) {
             self.0.answer(answer);
         }
     }

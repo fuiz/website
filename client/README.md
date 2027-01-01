@@ -14,6 +14,17 @@ if let Some(answer) = update.send {
 }
 ```
 
+A `Connection` says when to connect, how long to wait for the server, and when to try again or give up. It is told what happened and when, and returns what to do. It is the same for players and hosts.
+
+```rust
+let mut connection = Connection::new(Role::Player, Past::New, luck, now);
+let todo = connection.tell(Happened::Closed { code: 1006 }, now);
+for step in todo.steps {
+    // Open a connection, close it, show that it is being brought back…
+}
+// And tell it Happened::Wake in todo.wake_in milliseconds
+```
+
 A `Practice` gets the quiz instead, and says what to show in the same way.
 
 ```rust
@@ -31,7 +42,7 @@ What the messages look like is in [`shared/protocol`](../shared/protocol/), whic
 cargo test
 ```
 
-[`tests/games.rs`](tests/games.rs) plays random games on the real engine and checks that whoever followed one from the start sees the same as someone who has just come back, and that answers count the same on the server, on the player's screen and in practice. `GAMES=2000 cargo test` plays more of them.
+[`tests/connection.rs`](tests/connection.rs) puts a connection through everything that can go wrong with it, on a clock of its own. [`tests/games.rs`](tests/games.rs) plays random games on the real engine and checks that whoever followed one from the start sees the same as someone who has just come back, and that answers count the same on the server, on the player's screen and in practice. `GAMES=2000 cargo test` plays more of them.
 
 ## For the website
 
@@ -43,4 +54,4 @@ The website has this as WebAssembly, in `website/src/lib/client/generated`. That
 
 This needs Rust from [rustup](https://rustup.rs/). With `--docker` it needs only Docker. Run it again after a change here, to the protocol or to the quiz, or after pulling one.
 
-It also writes the types in [`src/view.rs`](src/view.rs) and those of a quiz and a game's options, in [`shared/quiz`](../shared/quiz), down in TypeScript, as `types.ts`, and how big a quiz may get as `limits.ts`. When something there changes, `bun run check` in the website finds every screen that has to follow.
+It also writes the types in [`src/view.rs`](src/view.rs) and [`src/connection.rs`](src/connection.rs), and those of a quiz and a game's options, in [`shared/quiz`](../shared/quiz), down in TypeScript, as `types.ts`, and how big a quiz may get as `limits.ts`. When something there changes, `bun run check` in the website finds every screen that has to follow.

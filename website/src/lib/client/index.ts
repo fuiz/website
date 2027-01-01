@@ -1,10 +1,13 @@
 import init from './generated/client';
 
 export {
+	ConnectionSession,
 	deselect_teammate as deselectTeammate,
 	HostSession,
+	Past,
 	PlayerSession,
 	PracticeSession,
+	Role,
 	search_teammate as searchTeammate
 } from './generated/client';
 export type * from './generated/types';

@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
-	import { on } from 'svelte/events';
-	import { gameSocketUrl } from '$lib/addresses';
 	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import { shownAnswer } from '$lib/answers';
 	import {
 		type AutoAdvanceStatus,
 		type ClosingPodium,
+		type Condition,
 		type HostScreen,
 		HostSession,
-		loadClient,
-		type Presentation
+		Past,
+		type Presentation,
+		Role
 	} from '$lib/client';
 	import { getFuizOrigin } from '$lib/clientOnly';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
@@ -18,15 +18,8 @@
 	import Reconnecting from '$lib/feedback/Reconnecting.svelte';
 	import Announcer from '$lib/game/Announcer.svelte';
 	import { provideCameBack } from '$lib/game/cameBack';
-	import {
-		CONNECT_ATTEMPTS,
-		gameStatus,
-		onReturn,
-		PATIENCE_MS,
-		RECONNECT_ATTEMPTS,
-		SILENCE_MS
-	} from '$lib/game/connection';
 	import { keepAwake } from '$lib/game/keepAwake';
+	import { connect, idKey, type LiveConnection } from '$lib/game/liveConnection';
 	import { hasWinner } from '$lib/game/podium';
 	import { musicWasOn, openGame } from '$lib/gameOptions';
 	import { addIds } from '$lib/ids';
@@ -162,18 +155,15 @@
 		locked: false
 	});
 
+	let connection: LiveConnection | undefined;
+
 	/** Says whether it was sent, which it isn't while there is no connection. */
-	let sendEvent = $state<(data: string) => boolean>(() => false);
-	let closeEvent = $state<() => void>(() => {});
+	const sendEvent = (data: string) => connection?.send(data) ?? false;
 
 	let reconnecting = $state(false);
-	let disconnect = () => {};
 
-	/** Whether the game was given up on for want of a connection, which may yet come back. */
-	let unreachable = $state(false);
-
-	/** Whether another tab has taken the game over. Loading this one again takes it back. */
-	let elsewhere = $state(false);
+	/** Whether loading the page again may bring the game back. */
+	let retry = $state(false);
 
 	// Tabs with the same game tell each other when they connect. Not every server hangs up on
 	// the one left behind, which would then keep taking the game back.
@@ -182,32 +172,10 @@
 	onMount(() => {
 		tabs = new BroadcastChannel('host');
 		tabs.onmessage = ({ data }) => {
-			const over = (shown?.kind === 'Error' || currentScreen === 'Summary') && !unreachable;
-			if (data === code && !over) handOver();
+			if (data === code) connection?.takenOver();
 		};
 		return () => tabs?.close();
 	});
-
-	function handOver() {
-		disconnect();
-		unreachable = false;
-		elsewhere = true;
-		showInstead({ kind: 'Error', problem: m.hosting_in_other_tab() });
-	}
-
-	/** Whether the server has ever said anything: until then, there is no game to come back to. */
-	let joined = false;
-	let heardAt = 0;
-
-	/** Whether a game said to be over was already asked for its results. */
-	let askedResults = false;
-
-	/** A connection that worked for less than this doesn't count, or a server that
-	 *  hangs up on everyone would be called again and again without end. */
-	const LASTED_MS = 5000;
-
-	/** Takes the connection for lost unless the server says something soon. */
-	let expectReply = () => {};
 
 	// What had the focus loses it while nothing can be pressed.
 	let focused: Element | null = null;
@@ -225,294 +193,107 @@
 		});
 	});
 
-	/** Gives the connection up at once, without waiting for an answer that can't come. */
-	let cutOff = () => {};
+	/** Shows the results of a game that is over, if this tab has them. */
+	function showOver(problem: string) {
+		retry = false;
+		showInstead(gameResults.load(code) ?? { kind: 'Error', problem });
+	}
 
-	/** How soon a server that is there says something, once the browser says it's offline. */
-	const OFFLINE_MS = 1_000;
+	/** Shows how things are with the connection, or the game again once it is back. */
+	function showCondition(condition: Condition) {
+		reconnecting = condition === 'Reconnecting';
+		if (condition === 'Fine' || condition === 'Reconnecting') return;
+		retry = condition === 'Elsewhere' || (condition !== 'Locked' && 'Unreachable' in condition);
+		if (condition === 'Elsewhere') {
+			showInstead({ kind: 'Error', problem: m.hosting_in_other_tab() });
+		} else if (condition === 'Locked') {
+			showInstead({ kind: 'Error', problem: m.game_locked() });
+		} else if ('Unreachable' in condition) {
+			const { joined } = condition.Unreachable;
+			showInstead({ kind: 'Error', problem: joined ? m.connection_closed() : m.cannot_connect() });
+		} else showOver(condition.Over.known ? m.game_ended() : m.code_not_exist());
+	}
 
-	// Browsers are mistaken about it at times, as when a VPN comes and goes or the server is on
-	// this very network, and a game that goes on fine must not stop for it.
-	onMount(() => {
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		const offline = () => {
-			const asked = performance.now();
-			const cut = cutOff;
-			checkConnection();
-			clearTimeout(timer);
-			timer = setTimeout(() => {
-				if (heardAt < asked) cut();
-			}, OFFLINE_MS);
-		};
-		const unlisten = on(window, 'offline', offline);
-		return () => {
-			clearTimeout(timer);
-			unlisten();
-		};
-	});
+	function receive(text: string) {
+		session ??= new HostSession();
+		const update = session.receive(text);
+		connection?.heard({ settled: true, due: null, over: update.over || update.not_ours });
 
-	/** `attempt` is above zero when coming back to a game whose connection dropped. */
-	function connectServer(code: string, attempt = 0) {
-		tabs?.postMessage(code);
-		let watcherId = remembered.get(code + '_host');
-		const socket = new WebSocket(gameSocketUrl(code, watcherId ?? ''));
+		// Codes come round again, and this one is someone else's game by now.
+		if (update.not_ours) {
+			remembered.forget(idKey(code, Role.Host));
+			if (openGame.get() === code) openGame.forget();
+			showOver(m.game_ended());
+			return;
+		}
 
-		let finished = false;
-		let spokeAt = Infinity;
-		/** Whether the end of this connection has been dealt with. */
-		let handled = false;
+		if (update.remember !== null) {
+			remembered.set(idKey(code, Role.Host), update.remember);
+		}
+		if (update.presentation !== null) presentation = update.presentation;
+		if (update.locked !== null) bindableGameInfo.locked = update.locked;
+		if (update.team_mode !== null) teamMode = update.team_mode;
+		if (update.teams_formed) teamsFormed = true;
+		if (update.auto_advance !== null) {
+			autoAdvance = update.auto_advance;
+			autoAdvanceEndsAt = performance.now() + (autoAdvance.next?.remaining ?? 0);
+		}
+		if (update.rosters !== null) {
+			teamRosters = update.rosters;
+			leaveWithoutResults();
+		}
+		if (update.fresh) {
+			answersSoFar.forget(code);
+			capturedResponses = {};
+		}
+		if (update.view !== null) {
+			closingPodium = update.podium;
+			// One more answer to the same slide leaves the list up, for whoever is reading it.
+			if (update.moved) playerResponses = undefined;
+			show(update.view, update.screen);
+			if (update.over && update.view.kind === 'Summary') gameResults.save(code, update.view);
+		}
+		if (update.timer !== null) {
+			startTimer(update.timer.lasts);
+			initialTimer = update.timer.lasts;
+		}
+		if (update.responses !== null) {
+			const { index, list } = update.responses;
+			playerResponses = responsesFrom(list);
+			// Not once the game has moved on from the slide this was asked about.
+			if (index !== null) {
+				capturedResponses[index] = playerResponses;
+				answersSoFar.save(code, index, playerResponses);
+			}
+		}
+		if (update.over && openGame.get() === code) openGame.forget();
+	}
 
-		// A weak signal can leave a connection hanging, or cut it without the browser noticing.
-		let patience: ReturnType<typeof setTimeout> | undefined;
-		let silence: ReturnType<typeof setTimeout> | undefined;
-		const stopWaiting = () => {
-			clearTimeout(patience);
-			clearTimeout(silence);
-			patience = undefined;
-			silence = undefined;
-		};
-		expectReply = () => {
-			// Said well before giving up, or "Next" would seem to do nothing.
-			silence ??= setTimeout(() => {
-				if (joined && !unreachable) reconnecting = true;
-			}, SILENCE_MS);
-			// From the first question left unanswered, however many are asked after it.
-			patience ??= setTimeout(() => {
-				socket.close();
-				dropped();
-			}, PATIENCE_MS);
-		};
-		expectReply();
-		if (attempt === 0) {
+	$effect(() => {
+		const gameCode = code;
+		return untrack(() => {
 			session = undefined;
 			showInstead(undefined);
-			joined = false;
-			capturedResponses = answersSoFar.load(code);
-			bindableGameInfo = {
-				volumeOn: bindableGameInfo.volumeOn,
-				locked: false
-			};
-		} else {
-			// The last "Next" may never have arrived, so it can be pressed again, and so can "End".
-			session?.reconnect();
-			canAdvance = session?.can_advance ?? false;
-			leave = undefined;
-		}
-
-		/** What the server said before there was anything here to understand it. */
-		let early: string[] | undefined = [];
-
-		loadClient().then((loaded) => {
-			if (handled || intentionallyClosed || finished) return;
-			if (loaded !== 'ready') {
-				finished = true;
-				stopWaiting();
-				showInstead({
-					kind: 'Error',
-					problem: loaded === 'unsupported' ? m.cannot_run_game() : m.cannot_connect()
-				});
-				socket.close();
-				return;
-			}
-			const missed = early ?? [];
-			early = undefined;
-			for (const text of missed) receive(text);
+			capturedResponses = answersSoFar.load(gameCode);
+			bindableGameInfo = { volumeOn: bindableGameInfo.volumeOn, locked: false };
+			connection = connect({
+				code: gameCode,
+				role: Role.Host,
+				past: gameResults.load(gameCode) ? Past.Finished : Past.Returning,
+				receive,
+				show: showCondition,
+				failed: (problem) => showInstead({ kind: 'Error', problem }),
+				opening() {
+					tabs?.postMessage(gameCode);
+					// The last "Next" may never have arrived, so it can be pressed again, and so can "End".
+					session?.reconnect();
+					canAdvance = session?.can_advance ?? false;
+					leave = undefined;
+				},
+				checkIn: onrequestteamrosters
+			});
+			return connection.stop;
 		});
-
-		socket.addEventListener('message', ({ data }) => {
-			if (handled || intentionallyClosed) return;
-			stopWaiting();
-			joined = true;
-			askedResults = false;
-			heardAt = performance.now();
-			spokeAt = Math.min(spokeAt, heardAt);
-			reconnecting = false;
-			unreachable = false;
-			if (early) early.push(data);
-			else receive(data);
-		});
-
-		function receive(text: string) {
-			if (handled || intentionallyClosed) return;
-			session ??= new HostSession();
-			const update = session.receive(text);
-
-			// Codes come round again, and this one is someone else's game by now.
-			if (update.not_ours) {
-				handled = true;
-				remembered.forget(code + '_host');
-				if (openGame.get() === code) openGame.forget();
-				showInstead(gameResults.load(code) ?? { kind: 'Error', problem: m.game_ended() });
-				socket.close();
-				return;
-			}
-
-			if (update.remember !== null) {
-				watcherId = update.remember;
-				remembered.set(code + '_host', watcherId);
-			}
-			if (update.presentation !== null) presentation = update.presentation;
-			if (update.locked !== null) bindableGameInfo.locked = update.locked;
-			if (update.team_mode !== null) teamMode = update.team_mode;
-			if (update.teams_formed) teamsFormed = true;
-			if (update.auto_advance !== null) {
-				autoAdvance = update.auto_advance;
-				autoAdvanceEndsAt = performance.now() + (autoAdvance.next?.remaining ?? 0);
-			}
-			if (update.rosters !== null) {
-				teamRosters = update.rosters;
-				leaveWithoutResults();
-			}
-			if (update.fresh) {
-				answersSoFar.forget(code);
-				capturedResponses = {};
-			}
-			if (update.view !== null) {
-				closingPodium = update.podium;
-				// One more answer to the same slide leaves the list up, for whoever is reading it.
-				if (update.moved) playerResponses = undefined;
-				show(update.view, update.screen);
-				if (update.over && update.view.kind === 'Summary') gameResults.save(code, update.view);
-			}
-			if (update.timer !== null) {
-				startTimer(update.timer.lasts);
-				initialTimer = update.timer.lasts;
-			}
-			if (update.responses !== null) {
-				const { index, list } = update.responses;
-				playerResponses = responsesFrom(list);
-				// Not once the game has moved on from the slide this was asked about.
-				if (index !== null) {
-					capturedResponses[index] = playerResponses;
-					answersSoFar.save(code, index, playerResponses);
-				}
-			}
-			if (update.over) {
-				finished = true;
-				if (openGame.get() === code) openGame.forget();
-				socket.close();
-			}
-		}
-
-		let intentionallyClosed = false;
-
-		socket.addEventListener('close', (closeEvent) => {
-			if (!intentionallyClosed && !handled && closeEvent.code === 4141) {
-				handOver();
-				return;
-			}
-			dropped();
-		});
-
-		async function dropped() {
-			stopWaiting();
-			if (intentionallyClosed || handled || finished) return;
-			// Behind a notice that the connection is lost, trying again is quiet.
-			const quiet = unreachable;
-			if (!quiet && shown?.kind === 'Error') return;
-			handled = true;
-
-			const attempts = joined && !quiet ? RECONNECT_ATTEMPTS : CONNECT_ATTEMPTS;
-			reconnecting = joined && !quiet;
-
-			let tried = performance.now() - spokeAt > LASTED_MS ? 0 : attempt;
-			let status: Awaited<ReturnType<typeof gameStatus>>;
-			do {
-				status = await gameStatus(code, tried++);
-				if (intentionallyClosed) return;
-			} while (status === 'unreachable' && tried < attempts);
-
-			// The connection may have gone just as the quiz ended, and the server keeps the results.
-			const resultsWaiting = status === 'over' && joined && !askedResults;
-			if (resultsWaiting || (status === 'on' && tried < attempts)) {
-				askedResults = resultsWaiting;
-				connectServer(code, tried);
-				return;
-			}
-			reconnecting = false;
-			if (status === 'over') {
-				unreachable = false;
-				showInstead(
-					gameResults.load(code) ?? {
-						kind: 'Error',
-						problem: joined ? m.game_ended() : m.code_not_exist()
-					}
-				);
-			} else if (!quiet) {
-				showInstead({
-					kind: 'Error',
-					problem: joined ? m.connection_closed() : m.cannot_connect()
-				});
-				unreachable = true;
-			}
-		}
-
-		socket.addEventListener('open', () => {
-			if (watcherId === undefined) {
-				socket.send(JSON.stringify({ Ghost: 'DemandId' }));
-			} else {
-				socket.send(JSON.stringify({ Ghost: { ClaimId: watcherId } }));
-			}
-		});
-
-		sendEvent = (data: string) => {
-			if (socket.readyState !== WebSocket.OPEN) return false;
-			socket.send(data);
-			return true;
-		};
-
-		closeEvent = () => {
-			intentionallyClosed = true;
-			reconnecting = false;
-			stopWaiting();
-			socket.close();
-		};
-
-		cutOff = () => {
-			socket.close();
-			dropped();
-		};
-
-		disconnect = closeEvent;
-	}
-
-	$effect(() => {
-		const gameCode = code;
-		untrack(() => connectServer(gameCode));
-		return () => disconnect();
-	});
-
-	// A connection can die without the browser noticing, on a laptop that slept or a Wi-Fi that
-	// comes and goes, and who joins from then on would never show. The server always answers
-	// this question.
-	function checkConnection() {
-		if (currentScreen === undefined || currentScreen === 'Summary' || reconnecting) return;
-		onrequestteamrosters();
-		expectReply();
-	}
-
-	$effect(() => {
-		const gameCode = code;
-		return onReturn(() => {
-			if (!unreachable) {
-				checkConnection();
-			} else if (document.visibilityState === 'visible') {
-				// Not from the background, where it could take the game from the tab in front.
-				disconnect();
-				connectServer(gameCode, 1);
-			}
-		});
-	});
-
-	/** How long the server may say nothing before it is asked whether it is still there. */
-	const QUIET_MS = 20_000;
-
-	onMount(() => {
-		const checking = setInterval(() => {
-			if (document.visibilityState !== 'visible') return;
-			if (performance.now() - heardAt >= QUIET_MS) checkConnection();
-		}, QUIET_MS / 4);
-		return () => clearInterval(checking);
 	});
 
 	let screenKey = $derived(JSON.stringify(currentScreen));
@@ -571,7 +352,7 @@
 		}
 		const next = session?.next();
 		if (!next || !sendEvent(next)) return;
-		expectReply();
+		connection?.asked();
 		session?.advanced();
 		canAdvance = false;
 	}
@@ -643,7 +424,7 @@
 		clearTimeout(leaving);
 		leave = exit;
 		onrequestteamrosters();
-		expectReply();
+		connection?.asked();
 	});
 
 	setHostTeamRosters({
@@ -715,8 +496,6 @@
 		e.preventDefault();
 		onnext();
 	}
-
-	onMount(() => () => closeEvent());
 </script>
 
 <svelte:window {onkeydown} />
@@ -734,7 +513,7 @@
 {#if shown === undefined}
 	<Loading />
 {:else if shown.kind === 'Error'}
-	<ErrorPage title={shown.problem} retry={unreachable || elsewhere} />
+	<ErrorPage title={shown.problem} {retry} />
 {:else if shown.kind === 'Lobby'}
 	<Waiting
 		{onnext}

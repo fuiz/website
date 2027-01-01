@@ -5,7 +5,7 @@
 use std::{any::TypeId, collections::BTreeMap, fs};
 
 use fuiz_client::{
-    HostUpdate, PlayerUpdate,
+    Happened, HostUpdate, PlayerUpdate, Todo,
     view::{Answer, PracticeView},
 };
 use fuiz_protocol::library;
@@ -56,6 +56,8 @@ fn write_types() {
     types.visit::<PracticeView>();
     types.visit::<Answer>();
     types.visit::<GameRequest>();
+    types.visit::<Happened>();
+    types.visit::<Todo>();
     types.visit::<library::Listing>();
     types.visit::<library::Page>();
     types.visit::<library::Offers>();
@@ -65,7 +67,7 @@ fn write_types() {
     types.visit::<library::Publishing>();
 
     let mut text =
-        "// Written by client/build.sh, from client/src/view.rs, shared/quiz, shared/protocol and what is used there.\n"
+        "// Written by client/build.sh, from client/src, shared/quiz, shared/protocol and what is used there.\n"
             .to_string();
     for one in types.found.values() {
         text.push('\n');

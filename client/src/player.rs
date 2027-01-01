@@ -179,13 +179,6 @@ impl Player {
         self.unsure = self.kept.as_ref().is_some_and(|kept| now - kept.at <= UNSURE_MS);
     }
 
-    /// The connection was good when the last answer went out.
-    pub fn trust_answer(&mut self) {
-        if !self.behind {
-            self.unsure = false;
-        }
-    }
-
     /// There is no reaching the game.
     pub fn give_up(&mut self) {
         self.state = Some(State::Other(PlayerView::Error {
@@ -460,8 +453,8 @@ impl Player {
                 update.keep_answer = Some(kept.write());
                 update.send = Some(sent.clone());
             }
-            self.unsure = false;
         }
+        self.unsure = false;
         self.held = false;
 
         if let Some(slide) = self.on_slide_mut()

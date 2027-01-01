@@ -1,17 +1,8 @@
 import { gameUrl } from '$lib/addresses';
 import { bring } from '$lib/util';
 
-/** How often to try getting back into a game that was under way: about two minutes' worth. */
-export const RECONNECT_ATTEMPTS = 30;
-
-/** How often to try reaching a game that was never joined, before saying it can't be. */
-export const CONNECT_ATTEMPTS = 3;
-
 /** How long to wait for an answer, as a weak signal can leave a request hanging for minutes. */
-export const PATIENCE_MS = 10_000;
-
-/** How long a server that is there may take over a reply before something else is the matter. */
-export const SILENCE_MS = 4_000;
+const PATIENCE_MS = 10_000;
 
 /** How many digits a game code has. */
 const CODE_LENGTH = 5;
@@ -38,32 +29,6 @@ export function readGameCode(text: string): string {
 	return found.replace(/[^\p{L}\p{N}]/gu, '').toUpperCase();
 }
 
-/** Runs `wake` when a phone comes back on, or back online. Returns how to stop listening. */
-export function onReturn(wake: () => void): () => void {
-	const seen = () => {
-		if (document.visibilityState === 'visible') wake();
-	};
-	window.addEventListener('online', wake);
-	document.addEventListener('visibilitychange', seen);
-	return () => {
-		window.removeEventListener('online', wake);
-		document.removeEventListener('visibilitychange', seen);
-	};
-}
-
-/** Waits, but no longer than it takes for the phone to be back. */
-async function pause(ms: number) {
-	await new Promise<void>((resolve) => {
-		const done = () => {
-			clearTimeout(timer);
-			stop();
-			resolve();
-		};
-		const timer = setTimeout(done, ms);
-		const stop = onReturn(done);
-	});
-}
-
 /** Asks the server whether a game is on. */
 export async function checkGame(code: string): Promise<'on' | 'over' | 'unreachable'> {
 	const controller = new AbortController();
@@ -84,17 +49,4 @@ export async function checkGame(code: string): Promise<'on' | 'over' | 'unreacha
 	} finally {
 		clearTimeout(timer);
 	}
-}
-
-/**
- * Asks the server whether a game is still on, after a pause that grows with each attempt.
- * The pause is partly random, so a class that drops off the Wi-Fi together doesn't come
- * back in the same instant.
- */
-export async function gameStatus(
-	code: string,
-	attempt: number
-): Promise<'on' | 'over' | 'unreachable'> {
-	await pause(Math.min(300 * 2 ** attempt, 4000) * (0.5 + Math.random()));
-	return checkGame(code);
 }
