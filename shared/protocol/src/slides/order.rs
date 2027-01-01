@@ -10,7 +10,7 @@ use crate::content::{Media, known_media};
 
 /// What the two ends of an order stand for, such as "Smallest" and "Largest".
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(concrete(S = String), optional_fields = nullable))]
 pub struct AxisLabels<S> {
     /// The end where the first item goes
     pub from: Option<S>,

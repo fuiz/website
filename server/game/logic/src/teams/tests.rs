@@ -1,4 +1,4 @@
-use crate::names::NameStyle;
+use crate::options::NameStyle;
 use crate::session::Tunnel;
 use crate::tick::testing::{TestRng, TestTick};
 

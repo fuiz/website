@@ -18,8 +18,9 @@ use fuiz_game::{
     AlarmMessage, Fuiz, SyncMessage, UpdateMessage,
     game::{
         Game, HostScreen, IncomingGhostMessage, IncomingHostMessage, IncomingMessage, IncomingPlayerMessage,
-        IncomingUnassignedMessage, Options, Profanity, SlidePosition, State,
+        IncomingUnassignedMessage, SlidePosition, State,
     },
+    options::{Options, Profanity},
     session::Tunnel,
     settings::Settings,
     slides::{common::SlideStateManager, state::SlideState},

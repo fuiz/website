@@ -16,29 +16,12 @@ use rustrict::CensorStr;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use fuiz_quiz::text::{composed, tidy};
+use fuiz_quiz::{
+    options::{NameStyle, Profanity},
+    text::{composed, tidy},
+};
 
-use super::{game::Profanity, watcher::Id};
-
-/// Defines the style of automatically generated player names
-///
-/// When random names are enabled, this enum determines what type of
-/// names are generated for players who don't choose their own names.
-#[derive(Debug, Clone, Copy, Deserialize, Serialize, garde::Validate)]
-#[garde(context(crate::settings::Settings))]
-pub enum NameStyle {
-    /// Roman-style names (praenomen + nomen, optionally + cognomen)
-    Roman(#[garde(range(min = 2, max = 3))] usize),
-    /// Pet-style names (adjective + animal combinations)
-    Petname(#[garde(range(min = 2, max = 3))] usize),
-}
-
-impl Default for NameStyle {
-    /// Default name style is Petname with 2 words
-    fn default() -> Self {
-        Self::Petname(2)
-    }
-}
+use super::watcher::Id;
 
 /// Trait for generating names according to a specific naming scheme.
 ///

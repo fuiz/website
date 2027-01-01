@@ -6,6 +6,7 @@ import { updated } from '$app/state';
 import { env } from '$env/dynamic/public';
 import { stringifyToml, urlifyBase64 } from '$lib';
 import { gameUrl, imagesUrl } from '$lib/addresses';
+import type { GameRequest } from '$lib/client';
 import { findBeside, imageType, isOwnFile, safeFileName } from '$lib/fileNames';
 import { readFuiz } from '$lib/fuizFile';
 import { addIds, removeIds } from '$lib/ids';
@@ -549,6 +550,10 @@ async function getBackendConfig(
 	});
 }
 
+/** What the server takes to open a game. */
+const requestFor = (config: IdlessFuizConfig, options: FuizOptions) =>
+	JSON.stringify({ config, options } satisfies GameRequest);
+
 export async function playIdlessConfig(
 	config: IdlessFullFuizConfig,
 	options: FuizOptions,
@@ -574,13 +579,13 @@ export async function playIdlessConfig(
 	onProgress({ phase: 'creating' });
 	try {
 		return await playJsonString(
-			JSON.stringify({
-				config: arrange({
+			requestFor(
+				arrange({
 					...backendReadyConfig,
 					title: fitBytes(backendReadyConfig.title, limits.fuiz.maxTitleLength)
 				}),
 				options
-			}),
+			),
 			origin,
 			signal
 		);
@@ -596,7 +601,7 @@ export async function playBackendReadyIdConfig(
 	origin?: FuizOrigin
 ): Promise<undefined | string> {
 	try {
-		return await playJsonString(JSON.stringify({ config: removeIds(config), options }), origin);
+		return await playJsonString(requestFor(removeIds(config), options), origin);
 	} catch (error) {
 		console.error('Failed to start the game', error);
 		return m.start_game_failed();

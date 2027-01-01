@@ -10,11 +10,10 @@ use actix_web::{
     web::{self, Data, ServiceConfig},
 };
 use figment::{Figment, providers::Env};
-use fuiz_game::game::{IncomingGhostMessage, Options};
 use fuiz_game::{
-    Fuiz,
-    game::{IncomingMessage, UpdateMessage},
+    game::{IncomingGhostMessage, IncomingMessage, UpdateMessage},
     game_id::GameId,
+    options::GameRequest,
     session::Tunnel,
     watcher::Id,
 };
@@ -78,15 +77,6 @@ impl Games {
 /// What this answers to, wherever it is put.
 pub fn routes(config: &mut ServiceConfig) {
     config.service(add).service(alive).service(watch);
-}
-
-#[derive(serde::Deserialize, Validate)]
-#[garde(context(fuiz_game::settings::Settings))]
-struct GameRequest {
-    #[garde(dive)]
-    config: Fuiz,
-    #[garde(dive)]
-    options: Options,
 }
 
 /// Creates a game from a validated quiz and options, returning its code and

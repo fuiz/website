@@ -7,7 +7,7 @@
 #![cfg_attr(all(coverage_nightly, test), feature(coverage_attribute))]
 use serde::{Deserialize, Serialize};
 
-pub use fuiz_quiz::{Fuiz, settings};
+pub use fuiz_quiz::{Fuiz, options, settings};
 
 pub mod game;
 pub mod game_id;
@@ -27,10 +27,10 @@ pub mod wal;
 pub mod watcher;
 
 /// Everything there is to what is on screen, for whoever has just connected.
-pub type SyncMessage<'a> = fuiz_protocol::SyncMessage<&'a str, &'a Fuiz, &'a game::Options>;
+pub type SyncMessage<'a> = fuiz_protocol::SyncMessage<&'a str, &'a Fuiz, &'a options::Options>;
 
 /// Something new, for everyone who was there already.
-pub type UpdateMessage<'a> = fuiz_protocol::UpdateMessage<&'a str, &'a Fuiz, &'a game::Options>;
+pub type UpdateMessage<'a> = fuiz_protocol::UpdateMessage<&'a str, &'a Fuiz, &'a options::Options>;
 
 /// Alarm messages for timed events in different question types
 ///

@@ -7,7 +7,7 @@ use wasm_bindgen::prelude::*;
 use crate::{Host, Player, Practice, view::Answer};
 
 #[wasm_bindgen(typescript_custom_section)]
-const TYPES: &str = "import type { Answer, HostUpdate, PlayerUpdate, PracticeView } from './types';\nimport type { IdlessFuizConfig } from '$lib/types';";
+const TYPES: &str = "import type { Answer, Fuiz, HostUpdate, PlayerUpdate, PracticeView } from './types';";
 
 #[wasm_bindgen]
 extern "C" {
@@ -185,7 +185,7 @@ pub struct PracticeSession(Practice);
 #[allow(missing_docs)]
 impl PracticeSession {
     #[wasm_bindgen(constructor)]
-    pub fn new(#[wasm_bindgen(unchecked_param_type = "IdlessFuizConfig")] quiz: &JsValue) -> Self {
+    pub fn new(#[wasm_bindgen(unchecked_param_type = "Fuiz")] quiz: &JsValue) -> Self {
         let quiz = serde_json::from_str(&to_json(quiz)).unwrap_or_default();
         Self(Practice::new(&quiz, random().to_bits()))
     }

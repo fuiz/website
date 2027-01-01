@@ -266,12 +266,30 @@ pub enum MetainfoMessage {
     },
 }
 
-/// How a game looks, as far as the host chose it.
+/// How a game looks, chosen by the host for every screen in it.
+///
+/// Only for choices the screens must agree on: a player told to "pick the
+/// knight" needs the knight the host sees. What suits one viewer, like a dark
+/// theme, stays on their device.
+///
+/// The values are names the apps give meaning to. The server only checks that
+/// they are short and relays them, so an app can add a symbol set without a
+/// server release, and one it doesn't know falls back to its default. A new kind
+/// of choice is a new field here.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Presentation<S> {
-    /// The set of symbols that stand for the answers
+    /// The set of symbols that stand for the answers. `None` leaves it to the app.
     pub symbols: Option<S>,
+}
+
+impl Presentation<String> {
+    /// The same, borrowed.
+    pub fn as_deref(&self) -> Presentation<&str> {
+        Presentation {
+            symbols: self.symbols.as_deref(),
+        }
+    }
 }
 
 /// Why someone couldn't join.

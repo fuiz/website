@@ -12,7 +12,7 @@ crate-type = ["cdylib", "rlib"]
 # What the website loads. Other apps use the crate as it is.
 web = ["dep:wasm-bindgen", "fuiz-quiz/browser"]
 # Describes what there is to draw in TypeScript. Only build.sh needs this.
-ts = ["dep:ts-rs", "fuiz-protocol/ts"]
+ts = ["dep:ts-rs", "fuiz-protocol/ts", "fuiz-quiz/ts"]
 
 [dependencies]
 # What the server and the apps say to each other

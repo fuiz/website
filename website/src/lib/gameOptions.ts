@@ -1,3 +1,4 @@
+import { MAX_TEAM_SIZE } from './client/generated/limits';
 import { remembered } from './remembered';
 import { DEFAULT_SYMBOL_SET, type SymbolSetName, symbolSets } from './symbols';
 import type { NameStyle } from './types';
@@ -55,7 +56,10 @@ function isValid(key: string, value: unknown): boolean {
 		case 'nameStyle':
 			return isNameStyle(value);
 		case 'teamSize':
-			return Number.isInteger(value) && (value as number) >= 2 && (value as number) <= 5;
+			// The server takes a team of one too, but the page doesn't offer that
+			return (
+				Number.isInteger(value) && (value as number) >= 2 && (value as number) <= MAX_TEAM_SIZE
+			);
 		case 'symbols':
 			return typeof value === 'string' && Object.hasOwn(symbolSets, value);
 		default:

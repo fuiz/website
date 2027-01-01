@@ -168,7 +168,7 @@ impl PhasedSlide<Vec<usize>> for State {
     fn enter_phase<F: TunnelFinder, S: ScheduleMessageFn>(
         &mut self,
         phase: Phase,
-        team_manager: Option<&TeamManager<crate::names::NameStyle>>,
+        team_manager: Option<&TeamManager<crate::options::NameStyle>>,
         watchers: &Watchers,
         schedule_message: S,
         tick: impl Tick,
@@ -282,7 +282,7 @@ impl State {
     /// immediately if zero, never if `None` (host-paced).
     fn announce_slide<F: TunnelFinder, S: ScheduleMessageFn>(
         &mut self,
-        team_manager: Option<&TeamManager<crate::names::NameStyle>>,
+        team_manager: Option<&TeamManager<crate::options::NameStyle>>,
         watchers: &Watchers,
         schedule_message: S,
         tick: impl Tick,
@@ -342,7 +342,7 @@ impl State {
     /// Starts the multiple-choice slide by entering [`Phase::Question`].
     pub fn play<F: TunnelFinder, S: ScheduleMessageFn>(
         &mut self,
-        team_manager: Option<&TeamManager<crate::names::NameStyle>>,
+        team_manager: Option<&TeamManager<crate::options::NameStyle>>,
         watchers: &Watchers,
         schedule_message: S,
         tick: impl Tick,
@@ -449,7 +449,7 @@ impl State {
         now: Timestamp,
         watcher_id: Id,
         watcher_kind: ValueKind,
-        team_manager: Option<&TeamManager<crate::names::NameStyle>>,
+        team_manager: Option<&TeamManager<crate::options::NameStyle>>,
         tunnel_finder: F,
         index: usize,
         count: usize,
@@ -547,7 +547,7 @@ impl State {
     pub(crate) fn receive_alarm<F: TunnelFinder, S: ScheduleMessageFn>(
         &mut self,
         watchers: &Watchers,
-        team_manager: Option<&TeamManager<crate::names::NameStyle>>,
+        team_manager: Option<&TeamManager<crate::options::NameStyle>>,
         schedule_message: S,
         tick: impl Tick,
         tunnel_finder: F,
@@ -577,7 +577,7 @@ impl QuestionReceiveMessage for State {
         &mut self,
         leaderboard: &mut Leaderboard,
         watchers: &Watchers,
-        team_manager: Option<&TeamManager<crate::names::NameStyle>>,
+        team_manager: Option<&TeamManager<crate::options::NameStyle>>,
         schedule_message: S,
         tick: impl Tick,
         tunnel_finder: F,

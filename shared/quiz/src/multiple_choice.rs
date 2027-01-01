@@ -15,6 +15,7 @@ use crate::{Media, TextOrMedia, in_words, settings::Settings, uploaded, valid_co
 /// a multiple choice question, including timing, content, scoring, and
 /// the available answer options.
 #[derive(Debug, Clone, Serialize, Deserialize, Validate)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "MultipleChoiceConfig", optional_fields = nullable))]
 #[garde(context(Settings as ctx))]
 pub struct SlideConfig {
     /// The question text that will be displayed to players
@@ -37,16 +38,19 @@ pub struct SlideConfig {
         default = "crate::default_introduce_slide",
         with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>"
     )]
+    #[cfg_attr(feature = "ts", ts(as = "Option<u64>"))]
     pub introduce_slide: Option<Duration>,
     /// Duration to display the question before revealing answer options.
     /// `None` means host-paced: the host must manually advance.
     #[garde(custom(|val, ctx: &Settings| ctx.question.validate_introduce_question(val)))]
     #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<u64>"))]
     pub introduce_question: Option<Duration>,
     /// Duration players have to select their answer once options are revealed.
     /// `None` means host-paced: no timer, host advances manually.
     #[garde(custom(|val, ctx: &Settings| ctx.question.validate_time_limit(val)))]
     #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<u64>"))]
     pub time_limit: Option<Duration>,
     /// Maximum points awarded for a correct answer (decreases linearly over time)
     #[garde(skip)]
@@ -57,6 +61,7 @@ pub struct SlideConfig {
     /// Whether the question accepts single or multiple answer selections
     #[garde(skip)]
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional, as = "Option<_>"))]
     pub answer_mode: AnswerMode,
 }
 
@@ -65,6 +70,7 @@ pub struct SlideConfig {
 /// Each answer choice contains the content to display and whether
 /// it is a correct answer to the question.
 #[derive(Debug, Clone, Serialize, Deserialize, Validate)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[garde(context(Settings as ctx))]
 pub struct AnswerChoice {
     /// Whether this answer choice is correct

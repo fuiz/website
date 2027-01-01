@@ -64,7 +64,11 @@ export function removeIds<T>(config: GenericFuizConfig<T>): GenericIdlessFuizCon
 	};
 }
 
-export function addIds<T>(config: GenericIdlessFuizConfig<T>): GenericFuizConfig<T> {
+/**
+ * A game sends its quiz back with `null` for a picture or a label there isn't. Whatever shows a
+ * quiz takes that for nothing there, so the type leaves it out.
+ */
+export function addIds<T>(config: GenericIdlessFuizConfig<T | null>): GenericFuizConfig<T> {
 	return {
 		title: config.title,
 		slides: config.slides.map((slide, id) => {
@@ -112,8 +116,8 @@ export function addIds<T>(config: GenericIdlessFuizConfig<T>): GenericFuizConfig
 						id
 					};
 				default:
-					return { ...bodyOnly(slide), id } as GenericSlide<T>;
+					return { ...bodyOnly(slide), id };
 			}
-		})
+		}) as GenericSlide<T>[]
 	};
 }

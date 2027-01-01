@@ -5,6 +5,7 @@ mod game_manager;
 mod journal;
 mod tick;
 
+use fuiz_game::options::GameRequest;
 use garde::Validate;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -67,7 +68,7 @@ async fn start_instance(env: &Env, game_manager_instance: &GameManagerInstance) 
 
 /// Creates a game from a validated quiz and options, returning its code and the host's watcher id.
 async fn add(mut req: Request, ctx: RouteContext<()>) -> Result<Response> {
-    let game_request = match req.json::<game::GameRequest>().await {
+    let game_request = match req.json::<GameRequest>().await {
         Ok(game_request) => game_request,
         Err(e) => {
             console_error!("Error parsing request: {:?}", e);

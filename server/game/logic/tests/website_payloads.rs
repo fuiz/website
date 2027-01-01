@@ -12,9 +12,8 @@ use common::SampledTick;
 
 use fuiz_game::{
     AlarmMessage, Fuiz, SyncMessage, UpdateMessage,
-    game::{
-        Game, HostScreen, IncomingHostMessage, IncomingMessage, IncomingPlayerMessage, Options, SlidePosition, State,
-    },
+    game::{Game, HostScreen, IncomingHostMessage, IncomingMessage, IncomingPlayerMessage, SlidePosition, State},
+    options::Options,
     session::Tunnel,
     settings::Settings,
     slides::{common::SlideStateManager, state::SlideState},

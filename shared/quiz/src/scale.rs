@@ -11,6 +11,7 @@ use crate::{Media, settings::Settings, uploaded, valid_label};
 
 /// Configuration for a scale slide
 #[derive(Debug, Clone, Serialize, Deserialize, Validate)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ScaleConfig", optional_fields = nullable))]
 #[garde(context(Settings as ctx))]
 pub struct SlideConfig {
     /// The question title, represents what's being asked
@@ -26,16 +27,19 @@ pub struct SlideConfig {
         default = "crate::default_introduce_slide",
         with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>"
     )]
+    #[cfg_attr(feature = "ts", ts(as = "Option<u64>"))]
     pub introduce_slide: Option<Duration>,
     /// Time before the scale is displayed.
     /// `None` means host-paced: the host must manually advance.
     #[garde(custom(|val, ctx: &Settings| ctx.question.validate_introduce_question(val)))]
     #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<u64>"))]
     pub introduce_question: Option<Duration>,
     /// Time where players can pick a rating.
     /// `None` means host-paced: no timer, host advances manually.
     #[garde(custom(|val, ctx: &Settings| ctx.question.validate_time_limit(val)))]
     #[serde(default, with = "serde_with::As::<Option<DurationMilliSeconds<u64>>>")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<u64>"))]
     pub time_limit: Option<Duration>,
     /// Points awarded. Scales collect opinions, so this is `0` in practice; the
     /// field exists so every slide type announces its scoring the same way.

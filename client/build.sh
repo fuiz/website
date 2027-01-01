@@ -29,5 +29,5 @@ RUSTFLAGS="--remap-path-prefix=$(cd .. && pwd)=fuiz --remap-path-prefix=${CARGO_
 	cargo build --locked --profile client --features web --lib --target wasm32-unknown-unknown
 wasm-bindgen --target web --out-dir "$out" --out-name client \
 	"${CARGO_TARGET_DIR:-../target}/wasm32-unknown-unknown/client/fuiz_client.wasm"
-# The types of what it says, for TypeScript, and the version
+# The types of what it says and of a quiz, the limits of that, and the version, for TypeScript
 cargo test --locked --release --features ts --test types -- --ignored

@@ -156,7 +156,7 @@ impl PhasedSlide<Vec<String>> for State {
     fn enter_phase<F: TunnelFinder, S: ScheduleMessageFn>(
         &mut self,
         phase: Phase,
-        _team_manager: Option<&TeamManager<crate::names::NameStyle>>,
+        _team_manager: Option<&TeamManager<crate::options::NameStyle>>,
         watchers: &Watchers,
         schedule_message: S,
         tick: impl Tick,
@@ -440,7 +440,7 @@ impl QuestionReceiveMessage for State {
         &mut self,
         leaderboard: &mut Leaderboard,
         watchers: &Watchers,
-        team_manager: Option<&TeamManager<crate::names::NameStyle>>,
+        team_manager: Option<&TeamManager<crate::options::NameStyle>>,
         schedule_message: S,
         tick: impl Tick,
         tunnel_finder: F,

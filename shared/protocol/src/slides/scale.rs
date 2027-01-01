@@ -10,7 +10,7 @@ use crate::content::{Media, known_media};
 
 /// What is written under the ends of a scale, and its middle.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ScaleLabels"))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ScaleLabels", concrete(S = String), optional_fields = nullable))]
 pub struct Labels<S> {
     /// Under the lowest point, e.g. "Strongly disagree"
     pub low: Option<S>,

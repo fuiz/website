@@ -26,8 +26,9 @@ use fuiz_game::{
     AlarmMessage, Fuiz, SyncMessage, UpdateMessage,
     game::{
         Game, HostScreen, IncomingGhostMessage, IncomingHostMessage, IncomingMessage, IncomingPlayerMessage,
-        IncomingUnassignedMessage, Options,
+        IncomingUnassignedMessage,
     },
+    options::Options,
     session::Tunnel,
     settings::Settings,
     wal::{Event, Replay, apply},

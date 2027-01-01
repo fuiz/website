@@ -7,7 +7,7 @@ use rustc_hash::FxHashMap;
 use serde_json::Value as Json;
 
 use super::*;
-use crate::{session::Tunnel, tick::testing::TestRng, time::Timestamp};
+use crate::{options::AutoAdvance, session::Tunnel, tick::testing::TestRng, time::Timestamp};
 
 /// A clock that stands where the test puts it.
 #[derive(Clone, Copy)]
@@ -327,7 +327,7 @@ fn pages_closed_before_a_name_was_given_free_their_place() {
 #[test]
 fn joining_again_under_a_known_id_keeps_the_player() {
     let options = Options {
-        random_names: Some(names::NameStyle::default()),
+        random_names: Some(NameStyle::default()),
         ..Options::default()
     };
     let mut room = Room::new(&[choice()], options);

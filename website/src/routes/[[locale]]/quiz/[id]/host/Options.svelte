@@ -5,6 +5,7 @@
 	import { fly } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import { carryOver } from '$lib/animation/carryOver.svelte';
+	import { MAX_TEAM_SIZE } from '$lib/client/generated/limits';
 	import { addIds, getFuizOrigin, playIdlessConfig, type StartProgress } from '$lib/clientOnly';
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
@@ -326,7 +327,7 @@
 						</Switch>
 						{#if options.teams}
 							<div class="more" in:fly={arriving}>
-							<Stepper bind:value={options.teamSize} min={2} max={5}>
+							<Stepper bind:value={options.teamSize} min={2} max={MAX_TEAM_SIZE}>
 								<PersonAddOutline height="1.2em" width="1.2em" />
 								{m.optimal_team_size()}
 							</Stepper>

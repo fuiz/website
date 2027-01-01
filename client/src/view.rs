@@ -71,7 +71,7 @@ pub enum PlayerView {
         /// What each slide brought
         points: Vec<u64>,
         /// The quiz that was played
-        #[cfg_attr(feature = "ts", ts(type = "IdlessFuizConfig"))]
+        #[cfg_attr(feature = "ts", ts(as = "fuiz_quiz::Fuiz"))]
         config: Value,
     },
 }
@@ -115,10 +115,10 @@ pub enum HostView {
         /// Who was on each team
         team_mapping: Vec<(String, Vec<String>)>,
         /// The quiz that was played
-        #[cfg_attr(feature = "ts", ts(type = "IdlessFuizConfig"))]
+        #[cfg_attr(feature = "ts", ts(as = "fuiz_quiz::Fuiz"))]
         config: Value,
         /// How it was played
-        #[cfg_attr(feature = "ts", ts(type = "FuizOptions"))]
+        #[cfg_attr(feature = "ts", ts(as = "fuiz_quiz::options::Options"))]
         options: Value,
     },
 }

@@ -1,18 +1,39 @@
 import { altOf } from './answers';
-import type { AnswerMode, FreeTextMode, PinShape, ScaleStyle, SliderRange } from './client';
-import type { Presentation } from './presentation.svelte';
+import type {
+	AnswerChoice,
+	BrainstormConfig,
+	FreeTextConfig,
+	Fuiz,
+	Image,
+	InfoSlideConfig,
+	MultipleChoiceConfig,
+	OrderConfig,
+	PinConfig,
+	PinShape,
+	PollConfig,
+	ScaleConfig,
+	SlideConfig,
+	SliderConfig,
+	TypeAnswerConfig
+} from './client';
 
-// A quiz and a game under way have these in common.
+// What a quiz is and how a game can be played is written down in `shared/quiz`, for the servers and
+// every app, and `client/build.sh` makes types of it. Here is only what this website adds: which
+// pictures a quiz has at the moment, and ids for the editor to tell slides and answers apart.
+
 export type {
 	AnswerMode,
 	BrainstormResults,
 	FreeTextEntry,
 	FreeTextMode,
 	FreeTextResults,
+	FuizOptions,
+	NameStyle,
 	PinPoint,
 	PinResults,
 	PinShape,
 	PollResults,
+	ScaleLabels,
 	ScaleResults,
 	ScaleStyle,
 	SliderRange,
@@ -20,244 +41,150 @@ export type {
 	SliderValueCount
 } from './client';
 
+type ImageIn<Place extends string> = Extract<Image, Record<Place, unknown>>;
+
+/** A picture that hasn't been uploaded. The hash is what it is stored under here. */
 export type Base64Media = {
-	Image: {
-		Base64: {
-			data: string;
-			hash?: string;
-			alt: string;
-		};
-	};
+	Image: { Base64: ImageIn<'Base64'>['Base64'] & { hash?: string } };
 };
 
-export type CorkboardMedia = {
-	Image: {
-		Corkboard: {
-			id: string;
-			alt: string;
-		};
-	};
-};
+/** A picture on the server that keeps those of games. */
+export type CorkboardMedia = { Image: ImageIn<'Corkboard'> };
 
-export type UrlMedia = {
-	Image: {
-		Url: {
-			url: string;
-			alt: string;
-		};
-	};
-};
+/** A picture elsewhere on the internet, or in a file next to the quiz. */
+export type UrlMedia = { Image: ImageIn<'Url'> };
 
-export type Media = Base64Media | CorkboardMedia | UrlMedia;
+/** Any of them. */
+export type Media = { Image: (Base64Media | CorkboardMedia | UrlMedia)['Image'] };
 
 /** An answer in words, or a picture in place of them. */
 export type TextOrMedia<T = Media> =
 	| { Text: string; Media?: undefined }
 	| { Media: T; Text?: undefined };
 
-export const DEFAULT_ANSWER_MODE: AnswerMode = 'SingleAnswer';
+// Most places take only some pictures: a stored quiz has them all with it, and one that is played
+// has them all uploaded. So everything with pictures in it goes by which ones those are, as `T`.
+// `Idless` is the quiz as it is stored and sent, and without that it is the one in the editor.
 
-export type IdlessMultipleChoiceAnswer<T = Media | undefined> = {
-	correct: boolean;
-	content: TextOrMedia<NonNullable<T>>;
+type WithMedia<Config, T> = Omit<Config, 'media'> & { media?: T };
+
+type Choice<T> = Modify<AnswerChoice, { content: TextOrMedia<NonNullable<T>> }>;
+
+export type MultipleChoiceAnswer<T = Media | undefined> = Choice<T> & { id: number };
+
+type TextWithId = { text: string; id: number };
+
+/** What each kind of slide holds. */
+type IdlessSlides<T> = {
+	MultipleChoice: Modify<WithMedia<MultipleChoiceConfig, T>, { answers: Choice<T>[] }>;
+	TypeAnswer: WithMedia<TypeAnswerConfig, T>;
+	Order: WithMedia<OrderConfig, T>;
+	Slider: WithMedia<SliderConfig, T>;
+	Scale: WithMedia<ScaleConfig, T>;
+	Poll: Modify<WithMedia<PollConfig, T>, { answers: TextOrMedia<NonNullable<T>>[] }>;
+	Pin: WithMedia<PinConfig, T>;
+	FreeText: WithMedia<FreeTextConfig, T>;
+	Brainstorm: WithMedia<BrainstormConfig, T>;
+	InfoSlide: WithMedia<InfoSlideConfig, T>;
 };
 
-export type MultipleChoiceAnswer<T = Media | undefined> = IdlessMultipleChoiceAnswer<T> & {
-	id: number;
-};
-
-export type GenericIdlessMultipleChoiceSlide<T> = {
-	title: string;
-	media?: T;
-	explanation?: string | null;
-	introduce_question?: number | null;
-	time_limit?: number | null;
-	points_awarded: number;
-	answer_mode?: AnswerMode;
-
-	answers: IdlessMultipleChoiceAnswer<T>[];
-};
-
-export type IdlessMultipleChoiceSlide = GenericIdlessMultipleChoiceSlide<Media | undefined>;
-
-export type GenericIdlessTypeAnswer<T> = {
-	title: string;
-	media?: T;
-	explanation?: string | null;
-	introduce_question?: number | null;
-	time_limit?: number | null;
-	points_awarded: number;
-	answers: string[];
-	case_sensitive: boolean;
-};
-
-export type IdlessTypeAnswer = GenericIdlessTypeAnswer<Media | undefined>;
-
-export type GenericIdlessOrderSlide<T> = {
-	title: string;
-	media?: T;
-	explanation?: string | null;
-	introduce_question?: number | null;
-	time_limit?: number | null;
-	points_awarded: number;
-	axis_labels: {
-		from?: string;
-		to?: string;
-	};
-	answers: string[];
-};
-
-export type IdlessOrderSlide = GenericIdlessOrderSlide<Media | undefined>;
-
-export type GenericOrderSlide<T> = Modify<
-	GenericIdlessOrderSlide<T>,
+/** The same in the editor, where answers have ids and a label there isn't is never `null`. */
+type Slides<T> = Modify<
+	IdlessSlides<T>,
 	{
-		answers: {
-			text: string;
-			id: number;
-		}[];
+		MultipleChoice: Modify<
+			IdlessSlides<T>['MultipleChoice'],
+			{ answers: MultipleChoiceAnswer<T>[] }
+		>;
+		TypeAnswer: Modify<IdlessSlides<T>['TypeAnswer'], { answers: TextWithId[] }>;
+		Order: Modify<
+			IdlessSlides<T>['Order'],
+			{ answers: TextWithId[]; axis_labels: { from?: string; to?: string } }
+		>;
+		Poll: Modify<
+			IdlessSlides<T>['Poll'],
+			{ answers: { content: TextOrMedia<NonNullable<T>>; id: number }[] }
+		>;
 	}
 >;
 
-export type OrderSlide = GenericOrderSlide<Media | undefined>;
+type KindOf<S> = S extends S ? keyof S : never;
 
-export type GenericMultipleChoiceSlide<T> = Modify<
-	GenericIdlessMultipleChoiceSlide<T>,
-	{
-		answers: MultipleChoiceAnswer<T>[];
-	}
->;
+/** Every kind of slide there is. */
+export type QuestionType = KindOf<SlideConfig>;
+
+export type GenericIdlessSlide<T> = {
+	[Kind in QuestionType]: Record<Kind, IdlessSlides<T>[Kind]>;
+}[QuestionType];
+
+export type GenericSlide<T> = {
+	[Kind in QuestionType]: Record<Kind, Slides<T>[Kind]> & { id: number };
+}[QuestionType];
+
+export type IdlessSlide = GenericIdlessSlide<Media | undefined>;
+export type Slide = GenericSlide<Media | undefined>;
+
+export type GenericMultipleChoiceSlide<T> = Slides<T>['MultipleChoice'];
+export type GenericTypeAnswer<T> = Slides<T>['TypeAnswer'];
+export type GenericOrderSlide<T> = Slides<T>['Order'];
+export type GenericSliderSlide<T> = Slides<T>['Slider'];
+export type GenericScaleSlide<T> = Slides<T>['Scale'];
+export type GenericPollSlide<T> = Slides<T>['Poll'];
+export type GenericPinSlide<T> = Slides<T>['Pin'];
+export type GenericFreeTextSlide<T> = Slides<T>['FreeText'];
+export type GenericBrainstormSlide<T> = Slides<T>['Brainstorm'];
+export type GenericInfoSlide<T> = Slides<T>['InfoSlide'];
 
 export type MultipleChoiceSlide = GenericMultipleChoiceSlide<Media | undefined>;
-
-export type GenericTypeAnswer<T> = Modify<
-	GenericIdlessTypeAnswer<T>,
-	{
-		answers: {
-			text: string;
-			id: number;
-		}[];
-	}
->;
-
 export type TypeAnswer = GenericTypeAnswer<Media | undefined>;
-
-/** Fields every question-style slide carries, whatever it asks for. */
-type QuestionBase<T> = {
-	title: string;
-	media?: T;
-	introduce_question?: number | null;
-	time_limit?: number | null;
-	points_awarded: number;
-};
-
-export type GenericIdlessSliderSlide<T> = QuestionBase<T> & {
-	explanation?: string | null;
-	range: SliderRange;
-	/** The value that earns points. */
-	correct: number;
-	/** How far from `correct` still counts as correct; `0` demands an exact hit. */
-	tolerance: number;
-	/** Shown next to the value, e.g. `%`, `kg`, `deg C`. */
-	unit?: string | null;
-};
-
-export type IdlessSliderSlide = GenericIdlessSliderSlide<Media | undefined>;
-export type GenericSliderSlide<T> = GenericIdlessSliderSlide<T>;
+export type OrderSlide = GenericOrderSlide<Media | undefined>;
 export type SliderSlide = GenericSliderSlide<Media | undefined>;
-
-export type ScaleLabels = {
-	low?: string | null;
-	mid?: string | null;
-	high?: string | null;
-};
-
-export type GenericIdlessScaleSlide<T> = QuestionBase<T> & {
-	min: number;
-	max: number;
-	style: ScaleStyle;
-	labels: ScaleLabels;
-};
-
-export type IdlessScaleSlide = GenericIdlessScaleSlide<Media | undefined>;
-export type GenericScaleSlide<T> = GenericIdlessScaleSlide<T>;
 export type ScaleSlide = GenericScaleSlide<Media | undefined>;
-
-/** An option with an editor id. The idless form is the bare content. */
-export type PollAnswer<T = Media | undefined> = {
-	content: TextOrMedia<NonNullable<T>>;
-	id: number;
-};
-
-export type GenericIdlessPollSlide<T> = QuestionBase<T> & {
-	answers: TextOrMedia<NonNullable<T>>[];
-};
-
-export type IdlessPollSlide = GenericIdlessPollSlide<Media | undefined>;
-
-export type GenericPollSlide<T> = Modify<
-	GenericIdlessPollSlide<T>,
-	{
-		answers: PollAnswer<T>[];
-	}
->;
-
 export type PollSlide = GenericPollSlide<Media | undefined>;
-
-/** The tools the correct-area editor offers, matching the shapes above. */
-export const pinTools = ['Rectangle', 'Ellipse', 'Polygon'] as const;
-
-export type PinTool = (typeof pinTools)[number];
-
-export type GenericIdlessPinSlide<T> = QuestionBase<T> & {
-	explanation?: string | null;
-	/** `null` turns this into a drop pin: every placement is equally valid. */
-	correct_area?: PinShape | null;
-};
-
-export type IdlessPinSlide = GenericIdlessPinSlide<Media | undefined>;
-export type GenericPinSlide<T> = GenericIdlessPinSlide<T>;
 export type PinSlide = GenericPinSlide<Media | undefined>;
-
-export type GenericIdlessFreeTextSlide<T> = QuestionBase<T> & {
-	mode: FreeTextMode;
-	max_entries: number;
-	max_entry_length: number;
-};
-
-export type IdlessFreeTextSlide = GenericIdlessFreeTextSlide<Media | undefined>;
-export type GenericFreeTextSlide<T> = GenericIdlessFreeTextSlide<T>;
 export type FreeTextSlide = GenericFreeTextSlide<Media | undefined>;
-
-export type GenericIdlessBrainstormSlide<T> = {
-	title: string;
-	media?: T;
-	introduce_question?: number | null;
-	/** Time players have to contribute ideas. */
-	idea_time_limit?: number | null;
-	/** Time players have to vote on the collected board. */
-	vote_time_limit?: number | null;
-	points_awarded: number;
-	max_ideas_per_player: number;
-	max_votes_per_player: number;
-	max_idea_length: number;
-};
-
-export type IdlessBrainstormSlide = GenericIdlessBrainstormSlide<Media | undefined>;
-export type GenericBrainstormSlide<T> = GenericIdlessBrainstormSlide<T>;
 export type BrainstormSlide = GenericBrainstormSlide<Media | undefined>;
-
-export type GenericIdlessInfoSlide<T> = {
-	title: string;
-	body?: string | null;
-	media?: T;
-	/** How long the slide stays up; `null` waits for the host. */
-	duration?: number | null;
-};
-
-export type IdlessInfoSlide = GenericIdlessInfoSlide<Media | undefined>;
-export type GenericInfoSlide<T> = GenericIdlessInfoSlide<T>;
 export type InfoSlide = GenericInfoSlide<Media | undefined>;
+
+export type IdlessMultipleChoiceSlide = IdlessSlides<Media | undefined>['MultipleChoice'];
+export type IdlessTypeAnswer = IdlessSlides<Media | undefined>['TypeAnswer'];
+export type IdlessOrderSlide = IdlessSlides<Media | undefined>['Order'];
+export type IdlessSliderSlide = IdlessSlides<Media | undefined>['Slider'];
+export type IdlessScaleSlide = IdlessSlides<Media | undefined>['Scale'];
+export type IdlessPollSlide = IdlessSlides<Media | undefined>['Poll'];
+export type IdlessPinSlide = IdlessSlides<Media | undefined>['Pin'];
+export type IdlessFreeTextSlide = IdlessSlides<Media | undefined>['FreeText'];
+export type IdlessBrainstormSlide = IdlessSlides<Media | undefined>['Brainstorm'];
+export type IdlessInfoSlide = IdlessSlides<Media | undefined>['InfoSlide'];
+
+export type GenericFuizConfig<T> = Modify<Fuiz, { slides: GenericSlide<T>[] }>;
+export type GenericIdlessFuizConfig<T> = Modify<Fuiz, { slides: GenericIdlessSlide<T>[] }>;
+
+export type FuizConfig = GenericFuizConfig<Media | undefined>;
+export type IdlessFuizConfig = GenericIdlessFuizConfig<Media | undefined>;
+export type IdlessFullFuizConfig = GenericIdlessFuizConfig<Base64Media | undefined>;
+export type IdlessLocalReferenceFuizConfig = GenericIdlessFuizConfig<UrlMedia | undefined>;
+
+/** A tool for every shape the right area of a picture can have. */
+export type PinTool = KindOf<PinShape>;
+
+/** The ones the correct-area editor offers, in order. */
+export const pinTools = ['Rectangle', 'Ellipse', 'Polygon'] as const satisfies PinTool[];
+
+/** Every kind of slide, in the order the add-slide picker offers them. */
+export const questionTypes = Object.keys({
+	MultipleChoice: true,
+	TypeAnswer: true,
+	Slider: true,
+	Pin: true,
+	Order: true,
+	Poll: true,
+	Scale: true,
+	FreeText: true,
+	Brainstorm: true,
+	InfoSlide: true
+	// An object, because then it doesn't compile with one missing
+} satisfies Record<QuestionType, true>) as QuestionType[];
 
 export function getTitle<T>(slide: GenericIdlessSlide<T> | GenericSlide<T>): string {
 	return getBody(slide).title;
@@ -374,107 +301,6 @@ export function mapIdlessSlidesMediaSync<T, O>(
 	};
 }
 
-export type GenericIdlessSlide<T> =
-	| {
-			MultipleChoice: GenericIdlessMultipleChoiceSlide<T>;
-	  }
-	| {
-			TypeAnswer: GenericIdlessTypeAnswer<T>;
-	  }
-	| {
-			Order: GenericIdlessOrderSlide<T>;
-	  }
-	| {
-			Slider: GenericIdlessSliderSlide<T>;
-	  }
-	| {
-			Scale: GenericIdlessScaleSlide<T>;
-	  }
-	| {
-			Poll: GenericIdlessPollSlide<T>;
-	  }
-	| {
-			Pin: GenericIdlessPinSlide<T>;
-	  }
-	| {
-			FreeText: GenericIdlessFreeTextSlide<T>;
-	  }
-	| {
-			Brainstorm: GenericIdlessBrainstormSlide<T>;
-	  }
-	| {
-			InfoSlide: GenericIdlessInfoSlide<T>;
-	  };
-
-export type IdlessSlide = GenericIdlessSlide<Media | undefined>;
-
-export type GenericSlide<T> =
-	| {
-			MultipleChoice: GenericMultipleChoiceSlide<T>;
-			id: number;
-	  }
-	| {
-			TypeAnswer: GenericTypeAnswer<T>;
-			id: number;
-	  }
-	| {
-			Order: GenericOrderSlide<T>;
-			id: number;
-	  }
-	| {
-			Slider: GenericSliderSlide<T>;
-			id: number;
-	  }
-	| {
-			Scale: GenericScaleSlide<T>;
-			id: number;
-	  }
-	| {
-			Poll: GenericPollSlide<T>;
-			id: number;
-	  }
-	| {
-			Pin: GenericPinSlide<T>;
-			id: number;
-	  }
-	| {
-			FreeText: GenericFreeTextSlide<T>;
-			id: number;
-	  }
-	| {
-			Brainstorm: GenericBrainstormSlide<T>;
-			id: number;
-	  }
-	| {
-			InfoSlide: GenericInfoSlide<T>;
-			id: number;
-	  };
-
-export type Slide = GenericSlide<Media | undefined>;
-
-// Every slide kind, derived from the slide union so this stays in sync with the
-// Slide definition (distributes over the union to grab each key).
-type SlideKind<S> = S extends S ? keyof S : never;
-export type QuestionType = Exclude<SlideKind<GenericSlide<unknown>>, 'id'>;
-
-/**
- * Every slide kind, in the order the add-slide picker offers them. Iterating
- * this is what lets the helpers below stay one branch long instead of growing a
- * new `if` per question type.
- */
-export const questionTypes = [
-	'MultipleChoice',
-	'TypeAnswer',
-	'Slider',
-	'Pin',
-	'Order',
-	'Poll',
-	'Scale',
-	'FreeText',
-	'Brainstorm',
-	'InfoSlide'
-] as const satisfies readonly QuestionType[];
-
 /** Which question type a slide holds. */
 export function getQuestionType<T>(slide: GenericIdlessSlide<T> | GenericSlide<T>): QuestionType {
 	for (const kind of questionTypes) {
@@ -496,24 +322,6 @@ export function getBody<T>(slide: GenericIdlessSlide<T> | GenericSlide<T>): Slid
 	return (slide as Record<QuestionType, SlideBody<T>>)[getQuestionType(slide)];
 }
 
-export type GenericFuizConfig<T> = {
-	title: string;
-	slides: GenericSlide<T>[];
-};
-
-export type FuizConfig = GenericFuizConfig<Media | undefined>;
-
-export type GenericIdlessFuizConfig<T> = {
-	title: string;
-	slides: GenericIdlessSlide<T>[];
-};
-
-export type IdlessFullFuizConfig = GenericIdlessFuizConfig<Base64Media | undefined>;
-
-export type IdlessFuizConfig = GenericIdlessFuizConfig<Media | undefined>;
-
-export type IdlessLocalReferenceFuizConfig = GenericIdlessFuizConfig<UrlMedia | undefined>;
-
 export type Creation = {
 	id: number;
 	/** Stable across devices, unlike `id`; this is what reports link back to. */
@@ -522,43 +330,6 @@ export type Creation = {
 	lastEdited: number;
 	slidesCount: number;
 	media?: Media;
-};
-
-export type NameStyle =
-	| {
-			Roman: 2 | 3;
-	  }
-	| {
-			Petname: 2 | 3;
-	  };
-
-export type FuizOptions = {
-	random_names: NameStyle | null;
-	show_answers: boolean;
-	no_leaderboard: boolean;
-	/** Whether a right answer earns the same however long it took. */
-	ignore_speed?: boolean;
-	profanity?: 'Censor' | 'Allow';
-	teams?: {
-		size: number;
-		assign_random: boolean;
-	} | null;
-	/**
-	 * Whether the game moves past host-paced screens on its own, and the
-	 * milliseconds each stays up first. A missing field takes the server's
-	 * default; a null delay leaves that screen waiting for the host.
-	 */
-	auto_advance?: {
-		/** Whether it starts on. The host can switch it during the game. */
-		enabled?: boolean;
-		team_display?: number | null;
-		results?: number | null;
-		leaderboard?: number | null;
-		/** Only info slides without a duration of their own. */
-		info_slide?: number | null;
-	};
-	/** How the game looks, on the host's screen and every player's. */
-	presentation?: Presentation;
 };
 
 export const grades = ['University', 'Secondary-School', 'Primary-School', 'Other'] as const;

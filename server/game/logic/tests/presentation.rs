@@ -5,7 +5,8 @@ mod common;
 use common::SampledTick;
 use fuiz_game::{
     AlarmMessage, Fuiz, SyncMessage, UpdateMessage,
-    game::{Game, IncomingMessage, IncomingUnassignedMessage, Options},
+    game::{Game, IncomingMessage, IncomingUnassignedMessage},
+    options::Options,
     session::Tunnel,
     settings::Settings,
     watcher::Id,

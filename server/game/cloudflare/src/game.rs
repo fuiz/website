@@ -11,21 +11,13 @@ use crate::tick::{SampledTick, SecureRng};
 use fuiz_game::wal::Event;
 use fuiz_game::{
     game,
+    options::GameRequest,
     session::Tunnel,
     watcher::{self},
 };
 use rustc_hash::FxHashSet;
 
 use crate::journal::Journal;
-
-#[derive(Debug, serde::Deserialize, garde::Validate, Serialize)]
-#[garde(context(fuiz_game::settings::Settings))]
-pub struct GameRequest {
-    #[garde(dive)]
-    pub config: fuiz_game::Fuiz,
-    #[garde(dive)]
-    pub options: fuiz_game::game::Options,
-}
 
 struct WebSocketTunnel(WebSocket);
 

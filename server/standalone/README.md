@@ -39,7 +39,7 @@ FUIZ_SETTINGS_FUIZ__MAX_PLAYER_COUNT=500
 FUIZ_SETTINGS_QUESTION__MAX_TIME_LIMIT=300
 ```
 
-The website has its own copy of these in [limits.ts](../../website/src/lib/limits.ts), so keep the two the same.
+The website is built with the ones written in settings.rs, and doesn't hear of a change made this way. To have its editor follow, change them there and run [client/build.sh](../../client/build.sh) before building it.
 
 ## Games
 

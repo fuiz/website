@@ -29,7 +29,7 @@ pub(super) struct PendingAutoAdvance {
     pub(super) delay: Duration,
 }
 
-/// Alarm that advances a host-paced screen once its [`super::AutoAdvance`] delay
+/// Alarm that advances a host-paced screen once its [`crate::options::AutoAdvance`] delay
 /// runs out: a "Next" the game issues to itself.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AutoAdvanceAlarm {

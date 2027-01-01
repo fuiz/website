@@ -13,8 +13,8 @@ use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    game::Profanity,
     names,
+    options::Profanity,
     session::TunnelFinder,
     watcher::{self, Id, Watchers},
 };

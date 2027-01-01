@@ -1,4 +1,5 @@
-//! Writes down for TypeScript what there is to draw and to answer, and what the library says.
+//! Writes down for TypeScript what there is to draw and to answer, what a quiz is and how big it may
+//! get, and what the library says.
 #![cfg(feature = "ts")]
 
 use std::{any::TypeId, collections::BTreeMap, fs};
@@ -8,11 +9,13 @@ use fuiz_client::{
     view::{Answer, PracticeView},
 };
 use fuiz_protocol::library;
+use fuiz_quiz::{
+    options::{GameRequest, MAX_TEAM_SIZE},
+    settings::Settings,
+};
 use ts_rs::{Config, TS, TypeVisitor};
 
-/// These are in `$lib/types` already, as part of a quiz. There a picture can also be one that
-/// hasn't been uploaded, which is how practice shows it on these screens.
-const WEBSITES_OWN: [&str; 3] = ["TextOrMedia", "Media", "Image"];
+const GENERATED: &str = "../website/src/lib/client/generated";
 
 /// A type and every type in it, by name.
 struct Types {
@@ -28,7 +31,7 @@ impl TypeVisitor for Types {
         }
         self.seen.push(TypeId::of::<T>());
         // Those of Rust itself, like a list, have no place to be written to.
-        if T::output_path().is_some() && !WEBSITES_OWN.contains(&T::ident(&self.config).as_str()) {
+        if T::output_path().is_some() {
             let docs = T::docs().unwrap_or_default();
             let text = format!("{docs}export {}\n", T::decl(&self.config));
             let name = T::ident(&self.config);
@@ -52,6 +55,7 @@ fn write_types() {
     types.visit::<HostUpdate>();
     types.visit::<PracticeView>();
     types.visit::<Answer>();
+    types.visit::<GameRequest>();
     types.visit::<library::Listing>();
     types.visit::<library::Page>();
     types.visit::<library::Offers>();
@@ -60,17 +64,32 @@ fn write_types() {
     types.visit::<library::PublishCheck>();
     types.visit::<library::Publishing>();
 
-    let mut text = "// Written by client/build.sh, from client/src/view.rs, shared/protocol and what is used there.\n\
-        import type { FuizOptions, IdlessFuizConfig, Media, TextOrMedia } from '$lib/types';\n"
-        .to_string();
+    let mut text =
+        "// Written by client/build.sh, from client/src/view.rs, shared/quiz, shared/protocol and what is used there.\n"
+            .to_string();
     for one in types.found.values() {
         text.push('\n');
         text.push_str(one);
     }
-    let text = text.replace("Media<string>", "Media");
-    fs::write("../website/src/lib/client/generated/types.ts", text).unwrap();
+    fs::write(format!("{GENERATED}/types.ts"), text).unwrap();
+}
 
+#[test]
+#[ignore = "it writes to the repository. build.sh runs it"]
+fn write_limits() {
+    let settings = serde_json::to_string_pretty(&Settings::default()).unwrap();
+    let text = format!(
+        "// Written by client/build.sh, from shared/quiz/src/settings.rs and options.rs, which say what each is.\n\
+        export const serverLimits = {settings} as const;\n\n\
+        export const MAX_TEAM_SIZE = {MAX_TEAM_SIZE};\n"
+    );
+    fs::write(format!("{GENERATED}/limits.ts"), text).unwrap();
+}
+
+#[test]
+#[ignore = "it writes to the repository. build.sh runs it"]
+fn write_version() {
     let version = env!("CARGO_PKG_VERSION");
     let text = format!("// Written by client/build.sh, from Cargo.toml.\nexport const version = '{version}';\n");
-    fs::write("../website/src/lib/client/generated/version.ts", text).unwrap();
+    fs::write(format!("{GENERATED}/version.ts"), text).unwrap();
 }

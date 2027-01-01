@@ -7,8 +7,9 @@ use super::{clashmap::ClashMap, session::Session, tick::SampledTick};
 
 use fuiz_game::{
     AlarmMessage, Fuiz,
-    game::{self, Game, IncomingMessage, Options},
+    game::{self, Game, IncomingMessage},
     game_id::GameId,
+    options::Options,
     watcher::{self, Id},
 };
 

@@ -3,8 +3,10 @@ use std::time::Duration;
 use garde::Validate;
 
 use super::*;
+use crate::options::{AutoAdvance, Profanity};
 use crate::tick::testing::TestTick;
 use crate::time::test_now;
+use fuiz_protocol::game::Presentation;
 use serde_json;
 
 fn test_settings() -> crate::settings::Settings {
@@ -61,7 +63,7 @@ fn test_team_options_validation() {
 #[test]
 fn test_game_options_serialization() {
     let game_options = Options {
-        random_names: Some(names::NameStyle::default()),
+        random_names: Some(NameStyle::default()),
         show_answers: false,
         no_leaderboard: false,
         ignore_speed: false,
@@ -170,7 +172,7 @@ fn test_game_new_with_teams() {
         assign_random: true,
     };
     let options = Options {
-        random_names: Some(crate::names::NameStyle::default()),
+        random_names: Some(NameStyle::default()),
         show_answers: true,
         no_leaderboard: true,
         ignore_speed: false,
@@ -1199,7 +1201,7 @@ fn test_game_receive_message_nonexistent_watcher() {
 fn test_game_name_assignment_with_random_names() {
     let fuiz = create_test_fuiz();
     let options = Options {
-        random_names: Some(crate::names::NameStyle::default()),
+        random_names: Some(NameStyle::default()),
         ..Default::default()
     };
     let host_id = crate::watcher::Id::new();
@@ -2152,7 +2154,7 @@ fn test_game_receive_message_name_request_locked() {
 fn test_game_receive_message_name_request_with_random_names() {
     let fuiz = create_test_fuiz();
     let options = Options {
-        random_names: Some(crate::names::NameStyle::default()),
+        random_names: Some(NameStyle::default()),
         ..Default::default()
     };
     let host_id = crate::watcher::Id::new();
@@ -2536,7 +2538,7 @@ fn test_game_options_validation() {
     use garde::Validate;
 
     let valid_options = Options {
-        random_names: Some(crate::names::NameStyle::default()),
+        random_names: Some(NameStyle::default()),
         show_answers: true,
         no_leaderboard: false,
         ignore_speed: false,
@@ -2551,7 +2553,7 @@ fn test_game_options_validation() {
     assert!(valid_options.validate_with(&test_settings()).is_ok());
 
     let invalid_options = Options {
-        random_names: Some(crate::names::NameStyle::default()),
+        random_names: Some(NameStyle::default()),
         show_answers: true,
         no_leaderboard: false,
         ignore_speed: false,

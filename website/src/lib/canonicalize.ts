@@ -143,8 +143,8 @@ export function fitLimits<T>(config: GenericIdlessFuizConfig<T>): GenericIdlessF
 			if ('Order' in slide) {
 				const { from, to } = slide.Order.axis_labels;
 				body.axis_labels = {
-					...(from !== undefined && { from: fitText(from, limits.fuiz.order.maxLabelLength) }),
-					...(to !== undefined && { to: fitText(to, limits.fuiz.order.maxLabelLength) })
+					...(from != null && { from: fitText(from, limits.fuiz.order.maxLabelLength) }),
+					...(to != null && { to: fitText(to, limits.fuiz.order.maxLabelLength) })
 				};
 			}
 			if ('Pin' in slide && slide.Pin.correct_area && 'Polygon' in slide.Pin.correct_area) {

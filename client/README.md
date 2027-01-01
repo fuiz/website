@@ -43,4 +43,4 @@ The website has this as WebAssembly, in `website/src/lib/client/generated`. That
 
 This needs Rust from [rustup](https://rustup.rs/). With `--docker` it needs only Docker. Run it again after a change here, to the protocol or to the quiz, or after pulling one.
 
-It also writes the types in [`src/view.rs`](src/view.rs) down in TypeScript, as `types.ts`. When something there changes, `bun run check` in the website finds every screen that has to follow.
+It also writes the types in [`src/view.rs`](src/view.rs) and those of a quiz and a game's options, in [`shared/quiz`](../shared/quiz), down in TypeScript, as `types.ts`, and how big a quiz may get as `limits.ts`. When something there changes, `bun run check` in the website finds every screen that has to follow.

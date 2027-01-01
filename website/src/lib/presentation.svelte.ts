@@ -1,17 +1,6 @@
+import type { Presentation } from './client';
 import { createOptionalContext } from './context';
 import { resolveSymbolSet, type SymbolSet } from './symbols';
-
-/**
- * How a game looks, chosen by the host for every screen in it, as the game
- * server relays it. Each value is a name this client may not know, if the host
- * runs a newer version, and then the default is used.
- *
- * Only for what the screens have to agree on. What suits one viewer, like the
- * dark theme or reduced motion, stays on their device and never comes from here.
- */
-export type Presentation = {
-	symbols?: string | null;
-};
 
 /** The presentation as components use it, with every name looked up. */
 export type Look = {
@@ -20,8 +9,11 @@ export type Look = {
 
 const [getSetLook, setLook] = createOptionalContext<Look>();
 
-/** Sets how everything below looks. Takes a function, so it can change once the game says. */
-export function setPresentation(presentation: () => Presentation | undefined) {
+/**
+ * Sets how everything below looks. Takes a function, so it can change once the game says. A name
+ * this page doesn't know, from a host who runs a newer version, gives the default.
+ */
+export function setPresentation(presentation: () => Presentation<string> | undefined) {
 	const symbols = $derived(resolveSymbolSet(presentation()?.symbols));
 	setLook({
 		get symbols() {

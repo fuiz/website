@@ -14,6 +14,7 @@ pub mod brainstorm;
 pub mod free_text;
 pub mod info_slide;
 pub mod multiple_choice;
+pub mod options;
 pub mod order;
 pub mod pin;
 pub mod poll;
@@ -35,6 +36,7 @@ pub type TextOrMedia = fuiz_protocol::TextOrMedia<String>;
 
 /// A whole quiz.
 #[derive(Debug, Clone, Serialize, Deserialize, Default, Validate)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[garde(context(Settings as ctx))]
 pub struct Fuiz {
     /// What it is called (currently unused in gameplay)
@@ -60,6 +62,7 @@ impl Fuiz {
 
 /// One question, or something between them.
 #[derive(Debug, Serialize, Deserialize, Clone, Validate)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[garde(context(Settings as ctx))]
 pub enum SlideConfig {
     /// A multiple choice question with predefined answer options

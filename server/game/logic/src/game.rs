@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     AlarmMessage, Fuiz,
     leaderboard::{HostSummary, Leaderboard, ScoreMessage},
-    names::{self, Names},
+    names::Names,
     recap::{RecapEntry, SlideRecap},
     session::TunnelFinder,
     slides::multiple_choice,
@@ -29,6 +29,7 @@ use super::{
     watcher::{Id, ValueKind, Watchers},
 };
 use crate::{
+    options::{NameStyle, Options, TeamOptions},
     slides::{
         brainstorm,
         common::Playable,
@@ -44,11 +45,9 @@ mod auto_advance;
 mod connections;
 mod host_reports;
 mod joining;
-mod options;
 
 pub use auto_advance::AutoAdvanceAlarm;
 use auto_advance::PendingAutoAdvance;
-pub use options::{AutoAdvance, Options, Presentation, Profanity, TeamOptions};
 
 /// Represents the current phase or state of the game
 ///
@@ -119,7 +118,7 @@ pub struct Game {
     /// Whether the game is locked to new participants
     locked: bool,
     /// Team formation and management (if teams are enabled)
-    team_manager: Option<TeamManager<names::NameStyle>>,
+    team_manager: Option<TeamManager<NameStyle>>,
     /// Whether auto-advance is on. Starts from the options; the host switches
     /// it from then on, and it holds until they switch it again.
     #[cfg_attr(feature = "serializable", serde(default))]
@@ -345,7 +344,7 @@ impl Game {
     /// # Examples
     ///
     /// ```rust
-    /// use fuiz_game::game::{Game, Options};
+    /// use fuiz_game::{game::Game, options::Options};
     /// use fuiz_game::Fuiz;
     /// use fuiz_game::watcher::Id;
     /// use fuiz_game::settings::Settings;
@@ -693,7 +692,7 @@ impl Game {
     /// Tells a participant how the game looks, ahead of their first screen.
     fn send_presentation<F: TunnelFinder>(&self, watcher: Id, tunnel_finder: F) {
         Watchers::send_state(
-            &SyncMessage::Presentation((&self.options.presentation).into()).into(),
+            &SyncMessage::Presentation(self.options.presentation.as_deref()).into(),
             watcher,
             tunnel_finder,
         );

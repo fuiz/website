@@ -4,7 +4,7 @@ use serde::{Deserialize, Deserializer, Serialize, de::IgnoredAny};
 
 /// Something to look at.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(concrete(S = String)))]
 pub enum Media<S> {
     /// A picture
     Image(Image<S>),
@@ -12,7 +12,7 @@ pub enum Media<S> {
 
 /// Where a picture is.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(concrete(S = String)))]
 pub enum Image<S> {
     /// On the server that keeps the pictures of games
     Corkboard {
@@ -60,7 +60,7 @@ impl Media<String> {
 
 /// Something to pick.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(concrete(S = String)))]
 pub enum TextOrMedia<S> {
     /// A picture
     Media(Media<S>),
