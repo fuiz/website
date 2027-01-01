@@ -6,7 +6,7 @@ This is the code for the website (developed in Svelte). It relies on three other
 - Backend image server: Code is under [`server/corkboard`](../server/corkboard/). It is looked for under `/api/images`, unless `PUBLIC_CORKBOARD_URL` says otherwise.
 - Library server: Code is under [`server/library`](../server/library/). It is looked for under `/api/library`, and the website's own server asks at `LIBRARY_URL` if there is one. It also publishes to the library, keeps what share links lead to, and searches for free pictures.
 
-All have standalone server and Cloudflare Worker implementations. In production, Cloudflare sends what is for them to their Workers, and everything else to the website's. The first two still answer at `api.fuiz.org` and `corkboard.fuiz.org` too, where they used to be.
+All have standalone server and Cloudflare Worker implementations. In production, Cloudflare sends what is for them to their Workers, and everything else to the website's.
 
 ## Self-Hosting
 

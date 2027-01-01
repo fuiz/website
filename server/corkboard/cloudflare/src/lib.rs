@@ -105,8 +105,8 @@ async fn get_full(_req: Request, ctx: RouteContext<()>) -> Result<Response> {
     }))
 }
 
-/// Where this is: at the site's own address, and still at the root of corkboard.fuiz.org.
-const PLACES: [&str; 2] = ["/api/images", ""];
+/// Where this is, at the site's own address.
+const PLACE: &str = "/api/images";
 
 /// Handles incoming fetch events.
 ///
@@ -114,14 +114,11 @@ const PLACES: [&str; 2] = ["/api/images", ""];
 /// Returns a [`worker::Error`] if the request cannot be processed.
 #[event(fetch)]
 pub async fn main(req: Request, env: Env, _ctx: worker::Context) -> Result<Response> {
-    let mut router = Router::new();
-    for place in PLACES {
-        router = router
-            .get(&format!("{place}/hello"), |_, _| Response::ok("Hello World!"))
-            .post_async(&format!("{place}/thumbnail"), thumbnail)
-            .post_async(&format!("{place}/upload"), upload)
-            .get_async(&format!("{place}/get/:media_id"), get_full);
-    }
+    let router = Router::new()
+        .get(&format!("{PLACE}/hello"), |_, _| Response::ok("Hello World!"))
+        .post_async(&format!("{PLACE}/thumbnail"), thumbnail)
+        .post_async(&format!("{PLACE}/upload"), upload)
+        .get_async(&format!("{PLACE}/get/:media_id"), get_full);
 
     router.run(req, env).await?.with_cors(
         &Cors::default()

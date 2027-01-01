@@ -157,21 +157,18 @@ async fn alive(_req: Request, ctx: RouteContext<()>) -> Result<Response> {
     }
 }
 
-/// Where this is: at the site's own address, and still at the root of api.fuiz.org.
-const PLACES: [&str; 2] = ["/api/game", ""];
+/// Where this is, at the site's own address.
+const PLACE: &str = "/api/game";
 
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
-    let mut router = Router::new();
-    for place in PLACES {
-        router = router
-            .get(&format!("{place}/hello"), |_, _| Response::ok("Hello World!"))
-            .post_async(&format!("{place}/add"), add)
-            .options(&format!("{place}/add"), |_, _| Response::ok(""))
-            .get_async(&format!("{place}/watch/:gameid/:watcherid"), watch)
-            .get_async(&format!("{place}/watch/:gameid/"), watch)
-            .get_async(&format!("{place}/alive/:gameid"), alive);
-    }
+    let router = Router::new()
+        .get(&format!("{PLACE}/hello"), |_, _| Response::ok("Hello World!"))
+        .post_async(&format!("{PLACE}/add"), add)
+        .options(&format!("{PLACE}/add"), |_, _| Response::ok(""))
+        .get_async(&format!("{PLACE}/watch/:gameid/:watcherid"), watch)
+        .get_async(&format!("{PLACE}/watch/:gameid/"), watch)
+        .get_async(&format!("{PLACE}/alive/:gameid"), alive);
 
     router.run(req, env).await?.with_cors(
         &Cors::default()
