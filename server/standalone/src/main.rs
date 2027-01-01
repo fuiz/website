@@ -1,5 +1,5 @@
 //! Everything a Fuiz of one's own needs besides the website, as one program: it runs the games,
-//! holds their pictures, keeps the library, and backs up to Google Drive.
+//! holds their pictures, keeps the library, and backs up to Google Drive and OneDrive.
 
 mod backup;
 mod game;

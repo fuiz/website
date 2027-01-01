@@ -3369,6 +3369,7 @@ dependencies = [
  "getrandom 0.4.3",
  "http 1.5.0",
  "http-body",
+ "log",
  "reqwest",
  "serde",
  "serde_json",

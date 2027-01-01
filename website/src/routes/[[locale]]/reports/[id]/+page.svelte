@@ -182,8 +182,7 @@
 				bind:this={deleteDialog}
 				title={m.delete_report()}
 				message={m.delete_report_message()}
-				confirmText={m.delete_confirm()}
-				onConfirm={remove}
+				choices={[{ text: m.delete_confirm(), onchoose: remove }]}
 			/>
 		{/if}
 	{/await}

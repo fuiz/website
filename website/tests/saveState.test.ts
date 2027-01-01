@@ -8,7 +8,7 @@ import {
 	markOf,
 	replaceCreation
 } from '../src/lib/storage';
-import { GoogleDriveSync } from '../src/lib/storage/providers/googleDrive';
+import { CloudBackup } from '../src/lib/storage/cloudBackup';
 import { FakeBackup } from './fakeBackup';
 import { memoryDatabase } from './memoryIndexedDB';
 
@@ -42,8 +42,8 @@ async function saveWith(answer?: number) {
 	spyOn(console, 'error').mockImplementation(() => {});
 	const db: Database = {
 		local: memoryDatabase().database,
-		remote: new GoogleDriveSync(),
-		availableProviders: []
+		remote: new CloudBackup('Google Drive', '/api/gdrive'),
+		backups: []
 	};
 	const { addCreation } = await import('../src/lib/storage');
 	const config: ExportedFuiz['config'] = { title: 'One', slides: [] };

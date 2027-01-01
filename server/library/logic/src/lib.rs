@@ -136,7 +136,7 @@ impl<H: Host> Library<H> {
                 tokens: format!("{site}/oauth/token"),
                 // Nothing less lets it make a copy of the library in their name, and a merge request
                 ask_for: &[("scope", "api")],
-                cookie: "git_tokens_gitlab",
+                cookies: &["git_tokens_gitlab"],
                 same_site: SameSite::Lax,
                 state_cookie: "git_oauth_state",
                 page_cookie: "git_oauth_return",

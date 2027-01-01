@@ -1,6 +1,6 @@
 import { isNotUndefined } from '../util';
 import type { InternalFuizMetadata, InternalReport, LocalDatabase, ReportBody } from '.';
-import type { RemoteSync } from './interface';
+import type { Backup } from './backup';
 import { addReportLocal, getReportLocal, replaceOlderReportLocal } from './local';
 import { inOrder, inTurns } from './turns';
 
@@ -52,10 +52,10 @@ export type SyncEntity<TInternal extends InternalFuizMetadata, TBody> = {
 	addLocal(value: TInternal, database: LocalDatabase): Promise<number>;
 	/** Leaves it alone when it was edited or deleted here since */
 	updateLocal(key: number, value: TInternal, database: LocalDatabase): Promise<void>;
-	getRemote(remote: RemoteSync, uniqueId: string): Promise<TBody | undefined>;
-	createRemote(remote: RemoteSync, uniqueId: string, value: TInternal): Promise<void>;
-	updateRemote(remote: RemoteSync, uniqueId: string, value: TInternal): Promise<void>;
-	deleteRemote(remote: RemoteSync, uniqueId: string): Promise<void>;
+	getRemote(remote: Backup, uniqueId: string): Promise<TBody | undefined>;
+	createRemote(remote: Backup, uniqueId: string, value: TInternal): Promise<void>;
+	updateRemote(remote: Backup, uniqueId: string, value: TInternal): Promise<void>;
+	deleteRemote(remote: Backup, uniqueId: string): Promise<void>;
 	compose(metadata: InternalFuizMetadata, body: TBody): TInternal;
 };
 
@@ -75,7 +75,7 @@ export const reportEntity: SyncEntity<InternalReport, ReportBody> = {
  * only the name can change; for quizzes, see `syncQuizzes`.
  */
 export async function reconcile<TInternal extends InternalFuizMetadata, TBody>(
-	remoteDatabase: RemoteSync,
+	remoteDatabase: Backup,
 	localDatabase: LocalDatabase,
 	onRemote: InternalFuizMetadata[],
 	onLocal: [number, InternalFuizMetadata][],

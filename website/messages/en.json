@@ -265,6 +265,7 @@
 	"log_out_confirm_title": "Log out?",
 	"log_out_confirm_message": "Your local creations will stay on this device, but they'll no longer sync with the cloud.",
 	"backup_to": "Back up to {provider}",
+	"either_backup": "{one} or {other}",
 	"syncing": "Syncing…",
 	"refresh_creations": "Refresh",
 	"choose_teammates": "Choose Your Teammates",

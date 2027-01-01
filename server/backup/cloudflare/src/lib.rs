@@ -6,12 +6,18 @@ use server_common::{Answer, login::Credentials};
 use worker::*;
 
 fn backup(env: &Env) -> Backup {
-    let var = |name| env.var(name).map_or_default(|value| value.to_string());
-    Backup::new(Credentials {
-        id: var("AUTH_GOOGLE_ID"),
-        secret: var("AUTH_GOOGLE_SECRET"),
-        redirect_uri: var("AUTH_GOOGLE_REDIRECT_URI"),
-    })
+    let credentials = |cloud| {
+        let var = |name| {
+            let value = env.var(&format!("AUTH_{cloud}_{name}"));
+            value.map_or_default(|value| value.to_string())
+        };
+        Credentials {
+            id: var("ID"),
+            secret: var("SECRET"),
+            redirect_uri: var("REDIRECT_URI"),
+        }
+    };
+    Backup::new(credentials("GOOGLE"), credentials("ONEDRIVE"))
 }
 
 /// Handles incoming fetch events.

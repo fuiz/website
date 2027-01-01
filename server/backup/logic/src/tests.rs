@@ -12,6 +12,8 @@ use server_common::Body;
 
 use super::*;
 
+mod onedrive;
+
 #[derive(Debug, Clone)]
 struct Stored {
     id: String,
@@ -128,35 +130,62 @@ impl Respond for FakeDrive {
     }
 }
 
-/// The site with Google behind it, which lets in only who has the token `good`.
-struct Site {
-    google: MockServer,
-    drive: FakeDrive,
+/// The site with a cloud behind it, which lets in only who has the token `good`.
+struct Site<Drive> {
+    cloud: MockServer,
+    drive: Drive,
     backup: Backup,
+    place: &'static str,
+    /// What the browser sends with everything
+    cookies: &'static str,
 }
 
-impl Site {
-    async fn new() -> Self {
-        let google = MockServer::start().await;
-        let drive = FakeDrive::default();
-        let good = Mock::given(bearer_token("good"));
-        good.respond_with(drive.clone()).mount(&google).await;
-        let rest = Mock::given(any()).respond_with(ResponseTemplate::new(401));
-        rest.with_priority(9).mount(&google).await;
-        let text = str::to_owned;
-        let mut known = Google::new(Credentials {
-            id: text("me"),
-            secret: text("secret"),
-            redirect_uri: text("https://fuiz.org/api/gdrive/callback"),
-        });
-        known.api = google.uri();
-        known.accounts.tokens = format!("{}/token", google.uri());
-        let backup = Backup { google: Some(known) };
-        Self { google, drive, backup }
+/// What a cloud knows the site by.
+fn credentials() -> Credentials {
+    let text = str::to_owned;
+    Credentials {
+        id: text("me"),
+        secret: text("secret"),
+        redirect_uri: text("https://fuiz.org/back"),
     }
+}
 
+/// A cloud that answers from memory.
+async fn cloud(drive: impl Respond + 'static) -> MockServer {
+    let cloud = MockServer::start().await;
+    let good = Mock::given(bearer_token("good"));
+    good.respond_with(drive).mount(&cloud).await;
+    let rest = Mock::given(any()).respond_with(ResponseTemplate::new(401));
+    rest.with_priority(9).mount(&cloud).await;
+    cloud
+}
+
+impl Site<FakeDrive> {
+    async fn new() -> Self {
+        let drive = FakeDrive::default();
+        let cloud = cloud(drive.clone()).await;
+        let mut known = google::cloud(credentials());
+        known.api = cloud.uri();
+        known.accounts.tokens = format!("{}/token", cloud.uri());
+        Self {
+            cloud,
+            drive,
+            backup: Backup {
+                google: Some(known),
+                onedrive: None,
+            },
+            place: GOOGLE,
+            // As the website wrote it before this was in Rust
+            cookies: "a=b; google=%7B%22access_token%22%3A%22good%22%2C%22expires_in%22%3A3599%2C%22scope%22%3A%22x%22%7D",
+        }
+    }
+}
+
+impl<Drive> Site<Drive> {
     async fn ask_with(&self, cookies: &str, method: &str, path: &str, body: &str) -> Response<Bytes> {
-        let request = http::Request::builder().method(method).uri(format!("{PLACE}/{path}"));
+        let request = http::Request::builder()
+            .method(method)
+            .uri(format!("{}/{path}", self.place));
         let request = request.header("cookie", cookies);
         let answer = self
             .backup
@@ -169,10 +198,7 @@ impl Site {
     }
 
     async fn ask(&self, method: &str, path: &str, body: &str) -> Response<Bytes> {
-        // As the website wrote it before this was in Rust
-        let cookies =
-            "a=b; google=%7B%22access_token%22%3A%22good%22%2C%22expires_in%22%3A3599%2C%22scope%22%3A%22x%22%7D";
-        self.ask_with(cookies, method, path, body).await
+        self.ask_with(self.cookies, method, path, body).await
     }
 
     async fn status(&self, method: &str, path: &str, body: &str) -> u16 {
@@ -353,14 +379,14 @@ async fn what_makes_no_sense_is_turned_away() {
 const OLD: &str = "google=%7B%22access_token%22%3A%22old%22%2C%22refresh_token%22%3A%22r%22%7D";
 
 /// Google answers this to a request for a new token.
-async fn refreshes(site: &Site, answer: ResponseTemplate) {
+async fn refreshes(site: &Site<FakeDrive>, answer: ResponseTemplate) {
     Mock::given(method("POST"))
         .and(path("/token"))
         .and(body_string_contains(
             "client_id=me&client_secret=secret&grant_type=refresh_token&refresh_token=r",
         ))
         .respond_with(answer)
-        .mount(&site.google)
+        .mount(&site.cloud)
         .await;
 }
 
@@ -413,12 +439,17 @@ async fn being_logged_out_is_told_apart_from_google_not_answering() {
 #[tokio::test]
 async fn without_an_account_at_google_there_is_no_backup() {
     let mut site = Site::new().await;
-    site.backup = Backup::new(Credentials {
+    let incomplete = Credentials {
         id: "me".to_owned(),
         ..Credentials::default()
-    });
+    };
+    // One may be there without the other
+    site.backup = Backup::new(incomplete, credentials());
     let status = site.ask_with("", "GET", "status", "").await;
     assert_eq!(status.body(), r#"{"authenticated":false,"available":false}"#);
     assert_eq!(site.status("GET", "login", "").await, 404);
     assert_eq!(site.status("GET", "fuiz", "").await, 404);
+    site.place = ONEDRIVE;
+    let status = site.ask_with("", "GET", "status", "").await;
+    assert_eq!(status.body(), r#"{"authenticated":false,"available":true}"#);
 }

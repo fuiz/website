@@ -10,7 +10,7 @@ import type {
 	LocalDatabase,
 	MediaReferencedFuizConfig
 } from '.';
-import type { RemoteQuiz, RemoteSync } from './interface';
+import type { Backup, RemoteQuiz } from './backup';
 import { rememberKept } from './keptBoth';
 import {
 	addBackedUpLocal,
@@ -68,7 +68,7 @@ function pictures(config: MediaReferencedFuizConfig): { hash: string; alt: strin
  * one saved here may never have arrived there; the backup remembers those that did.
  */
 async function sendImages(
-	remote: RemoteSync,
+	remote: Backup,
 	config: MediaReferencedFuizConfig,
 	atHand: Map<string, Base64Media>,
 	local: LocalDatabase
@@ -82,7 +82,7 @@ async function sendImages(
 }
 
 async function fetchImages(
-	remote: RemoteSync,
+	remote: Backup,
 	config: MediaReferencedFuizConfig,
 	local: LocalDatabase
 ): Promise<void> {
@@ -172,7 +172,7 @@ const EDITOR_MS = 60;
 async function copyOf(
 	aside: InternalFuiz,
 	within: Mark,
-	remote: RemoteSync,
+	remote: Backup,
 	local: LocalDatabase
 ): Promise<{ copy: InternalFuiz; copyOver?: { id: CreationId; mark: Mark } }> {
 	// That other device's copy may not have come down yet
@@ -222,7 +222,7 @@ type Known = {
 async function settle(
 	id: CreationId,
 	uniqueId: string,
-	remote: RemoteSync,
+	remote: Backup,
 	local: LocalDatabase,
 	{ there: known, editing = false, atHand = new Map() }: Known = {}
 ): Promise<void> {
@@ -393,7 +393,7 @@ async function settle(
 export function settleHere(
 	id: CreationId,
 	uniqueId: string,
-	remote: RemoteSync,
+	remote: Backup,
 	local: LocalDatabase,
 	known?: Known
 ): Promise<void> {
@@ -401,7 +401,7 @@ export function settleHere(
 }
 
 /** Deletes a quiz that was deleted here from the backup, unless it was edited elsewhere since. */
-export function deleteThere(uniqueId: string, remote: RemoteSync): Promise<void> {
+export function deleteThere(uniqueId: string, remote: Backup): Promise<void> {
 	return alone(uniqueId, async () => {
 		const deleted = deletedQuizzes.get(uniqueId);
 		if (!deleted) return;
@@ -429,7 +429,7 @@ export function deleteThere(uniqueId: string, remote: RemoteSync): Promise<void>
 }
 
 /** Brings down a quiz that is only in the backup. */
-function bringHere(uniqueId: string, remote: RemoteSync, local: LocalDatabase): Promise<void> {
+function bringHere(uniqueId: string, remote: Backup, local: LocalDatabase): Promise<void> {
 	return alone(uniqueId, async () => {
 		const other = await remote.get(uniqueId);
 		// Or deleted here while this was waiting
@@ -444,7 +444,7 @@ function bringHere(uniqueId: string, remote: RemoteSync, local: LocalDatabase): 
 }
 
 export async function syncQuizzes(
-	remote: RemoteSync,
+	remote: Backup,
 	local: LocalDatabase,
 	onRemote: InternalFuizMetadata[],
 	onLocal: [CreationId, InternalFuizMetadata][]

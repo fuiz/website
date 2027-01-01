@@ -256,6 +256,7 @@
 	"log_out_confirm_title": "Saioa itxi?",
 	"log_out_confirm_message": "Zure tokiko sorkuntzak gailu honetan jarraituko dute, baina ez dira hodeiarekin sinkronizatuko.",
 	"backup_to": "Egin babeskopia: {provider}",
+	"either_backup": "{one} edo {other}",
 	"syncing": "Sinkronizatzen…",
 	"refresh_creations": "Eguneratu",
 	"choose_teammates": "Aukeratu zure taldekideak",

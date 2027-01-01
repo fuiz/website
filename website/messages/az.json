@@ -256,6 +256,7 @@
 	"log_out_confirm_title": "Çıxış edilsin?",
 	"log_out_confirm_message": "Yerli viktorinalarınız bu cihazda qalacaq, lakin daha buludla sinxronlaşmayacaq.",
 	"backup_to": "{provider}-a yedəklə",
+	"either_backup": "{one} yaxud {other}",
 	"syncing": "Sinxronlaşır…",
 	"refresh_creations": "Yenilə",
 	"choose_teammates": "Komanda yoldaşlarınızı seçin",

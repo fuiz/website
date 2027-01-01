@@ -15,6 +15,10 @@ use crate::{Answer, Params, Request, cookies, empty, random};
 /// How long the other site has to answer.
 const PATIENCE: Duration = Duration::from_secs(20);
 
+/// How much of a login goes in one cookie. Browsers take 4096 bytes, with its name and with what
+/// gets longer on the way, such as a quote.
+const COOKIE_LENGTH: usize = 3500;
+
 /// What lets this into someone's account.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Login {
@@ -80,8 +84,8 @@ pub struct Provider {
     pub tokens: String,
     /// What this may do there, and other things to ask for
     pub ask_for: &'static [(&'static str, &'static str)],
-    /// The cookie with the [`Login`]
-    pub cookie: &'static str,
+    /// The cookies with the [`Login`]: as many as it may need, as browsers keep only short ones
+    pub cookies: &'static [&'static str],
     /// Whether it comes along when they arrive from another site. It has to where the page they
     /// come back to asks who they are: they arrive there from logging in
     pub same_site: SameSite,
@@ -96,13 +100,26 @@ pub struct Provider {
 impl Provider {
     /// The login that came with a request, if any.
     pub fn login(&self, headers: &HeaderMap) -> Option<Login> {
-        serde_json::from_str(&cookies::read(headers, self.cookie)?).ok()
+        let parts = self.cookies.iter().filter_map(|cookie| cookies::read(headers, cookie));
+        serde_json::from_str(&parts.collect::<String>()).ok()
     }
 
     /// Writes a login down in their browser, for a year.
     pub fn remember(&self, login: &Login, headers: &mut HeaderMap) {
-        if let Ok(text) = serde_json::to_string(login) {
-            cookies::set(headers, self.cookie, text, Lasts::days(365), self.same_site);
+        let Ok(text) = serde_json::to_string(login) else { return };
+        let mut rest = text.as_str();
+        for cookie in self.cookies {
+            let (part, after) = rest.split_at(rest.floor_char_boundary(COOKIE_LENGTH));
+            rest = after;
+            if part.is_empty() {
+                // A longer one may have left something in it
+                cookies::forget(headers, cookie);
+            } else {
+                cookies::set(headers, cookie, part.to_owned(), Lasts::days(365), self.same_site);
+            }
+        }
+        if !rest.is_empty() {
+            log::error!("a login of {} bytes is too long for its cookies", text.len());
         }
     }
 
@@ -162,7 +179,9 @@ impl Provider {
     /// Logs them out, and sends them to the page in `?return=`.
     pub fn end(&self, request: &Request) -> Answer {
         let mut answer = redirect(&page_to_return_to(request));
-        cookies::forget(answer.headers_mut(), self.cookie);
+        for cookie in self.cookies {
+            cookies::forget(answer.headers_mut(), cookie);
+        }
         answer
     }
 
@@ -257,7 +276,7 @@ mod tests {
             authorize: text("https://other.example/login"),
             tokens: server.uri(),
             ask_for: &[("scope", "all of it")],
-            cookie: "login",
+            cookies: &["login", "login_2"],
             same_site: SameSite::Strict,
             state_cookie: "state",
             page_cookie: "page",
@@ -332,7 +351,7 @@ mod tests {
 
         let done = back(&format!("code=c%2F1&state={state}"), &kept).await.unwrap();
         assert_eq!(location(&done), "/de/create?a=1");
-        let cookie = cookies(&done).pop().unwrap();
+        let cookie = cookies(&done)[2];
         assert!(cookie.ends_with("; HttpOnly; SameSite=Strict; Secure; Path=/; Max-Age=31536000"));
         let login = provider.login(request("/", cookie.split(';').next().unwrap()).headers());
         assert_eq!(login.unwrap().access_token, "a\"b");
@@ -340,6 +359,29 @@ mod tests {
         let end = provider.end(&request("/logout?return=//evil.example", ""));
         assert_eq!(location(&end), "/");
         assert!(cookies(&end)[0].starts_with("login=; ") && cookies(&end)[0].contains("Max-Age=0"));
+    }
+
+    #[tokio::test]
+    async fn a_login_that_is_too_long_for_one_cookie_takes_more() {
+        let (_server, provider) = provider().await;
+        let login = |length| Login {
+            access_token: "a".repeat(length),
+            refresh_token: None,
+        };
+        let remember = |login| {
+            let mut answer = empty(StatusCode::OK);
+            provider.remember(&login, answer.headers_mut());
+            cookies(&answer).into_iter().map(str::to_owned).collect::<Vec<_>>()
+        };
+        let long = remember(login(5000));
+        assert!(long.iter().all(|cookie| cookie.len() < 4096));
+        let sent = kept(&long.iter().map(String::as_str).collect::<Vec<_>>());
+        assert_eq!(provider.login(request("/", &sent).headers()), Some(login(5000)));
+        // Nothing is left of it after a shorter one
+        let short = remember(login(50));
+        assert!(short[1].starts_with("login_2=; ") && short[1].contains("Max-Age=0"));
+        let sent = kept(&short.iter().map(String::as_str).collect::<Vec<_>>());
+        assert_eq!(provider.login(request("/", &sent).headers()), Some(login(50)));
     }
 
     #[tokio::test]

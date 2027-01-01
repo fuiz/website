@@ -13,7 +13,7 @@ import {
 	takeKept,
 	updateCreation
 } from '../src/lib/storage';
-import { GoogleDriveSync } from '../src/lib/storage/providers/googleDrive';
+import { CloudBackup } from '../src/lib/storage/cloudBackup';
 import { deletedQuizzes } from '../src/lib/storage/quizSync';
 import { deletedHere } from '../src/lib/storage/utils';
 import { FakeBackup } from './fakeBackup';
@@ -30,14 +30,14 @@ class Device {
 	memory = memoryDatabase();
 	/** How far off its clock is */
 	clock = 0;
-	private remote = new GoogleDriveSync();
+	private remote = new CloudBackup('Google Drive', '/api/gdrive');
 	online = false;
 
 	get db(): Database {
 		return {
 			local: this.memory.database,
 			remote: this.online ? this.remote : undefined,
-			availableProviders: []
+			backups: []
 		};
 	}
 
@@ -89,7 +89,7 @@ class Device {
 
 	/** Opens the create page: a new page, which remembers nothing of earlier ones. */
 	async sync() {
-		await syncRemote({ ...this.db, remote: new GoogleDriveSync() });
+		await syncRemote({ ...this.db, remote: new CloudBackup('Google Drive', '/api/gdrive') });
 	}
 
 	async titles() {

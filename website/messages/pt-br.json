@@ -265,6 +265,7 @@
 	"log_out_confirm_title": "Sair da conta?",
 	"log_out_confirm_message": "Os quizzes que você criou vão continuar neste dispositivo, mas não serão mais sincronizados com a nuvem.",
 	"backup_to": "Fazer backup no {provider}",
+	"either_backup": "{one} ou {other}",
 	"syncing": "Sincronizando…",
 	"refresh_creations": "Atualizar",
 	"choose_teammates": "Escolha seus colegas de equipe",

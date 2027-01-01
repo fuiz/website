@@ -31,9 +31,12 @@
 	} = $props();
 
 	let backup = $derived(db?.remote);
-	let provider = $derived(
-		db?.availableProviders.find(({ provider }) => !backup || provider.name === backup.name)
-			?.provider
+	let backups = $derived(db?.backups ?? []);
+	/** Such as "Google Drive or OneDrive" */
+	let anyOf = $derived(
+		backups.length > 1
+			? m.either_backup({ one: backups[0].displayName, other: backups[1].displayName })
+			: (backups[0]?.displayName ?? '')
 	);
 
 	const here = () => window.location.pathname + window.location.search;
@@ -76,7 +79,7 @@
 		{#if syncFailed}
 			<div class="action">
 				{#if signedOut}
-					<QuietButton onclick={() => provider?.login(here())}>{m.log_in_again()}</QuietButton>
+					<QuietButton onclick={() => backup?.login(here())}>{m.log_in_again()}</QuietButton>
 				{:else}
 					<QuietButton onclick={onsync}>{m.retry()}</QuietButton>
 				{/if}
@@ -102,32 +105,31 @@
 				</span>
 			{/if}
 		</p>
-		{#if provider}
+		{#if backups.length}
 			<div class="action">
 				<QuietButton onclick={() => explanation?.open()}>
 					<CloudUp height="1.2em" width="1.2em" aria-hidden="true" />
-					{m.backup_to({ provider: provider.displayName })}
+					{m.backup_to({ provider: anyOf })}
 				</QuietButton>
 			</div>
 		{/if}
 	{/if}
 </div>
 
-{#if provider}
-	<ConfirmationDialog
-		bind:this={explanation}
-		title={m.backup_to({ provider: provider.displayName })}
-		message={m.backup_detail({ provider: provider.displayName })}
-		confirmText={m.continue_to({ name: provider.displayName })}
-		onConfirm={() => provider?.login(here())}
-	/>
-{/if}
+<ConfirmationDialog
+	bind:this={explanation}
+	title={m.backup_to({ provider: anyOf })}
+	message={m.backup_detail({ provider: anyOf })}
+	choices={backups.map((one) => ({
+		text: backups.length > 1 ? one.displayName : m.continue_to({ name: one.displayName }),
+		onchoose: () => one.login(here())
+	}))}
+/>
 <ConfirmationDialog
 	bind:this={logoutDialog}
 	title={m.log_out_confirm_title()}
 	message={m.log_out_confirm_message()}
-	confirmText={m.log_out()}
-	onConfirm={() => backup?.logout(here())}
+	choices={[{ text: m.log_out(), onchoose: () => backup?.logout(here()) }]}
 />
 
 <style>

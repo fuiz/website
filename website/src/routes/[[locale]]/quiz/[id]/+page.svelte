@@ -260,8 +260,7 @@
 		bind:this={deleteDialog}
 		title={m.delete_forever()}
 		message={m.delete_quiz_message({ title: isolate(pageTitle) })}
-		confirmText={m.delete_confirm()}
-		onConfirm={remove}
+		choices={[{ text: m.delete_confirm(), onchoose: remove }]}
 	/>
 {/if}
 

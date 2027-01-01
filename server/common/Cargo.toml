@@ -15,6 +15,7 @@ futures-util = { version = "0.3", default-features = false, features = ["alloc"]
 getrandom = "0.4.1" # What someone comes back from a login with, which must not be guessable
 http = "1.4"
 http-body = "1"
+log = "0.4"
 # Asks other sites, the same way on a computer and on Cloudflare
 reqwest = { version = "0.13", default-features = false, features = ["form", "json", "query", "rustls"] }
 serde = { version = "1.0", features = ["derive"] }

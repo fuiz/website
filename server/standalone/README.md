@@ -1,6 +1,6 @@
 # Fuiz Server
 
-Runs games, holds their pictures, looks things up in the library and backs up to Google Drive: all that Fuiz needs besides the [website](../../website/). [fuiz/self-hosted](https://gitlab.com/fuiz/self-hosted) runs the two together. The Docker image is `registry.gitlab.com/fuiz/fuiz/fuiz-server`.
+Runs games, holds their pictures, looks things up in the library and backs up to people's own clouds: all that Fuiz needs besides the [website](../../website/). [fuiz/self-hosted](https://gitlab.com/fuiz/self-hosted) runs the two together. The Docker image is `registry.gitlab.com/fuiz/fuiz/fuiz-server`.
 
 ## Running
 
@@ -31,6 +31,7 @@ They are environment variables:
 | `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `AI_MODEL` | | A model to find keywords for what is published, at anything that works like OpenAI. `AI_MODEL` is `gpt-4o-mini` unless set |
 | `OPENVERSE_CLIENT_ID`, `OPENVERSE_CLIENT_SECRET` | | An [account at Openverse](https://api.openverse.org/v1/#tag/auth), to search for free pictures |
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `AUTH_GOOGLE_REDIRECT_URI` | | What Google knows this by, for [backups](#backup) |
+| `AUTH_ONEDRIVE_ID`, `AUTH_ONEDRIVE_SECRET`, `AUTH_ONEDRIVE_REDIRECT_URI` | | The same for Microsoft |
 
 The limits in [settings.rs](../../shared/quiz/src/settings.rs) can be changed with `FUIZ_SETTINGS_`, using `__` between levels:
 
@@ -95,14 +96,18 @@ People log in to publish at `/api/git/login` and come back to the page in `retur
 
 ## Backup
 
-People can keep a copy of their quizzes and reports in their own Google Drive. For that, make an OAuth client for a web application in the [Google Cloud console](https://console.cloud.google.com/auth/clients), in a project with the Drive API, and set the three `AUTH_GOOGLE_` variables above. `AUTH_GOOGLE_REDIRECT_URI` is `https://<your domain>/api/gdrive/callback`, and Google has to be told the same.
+People can keep a copy of their quizzes and reports in their own Google Drive or OneDrive. Each is offered once its three variables above are set.
 
-These are under `/api/gdrive`. Nothing is kept here: the login is in a cookie.
+For Google Drive, make an OAuth client for a web application in the [Google Cloud console](https://console.cloud.google.com/auth/clients), in a project with the Drive API. `AUTH_GOOGLE_REDIRECT_URI` is `https://<your domain>/api/gdrive/callback`, and Google has to be told the same.
+
+For OneDrive, register an app in [Microsoft Entra](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade) for accounts of any organisation and personal ones, with a client secret and the delegated permission `Files.ReadWrite.AppFolder`. `AUTH_ONEDRIVE_REDIRECT_URI` is `https://<your domain>/api/onedrive/callback`, which goes there as a redirect URI for the web.
+
+These are under `/api/gdrive` and under `/api/onedrive`. Nothing is kept here: the login is in a cookie.
 
 | Request                                | What it does                                                                     |
 | -------------------------------------- | -------------------------------------------------------------------------------- |
 | `GET /status`                          | Whether there are backups here, and whether they are logged in                   |
-| `GET /login`, `/callback`, `/logout`   | Go to Google and come back to the page in `return`                               |
+| `GET /login`, `/callback`, `/logout`   | Go to log in and come back to the page in `return`                               |
 | `GET /fuiz`, `/reports`                | Which quizzes or reports there are, and which version of each                    |
 | `GET`, `POST`, `PUT`, `DELETE /fuiz/{id}` or `/reports/{id}` | One of them. With `replaces`, only if it is still that version |
 | `HEAD`, `GET`, `POST /images/{hash}`   | A picture in them                                                                |

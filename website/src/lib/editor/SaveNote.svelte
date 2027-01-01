@@ -82,9 +82,7 @@
 	let isWrong = $derived(now === 'unsaved' || now === 'notBackedUp' || now === 'signedOut');
 
 	function logIn() {
-		db.availableProviders
-			.find(({ provider }) => provider.name === db.remote?.name)
-			?.provider.login(window.location.pathname + window.location.search);
+		db.remote?.login(window.location.pathname + window.location.search);
 	}
 </script>
 

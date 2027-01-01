@@ -265,6 +265,7 @@
 	"log_out_confirm_title": "¿Cerrar sesión?",
 	"log_out_confirm_message": "Tus creaciones locales seguirán en este dispositivo, pero ya no se sincronizarán con la nube.",
 	"backup_to": "Respaldar en {provider}",
+	"either_backup": "{one} u {other}",
 	"syncing": "Sincronizando…",
 	"refresh_creations": "Actualizar",
 	"choose_teammates": "Elige a tus compañeros de equipo",

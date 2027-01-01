@@ -9,7 +9,7 @@ import {
 	syncRemote,
 	updateCreation
 } from '../src/lib/storage';
-import { GoogleDriveSync } from '../src/lib/storage/providers/googleDrive';
+import { CloudBackup } from '../src/lib/storage/cloudBackup';
 import { deletedQuizzes } from '../src/lib/storage/quizSync';
 import { deletedHere } from '../src/lib/storage/utils';
 import { FakeBackup } from './fakeBackup';
@@ -24,7 +24,11 @@ beforeEach(() => {
 	drive.install();
 	spyOn(console, 'error').mockImplementation(() => {});
 	memory = memoryDatabase();
-	db = { local: memory.database, remote: new GoogleDriveSync(), availableProviders: [] };
+	db = {
+		local: memory.database,
+		remote: new CloudBackup('Google Drive', '/api/gdrive'),
+		backups: []
+	};
 });
 
 afterEach(() => {
@@ -133,7 +137,11 @@ describe('syncing', () => {
 		await addCreation(quiz('b', 'B'), db);
 		await settle();
 		// As Safari does after a while without a visit: all at once, and nothing says so
-		db = { ...db, local: memoryDatabase().database, remote: new GoogleDriveSync() };
+		db = {
+			...db,
+			local: memoryDatabase().database,
+			remote: new CloudBackup('Google Drive', '/api/gdrive')
+		};
 		await syncRemote(db);
 		expect(await titles()).toEqual(['A', 'B']);
 		expect(backedUp().sort()).toEqual(['a', 'b']);

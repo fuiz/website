@@ -267,6 +267,7 @@
 	"log_out_confirm_title": "Wylogować?",
 	"log_out_confirm_message": "Twoje lokalne quizy pozostaną na tym urządzeniu, ale nie będą już synchronizowane z chmurą.",
 	"backup_to": "Utwórz kopię na {provider}",
+	"either_backup": "{one} lub {other}",
 	"syncing": "Synchronizowanie…",
 	"refresh_creations": "Odśwież",
 	"choose_teammates": "Wybierz swoich współgraczy",

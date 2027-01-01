@@ -274,6 +274,7 @@
 	"log_out_confirm_title": "Disconnettersi?",
 	"log_out_confirm_message": "Le tue creazioni locali resteranno su questo dispositivo, ma non saranno più sincronizzate con il cloud.",
 	"backup_to": "Fai il backup su {provider}",
+	"either_backup": "{one} o {other}",
 	"syncing": "Sincronizzazione…",
 	"refresh_creations": "Aggiorna",
 	"choose_teammates": "Scegli i tuoi compagni di squadra",

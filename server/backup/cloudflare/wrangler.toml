@@ -3,13 +3,19 @@ main = "build/worker/shim.mjs"
 compatibility_date = "2026-06-07"
 workers_dev = false
 preview_urls = false
-routes = [{ pattern = "fuiz.org/api/gdrive/*", zone_name = "fuiz.org" }]
+routes = [
+  { pattern = "fuiz.org/api/gdrive/*", zone_name = "fuiz.org" },
+  { pattern = "fuiz.org/api/onedrive/*", zone_name = "fuiz.org" },
+]
 
-# The ID only says which site is asking, and anyone who logs in sees it in the link.
-# AUTH_GOOGLE_SECRET goes with it. That is a secret, which .gitlab-ci.yml sets
+# The IDs only say which site is asking, and anyone who logs in sees them in the link.
+# AUTH_GOOGLE_SECRET and AUTH_ONEDRIVE_SECRET go with them. Those are secrets, which .gitlab-ci.yml
+# sets. A backup that lacks any of its three isn't offered
 [vars]
 AUTH_GOOGLE_ID = "130098521103-4nahk6elfefffkkhujlf4hdv73rb7fku.apps.googleusercontent.com"
 AUTH_GOOGLE_REDIRECT_URI = "https://fuiz.org/api/gdrive/callback"
+AUTH_ONEDRIVE_ID = ""
+AUTH_ONEDRIVE_REDIRECT_URI = "https://fuiz.org/api/onedrive/callback"
 
 [build]
 command = "worker-build --release"

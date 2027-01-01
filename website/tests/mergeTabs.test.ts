@@ -234,7 +234,7 @@ describe('saving over a version that is no longer the one there', () => {
 	});
 
 	it('stores nothing, unless the version there is the one it was made from', async () => {
-		const db: Database = { local: memoryDatabase().database, availableProviders: [] };
+		const db: Database = { local: memoryDatabase().database, backups: [] };
 		const id = await addCreation(fuiz('First', 0), db);
 		const [mine, theirs] = [fuiz('Mine', 1), { ...fuiz('Theirs', 1), lastEdited: 9 }];
 		const first = markOf(fuiz('First', 0));

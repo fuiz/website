@@ -1,27 +1,32 @@
-//! Keeps a copy of someone's quizzes and reports in their own Google Drive, in a folder there that
-//! only this site can see. Nothing of it stays on the server: what lets it into the Drive is in a
+//! Keeps a copy of someone's quizzes and reports in their own Google Drive or OneDrive, in a folder
+//! there that is for this site. Nothing of it stays on the server: what lets it in there is in a
 //! cookie that comes with each request.
 //!
 //! This is what the backup does wherever it runs. The server around it passes on every request to
-//! `/api/gdrive`, and sends back the answer.
+//! one of the [`PLACES`], and sends back the answer.
 
-mod drive;
+mod account;
 mod files;
+mod google;
+mod onedrive;
 
-use drive::Google;
-use files::{Kind, Upload};
+use account::{Account, Cloud};
+use files::{Kind, Storage, Upload};
 use http::{HeaderValue, Method, StatusCode, header};
 use percent_encoding::percent_decode_str;
 use serde_json::json;
 use server_common::{
     Answer, Params, Request, json,
-    login::{self, Credentials, Login},
+    login::{self, Credentials},
     refusal,
 };
 use thiserror::Error;
 
+const GOOGLE: &str = "/api/gdrive";
+const ONEDRIVE: &str = "/api/onedrive";
+
 /// Where this is on the site.
-pub const PLACE: &str = "/api/gdrive";
+pub const PLACES: [&str; 2] = [GOOGLE, ONEDRIVE];
 
 /// Why something couldn't be done.
 #[derive(Debug, Error)]
@@ -29,7 +34,7 @@ enum Error {
     #[error("{0}")]
     BadRequest(&'static str),
     /// Logging in again helps, and nothing else does
-    #[error("not logged in to Google")]
+    #[error("not logged in")]
     LoggedOut,
     #[error("{0}")]
     Login(#[from] login::Error),
@@ -42,7 +47,10 @@ enum Error {
     Changed,
     #[error("kept changing while it was read")]
     KeptChanging,
-    #[error("Google can't be reached: {0}")]
+    /// Someone changed the file themselves
+    #[error("what is in the file makes no sense")]
+    Damaged,
+    #[error("the files can't be reached: {0}")]
     Unreachable(reqwest::Error),
 }
 
@@ -63,36 +71,42 @@ impl Error {
             Self::AlreadyThere => StatusCode::CONFLICT,
             Self::Changed => StatusCode::PRECONDITION_FAILED,
             Self::KeptChanging => StatusCode::SERVICE_UNAVAILABLE,
-            Self::Unreachable(_) => StatusCode::BAD_GATEWAY,
+            Self::Damaged | Self::Unreachable(_) => StatusCode::BAD_GATEWAY,
         }
     }
 }
 
 fn refuse(error: &Error, request: &Request) -> Answer {
     if let Error::Unreachable(_) | Error::Login(login::Error::Unreachable(_)) = error {
-        log::error!("{} {PLACE}: {error}", request.method());
+        log::error!("{} {}: {error}", request.method(), place(request));
     }
     refusal(error.status(), error)
 }
 
-/// Backs up to Google Drive, in the name of a site that Google knows.
+/// Backs up to people's own clouds, in the name of a site that those know.
 #[derive(Debug, Clone)]
 pub struct Backup {
-    google: Option<Google>,
+    google: Option<Cloud>,
+    onedrive: Option<Cloud>,
 }
 
 impl Backup {
-    /// With what Google knows this site by. Without all of that there is no backup.
-    pub fn new(credentials: Credentials) -> Self {
+    /// With what each cloud knows this site by. Without all of that it isn't offered.
+    pub fn new(google: Credentials, onedrive: Credentials) -> Self {
         Self {
-            google: credentials.are_complete().then(|| Google::new(credentials)),
+            google: google.are_complete().then(|| google::cloud(google)),
+            onedrive: onedrive.are_complete().then(|| onedrive::cloud(onedrive)),
         }
     }
 
-    /// Answers a request to somewhere in [`PLACE`].
+    /// Answers a request to somewhere in one of the [`PLACES`].
     pub async fn answer(&self, request: &Request) -> Answer {
-        let answer = match &self.google {
-            Some(google) => route(google, request).await,
+        let cloud = match place(request) {
+            ONEDRIVE => &self.onedrive,
+            _ => &self.google,
+        };
+        let answer = match cloud {
+            Some(cloud) => route(cloud, request).await,
             None if within(request) == "status" => Ok(status(false, false)),
             None => Err(Error::NotFound),
         };
@@ -105,10 +119,18 @@ impl Backup {
     }
 }
 
-/// The part of the address after [`PLACE`].
-fn within(request: &Request) -> &str {
+/// Which of the [`PLACES`] this is for.
+fn place(request: &Request) -> &'static str {
     let path = request.uri().path();
-    path.strip_prefix(PLACE).unwrap_or(path).trim_matches('/')
+    PLACES
+        .into_iter()
+        .find(|place| path.starts_with(place))
+        .unwrap_or_default()
+}
+
+/// The part of the address after that.
+fn within(request: &Request) -> &str {
+    request.uri().path()[place(request).len()..].trim_matches('/')
 }
 
 /// Whether there is a backup here, and whether they are logged in to it.
@@ -116,8 +138,8 @@ fn status(available: bool, authenticated: bool) -> Answer {
     json(&json!({ "authenticated": authenticated, "available": available }))
 }
 
-async fn route(google: &Google, request: &Request) -> Result<Answer, Error> {
-    let accounts = &google.accounts;
+async fn route(cloud: &Cloud, request: &Request) -> Result<Answer, Error> {
+    let accounts = &cloud.accounts;
     let login = accounts.login(request.headers());
     match (request.method(), within(request)) {
         (&Method::GET, "status") => return Ok(status(true, login.is_some())),
@@ -130,16 +152,23 @@ async fn route(google: &Google, request: &Request) -> Result<Answer, Error> {
 
     let before = login.ok_or(Error::LoggedOut)?;
     let mut login = before.clone();
-    let files = files(google, &mut login, request).await;
+    let account = Account {
+        cloud,
+        login: &mut login,
+    };
+    let files = match place(request) {
+        ONEDRIVE => files(&mut onedrive::Drive(account), request).await,
+        _ => files(&mut google::Drive(account), request).await,
+    };
     let mut answer = files.unwrap_or_else(|error| refuse(&error, request));
-    // Google may have given a new one on the way, whatever came of what it was for
+    // There may be a new one on the way, whatever came of what it was for
     if login != before {
         accounts.remember(&login, answer.headers_mut());
     }
     Ok(answer)
 }
 
-async fn files(google: &Google, login: &mut Login, request: &Request) -> Result<Answer, Error> {
+async fn files(storage: &mut impl Storage, request: &Request) -> Result<Answer, Error> {
     let (kind, name) = match within(request).split_once('/') {
         Some((kind, name)) => (kind, Some(name)),
         None => (within(request), None),
@@ -150,26 +179,25 @@ async fn files(google: &Google, login: &mut Login, request: &Request) -> Result<
         "images" => Kind::Picture,
         _ => return Err(Error::NotFound),
     };
-    let name = name.map(|name| percent_decode_str(name).decode_utf8_lossy().into_owned());
-    let mut drive = google.drive(login);
     let Some(name) = name else {
         return match (request.method(), kind) {
-            (&Method::GET, Kind::Quiz | Kind::Report) => files::list(&mut drive, kind).await,
+            (&Method::GET, Kind::Quiz | Kind::Report) => files::list(storage, kind).await,
             _ => Err(Error::NotFound),
         };
     };
+    let name = &percent_decode_str(name).decode_utf8_lossy();
 
     let asked = Params::new(request.uri().query().unwrap_or_default());
     let replaces = asked.get("replaces");
     let body = request.body();
     match *request.method() {
-        Method::GET => files::read(&mut drive, kind, &name).await,
-        Method::HEAD => files::exists(&mut drive, kind, &name).await,
-        Method::POST => files::create(&mut drive, &name, Upload::new(kind, body)?).await,
+        Method::GET => files::read(storage, kind, name).await,
+        Method::HEAD => files::exists(storage, kind, name).await,
+        Method::POST => files::create(storage, name, &Upload::new(kind, body)?).await,
         Method::PUT if kind != Kind::Picture => {
-            files::replace(&mut drive, &name, Upload::new(kind, body)?, replaces).await
+            files::replace(storage, name, &Upload::new(kind, body)?, replaces).await
         }
-        Method::DELETE if kind != Kind::Picture => files::delete(&mut drive, kind, &name, replaces).await,
+        Method::DELETE if kind != Kind::Picture => files::delete(storage, kind, name, replaces).await,
         _ => Err(Error::NotFound),
     }
 }

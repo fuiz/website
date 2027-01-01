@@ -1,6 +1,6 @@
-//! Backs up to Google Drive, if this has an account for that.
+//! Backs up to Google Drive and OneDrive, if those know this.
 
-use ::backup::{Backup, PLACE};
+use ::backup::{Backup, PLACES};
 use actix_web::{
     HttpRequest, HttpResponse,
     web::{self, Bytes, Data, PayloadConfig, ServiceConfig},
@@ -13,21 +13,26 @@ use crate::pass_on;
 const MAX_SIZE: usize = 40 << 20;
 
 pub fn from_env() -> Backup {
-    let var = |name| std::env::var(name).unwrap_or_default();
-    Backup::new(Credentials {
-        id: var("AUTH_GOOGLE_ID"),
-        secret: var("AUTH_GOOGLE_SECRET"),
-        redirect_uri: var("AUTH_GOOGLE_REDIRECT_URI"),
-    })
+    let credentials = |cloud| {
+        let var = |name| std::env::var(format!("AUTH_{cloud}_{name}")).unwrap_or_default();
+        Credentials {
+            id: var("ID"),
+            secret: var("SECRET"),
+            redirect_uri: var("REDIRECT_URI"),
+        }
+    };
+    Backup::new(credentials("GOOGLE"), credentials("ONEDRIVE"))
 }
 
 /// What this answers to.
 pub fn routes(config: &mut ServiceConfig) {
-    config.service(
-        web::scope(PLACE)
-            .app_data(PayloadConfig::new(MAX_SIZE))
-            .default_service(web::to(answer)),
-    );
+    for place in PLACES {
+        config.service(
+            web::scope(place)
+                .app_data(PayloadConfig::new(MAX_SIZE))
+                .default_service(web::to(answer)),
+        );
+    }
 }
 
 async fn answer(backup: Data<Backup>, request: HttpRequest, body: Bytes) -> actix_web::Result<HttpResponse> {
@@ -47,11 +52,12 @@ mod tests {
     #[actix_web::test]
     async fn requests_and_answers_are_passed_on() {
         let text = str::to_owned;
-        let backup = Backup::new(Credentials {
+        let google = Credentials {
             id: text("me"),
             secret: text("secret"),
             redirect_uri: text("https://a.org/api/gdrive/callback"),
-        });
+        };
+        let backup = Backup::new(google, Credentials::default());
         let app = init_service(App::new().app_data(Data::new(backup)).configure(routes)).await;
 
         let status = TestRequest::get().uri("/api/gdrive/status");
@@ -65,6 +71,10 @@ mod tests {
         let login = call_service(&app, login).await;
         assert_eq!(login.status(), 302);
         assert_eq!(login.headers().get_all("set-cookie").count(), 2);
+
+        let other = TestRequest::get().uri("/api/onedrive/status").to_request();
+        let other = read_body(call_service(&app, other).await).await;
+        assert_eq!(other, r#"{"authenticated":false,"available":false}"#);
 
         // Large enough for a picture
         let picture = TestRequest::post().uri("/api/gdrive/images/a");

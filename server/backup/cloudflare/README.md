@@ -1,6 +1,6 @@
 # Backup Cloudflare
 
-Backs up what people make on fuiz.org to their own Google Drive, as a Worker. It keeps nothing.
+Backs up what people make on fuiz.org to their own Google Drive or OneDrive, as a Worker. It keeps nothing.
 
 ## Development
 

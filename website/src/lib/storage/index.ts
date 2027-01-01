@@ -13,7 +13,9 @@ import {
 	mapIdlessSlidesMediaSync
 } from '../types';
 import { toSorted } from '../util';
-import { BackupSignedOut } from './interface';
+import type { Backup } from './backup';
+import { BackupSignedOut } from './backup';
+import { googleDrive, oneDrive } from './cloudBackup';
 import { rememberKept } from './keptBoth';
 import {
 	addCreationLocal,
@@ -32,11 +34,10 @@ import {
 	updateReportLocal
 } from './local';
 import { asCopy, deleteThere, rememberDeleted, settleHere } from './quizSync';
-import { type RemoteSync, type RemoteSyncProvider, retrieveRemoteSync } from './remoteStorage';
 import { deletedHere, sending } from './utils';
 import type { Mark } from './versions';
 
-export { BackupSignedOut } from './interface';
+export { BackupSignedOut } from './backup';
 export { takeKept } from './keptBoth';
 export type { EditorMessage } from './local';
 export { type Mark, markOf } from './versions';
@@ -85,8 +86,10 @@ export type InternalReport = ReportBody & InternalFuizMetadata;
 
 export type Database = {
 	local: LocalDatabase;
-	remote?: RemoteSync;
-	availableProviders: Array<{ provider: RemoteSyncProvider; authenticated: boolean }>;
+	/** The one they are logged in to, if any */
+	remote?: Backup;
+	/** All they could log in to */
+	backups: Backup[];
 };
 
 /** What the backup goes by, which has to be saved again with the quiz it came with */
@@ -216,7 +219,7 @@ export type BackupOutcome = 'done' | 'failed' | 'signedOut';
  */
 function backUp(
 	{ remote }: Database,
-	send: (remote: RemoteSync) => Promise<void>
+	send: (remote: Backup) => Promise<void>
 ): Promise<BackupOutcome> | undefined {
 	return (
 		remote &&
@@ -234,7 +237,7 @@ function backUp(
 function backUpReport(
 	uniqueId: string,
 	database: Database,
-	send: (remote: RemoteSync) => Promise<void>
+	send: (remote: Backup) => Promise<void>
 ): void {
 	void backUp(database, (remote) => sending(uniqueId, () => send(remote)));
 }
@@ -301,29 +304,19 @@ async function collectFuiz(fuiz: InternalFuiz, database: LocalDatabase): Promise
 
 /** Just what is on this device, without asking the network whether there is a backup. */
 export async function loadLocalOnly(): Promise<Database> {
-	return { local: await loadLocalDatabase(), availableProviders: [] };
+	return { local: await loadLocalDatabase(), backups: [] };
 }
 
 export async function loadDatabase(): Promise<Database> {
 	const local = await loadLocalDatabase();
 
-	let remote: RemoteSync | undefined = undefined;
-	let availableProviders: Array<{ provider: RemoteSyncProvider; authenticated: boolean }> = [];
-
-	try {
-		availableProviders = await retrieveRemoteSync();
-		const authenticatedProvider = availableProviders.find((p) => p.authenticated);
-		if (authenticatedProvider) {
-			remote = new authenticatedProvider.provider();
-		}
-	} catch {
-		// No remote sync if auth check fails
-	}
-
+	const found = await Promise.all(
+		[googleDrive, oneDrive].map(async (backup) => ({ backup, ...(await backup.status()) }))
+	);
 	return {
 		local,
-		availableProviders,
-		remote
+		remote: found.find(({ authenticated }) => authenticated)?.backup,
+		backups: found.filter(({ available }) => available).map(({ backup }) => backup)
 	};
 }
 
