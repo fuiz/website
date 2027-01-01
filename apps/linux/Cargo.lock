@@ -135,6 +135,7 @@ dependencies = [
  "gtk4",
  "intl_pluralrules",
  "libadwaita",
+ "serde",
  "serde_json",
  "soup3",
  "unic-langid",

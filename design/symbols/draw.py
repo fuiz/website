@@ -2,10 +2,10 @@
 # requires-python = ">=3.11"
 # dependencies = ["shapely==2.2.0", "svgelements==1.9.6"]
 # ///
-"""Draws the answer symbols, and checks each one against the design rules in README.md.
+"""Draws the answer symbols and the slide drawings, and checks each one against the design rules in README.md.
 
-    uv run scripts/symbols/draw.py          # rewrite the icons
-    uv run scripts/symbols/draw.py --check  # only check the drawings
+    uv run design/symbols/draw.py          # rewrite the files
+    uv run design/symbols/draw.py --check  # only check the drawings
 """
 
 import json
@@ -19,8 +19,8 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union as union
 from svgelements import Path as SvgPath
 
-ICONS = Path(__file__).parents[2] / "src/lib/assets/icons"
-ART = Path(__file__).parents[2] / "src/lib/question-types/common/announcement/slideArt.json"
+HERE = Path(__file__).parent
+SLIDES_FOLDER = HERE.parent / "slides"
 
 CUT = 1.5  # every gap and every mark
 BIG, SMALL = 1.5, 0.75  # corner radii: parts 8 or more both ways, and the rest
@@ -507,7 +507,7 @@ def whole(parts):
 
 # ---------------------------------------------------------------- the sets
 
-# In answer order. `src/lib/symbols/index.ts` puts them together; the heart is in two sets.
+# In answer order. `design/look.json` puts them together; the heart is in two sets.
 SYMBOLS = {
     "garden-strawberry": strawberry,
     "garden-blueberry": blueberry,
@@ -544,21 +544,25 @@ SYMBOLS = {
 
 # One for each kind of slide in the picker: `slideTemplates.ts` in the create page.
 SLIDES = {
-    "slide-multiple-choice": slide_multiple_choice,
-    "slide-true-false": slide_true_false,
-    "slide-short-answer": slide_short_answer,
-    "slide-slider": slide_slider,
-    "slide-pin-answer": slide_pin_answer,
-    "slide-ranking": slide_ranking,
-    "slide-poll": slide_poll,
-    "slide-scale": slide_scale,
-    "slide-nps": slide_nps,
-    "slide-drop-pin": slide_drop_pin,
-    "slide-word-cloud": slide_word_cloud,
-    "slide-open-ended": slide_open_ended,
-    "slide-brainstorm": slide_brainstorm,
-    "slide-info": slide_info,
+    "multiple-choice": slide_multiple_choice,
+    "true-false": slide_true_false,
+    "short-answer": slide_short_answer,
+    "slider": slide_slider,
+    "pin-answer": slide_pin_answer,
+    "ranking": slide_ranking,
+    "poll": slide_poll,
+    "scale": slide_scale,
+    "nps": slide_nps,
+    "drop-pin": slide_drop_pin,
+    "word-cloud": slide_word_cloud,
+    "open-ended": slide_open_ended,
+    "brainstorm": slide_brainstorm,
+    "info": slide_info,
 }
+
+
+# Heavier on one side, these look off centre in the middle of the box, so they sit a little aside.
+ASIDE = {"shapes-triangle": (0, -1), "shapes-lightning": (0.2, 0.8), "shapes-moon": (0.8, -0.8)}
 
 
 def problems(g, weights=(38, 70)):
@@ -619,9 +623,9 @@ def art():
     """The parts of every slide drawing, for the splash to colour and move one by one."""
     drawings = {}
     for name, draw in SLIDES.items():
-        if name in ("slide-multiple-choice", "slide-true-false"):
+        if name in ("multiple-choice", "true-false"):
             continue  # their splash shows the answer symbols the host picked
-        drawings[name.removeprefix("slide-")] = [
+        drawings[name] = [
             {
                 "d": path(part.shape),
                 "colour": part.colour,
@@ -635,16 +639,16 @@ def art():
 
 def main():
     failed = False
-    drawings = {name: (draw(), (38, 70)) for name, draw in SYMBOLS.items()}
-    drawings |= {name: (whole(draw()), (35, 72)) for name, draw in SLIDES.items()}
-    for name, (drawing, weights) in drawings.items():
+    drawings = {HERE / f"{name}.svg": (draw(), (38, 70)) for name, draw in SYMBOLS.items()}
+    drawings |= {SLIDES_FOLDER / f"{name}.svg": (whole(draw()), (35, 72)) for name, draw in SLIDES.items()}
+    for file, (drawing, weights) in drawings.items():
         for problem in problems(drawing, weights):
             failed = True
-            print(f"{name}: {problem}")
+            print(f"{file.stem}: {problem}")
         if "--check" not in sys.argv:
-            (ICONS / f"{name}.svg").write_text(svg(drawing))
+            file.write_text(svg(translate(drawing, *ASIDE.get(file.stem, (0, 0)))))
     if "--check" not in sys.argv:
-        ART.write_text(art())
+        (SLIDES_FOLDER / "slideArt.json").write_text(art())
     if failed:
         sys.exit(1)
     print(f"All {len(drawings)} symbols follow the rules.")

@@ -61,6 +61,8 @@ build-client:
       changes: &website-changes
         - .gitlab-ci.yml
         - website/**/*
+        - messages/**/*
+        - design/**/*
         - client/**/*
         - shared/**/*
         - Cargo.toml
@@ -107,7 +109,7 @@ build-website-image:
   before_script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
-    - docker build --pull --build-arg CI_COMMIT_SHORT_SHA -t $CI_REGISTRY_IMAGE/website:$CI_COMMIT_SHORT_SHA -t $CI_REGISTRY_IMAGE/website:latest website
+    - docker build --pull --build-arg CI_COMMIT_SHORT_SHA -t $CI_REGISTRY_IMAGE/website:$CI_COMMIT_SHORT_SHA -t $CI_REGISTRY_IMAGE/website:latest -f website/Dockerfile .
     - docker push $CI_REGISTRY_IMAGE/website:$CI_COMMIT_SHORT_SHA
     - docker push $CI_REGISTRY_IMAGE/website:latest
   rules: &when-website-changes-on-main

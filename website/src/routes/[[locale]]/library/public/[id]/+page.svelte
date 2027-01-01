@@ -34,7 +34,7 @@
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
-	import FuizIcon from '~icons/custom/icon';
+	import FuizIcon from '~icons/logo/icon';
 	import Community from '~icons/ui/community';
 	import LicenseIcon from '~icons/ui/copyright';
 	import LanguageIcon from '~icons/ui/globe';

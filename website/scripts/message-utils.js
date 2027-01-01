@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const messagesDir = join(import.meta.dirname, '..', 'messages');
+const messagesDir = join(import.meta.dirname, '..', '..', 'messages');
 
 /**
  * Load translation key-value pairs for a given locale.

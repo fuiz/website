@@ -9,80 +9,20 @@ use gtk::glib::{self, clone};
 use super::parts::{Sign, centred, paragraph, picture, question, scrolling, sign};
 use crate::{
     game::{Game, Shown},
+    look::LOOK,
     words::say,
 };
 
-/// The sets of symbols the host can choose from, each in the order of the colours. They are the
-/// same as in `website/src/lib/symbols`.
-const SYMBOLS: [(&str, [&str; 8]); 4] = [
-    (
-        "garden",
-        [
-            "garden-strawberry",
-            "garden-blueberry",
-            "garden-cactus",
-            "garden-carrot",
-            "garden-maple-leaf",
-            "garden-pine-tree",
-            "garden-tulip",
-            "garden-mushroom",
-        ],
-    ),
-    (
-        "shapes",
-        [
-            "shapes-circle",
-            "shapes-triangle",
-            "shapes-square",
-            "shapes-star",
-            "shapes-heart",
-            "shapes-drop",
-            "shapes-lightning",
-            "shapes-moon",
-        ],
-    ),
-    (
-        "chess",
-        [
-            "chess-knight",
-            "chess-rook",
-            "chess-pawn",
-            "chess-queen",
-            "chess-bishop",
-            "chess-board",
-            "chess-king",
-            "chess-elephant",
-        ],
-    ),
-    (
-        "cards",
-        [
-            "shapes-heart",
-            "cards-spade",
-            "cards-club",
-            "cards-diamond",
-            "cards-queen",
-            "cards-jack",
-            "cards-king",
-            "cards-joker",
-        ],
-    ),
-];
-
-/// The symbol of the choice at this place. A set this version doesn't know gives the first one.
 fn symbol(place: usize, shown: &Shown, size: i32) -> gtk::Image {
-    let set = SYMBOLS
-        .iter()
-        .find(|(name, _)| shown.symbols.as_deref() == Some(name))
-        .unwrap_or(&SYMBOLS[0]);
+    let name = LOOK.symbol(shown.symbols.as_deref(), place);
     gtk::Image::builder()
-        .icon_name(format!("fuiz-{}-symbolic", set.1[place % 8]))
+        .icon_name(format!("fuiz-{name}-symbolic"))
         .pixel_size(size)
         .build()
 }
 
 fn palette(place: usize) -> String {
-    format!("palette-{}", place % 8)
+    format!("palette-{}", place % LOOK.answers.len())
 }
 
 /// Four of the symbols, for the screen before the question.

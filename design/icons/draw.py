@@ -1,17 +1,15 @@
-"""Draws the site's icons, one short recipe each, into src/lib/assets/ui-icons.
+"""Draws the site's icons, one short recipe each, beside this file.
 
 Build the drawing kit once, with Clipper2 installed, then run it:
-    g++ -O2 -shared -fPIC scripts/icons/geom.cpp -o scripts/icons/libgeom.so -lClipper2
-    python3 scripts/icons/draw.py
+    g++ -O2 -shared -fPIC design/icons/geom.cpp -o design/icons/libgeom.so -lClipper2
+    python3 design/icons/draw.py
 """
 import math, os, re
 from kit import *
 
-SITE = os.path.join(HERE, '../../src/lib/assets/')
-
 def own(name):
     """One of the answer symbols or slide drawings, to use as it is."""
-    d = re.search(r' d="([^"]+)"', open(SITE + f'icons/{name}.svg').read())[1]
+    d = re.search(r' d="([^"]+)"', open(HERE + f'/../{name}.svg').read())[1]
     shape = Shape([])
     for part_ in re.split(r'[zZ]', d):
         if part_.strip(): shape = shape ^ draw(part_ + 'z')
@@ -43,7 +41,7 @@ def person(cx, top, k, base, w=1.0):
     ry = base - (top + 2 * r + GAP)
     return disc(cx, hy, r) + (oval(cx, base, 8.6 * k * w, ry) & rect(-9, 0, 40, base)).soft(1.0 * min(1, k + .2), 0)
 def heart(cx, cy, w):
-    h = own('shapes-heart'); x0, y0, x1, y1 = h.box(); k = w / (x1 - x0)
+    h = own('symbols/shapes-heart'); x0, y0, x1, y1 = h.box(); k = w / (x1 - x0)
     return h.move(cx - (x0 + x1) / 2, cy - (y0 + y1) / 2).scale(k, cx, cy)
 def star(cx, cy, r, soft=.5): 
     p = []
@@ -144,7 +142,7 @@ def licence(): return disc(12, 12, 10) - arc(12, 12, 4.7, 48, 312, w=2.5)
 def privacy():
     s = draw('M12 1.6L21 4.8V11.4C21 16.8 17.4 20.8 12 22.6C6.6 20.8 3 16.8 3 11.4V4.8Z').soft(1.2, 0)
     return s - (disc(12, 10.2, 2.3) + line((12, 10.6), (12, 16), w=1.9))
-def bulb(): return own('slide-brainstorm')
+def bulb(): return own('slides/brainstorm')
 def brush():
     h = poly((10.5, -1), (13.5, -1), (14.6, 11.4), (9.4, 11.4), r=.9)
     b = draw('M8.4 12.9H15.6C16.6 16 15.4 18.4 13.6 20.4C12.8 21.4 12.3 22.6 12 24.2C11 22.6 9.4 21 8.4 19.4C7.2 17.4 7.4 15 8.4 12.9Z').soft(.7, 0)
@@ -263,9 +261,11 @@ def drawing_pencil():
     wave = line(*[(2.4 + 18.6 * i / 120, 20 - 1.9 * math.sin(3 * math.pi * i / 120)) for i in range(121)], w=2.8, sharp=False)
     return (part(p, wave, 1.3).soft(.4, 0) + wave).scale(.93)
 def mug():
-    cup = draw('M2 8.6H17V16.6C17 20 15 22 11.8 22H7.2C4 22 2 20 2 16.6Z').soft(1.3, 0) + arc(16.8, 13.4, 4.3, -90, 90, w=2.6, end='flat')
-    steam = lambda x: line(*[(x + math.sin((i * .24 - 2.4) * 1.3), 1.4 + i * .24) for i in range(21)], w=2.3, sharp=False)
-    return cup.soft(0, .4) - heart(9.5, 15.1, 9) + steam(6.4) + steam(12.6)
+    cup = block(3.8, 8.1, 17.8, 21.8, 5) + block(3.8, 8.1, 17.8, 14, 1)
+    handle = arc(18.3, 13.1, 2.6, -90, 90, w=2.2, end='flat') + rect(17, 9.4, 18.4, 11.6, 0) + rect(17, 14.6, 18.4, 16.8, 0)
+    steam = line((8.2, 2.9), (8.2, 5.6), w=2.2, end='round')
+    return cup - heart(10.8, 15.05, 9) + handle + steam + steam.move(5.2)
+
 def crossed_out(s):
     """The bar of an off state, cut out on its lower left only: cut on both sides, too little of the shape is left."""
     bar = line((2.6, 2.6), (21.4, 21.4), w=2.4)
@@ -308,8 +308,6 @@ ICONS = {
     'chevron-left': lambda: CH().flip(),
     'chevron-down': lambda: CH().turn(90),
     'chevron-up': lambda: CH().turn(-90),
-    'last': lambda: line((5.6, 5), (12.6, 12), (5.6, 19), w=3) + rect(16, 4, 19, 20, .8),
-    'first': lambda: (line((5.6, 5), (12.6, 12), (5.6, 19), w=3) + rect(16, 4, 19, 20, .8)).flip(),
     'dots': lambda: disc(4.6, 12, 2.4) + disc(12, 12, 2.4) + disc(19.4, 12, 2.4),
     'dots-vertical': lambda: disc(12, 4.6, 2.4) + disc(12, 12, 2.4) + disc(12, 19.4, 2.4),
     'search': lambda: ring(10.2, 10.2, 8.2, 3) + line((15.4, 15.4), (21, 21), w=3.4),
@@ -352,7 +350,7 @@ ICONS = {
     'sound-on': lambda: speaker() + arc(11.4, 12, 4.7, -42, 42, w=2.4) + arc(11.4, 12, 9.4, -44, 44, w=2.4),
     'sound-off': lambda: speaker() + cross(18.6, 12, 4.4, 2.6),
     'sun': lambda: sun(),
-    'moon': lambda: own('shapes-moon'),
+    'moon': lambda: own('symbols/shapes-moon'),
     'stopwatch': lambda: watch() - hand(),
     'hourglass-full': lambda: glass(1, 1),
     'hourglass-empty': lambda: glass(0, 0),
@@ -433,20 +431,26 @@ ICONS = {
 CENTRED = {
     'add-person', 'add-picture', 'banknote', 'books', 'broken-picture', 'brush',
     'bubbles', 'clapperboard', 'community', 'copy', 'drawing-pencil', 'earth',
-    'folder', 'free-shape', 'gavel', 'gift', 'history', 'mug',
+    'folder', 'free-shape', 'gavel', 'gift', 'history',
     'keyboard', 'masks', 'not-allowed-text', 'notes', 'palette', 'paper-plane',
     'pencil', 'people', 'podium', 'question-cards', 'refresh', 'scale-points',
     'scales', 'sound-on', 'sparkles', 'stopwatch-play', 'target', 'team-list',
     'translate',
 }
 
+# Heavier on one side, these look off centre in the middle of the box, so they sit a little aside.
+ASIDE = {
+    'bookmark': (0, .8), 'check': (0, -.9), 'paper-plane': (-.6, .6), 'play': (1, 0),
+    'scale-points': (0, -1.1), 'warning': (0, -1),
+}
+
 def shape(name):
     s = ICONS[name]()
     if name in CENTRED:
         x0, y0, x1, y1 = s.box(); s = s.move(12 - (x0 + x1) / 2, 12 - (y0 + y1) / 2)
-    return s
+    return s.move(*ASIDE.get(name, (0, 0)))
 
 if __name__ == '__main__':
     for name in ICONS:
-        open(SITE + f'ui-icons/{name}.svg', 'w').write(svg(shape(name).path()))
+        open(HERE + f'/{name}.svg', 'w').write(svg(shape(name).path()))
     print(len(ICONS), 'icons')

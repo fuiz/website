@@ -1,7 +1,7 @@
 import { limits } from '$lib/limits';
 import * as m from '$lib/paraglide/messages.js';
-import OpenEnded from '~icons/custom/slide-open-ended';
-import WordCloud from '~icons/custom/slide-word-cloud';
+import OpenEnded from '~icons/slide/open-ended';
+import WordCloud from '~icons/slide/word-cloud';
 import type { SlideTemplate } from '../common/slideTemplate';
 
 const usual = limits.fuiz.freeText;

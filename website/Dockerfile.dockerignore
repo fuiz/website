@@ -1,0 +1,15 @@
+# The Dockerfile is built from the folder above, of which it only needs these
+*
+!messages
+!design
+!website
+website/node_modules
+website/.output
+website/.vercel
+website/.netlify
+website/.wrangler
+website/.svelte-kit
+website/build
+website/.env
+website/.env.*
+!website/.env.example

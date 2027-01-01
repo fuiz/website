@@ -1,7 +1,7 @@
 import { limits } from '$lib/limits';
 import * as m from '$lib/paraglide/messages.js';
-import DropPin from '~icons/custom/slide-drop-pin';
-import PinAnswer from '~icons/custom/slide-pin-answer';
+import DropPin from '~icons/slide/drop-pin';
+import PinAnswer from '~icons/slide/pin-answer';
 import type { SlideTemplate } from '../common/slideTemplate';
 
 const usual = limits.fuiz.pin;

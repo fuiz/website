@@ -12,7 +12,7 @@ const built = modified(`${root}/src/lib/paraglide/runtime.js`);
 const sources = [
 	`${root}/paraglide.config.ts`,
 	`${root}/project.inlang/settings.json`,
-	...readdirSync(`${root}/messages`).map((file) => `${root}/messages/${file}`)
+	...readdirSync(`${root}/../messages`).map((file) => `${root}/../messages/${file}`)
 ];
 if (built === undefined || sources.some((source) => (modified(source) ?? Infinity) > built)) {
 	await compile(paraglideOptions);

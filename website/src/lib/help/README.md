@@ -112,7 +112,7 @@ Ends the question before the time is up.
 A change to an English article is made in all of them. The test only notices when a part, a link or a button is missing, not
 when the words say something else.
 - Say what the English says the way that language says it. Not word by word, but nothing added or left out.
-- Use the words the site has in `messages/<language>.json` for a game, the host, a report. Speak to the reader the way it does.
+- Use the words the site has in `/messages/<language>.json` for a game, the host, a report. Speak to the reader the way it does.
 - The name of a button stays as it is on the screen, so build the sentence so that it needs no ending.
 - A link that says the title of an article says the title it has in that language.
 - `words` and `empty` are what people type in that language, not translations of the English ones.

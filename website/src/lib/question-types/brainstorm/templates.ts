@@ -1,6 +1,6 @@
 import { limits } from '$lib/limits';
 import * as m from '$lib/paraglide/messages.js';
-import Brainstorm from '~icons/custom/slide-brainstorm';
+import Brainstorm from '~icons/slide/brainstorm';
 import type { SlideTemplate } from '../common/slideTemplate';
 
 const usual = limits.fuiz.brainstorm;

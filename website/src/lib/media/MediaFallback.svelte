@@ -1,5 +1,5 @@
 <script lang="ts">
-	import logo from '$lib/assets/same_color_logo.svg';
+	import logo from '$design/logo/same_color_logo.svg';
 	import * as m from '$lib/paraglide/messages.js';
 </script>
 

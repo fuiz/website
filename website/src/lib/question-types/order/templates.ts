@@ -1,6 +1,6 @@
 import { limits } from '$lib/limits';
 import * as m from '$lib/paraglide/messages.js';
-import Ranking from '~icons/custom/slide-ranking';
+import Ranking from '~icons/slide/ranking';
 import type { SlideTemplate } from '../common/slideTemplate';
 
 const usual = limits.fuiz.order;

@@ -11,6 +11,9 @@ const config = {
 	kit: {
 		adapter: adapterName === 'node' ? nodeAdapter() : cloudflareAdapter(),
 
+		// What the apps look like too
+		alias: { $design: '../design' },
+
 		// Only whoever has quizzes gets it: lib/offline/register.ts
 		serviceWorker: { register: false },
 

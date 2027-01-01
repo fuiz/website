@@ -1,37 +1,38 @@
 import type { Component } from 'svelte';
 import type { SVGAttributes } from 'svelte/elements';
+import look from '$design/look.json';
 import * as m from '$lib/paraglide/messages.js';
-import Club from '~icons/custom/cards-club';
-import Diamond from '~icons/custom/cards-diamond';
-import Jack from '~icons/custom/cards-jack';
-import Joker from '~icons/custom/cards-joker';
-import CardKing from '~icons/custom/cards-king';
-import CardQueen from '~icons/custom/cards-queen';
-import Spade from '~icons/custom/cards-spade';
-import Bishop from '~icons/custom/chess-bishop';
-import Board from '~icons/custom/chess-board';
-import Elephant from '~icons/custom/chess-elephant';
-import ChessKing from '~icons/custom/chess-king';
-import Knight from '~icons/custom/chess-knight';
-import Pawn from '~icons/custom/chess-pawn';
-import ChessQueen from '~icons/custom/chess-queen';
-import Rook from '~icons/custom/chess-rook';
-import Blueberry from '~icons/custom/garden-blueberry';
-import Cactus from '~icons/custom/garden-cactus';
-import Carrot from '~icons/custom/garden-carrot';
-import MapleLeaf from '~icons/custom/garden-maple-leaf';
-import Mushroom from '~icons/custom/garden-mushroom';
-import PineTree from '~icons/custom/garden-pine-tree';
-import Strawberry from '~icons/custom/garden-strawberry';
-import Tulip from '~icons/custom/garden-tulip';
-import Circle from '~icons/custom/shapes-circle';
-import Drop from '~icons/custom/shapes-drop';
-import Heart from '~icons/custom/shapes-heart';
-import Lightning from '~icons/custom/shapes-lightning';
-import Moon from '~icons/custom/shapes-moon';
-import Square from '~icons/custom/shapes-square';
-import Star from '~icons/custom/shapes-star';
-import Triangle from '~icons/custom/shapes-triangle';
+import Club from '~icons/symbol/cards-club';
+import Diamond from '~icons/symbol/cards-diamond';
+import Jack from '~icons/symbol/cards-jack';
+import Joker from '~icons/symbol/cards-joker';
+import CardKing from '~icons/symbol/cards-king';
+import CardQueen from '~icons/symbol/cards-queen';
+import Spade from '~icons/symbol/cards-spade';
+import Bishop from '~icons/symbol/chess-bishop';
+import Board from '~icons/symbol/chess-board';
+import Elephant from '~icons/symbol/chess-elephant';
+import ChessKing from '~icons/symbol/chess-king';
+import Knight from '~icons/symbol/chess-knight';
+import Pawn from '~icons/symbol/chess-pawn';
+import ChessQueen from '~icons/symbol/chess-queen';
+import Rook from '~icons/symbol/chess-rook';
+import Blueberry from '~icons/symbol/garden-blueberry';
+import Cactus from '~icons/symbol/garden-cactus';
+import Carrot from '~icons/symbol/garden-carrot';
+import MapleLeaf from '~icons/symbol/garden-maple-leaf';
+import Mushroom from '~icons/symbol/garden-mushroom';
+import PineTree from '~icons/symbol/garden-pine-tree';
+import Strawberry from '~icons/symbol/garden-strawberry';
+import Tulip from '~icons/symbol/garden-tulip';
+import Circle from '~icons/symbol/shapes-circle';
+import Drop from '~icons/symbol/shapes-drop';
+import Heart from '~icons/symbol/shapes-heart';
+import Lightning from '~icons/symbol/shapes-lightning';
+import Moon from '~icons/symbol/shapes-moon';
+import Square from '~icons/symbol/shapes-square';
+import Star from '~icons/symbol/shapes-star';
+import Triangle from '~icons/symbol/shapes-triangle';
 
 export type AnswerSymbol = {
 	icon: Component<SVGAttributes<SVGSVGElement> & { title?: string }>;
@@ -45,69 +46,64 @@ export type SymbolSet = {
 	symbols: readonly AnswerSymbol[];
 };
 
-/**
- * The sets a host can choose from, by the name sent to the game server. The
- * server passes names on without knowing them, so a new set only needs adding
- * here. A name that has been released has to stay: games in progress use it.
- *
- * The icons are drawn by `scripts/symbols`, which also holds the rules for them.
- */
-export const symbolSets = {
-	garden: {
-		name: m.symbols_garden,
-		symbols: [
-			{ icon: Strawberry, label: m.symbol_strawberry },
-			{ icon: Blueberry, label: m.symbol_blueberries },
-			{ icon: Cactus, label: m.symbol_cactus },
-			{ icon: Carrot, label: m.symbol_carrot },
-			{ icon: MapleLeaf, label: m.symbol_maple_leaf },
-			{ icon: PineTree, label: m.symbol_pine_tree },
-			{ icon: Tulip, label: m.symbol_tulip },
-			{ icon: Mushroom, label: m.symbol_mushroom }
-		]
-	},
-	shapes: {
-		name: m.symbols_shapes,
-		symbols: [
-			{ icon: Circle, label: m.symbol_circle },
-			{ icon: Triangle, label: m.symbol_triangle },
-			{ icon: Square, label: m.symbol_square },
-			{ icon: Star, label: m.symbol_star },
-			{ icon: Heart, label: m.symbol_heart },
-			{ icon: Drop, label: m.symbol_drop },
-			{ icon: Lightning, label: m.symbol_lightning },
-			{ icon: Moon, label: m.symbol_moon }
-		]
-	},
-	chess: {
-		name: m.symbols_chess,
-		symbols: [
-			{ icon: Knight, label: m.symbol_chess_knight },
-			{ icon: Rook, label: m.symbol_chess_rook },
-			{ icon: Pawn, label: m.symbol_chess_pawn },
-			{ icon: ChessQueen, label: m.symbol_chess_queen },
-			{ icon: Bishop, label: m.symbol_chess_bishop },
-			{ icon: Board, label: m.symbol_chess_board },
-			{ icon: ChessKing, label: m.symbol_chess_king },
-			{ icon: Elephant, label: m.symbol_chess_elephant }
-		]
-	},
-	cards: {
-		name: m.symbols_cards,
-		symbols: [
-			{ icon: Heart, label: m.symbol_heart },
-			{ icon: Spade, label: m.symbol_card_spade },
-			{ icon: Club, label: m.symbol_card_club },
-			{ icon: Diamond, label: m.symbol_card_diamond },
-			{ icon: CardQueen, label: m.symbol_card_queen },
-			{ icon: Jack, label: m.symbol_card_jack },
-			{ icon: CardKing, label: m.symbol_card_king },
-			{ icon: Joker, label: m.symbol_card_joker }
-		]
-	}
-} satisfies Record<string, SymbolSet>;
+/** Every symbol there is, by the name of its drawing in `design/symbols`. */
+const symbols: Record<string, AnswerSymbol> = {
+	'cards-club': { icon: Club, label: m.symbol_card_club },
+	'cards-diamond': { icon: Diamond, label: m.symbol_card_diamond },
+	'cards-jack': { icon: Jack, label: m.symbol_card_jack },
+	'cards-joker': { icon: Joker, label: m.symbol_card_joker },
+	'cards-king': { icon: CardKing, label: m.symbol_card_king },
+	'cards-queen': { icon: CardQueen, label: m.symbol_card_queen },
+	'cards-spade': { icon: Spade, label: m.symbol_card_spade },
+	'chess-bishop': { icon: Bishop, label: m.symbol_chess_bishop },
+	'chess-board': { icon: Board, label: m.symbol_chess_board },
+	'chess-elephant': { icon: Elephant, label: m.symbol_chess_elephant },
+	'chess-king': { icon: ChessKing, label: m.symbol_chess_king },
+	'chess-knight': { icon: Knight, label: m.symbol_chess_knight },
+	'chess-pawn': { icon: Pawn, label: m.symbol_chess_pawn },
+	'chess-queen': { icon: ChessQueen, label: m.symbol_chess_queen },
+	'chess-rook': { icon: Rook, label: m.symbol_chess_rook },
+	'garden-blueberry': { icon: Blueberry, label: m.symbol_blueberries },
+	'garden-cactus': { icon: Cactus, label: m.symbol_cactus },
+	'garden-carrot': { icon: Carrot, label: m.symbol_carrot },
+	'garden-maple-leaf': { icon: MapleLeaf, label: m.symbol_maple_leaf },
+	'garden-mushroom': { icon: Mushroom, label: m.symbol_mushroom },
+	'garden-pine-tree': { icon: PineTree, label: m.symbol_pine_tree },
+	'garden-strawberry': { icon: Strawberry, label: m.symbol_strawberry },
+	'garden-tulip': { icon: Tulip, label: m.symbol_tulip },
+	'shapes-circle': { icon: Circle, label: m.symbol_circle },
+	'shapes-drop': { icon: Drop, label: m.symbol_drop },
+	'shapes-heart': { icon: Heart, label: m.symbol_heart },
+	'shapes-lightning': { icon: Lightning, label: m.symbol_lightning },
+	'shapes-moon': { icon: Moon, label: m.symbol_moon },
+	'shapes-square': { icon: Square, label: m.symbol_square },
+	'shapes-star': { icon: Star, label: m.symbol_star },
+	'shapes-triangle': { icon: Triangle, label: m.symbol_triangle }
+};
 
-export type SymbolSetName = keyof typeof symbolSets;
+const setNames = {
+	garden: m.symbols_garden,
+	shapes: m.symbols_shapes,
+	chess: m.symbols_chess,
+	cards: m.symbols_cards
+};
+
+export type SymbolSetName = keyof typeof setNames;
+
+/**
+ * The sets a host can choose from, by the name sent to the game server. The server passes names
+ * on without knowing them. Which symbols a set has is in `design/look.json`, for the apps too. A
+ * name that has been released has to stay there: games in progress use it.
+ */
+export const symbolSets = Object.fromEntries(
+	look.symbolSets.map((set): [string, SymbolSet] => [
+		set.name,
+		{
+			name: setNames[set.name as SymbolSetName],
+			symbols: set.symbols.map((symbol) => symbols[symbol])
+		}
+	])
+) as Record<SymbolSetName, SymbolSet>;
 
 export const DEFAULT_SYMBOL_SET: SymbolSetName = 'garden';
 

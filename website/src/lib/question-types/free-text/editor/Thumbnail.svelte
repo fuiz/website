@@ -3,8 +3,8 @@
 	import ThumbnailLayout from '$lib/question-types/common/editor/ThumbnailLayout.svelte';
 	import { lintIssueMessage } from '$lib/question-types/common/lintMessages';
 	import type { FreeTextSlide } from '$lib/types';
-	import OpenEnded from '~icons/custom/slide-open-ended';
-	import WordCloud from '~icons/custom/slide-word-cloud';
+	import OpenEnded from '~icons/slide/open-ended';
+	import WordCloud from '~icons/slide/word-cloud';
 	import { freeText } from '../slide';
 
 	let {

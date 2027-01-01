@@ -6,7 +6,7 @@ Host live quizzes freely
 
 [![License](https://img.shields.io/gitlab/license/fuiz/fuiz?style=for-the-badge)](LICENSE)
 
-Fuiz is at [fuiz.org](https://fuiz.org/). Its code is here, in four parts:
+Fuiz is at [fuiz.org](https://fuiz.org/). Its code is here, in these parts:
 
 | Folder                | What it is                                                    |
 | --------------------- | ------------------------------------------------------------- |
@@ -14,6 +14,9 @@ Fuiz is at [fuiz.org](https://fuiz.org/). Its code is here, in four parts:
 | [`shared`](shared/)   | What a quiz is, which answers are right, and what the servers and the apps say to each other, in Rust |
 | [`server`](server/)   | The servers for games, their pictures, the library and backups, in Rust |
 | [`client`](client/)   | What an app needs to follow a live game or practice alone, in Rust. The website has it as WebAssembly |
+| [`apps`](apps/)       | The apps. So far one for Linux, which isn't finished           |
+| [`design`](design/)   | The colours, symbols, icons and logo, for the website and the apps |
+| [`messages`](messages/) | What they say, in every language                            |
 
 ## Running it
 

@@ -34,6 +34,7 @@ export default defineConfig({
 	},
 	// The servers are at the website's own address, as on fuiz.org: `cargo run -p fuiz-server`
 	server: {
+		fs: { allow: ['../design'] },
 		proxy: {
 			'/api/game': { target: 'http://localhost:8080', ws: true },
 			'/api/images': 'http://localhost:8080',
@@ -53,8 +54,13 @@ export default defineConfig({
 		Icons({
 			compiler: SvelteTitleCompiler,
 			customCollections: {
+				// Only the website has these
 				custom: FileSystemIconLoader('./src/lib/assets/icons'),
-				ui: FileSystemIconLoader('./src/lib/assets/ui-icons')
+				// The apps have these too
+				logo: FileSystemIconLoader('../design/logo'),
+				slide: FileSystemIconLoader('../design/slides'),
+				symbol: FileSystemIconLoader('../design/symbols'),
+				ui: FileSystemIconLoader('../design/icons')
 			}
 		}),
 		paraglideVitePlugin(paraglideOptions)

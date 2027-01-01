@@ -1,7 +1,7 @@
 import { limits } from '$lib/limits';
 import * as m from '$lib/paraglide/messages.js';
-import Nps from '~icons/custom/slide-nps';
-import Scale from '~icons/custom/slide-scale';
+import Nps from '~icons/slide/nps';
+import Scale from '~icons/slide/scale';
 import type { SlideTemplate } from '../common/slideTemplate';
 
 const usual = limits.fuiz.scale;

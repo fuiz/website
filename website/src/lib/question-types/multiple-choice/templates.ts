@@ -1,7 +1,7 @@
 import { limits } from '$lib/limits';
 import * as m from '$lib/paraglide/messages.js';
-import MultipleChoice from '~icons/custom/slide-multiple-choice';
-import TrueFalse from '~icons/custom/slide-true-false';
+import MultipleChoice from '~icons/slide/multiple-choice';
+import TrueFalse from '~icons/slide/true-false';
 import type { SlideTemplate } from '../common/slideTemplate';
 
 const usual = limits.fuiz.multipleChoice;

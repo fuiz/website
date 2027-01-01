@@ -16,7 +16,9 @@ const byKey: LookUp = (key) =>
 	/^(address|max_|points_\d)/.test(key) ? '7' : key.replace('kind:', '').replaceAll(/[_-]/g, ' ');
 /** With the messages as they are, in one language */
 const messagesOf = (locale: string): LookUp => {
-	const own = JSON.parse(readFileSync(join(import.meta.dir, `../messages/${locale}.json`), 'utf8'));
+	const own = JSON.parse(
+		readFileSync(join(import.meta.dir, `../../messages/${locale}.json`), 'utf8')
+	);
 	return (key, inputs, english) =>
 		!english && typeof own[key] === 'string'
 			? own[key].replace(/\{(\w+)\}/g, (_: string, name: string) => inputs[name])

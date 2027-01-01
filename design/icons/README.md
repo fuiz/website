@@ -1,14 +1,15 @@
 # Icons
 
 The site's own icons, for everything but the [answer symbols and slide drawings](../symbols/README.md).
-Import one by its name: `import Bin from '~icons/ui/bin'`. `draw.py` writes them to
-`src/lib/assets/ui-icons`; edit the drawing there, not the SVG. Its first lines say how to run it.
+Import one by its name: `import Bin from '~icons/ui/bin'`. `draw.py` writes them
+beside itself; edit the drawing there, not the SVG. Its first lines say how to run it.
+`bold`, `browser`, `dumbbell`, `grip` and `root` have no recipe yet: those were drawn by hand.
 
 An icon is named after what it shows. Each means one thing: the cup is always points, the pencil
 drawing a line is always a new quiz, the mug is always donating. No two rows of a list share an icon: questions in random
 order are crossing arrows, answers are tiles trading places, random teams are a die.
 
-**In one line: solid blocks, parted by a cut.** It is the hand of the question-type symbols (`slide-*`) and the
+**In one line: solid blocks, parted by a cut.** It is the hand of the question-type symbols (`slides`) and the
 answer symbols, carried over to everything else.
 
 ## Two details that make them Fuiz's
@@ -76,5 +77,5 @@ Edges sit on whole or half units, so 24 and 48 px are crisp or evenly soft on bo
 5. Look at it at 16, 20 and 24 px on off-white, navy and a red tile, between two neighbours, and blurred.
 
 ## Mirroring
-Left and right partners are exact mirrors (undo/redo, chevrons, first/last), so the site's `scaleX(-1)` for right-to-left
+Left and right partners are exact mirrors (undo/redo, chevrons), so the site's `scaleX(-1)` for right-to-left
 languages keeps working. Do not mirror signs with writing: question mark, numbers, languages, music, the tick.

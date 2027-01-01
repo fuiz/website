@@ -33,9 +33,5 @@ project.inlang/cache
 # Local demo route
 src/routes/\[\[locale\]\]/demo
 
-# The icon kit, built from scripts/icons/geom.cpp
-scripts/icons/libgeom.so
-__pycache__
-
 # The client, built by client/build.sh
 /src/lib/client/generated

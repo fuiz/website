@@ -1,9 +1,11 @@
+import look from '$design/look.json';
+
 /**
- * Button palette. Numeric values are wrapped to the 8-slot answer-button palette;
+ * Button palette. Numeric values are wrapped to the answer colours;
  * named values ('secondary', 'tertiary', 'gitlab', 'ghost') target non-answer CTAs.
  * Token definitions live in `src/routes/+layout.svelte` under `.palette-*`.
  */
-const PALETTE_SIZE = 8;
+const PALETTE_SIZE = look.answers.length;
 
 export type Palette = number | 'secondary' | 'tertiary' | 'gitlab' | 'slack' | 'ghost';
 
@@ -13,4 +15,5 @@ export function paletteClass(palette: Palette | undefined): string | undefined {
 	return `palette-${palette}`;
 }
 
-export const medalColors = ['#C8A200', '#A0A0A0', '#B07D3B'] as const;
+/** Gold, silver and bronze. */
+export const medalColors = look.medals;

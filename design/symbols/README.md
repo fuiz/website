@@ -2,10 +2,10 @@
 
 `draw.py` draws two families from the same few building blocks: the **answer symbols**, one per
 answer, in sets the host picks from, and the **slide drawings**, one per kind of slide. It writes
-the icons to `src/lib/assets/icons`. Edit the drawing here, not the SVG:
+them here and to [`../slides`](../slides). Edit the drawing here, not the SVG:
 
 ```sh
-uv run scripts/symbols/draw.py
+uv run design/symbols/draw.py
 ```
 
 ## The rules
@@ -36,7 +36,7 @@ uv run scripts/symbols/draw.py
 One drawing does two jobs. The splash before a question shows it large, in colour, its parts
 flying in; the add-slide picker and the thumbnails show it small, in one colour. Both come out of
 the same function, so they can't drift apart. The splash's copy is
-`src/lib/question-types/common/announcement/slideArt.json`.
+`design/slides/slideArt.json`.
 
 - **Show what players will do or see**, in the game's own pieces: answer tiles, bars, a pin. No
   scenery: a background that isn't part of the question only gives people something to misread.

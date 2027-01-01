@@ -1,6 +1,6 @@
 import { limits } from '$lib/limits';
 import * as m from '$lib/paraglide/messages.js';
-import Slider from '~icons/custom/slide-slider';
+import Slider from '~icons/slide/slider';
 import type { SlideTemplate } from '../common/slideTemplate';
 
 const usual = limits.fuiz.slider;

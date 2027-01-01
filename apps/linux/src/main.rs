@@ -5,6 +5,7 @@
 
 mod game;
 mod join;
+mod look;
 mod play;
 mod screens;
 mod server;
@@ -23,6 +24,7 @@ fn main() -> glib::ExitCode {
         .application_id(APP_ID)
         .resource_base_path("/org/fuiz/Fuiz")
         .build();
+    app.connect_startup(|_| look::apply());
     app.connect_activate(open_window);
     app.run()
 }

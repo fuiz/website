@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import art from './slideArt.json';
+	import art from '$design/slides/slideArt.json';
 
 	export type SlideArtName = keyof typeof art;
 
@@ -18,7 +18,7 @@
 	import { flyIn, flyOut } from '$lib/animation/flyAway';
 
 	// A slide type's splash drawing: the picker's icon, in colour and in depth. Both come from
-	// `scripts/symbols/draw.py`, so change the drawing there.
+	// `design/symbols/draw.py`, so change the drawing there.
 	let { name }: { name: SlideArtName } = $props();
 
 	let parts: Part[] = $derived(art[name]);

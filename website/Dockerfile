@@ -1,13 +1,18 @@
+# Built from the folder above, which has the words and drawings:
+#     docker build -f website/Dockerfile .
+
 # Stage 1: Build
 FROM oven/bun:alpine AS builder
 
-WORKDIR /app
+WORKDIR /app/website
 
-COPY package.json bun.lock* ./
+COPY website/package.json website/bun.lock* ./
 
 RUN bun install
 
-COPY . .
+COPY messages ../messages
+COPY design ../design
+COPY website .
 
 # Build with node adapter
 ENV ADAPTER=node
@@ -25,9 +30,9 @@ FROM oven/bun:alpine
 
 WORKDIR /app
 
-COPY --from=builder /app/build ./build
-COPY --from=builder /app/package.json ./
-COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/website/build ./build
+COPY --from=builder /app/website/package.json ./
+COPY --from=builder /app/website/node_modules ./node_modules
 
 ENV PORT=3000
 EXPOSE 3000

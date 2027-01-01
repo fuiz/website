@@ -1,0 +1,70 @@
+{
+	"brand": "#d4131b",
+	"correct": "#0072b2",
+	"incorrect": "#d55e00",
+	"medals": ["#c8a200", "#a0a0a0", "#b07d3b"],
+	"answers": [
+		{ "face": "#d31219", "edge": "#a40e13", "edgeDark": "#a40e13" },
+		{ "face": "#0c578d", "edge": "#083a5e", "edgeDark": "#1d6ca5" },
+		{ "face": "#085408", "edge": "#032503", "edgeDark": "#196619" },
+		{ "face": "#e16914", "edge": "#b25310", "edgeDark": "#b25310" },
+		{ "face": "#750a55", "edge": "#460633", "edgeDark": "#9e2e7c" },
+		{ "face": "#0d9694", "edge": "#096766", "edgeDark": "#096766" },
+		{ "face": "#a444e4", "edge": "#7e2db4", "edgeDark": "#7e2db4" },
+		{ "face": "#333333", "edge": "#1a1a1a", "edgeDark": "#616161" }
+	],
+	"symbolSets": [
+		{
+			"name": "garden",
+			"symbols": [
+				"garden-strawberry",
+				"garden-blueberry",
+				"garden-cactus",
+				"garden-carrot",
+				"garden-maple-leaf",
+				"garden-pine-tree",
+				"garden-tulip",
+				"garden-mushroom"
+			]
+		},
+		{
+			"name": "shapes",
+			"symbols": [
+				"shapes-circle",
+				"shapes-triangle",
+				"shapes-square",
+				"shapes-star",
+				"shapes-heart",
+				"shapes-drop",
+				"shapes-lightning",
+				"shapes-moon"
+			]
+		},
+		{
+			"name": "chess",
+			"symbols": [
+				"chess-knight",
+				"chess-rook",
+				"chess-pawn",
+				"chess-queen",
+				"chess-bishop",
+				"chess-board",
+				"chess-king",
+				"chess-elephant"
+			]
+		},
+		{
+			"name": "cards",
+			"symbols": [
+				"shapes-heart",
+				"cards-spade",
+				"cards-club",
+				"cards-diamond",
+				"cards-queen",
+				"cards-jack",
+				"cards-king",
+				"cards-joker"
+			]
+		}
+	]
+}

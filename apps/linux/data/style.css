@@ -1,13 +1,11 @@
-/* Fuiz red in place of the system's accent, in buttons and around what has the focus */
+/* The other colours, such as those of the answers, are the website's too. They come from
+   design/look.json, by way of src/look.rs. */
 :root {
-	--accent-bg-color: #d4131b;
+	/* In place of the system's, in buttons and around what has the focus */
+	--accent-bg-color: var(--brand);
 	--accent-fg-color: #ffffff;
-	--accent-color: #d4131b;
+	--accent-color: var(--brand);
 
-	/* As on the website, in website/src/routes/+layout.svelte, which says why. Blue and orange
-	   can be told apart by everyone, unlike green and red. */
-	--correct: #0072b2;
-	--incorrect: #d55e00;
 	--waiting: #4a5078;
 	--neutral: #78736d;
 }
@@ -18,16 +16,6 @@
 }
 
 .logo { color: var(--accent-bg-color); }
-
-/* The answers, in the colours they have on the big screen */
-.palette-0 { --face: hsl(358, 84%, 45%); --edge: hsl(358, 84%, 35%); }
-.palette-1 { --face: hsl(205, 84%, 30%); --edge: hsl(205, 84%, 20%); }
-.palette-2 { --face: hsl(120, 83%, 18%); --edge: hsl(120, 83%, 8%); }
-.palette-3 { --face: hsl(25, 84%, 48%); --edge: hsl(25, 84%, 38%); }
-.palette-4 { --face: hsl(318, 84%, 25%); --edge: hsl(318, 84%, 15%); }
-.palette-5 { --face: hsl(179, 84%, 32%); --edge: hsl(179, 84%, 22%); }
-.palette-6 { --face: hsl(276, 75%, 58%); --edge: hsl(276, 60%, 44%); }
-.palette-7 { --face: hsl(0, 0%, 20%); --edge: hsl(0, 0%, 10%); }
 
 .answer {
 	background: var(--face);
@@ -118,20 +106,10 @@ button.answer:focus-visible {
 	border-radius: 12px;
 }
 
-.gold { color: #c8a200; }
-.silver { color: #a0a0a0; }
-.bronze { color: #b07d3b; }
-
 @media (prefers-color-scheme: dark) {
 	:root {
 		--accent-color: hsl(358, 75%, 69%);
 	}
-
-	/* The darkest answers get an edge lighter than their face: a darker one is lost on a dark page. */
-	.palette-1 { --edge: hsl(205, 70%, 38%); }
-	.palette-2 { --edge: hsl(120, 60%, 25%); }
-	.palette-4 { --edge: hsl(318, 55%, 40%); }
-	.palette-7 { --edge: hsl(0, 0%, 38%); }
 
 	.logo { color: hsl(358, 84%, 55%); }
 }

@@ -3,8 +3,8 @@
 	import ThumbnailLayout from '$lib/question-types/common/editor/ThumbnailLayout.svelte';
 	import { lintIssueMessage } from '$lib/question-types/common/lintMessages';
 	import type { PinSlide } from '$lib/types';
-	import DropPin from '~icons/custom/slide-drop-pin';
-	import PinAnswer from '~icons/custom/slide-pin-answer';
+	import DropPin from '~icons/slide/drop-pin';
+	import PinAnswer from '~icons/slide/pin-answer';
 	import { pin } from '../slide';
 
 	let {

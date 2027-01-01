@@ -4,3 +4,6 @@ node_modules
 .vscode
 .wrangler
 /server/*/cloudflare/build
+__pycache__
+# The icon kit, built from geom.cpp beside it
+/design/icons/libgeom.so

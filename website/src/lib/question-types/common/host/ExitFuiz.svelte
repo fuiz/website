@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
-	import FuizIcon from '~icons/custom/icon';
+	import FuizIcon from '~icons/logo/icon';
 	import EndDialog from './EndDialog.svelte';
 
 	let dialog = $state<EndDialog>();

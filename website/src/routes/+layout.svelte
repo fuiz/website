@@ -16,6 +16,7 @@
 	import { restoreTypedFields } from '$lib/browser/typedFields';
 	import { siteStarted } from '$lib/navigation/firstPage';
 	import * as m from '$lib/paraglide/messages.js';
+	import { lookStyle } from '$lib/ui/lookStyle';
 	import { clearOldGames } from './[[locale]]/host/answersSoFar';
 
 	let { children }: { children?: Snippet } = $props();
@@ -94,6 +95,8 @@
 </script>
 
 <svelte:head>
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -- written by us -->
+	{@html lookStyle}
 	<link rel="preload" href={atkinsonLatin} as="font" type="font/woff2" crossorigin="anonymous" />
 	<link rel="preload" href={poppinsLatin} as="font" type="font/woff2" crossorigin="anonymous" />
 	<meta property="og:url" content={page.url.origin + page.url.pathname} />
@@ -236,7 +239,6 @@
 		--selected: rgb(36 31 49 / 14%);
 
 		/* primary (brand red) */
-		--primary: #d4131b;
 		--primary-deep: #aa0f16;
 		--on-primary: #ffffff;
 		--primary-container: #ffdad6;
@@ -256,14 +258,8 @@
 		--palette-light: #fffbf5;
 		--palette-dark: #241f31;
 
-		/* Game results. Deliberately not green/red: that is the pair red-green colour
-		   blindness collapses, and here colour is the only thing separating correct from
-		   incorrect. These are the Okabe-Ito blue and vermillion, which stay distinct under
-		   deuteranopia, protanopia and tritanopia. Unanswered stays neutral. */
-		--correct: #0072b2;
-		/* Beside it, for what is near enough. */
+		/* Beside the colour of a correct answer, for what is near enough. */
 		--correct-soft: color-mix(in srgb, var(--correct) 35%, transparent);
-		--incorrect: #d55e00;
 
 		/* Rewards on top of a result: the gold of the double-points chip and of a
 		   streak. Never the incorrect colour's orange, which would read as a miss. */
@@ -287,36 +283,18 @@
 			--move: 0ms;
 		}
 
-		/* answer-button palette (8 colors, paired bg + deep) */
-		--btn-bg-0: hsl(358, 84%, 45%);
-		--btn-deep-0: hsl(358, 84%, 35%);
-		--btn-bg-1: hsl(205, 84%, 30%);
-		--btn-deep-1: hsl(205, 84%, 20%);
-		--btn-bg-2: hsl(120, 83%, 18%);
-		--btn-deep-2: hsl(120, 83%, 8%);
-		--btn-bg-3: hsl(25, 84%, 48%);
-		--btn-deep-3: hsl(25, 84%, 38%);
-		--btn-bg-4: hsl(318, 84%, 25%);
-		--btn-deep-4: hsl(318, 84%, 15%);
-		--btn-bg-5: hsl(179, 84%, 32%);
-		--btn-deep-5: hsl(179, 84%, 22%);
-		--btn-bg-6: hsl(276, 75%, 58%);
-		--btn-deep-6: hsl(276, 60%, 44%);
-		--btn-bg-7: hsl(0, 0%, 20%);
-		--btn-deep-7: hsl(0, 0%, 10%);
-
 		/* The same colours as text or a bare icon on the page, where the fills are too close
 		   to the background to read: too dark on a dark page, and orange and teal too light
 		   on a light one. */
-		--primary-ink: #d4131b;
-		--btn-ink-0: hsl(358, 84%, 45%);
-		--btn-ink-1: hsl(205, 84%, 30%);
-		--btn-ink-2: hsl(120, 83%, 18%);
+		--primary-ink: var(--primary);
+		--btn-ink-0: var(--btn-bg-0);
+		--btn-ink-1: var(--btn-bg-1);
+		--btn-ink-2: var(--btn-bg-2);
 		--btn-ink-3: hsl(25, 84%, 40%);
-		--btn-ink-4: hsl(318, 84%, 25%);
+		--btn-ink-4: var(--btn-bg-4);
 		--btn-ink-5: hsl(179, 84%, 27%);
-		--btn-ink-6: hsl(276, 75%, 58%);
-		--btn-ink-7: hsl(0, 0%, 20%);
+		--btn-ink-6: var(--btn-bg-6);
+		--btn-ink-7: var(--btn-bg-7);
 
 		@media screen and (prefers-color-scheme: dark) {
 			--surface: #23212a;
@@ -334,11 +312,6 @@
 			--pressed: rgb(255 251 245 / 12%);
 			--selected: rgb(255 251 245 / 14%);
 			--shadow-color: #000;
-			/* The darkest answers get an edge lighter than their face: a darker one is lost on the page. */
-			--btn-deep-1: hsl(205, 70%, 38%);
-			--btn-deep-2: hsl(120, 60%, 25%);
-			--btn-deep-4: hsl(318, 55%, 40%);
-			--btn-deep-7: hsl(0, 0%, 38%);
 			/* Lighter than the fills, to read as text on the dark page. */
 			--primary-ink: hsl(358, 75%, 69%);
 			--btn-ink-0: hsl(358, 75%, 69%);
@@ -354,7 +327,6 @@
 			--danger-container: #8c1d18;
 			--on-danger-container: #f9dedc;
 
-			--primary: #d4131b;
 			--on-primary: #ffffff;
 			--primary-container: #930009;
 			--on-primary-container: #ffdad6;
@@ -390,7 +362,6 @@
 		--danger-container: #f9dedc;
 		--on-danger-container: #410e0b;
 
-		--primary: #d4131b;
 		--on-primary: #ffffff;
 		--primary-container: #ffdad6;
 		--on-primary-container: #410002;
@@ -403,19 +374,15 @@
 		--tertiary-container: #e8e0d8;
 		--on-tertiary-container: #2e2a25;
 
-		--btn-deep-1: hsl(205, 84%, 20%);
-		--btn-deep-2: hsl(120, 83%, 8%);
-		--btn-deep-4: hsl(318, 84%, 15%);
-		--btn-deep-7: hsl(0, 0%, 10%);
-		--primary-ink: #d4131b;
-		--btn-ink-0: hsl(358, 84%, 45%);
-		--btn-ink-1: hsl(205, 84%, 30%);
-		--btn-ink-2: hsl(120, 83%, 18%);
+		--primary-ink: var(--primary);
+		--btn-ink-0: var(--btn-bg-0);
+		--btn-ink-1: var(--btn-bg-1);
+		--btn-ink-2: var(--btn-bg-2);
 		--btn-ink-3: hsl(25, 84%, 40%);
-		--btn-ink-4: hsl(318, 84%, 25%);
+		--btn-ink-4: var(--btn-bg-4);
 		--btn-ink-5: hsl(179, 84%, 27%);
-		--btn-ink-6: hsl(276, 75%, 58%);
-		--btn-ink-7: hsl(0, 0%, 20%);
+		--btn-ink-6: var(--btn-bg-6);
+		--btn-ink-7: var(--btn-bg-7);
 		--correct-soft: color-mix(in srgb, var(--correct) 35%, transparent);
 
 		color-scheme: light;
@@ -439,11 +406,6 @@
 			--pressed: rgb(255 251 245 / 12%);
 			--selected: rgb(255 251 245 / 14%);
 			--shadow-color: #000;
-			/* The darkest answers get an edge lighter than their face: a darker one is lost on the page. */
-			--btn-deep-1: hsl(205, 70%, 38%);
-			--btn-deep-2: hsl(120, 60%, 25%);
-			--btn-deep-4: hsl(318, 55%, 40%);
-			--btn-deep-7: hsl(0, 0%, 38%);
 			/* Lighter than the fills, to read as text on the dark page. */
 			--primary-ink: hsl(358, 75%, 69%);
 			--btn-ink-0: hsl(358, 75%, 69%);
@@ -459,7 +421,6 @@
 			--danger-container: #8c1d18;
 			--on-danger-container: #f9dedc;
 
-			--primary: #d4131b;
 			--on-primary: #ffffff;
 			--primary-container: #930009;
 			--on-primary-container: #ffdad6;

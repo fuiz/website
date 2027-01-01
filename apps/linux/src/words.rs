@@ -1,5 +1,5 @@
-//! What the app says, in the reader's language. The words are the website's, from
-//! `website/messages`.
+//! What the app says, in the reader's language. The website says the same, so the
+//! words are in `messages`, at the top of the repository.
 
 use std::{collections::HashMap, sync::LazyLock};
 
@@ -10,7 +10,7 @@ use unic_langid::LanguageIdentifier;
 
 macro_rules! languages {
     ($($name:literal),*) => {
-        &[$(($name, include_str!(concat!("../../../website/messages/", $name, ".json")))),*]
+        &[$(($name, include_str!(concat!("../../../messages/", $name, ".json")))),*]
     };
 }
 
@@ -31,7 +31,7 @@ static WORDS: LazyLock<Words> = LazyLock::new(|| {
         .unwrap_or(LANGUAGES[0]);
     Words {
         language: name.parse().expect("every language has a proper name"),
-        messages: serde_json::from_str(file).expect("the website's words are checked there"),
+        messages: serde_json::from_str(file).expect("the words are checked with the website"),
     }
 });
 
@@ -44,7 +44,7 @@ fn named(wanted: &str) -> Option<(&'static str, &'static str)> {
     same.or_else(close).copied()
 }
 
-/// What the website calls `key`.
+/// The words for `key`.
 pub fn say(key: &str) -> String {
     say_with(key, &[])
 }
@@ -55,7 +55,7 @@ pub fn say_with(key: &str, values: &[(&str, &str)]) -> String {
     let message = words
         .messages
         .get(key)
-        .unwrap_or_else(|| panic!("the website doesn't say {key}"));
+        .unwrap_or_else(|| panic!("there are no words for {key}"));
     let text = message
         .as_str()
         .or_else(|| counted(&message[0], values, &words.language))
@@ -140,6 +140,19 @@ mod tests {
         assert_eq!(found("pt_PT"), Some("pt-br"));
         assert_eq!(found("de_AT"), Some("de"));
         assert_eq!(found("C"), None);
+    }
+
+    #[test]
+    fn knows_every_language() {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../messages");
+        let mut files: Vec<_> = std::fs::read_dir(folder)
+            .unwrap()
+            .map(|file| file.unwrap().path().file_stem().unwrap().to_str().unwrap().to_owned())
+            .collect();
+        let mut known: Vec<_> = LANGUAGES.iter().map(|(name, _)| *name).collect();
+        files.sort();
+        known.sort_unstable();
+        assert_eq!(files, known);
     }
 
     #[test]
