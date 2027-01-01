@@ -94,14 +94,14 @@
 <style>
 	.title {
 		font-family: var(--alternative-font);
-		margin: 0 0 0.5em 0;
+		margin: 0 0 0.7em;
 		font-size: 1.25em;
 		/* The room above it is the dialog's own, as at the sides */
 		text-box: trim-start cap alphabetic;
 	}
 
 	.message {
-		margin: 0 0 1em 0;
+		margin: 0 0 1.2em;
 		line-height: 1.4;
 		overflow-wrap: anywhere;
 	}

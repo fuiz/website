@@ -3,7 +3,7 @@
 
 	let {
 		children,
-		width = 'min(35ch, calc(100vw - var(--safe-x) - 2em))',
+		width = 'min(36ch, calc(100vw - var(--safe-x) - 2em))',
 		labelledby = undefined,
 		label = undefined,
 		onclose
@@ -77,7 +77,8 @@
 		   dialog without an edge. */
 		border: 1px solid transparent;
 		border-radius: 0.7em;
-		padding: 1em;
+		/* More above and below than beside: lines of text leave room at the sides by themselves */
+		padding: var(--modal-padding, 1.5em 1.2em);
 		margin: auto;
 		width: var(--modal-width);
 		max-height: calc(100dvh - var(--safe-y) - 2em);

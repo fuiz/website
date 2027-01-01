@@ -61,7 +61,13 @@
 	}
 </script>
 
-<Modal bind:this={modal} width="min(72em, calc(100vw - var(--safe-x) - 2em))" labelledby="type-picker-title">
+<!-- Close to its edge, as it only just fits a phone -->
+<Modal
+	bind:this={modal}
+	width="min(72em, calc(100vw - var(--safe-x) - 2em))"
+	labelledby="type-picker-title"
+	--modal-padding="1em"
+>
 	<div class="head">
 		<h2 class="modal-title" id="type-picker-title">{heading}</h2>
 		<IconButton alt={m.close()} padding="0.3em" onclick={() => modal?.close()}>

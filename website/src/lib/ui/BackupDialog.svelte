@@ -52,14 +52,14 @@
 
 <style>
 	h2 {
-		margin: 0 0 0.5em;
+		margin: 0 0 0.7em;
 		font-family: var(--alternative-font);
 		font-size: 1.25em;
 		text-box: trim-start cap alphabetic;
 	}
 
 	p {
-		margin: 0 0 1em;
+		margin: 0 0 1.2em;
 		line-height: 1.4;
 		overflow-wrap: anywhere;
 	}
@@ -68,7 +68,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.5em;
-		margin: 0 0 0.75em;
+		margin: 0 0 0.8em;
 		padding: 0;
 		list-style: none;
 	}
@@ -103,8 +103,9 @@
 	/* Quieter than the choices */
 	.cancel {
 		display: block;
-		margin: 0 auto;
-		padding: 0.4em 1em;
+		/* Its own padding is part of the room below it */
+		margin: 0 auto -0.5em;
+		padding: 0.5em 1em;
 		border: none;
 		border-radius: 0.4em;
 		background: none;
