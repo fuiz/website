@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+	<gresource prefix="/org/fuiz/Fuiz">
+		<file>style.css</file>
+	</gresource>
+	<!-- GTK gives a picture the colour of the text around it if its name ends in "symbolic". -->
+	<gresource prefix="/org/fuiz/Fuiz/icons/scalable/actions">
+		<file alias="fuiz-cards-club-symbolic.svg">icons/cards-club.svg</file>
+		<file alias="fuiz-cards-diamond-symbolic.svg">icons/cards-diamond.svg</file>
+		<file alias="fuiz-cards-jack-symbolic.svg">icons/cards-jack.svg</file>
+		<file alias="fuiz-cards-joker-symbolic.svg">icons/cards-joker.svg</file>
+		<file alias="fuiz-cards-king-symbolic.svg">icons/cards-king.svg</file>
+		<file alias="fuiz-cards-queen-symbolic.svg">icons/cards-queen.svg</file>
+		<file alias="fuiz-cards-spade-symbolic.svg">icons/cards-spade.svg</file>
+		<file alias="fuiz-chess-bishop-symbolic.svg">icons/chess-bishop.svg</file>
+		<file alias="fuiz-chess-board-symbolic.svg">icons/chess-board.svg</file>
+		<file alias="fuiz-chess-elephant-symbolic.svg">icons/chess-elephant.svg</file>
+		<file alias="fuiz-chess-king-symbolic.svg">icons/chess-king.svg</file>
+		<file alias="fuiz-chess-knight-symbolic.svg">icons/chess-knight.svg</file>
+		<file alias="fuiz-chess-pawn-symbolic.svg">icons/chess-pawn.svg</file>
+		<file alias="fuiz-chess-queen-symbolic.svg">icons/chess-queen.svg</file>
+		<file alias="fuiz-chess-rook-symbolic.svg">icons/chess-rook.svg</file>
+		<file alias="fuiz-garden-blueberry-symbolic.svg">icons/garden-blueberry.svg</file>
+		<file alias="fuiz-garden-cactus-symbolic.svg">icons/garden-cactus.svg</file>
+		<file alias="fuiz-garden-carrot-symbolic.svg">icons/garden-carrot.svg</file>
+		<file alias="fuiz-garden-maple-leaf-symbolic.svg">icons/garden-maple-leaf.svg</file>
+		<file alias="fuiz-garden-mushroom-symbolic.svg">icons/garden-mushroom.svg</file>
+		<file alias="fuiz-garden-pine-tree-symbolic.svg">icons/garden-pine-tree.svg</file>
+		<file alias="fuiz-garden-strawberry-symbolic.svg">icons/garden-strawberry.svg</file>
+		<file alias="fuiz-garden-tulip-symbolic.svg">icons/garden-tulip.svg</file>
+		<file alias="fuiz-shapes-circle-symbolic.svg">icons/shapes-circle.svg</file>
+		<file alias="fuiz-shapes-drop-symbolic.svg">icons/shapes-drop.svg</file>
+		<file alias="fuiz-shapes-heart-symbolic.svg">icons/shapes-heart.svg</file>
+		<file alias="fuiz-shapes-lightning-symbolic.svg">icons/shapes-lightning.svg</file>
+		<file alias="fuiz-shapes-moon-symbolic.svg">icons/shapes-moon.svg</file>
+		<file alias="fuiz-shapes-square-symbolic.svg">icons/shapes-square.svg</file>
+		<file alias="fuiz-shapes-star-symbolic.svg">icons/shapes-star.svg</file>
+		<file alias="fuiz-shapes-triangle-symbolic.svg">icons/shapes-triangle.svg</file>
+		<file alias="fuiz-logo-symbolic.svg">icons/icon.svg</file>
+		<file alias="fuiz-check-symbolic.svg">ui-icons/check.svg</file>
+		<file alias="fuiz-close-symbolic.svg">ui-icons/close.svg</file>
+		<file alias="fuiz-hourglass-bottom-symbolic.svg">ui-icons/hourglass-bottom.svg</file>
+		<file alias="fuiz-hourglass-top-symbolic.svg">ui-icons/hourglass-top.svg</file>
+		<file alias="fuiz-dots-symbolic.svg">ui-icons/dots.svg</file>
+		<file alias="fuiz-medal-symbolic.svg">ui-icons/medal.svg</file>
+		<file alias="fuiz-screen-eye-symbolic.svg">ui-icons/screen-eye.svg</file>
+	</gresource>
+</gresources>

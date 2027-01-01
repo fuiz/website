@@ -1,6 +1,8 @@
 //! What the server says, and how it is told something.
 
-use fuiz_protocol::{IncomingHostMessage, IncomingMessage, IncomingPlayerMessage, IncomingUnassignedMessage};
+use fuiz_protocol::{
+    IncomingGhostMessage, IncomingHostMessage, IncomingMessage, IncomingPlayerMessage, IncomingUnassignedMessage,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -50,6 +52,15 @@ impl Message {
                 .or_else(|| read(&message).map(|news| Self::Update(UpdateMessage::Slide(news))))
         }
     }
+}
+
+/// What to send on a new connection before anything else: who this is, by what an update said to
+/// remember, or that the server has yet to say so.
+pub fn introduction(remembered: Option<&str>) -> String {
+    let id = remembered.and_then(|id| id.parse().ok());
+    say(&IncomingMessage::Ghost(
+        id.map_or(IncomingGhostMessage::DemandId, IncomingGhostMessage::ClaimId),
+    ))
 }
 
 fn say(message: &IncomingMessage) -> String {

@@ -33,7 +33,7 @@ mod web;
 pub use connection::{Condition, Connection, GameStatus, Happened, Past, Role, Step, Todo};
 pub use fuiz_quiz::options::Presentation;
 pub use host::{ClosingPodium, Host, HostUpdate, Responses, Timer};
-pub use message::{Ignored, Message};
+pub use message::{Ignored, Message, introduction};
 pub use player::{Player, PlayerUpdate, Podium};
 pub use practice::{Practice, PracticeUpdate};
 pub use quiz::{Quiz, QuizError, read_quiz};
