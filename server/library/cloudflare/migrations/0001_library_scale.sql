@@ -5,7 +5,7 @@
 --   bunx wrangler d1 migrations apply fuiz --remote
 --
 -- Thumbnails are regenerated into blob storage by a forced full sync afterwards
--- (bun scripts/sync-library.ts <site> --full --force); until then, tiles show
+-- (see server/library/README.md); until then, tiles show
 -- the fallback image.
 
 ALTER TABLE "fuizzes" DROP COLUMN "thumbnail";
