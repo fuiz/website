@@ -10,6 +10,7 @@
 	import CloudOff from '~icons/ui/cloud-off';
 	import CloudSync from '~icons/ui/cloud-sync';
 	import CloudUp from '~icons/ui/cloud-up';
+	import BackupDialog from './BackupDialog.svelte';
 	import QuietButton from './QuietButton.svelte';
 
 	/** Where the quizzes are kept, and the way to have them backed up. */
@@ -32,16 +33,10 @@
 
 	let backup = $derived(db?.remote);
 	let backups = $derived(db?.backups ?? []);
-	/** Such as "Google Drive or OneDrive" */
-	let anyOf = $derived(
-		backups.length > 1
-			? m.either_backup({ one: backups[0].displayName, other: backups[1].displayName })
-			: (backups[0]?.displayName ?? '')
-	);
 
 	const here = () => window.location.pathname + window.location.search;
 
-	let explanation = $state<ConfirmationDialog>();
+	let backupDialog = $state<BackupDialog>();
 	let logoutDialog = $state<ConfirmationDialog>();
 </script>
 
@@ -107,29 +102,22 @@
 		</p>
 		{#if backups.length}
 			<div class="action">
-				<QuietButton onclick={() => explanation?.open()}>
+				<QuietButton onclick={() => backupDialog?.open()}>
 					<CloudUp height="1.2em" width="1.2em" aria-hidden="true" />
-					{m.backup_to({ provider: anyOf })}
+					{m.back_up()}
 				</QuietButton>
 			</div>
 		{/if}
 	{/if}
 </div>
 
-<ConfirmationDialog
-	bind:this={explanation}
-	title={m.backup_to({ provider: anyOf })}
-	message={m.backup_detail({ provider: anyOf })}
-	choices={backups.map((one) => ({
-		text: backups.length > 1 ? one.displayName : m.continue_to({ name: one.displayName }),
-		onchoose: () => one.login(here())
-	}))}
-/>
+<BackupDialog bind:this={backupDialog} {backups} />
 <ConfirmationDialog
 	bind:this={logoutDialog}
 	title={m.log_out_confirm_title()}
 	message={m.log_out_confirm_message()}
-	choices={[{ text: m.log_out(), onchoose: () => backup?.logout(here()) }]}
+	confirmText={m.log_out()}
+	onConfirm={() => backup?.logout(here())}
 />
 
 <style>

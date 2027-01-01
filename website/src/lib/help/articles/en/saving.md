@@ -10,7 +10,7 @@ If you clear the data of the browser, your quizzes are deleted. A private window
 
 ## Back up to Google Drive {#back-up-to-google-drive}
 
-On [{your_quizzes}](/create), press **{backup_to provider="Google Drive"}**. Fuiz then copies your quizzes and reports to Google Drive each time they change.
+On [{your_quizzes}](/create), press **{back_up}**. Fuiz then copies your quizzes and reports to Google Drive each time they change.
 
 To get your quizzes on another device, press the same button there. If you change a quiz on two devices at once, both versions are kept.
 
@@ -20,7 +20,7 @@ Fuiz can’t see your other files. The backup is hidden, so it doesn’t appear 
 
 Safari deletes your quizzes and reports after 30 days without using Fuiz. Only the days on which you use Safari count. Before Safari 18, it is 7 days. Other browsers on an iPhone or iPad can do the same.
 
-The count starts again each time you open Fuiz and press something. A backup on Google Drive stays. To get your quizzes back from it, press **{backup_to provider="Google Drive"}** again.
+The count starts again each time you open Fuiz and press something. A backup on Google Drive stays. To get your quizzes back from it, press **{back_up}** again.
 
 A school that manages its iPads or Macs can turn this off. It adds `fuiz.org` to the setting `CrossSiteTrackingPreventionRelaxedDomains`.
 

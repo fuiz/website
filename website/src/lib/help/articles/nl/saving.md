@@ -10,7 +10,7 @@ Als je de gegevens van de browser wist, worden je quizzen verwijderd. Een privé
 
 ## Een back-up maken op Google Drive {#back-up-to-google-drive}
 
-Druk bij [{your_quizzes}](/create) op **{backup_to provider="Google Drive"}**. Fuiz kopieert je quizzen en rapporten dan naar Google Drive, elke keer dat ze veranderen.
+Druk bij [{your_quizzes}](/create) op **{back_up}**. Fuiz kopieert je quizzen en rapporten dan naar Google Drive, elke keer dat ze veranderen.
 
 Om je quizzen op een ander apparaat te krijgen, druk je daar op dezelfde knop. Als je een quiz op twee apparaten tegelijk wijzigt, blijven beide versies bewaard.
 
@@ -20,7 +20,7 @@ Fuiz kan je andere bestanden niet zien. De back-up is verborgen en staat dus nie
 
 Safari verwijdert je quizzen en rapporten als je Fuiz 30 dagen niet gebruikt. Alleen de dagen waarop je Safari gebruikt tellen mee. Vóór Safari 18 is het 7 dagen. Andere browsers op een iPhone of iPad kunnen hetzelfde doen.
 
-Het tellen begint opnieuw elke keer dat je Fuiz opent en ergens op drukt. Een back-up op Google Drive blijft bewaard. Om je quizzen terug te halen, druk je opnieuw op **{backup_to provider="Google Drive"}**.
+Het tellen begint opnieuw elke keer dat je Fuiz opent en ergens op drukt. Een back-up op Google Drive blijft bewaard. Om je quizzen terug te halen, druk je opnieuw op **{back_up}**.
 
 Een school die haar iPads of Macs beheert, kan dit uitzetten. Ze voegt `fuiz.org` toe aan de instelling `CrossSiteTrackingPreventionRelaxedDomains`.
 

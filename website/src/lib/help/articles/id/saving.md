@@ -10,7 +10,7 @@ Jika Anda menghapus data browser, kuis Anda ikut terhapus. Jendela pribadi mengh
 
 ## Cadangkan ke Google Drive {#back-up-to-google-drive}
 
-Di [{your_quizzes}](/create), tekan **{backup_to provider="Google Drive"}**. Fuiz lalu menyalin kuis dan laporan Anda ke Google Drive setiap kali ada perubahan.
+Di [{your_quizzes}](/create), tekan **{back_up}**. Fuiz lalu menyalin kuis dan laporan Anda ke Google Drive setiap kali ada perubahan.
 
 Untuk mendapatkan kuis Anda di perangkat lain, tekan tombol yang sama di sana. Jika Anda mengubah satu kuis di dua perangkat secara bersamaan, kedua versinya disimpan.
 
@@ -20,7 +20,7 @@ Fuiz tidak bisa melihat file Anda yang lain. Cadangannya tersembunyi, jadi tidak
 
 Safari menghapus kuis dan laporan Anda setelah 30 hari Anda tidak memakai Fuiz. Hanya hari saat Anda memakai Safari yang dihitung. Sebelum Safari 18, batasnya 7 hari. Browser lain di iPhone atau iPad bisa melakukan hal yang sama.
 
-Hitungan dimulai lagi setiap kali Anda membuka Fuiz dan menekan sesuatu. Cadangan di Google Drive tetap ada. Untuk mendapatkan kembali kuis Anda, tekan **{backup_to provider="Google Drive"}** lagi.
+Hitungan dimulai lagi setiap kali Anda membuka Fuiz dan menekan sesuatu. Cadangan di Google Drive tetap ada. Untuk mendapatkan kembali kuis Anda, tekan **{back_up}** lagi.
 
 Sekolah yang mengelola iPad atau Mac miliknya bisa mematikan hal ini. Caranya, tambahkan `fuiz.org` ke pengaturan `CrossSiteTrackingPreventionRelaxedDomains`.
 

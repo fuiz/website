@@ -613,14 +613,16 @@
 	bind:this={deleteDialog}
 	title={m.delete_forever()}
 	message={m.delete_quiz_message({ title: isolate(toDelete.title) })}
-	choices={[{ text: m.delete_confirm(), onchoose: () => deleteQuizzes([toDelete.id]) }]}
+	confirmText={m.delete_confirm()}
+	onConfirm={() => deleteQuizzes([toDelete.id])}
 />
 
 <ConfirmationDialog
 	bind:this={bulkDeleteDialog}
 	title={m.delete_forever()}
 	message={m.delete_selected_message({ count: idsToDelete.length })}
-	choices={[{ text: m.delete_confirm(), onchoose: () => deleteQuizzes(idsToDelete) }]}
+	confirmText={m.delete_confirm()}
+	onConfirm={() => deleteQuizzes(idsToDelete)}
 />
 
 <style>

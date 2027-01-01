@@ -10,7 +10,7 @@ Brauzerin məlumatlarını təmizləsəniz, viktorinalarınız silinir. Gizli p�
 
 ## Google Drive-a yedəkləyin {#back-up-to-google-drive}
 
-[{your_quizzes}](/create) səhifəsində **{backup_to provider="Google Drive"}** düyməsini basın. Bundan sonra Fuiz viktorinalarınızı və hesabatlarınızı hər dəyişəndə Google Drive-a kopyalayır.
+[{your_quizzes}](/create) səhifəsində **{back_up}** düyməsini basın. Bundan sonra Fuiz viktorinalarınızı və hesabatlarınızı hər dəyişəndə Google Drive-a kopyalayır.
 
 Viktorinalarınızı başqa cihazda açmaq üçün orada həmin düyməni basın. Viktorinanı eyni vaxtda iki cihazda dəyişsəniz, hər iki versiya saxlanılır.
 
@@ -20,7 +20,7 @@ Fuiz digər fayllarınızı görə bilmir. Yedək gizlidir, ona görə Google Dr
 
 Fuiz-dən 30 gün istifadə etməsəniz, Safari viktorinalarınızı və hesabatlarınızı silir. Yalnız Safari-dən istifadə etdiyiniz günlər sayılır. Safari 18-dən əvvəl bu müddət 7 gündür. iPhone və ya iPad-dəki digər brauzerlər də eyni şeyi edə bilər.
 
-Fuiz-i açıb nəyisə basdığınız hər dəfə say yenidən başlayır. Google Drive-dakı yedək qalır. Viktorinalarınızı oradan qaytarmaq üçün **{backup_to provider="Google Drive"}** düyməsini yenidən basın.
+Fuiz-i açıb nəyisə basdığınız hər dəfə say yenidən başlayır. Google Drive-dakı yedək qalır. Viktorinalarınızı oradan qaytarmaq üçün **{back_up}** düyməsini yenidən basın.
 
 iPad və ya Mac-larını idarə edən məktəb bunu söndürə bilər. Bunun üçün `fuiz.org` ünvanını `CrossSiteTrackingPreventionRelaxedDomains` parametrinə əlavə edir.
 

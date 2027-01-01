@@ -10,7 +10,7 @@ Jeśli wyczyścisz dane przeglądarki, twoje quizy zostaną usunięte. Okno pryw
 
 ## Utwórz kopię na Google Drive {#back-up-to-google-drive}
 
-Na stronie [{your_quizzes}](/create) naciśnij **{backup_to provider="Google Drive"}**. Fuiz kopiuje wtedy twoje quizy i raporty na Google Drive po każdej zmianie.
+Na stronie [{your_quizzes}](/create) naciśnij **{back_up}**. Fuiz kopiuje wtedy twoje quizy i raporty na Google Drive po każdej zmianie.
 
 Aby mieć swoje quizy na innym urządzeniu, naciśnij na nim ten sam przycisk. Jeśli zmienisz quiz na dwóch urządzeniach jednocześnie, zostaną zachowane obie wersje.
 
@@ -20,7 +20,7 @@ Fuiz nie widzi twoich innych plików. Kopia jest ukryta, więc nie pojawia się 
 
 Safari usuwa twoje quizy i raporty po 30 dniach bez używania Fuiz. Liczą się tylko dni, w których używasz Safari. Przed Safari 18 jest to 7 dni. Inne przeglądarki na iPhonie lub iPadzie mogą robić to samo.
 
-Liczenie zaczyna się od nowa za każdym razem, gdy otworzysz Fuiz i coś naciśniesz. Kopia na Google Drive zostaje. Aby odzyskać z niej quizy, naciśnij ponownie **{backup_to provider="Google Drive"}**.
+Liczenie zaczyna się od nowa za każdym razem, gdy otworzysz Fuiz i coś naciśniesz. Kopia na Google Drive zostaje. Aby odzyskać z niej quizy, naciśnij ponownie **{back_up}**.
 
 Szkoła, która zarządza swoimi iPadami lub komputerami Mac, może to wyłączyć. Dodaje `fuiz.org` do ustawienia `CrossSiteTrackingPreventionRelaxedDomains`.
 

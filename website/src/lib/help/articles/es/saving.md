@@ -10,7 +10,7 @@ Si borras los datos del navegador, se borran tus quizzes. Una ventana privada lo
 
 ## Respalda en Google Drive {#back-up-to-google-drive}
 
-En [{your_quizzes}](/create), pulsa **{backup_to provider="Google Drive"}**. A partir de entonces, Fuiz copia tus quizzes e informes en Google Drive cada vez que cambian.
+En [{your_quizzes}](/create), pulsa **{back_up}**. A partir de entonces, Fuiz copia tus quizzes e informes en Google Drive cada vez que cambian.
 
 Para tener tus quizzes en otro dispositivo, pulsa el mismo botón en él. Si cambias un quiz en dos dispositivos a la vez, se conservan ambas versiones.
 
@@ -20,7 +20,7 @@ Fuiz no puede ver tus otros archivos. El respaldo está oculto, así que no apar
 
 Safari borra tus quizzes e informes tras 30 días sin usar Fuiz. Solo cuentan los días en que usas Safari. Antes de Safari 18 son 7 días. Otros navegadores en un iPhone o iPad pueden hacer lo mismo.
 
-La cuenta vuelve a empezar cada vez que abres Fuiz y pulsas algo. Un respaldo en Google Drive se conserva. Para recuperar tus quizzes, vuelve a pulsar **{backup_to provider="Google Drive"}**.
+La cuenta vuelve a empezar cada vez que abres Fuiz y pulsas algo. Un respaldo en Google Drive se conserva. Para recuperar tus quizzes, vuelve a pulsar **{back_up}**.
 
 Un centro educativo que administra sus iPads o Macs puede desactivarlo. Para ello añade `fuiz.org` al ajuste `CrossSiteTrackingPreventionRelaxedDomains`.
 

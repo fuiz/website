@@ -10,7 +10,7 @@ Se você limpar os dados do navegador, seus quizzes serão excluídos. Uma janel
 
 ## Fazer backup no Google Drive {#back-up-to-google-drive}
 
-Em [{your_quizzes}](/create), toque em **{backup_to provider="Google Drive"}**. O Fuiz passa a copiar seus quizzes e relatórios para o Google Drive sempre que eles mudam.
+Em [{your_quizzes}](/create), toque em **{back_up}**. O Fuiz passa a copiar seus quizzes e relatórios para o Google Drive sempre que eles mudam.
 
 Para ter seus quizzes em outro dispositivo, toque no mesmo botão nele. Se você alterar um quiz em dois dispositivos ao mesmo tempo, as duas versões são mantidas.
 
@@ -20,7 +20,7 @@ O Fuiz não consegue ver seus outros arquivos. O backup é oculto, então não a
 
 O Safari apaga seus quizzes e relatórios após 30 dias sem usar o Fuiz. Só contam os dias em que você usa o Safari. Antes do Safari 18, são 7 dias. Outros navegadores no iPhone ou iPad podem fazer o mesmo.
 
-A contagem recomeça sempre que você abre o Fuiz e toca em algo. Um backup no Google Drive continua lá. Para recuperar seus quizzes, toque de novo em **{backup_to provider="Google Drive"}**.
+A contagem recomeça sempre que você abre o Fuiz e toca em algo. Um backup no Google Drive continua lá. Para recuperar seus quizzes, toque de novo em **{back_up}**.
 
 Uma escola que gerencia seus iPads ou Macs pode desativar isso. Ela adiciona `fuiz.org` ao ajuste `CrossSiteTrackingPreventionRelaxedDomains`.
 

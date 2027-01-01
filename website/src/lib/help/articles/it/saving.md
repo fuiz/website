@@ -10,7 +10,7 @@ Se cancelli i dati del browser, i tuoi quiz vengono eliminati. Una finestra priv
 
 ## Fai il backup su Google Drive {#back-up-to-google-drive}
 
-In [{your_quizzes}](/create), premi **{backup_to provider="Google Drive"}**. Da quel momento Fuiz copia i tuoi quiz e i tuoi report su Google Drive ogni volta che cambiano.
+In [{your_quizzes}](/create), premi **{back_up}**. Da quel momento Fuiz copia i tuoi quiz e i tuoi report su Google Drive ogni volta che cambiano.
 
 Per avere i tuoi quiz su un altro dispositivo, premi lo stesso pulsante su quel dispositivo. Se modifichi un quiz su due dispositivi contemporaneamente, vengono conservate entrambe le versioni.
 
@@ -20,7 +20,7 @@ Fuiz non può vedere gli altri tuoi file. Il backup è nascosto, quindi non comp
 
 Safari elimina i tuoi quiz e i tuoi report dopo 30 giorni senza usare Fuiz. Contano solo i giorni in cui usi Safari. Prima di Safari 18 sono 7 giorni. Gli altri browser su iPhone o iPad possono fare lo stesso.
 
-Il conteggio riparte ogni volta che apri Fuiz e premi qualcosa. Un backup su Google Drive resta. Per recuperare i tuoi quiz, premi di nuovo **{backup_to provider="Google Drive"}**.
+Il conteggio riparte ogni volta che apri Fuiz e premi qualcosa. Un backup su Google Drive resta. Per recuperare i tuoi quiz, premi di nuovo **{back_up}**.
 
 Una scuola che gestisce i propri iPad o Mac può disattivarlo. Aggiunge `fuiz.org` all’impostazione `CrossSiteTrackingPreventionRelaxedDomains`.
 

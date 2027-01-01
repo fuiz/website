@@ -10,7 +10,7 @@ words: 存储 储存 账号 登录 注册 丢失 不见了 消失 找不到 找�
 
 ## 备份到 Google Drive {#back-up-to-google-drive}
 
-在[{your_quizzes}](/create)中，点按**{backup_to provider="Google Drive"}**。之后每次有更改，Fuiz 都会把你的问答和报告复制到 Google Drive。
+在[{your_quizzes}](/create)中，点按**{back_up}**。之后每次有更改，Fuiz 都会把你的问答和报告复制到 Google Drive。
 
 要在另一台设备上使用你的问答，在那台设备上点按同一个按钮。如果你同时在两台设备上修改同一个问答，两个版本都会保留。
 
@@ -20,7 +20,7 @@ Fuiz 看不到你的其他文件。备份是隐藏的，所以不会出现在 Go
 
 如果 30 天不使用 Fuiz，Safari 会删除你的问答和报告。只计算你使用 Safari 的日子。在 Safari 18 之前，期限是 7 天。iPhone 或 iPad 上的其他浏览器也可能这样做。
 
-每次打开 Fuiz 并点按任意内容，都会重新开始计算。Google Drive 上的备份会保留。要从备份中恢复问答，再次点按**{backup_to provider="Google Drive"}**。
+每次打开 Fuiz 并点按任意内容，都会重新开始计算。Google Drive 上的备份会保留。要从备份中恢复问答，再次点按**{back_up}**。
 
 管理 iPad 或 Mac 的学校可以关闭这一行为。方法是把 `fuiz.org` 添加到设置 `CrossSiteTrackingPreventionRelaxedDomains` 中。
 

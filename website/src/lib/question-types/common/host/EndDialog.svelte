@@ -21,5 +21,6 @@
 	bind:this={dialog}
 	title={m.end_fuiz()}
 	{message}
-	choices={[{ text: m.end(), onchoose: () => (end ? end(leave) : leave()) }]}
+	confirmText={m.end()}
+	onConfirm={() => (end ? end(leave) : leave())}
 />

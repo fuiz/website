@@ -105,7 +105,8 @@
 	bind:this={exitDialog}
 	title={m.leave_game()}
 	message=""
-	choices={[{ text: m.exit(), onchoose: () => goto(resolve(localizeHref('/'))) }]}
+	confirmText={m.exit()}
+	onConfirm={() => goto(resolve(localizeHref('/')))}
 />
 
 <style>

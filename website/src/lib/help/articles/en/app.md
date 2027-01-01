@@ -26,7 +26,7 @@ Fuiz isn’t in the App Store or Google Play. The app is the website in a window
 
 ## Which quizzes the app has {#which-quizzes-the-app-has}
 
-An app added from Safari starts empty. It doesn’t have the quizzes in Safari, and Safari doesn’t have those in the app. To have all of them in both, press **{backup_to provider="Google Drive"}** on [{your_quizzes}](/create) in both.
+An app added from Safari starts empty. It doesn’t have the quizzes in Safari, and Safari doesn’t have those in the app. To have all of them in both, press **{back_up}** on [{your_quizzes}](/create) in both.
 
 Safari [deletes quizzes after a while](/help/saving#when-safari-deletes-your-quizzes), but not those in the app. If you delete the app, its quizzes can be deleted too.
 

@@ -8,14 +8,15 @@
 		title,
 		message,
 		cancelText = m.cancel(),
-		choices,
+		confirmText,
+		onConfirm,
 		checklist = []
 	}: {
 		title: string;
 		message: string;
 		cancelText?: string;
-		/** The ways to go on, of which there is mostly one */
-		choices: { text: string; onchoose: () => void }[];
+		confirmText: string;
+		onConfirm: () => void;
 		checklist?: string[];
 	} = $props();
 
@@ -41,17 +42,12 @@
 	export function close() {
 		modal?.close();
 	}
-</script>
 
-{#snippet cancel()}
-	<div class="action">
-		<FancyButton type="button" palette="ghost" onclick={close}>
-			<span class="action-label">
-				{cancelText}
-			</span>
-		</FancyButton>
-	</div>
-{/snippet}
+	function handleConfirm() {
+		modal?.close();
+		onConfirm();
+	}
+</script>
 
 <Modal bind:this={modal} labelledby="{id}-title">
 	<h2 class="title" id="{id}-title">
@@ -78,26 +74,20 @@
 		</div>
 	{/if}
 	<div class="actions">
-		{#if choices.length === 1}{@render cancel()}{/if}
-		{#each choices as { text, onchoose } (text)}
-			<div class="action">
-				<FancyButton
-					type="button"
-					onclick={() => {
-						modal?.close();
-						onchoose();
-					}}
-					disabled={!allChecked}
-				>
-					<span class="action-label">
-						{text}
-					</span>
-				</FancyButton>
-			</div>
-		{/each}
-		{#if choices.length > 1}
-			<div class="under">{@render cancel()}</div>
-		{/if}
+		<div class="action">
+			<FancyButton type="button" palette="ghost" onclick={close}>
+				<span class="action-label">
+					{cancelText}
+				</span>
+			</FancyButton>
+		</div>
+		<div class="action">
+			<FancyButton type="button" onclick={handleConfirm} disabled={!allChecked}>
+				<span class="action-label">
+					{confirmText}
+				</span>
+			</FancyButton>
+		</div>
 	</div>
 </Modal>
 
@@ -146,10 +136,6 @@
 
 	.action {
 		flex: 1;
-	}
-
-	.under {
-		flex-basis: 100%;
 	}
 
 	.action-label {

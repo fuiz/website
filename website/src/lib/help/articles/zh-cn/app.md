@@ -26,7 +26,7 @@ App Store 和 Google Play 中没有 Fuiz。这个应用就是在独立窗口中�
 
 ## 应用中有哪些问答 {#which-quizzes-the-app-has}
 
-从 Safari 添加的应用一开始是空的。应用中没有 Safari 里的问答，Safari 中也没有应用里的问答。要让两边都有全部问答，在两边的[{your_quizzes}](/create)中都点按**{backup_to provider="Google Drive"}**。
+从 Safari 添加的应用一开始是空的。应用中没有 Safari 里的问答，Safari 中也没有应用里的问答。要让两边都有全部问答，在两边的[{your_quizzes}](/create)中都点按**{back_up}**。
 
 Safari [会在一段时间后删除问答](/help/saving#when-safari-deletes-your-quizzes)，但不会删除应用中的问答。如果你删除应用，其中的问答也可能被删除。
 

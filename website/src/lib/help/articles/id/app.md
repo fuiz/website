@@ -26,7 +26,7 @@ Fuiz tidak ada di App Store atau Google Play. Aplikasinya adalah situs web ini d
 
 ## Kuis yang ada di aplikasi {#which-quizzes-the-app-has}
 
-Aplikasi yang ditambahkan dari Safari awalnya kosong. Kuis di Safari tidak ada di aplikasi, dan kuis di aplikasi tidak ada di Safari. Agar semuanya ada di keduanya, tekan **{backup_to provider="Google Drive"}** di [{your_quizzes}](/create) pada keduanya.
+Aplikasi yang ditambahkan dari Safari awalnya kosong. Kuis di Safari tidak ada di aplikasi, dan kuis di aplikasi tidak ada di Safari. Agar semuanya ada di keduanya, tekan **{back_up}** di [{your_quizzes}](/create) pada keduanya.
 
 Safari [menghapus kuis setelah beberapa waktu](/help/saving#when-safari-deletes-your-quizzes), tetapi bukan yang ada di aplikasi. Jika Anda menghapus aplikasi, kuisnya juga bisa terhapus.
 

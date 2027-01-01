@@ -10,7 +10,7 @@ Nabigatzailearen datuak garbitzen badituzu, zure quizak ezabatu egiten dira. Lei
 
 ## Egin babeskopia Google Driven {#back-up-to-google-drive}
 
-[{your_quizzes}](/create) orrian, sakatu **{backup_to provider="Google Drive"}** botoia. Hortik aurrera, Fuizek zure quizak eta txostenak Google Drivera kopiatzen ditu aldatzen diren bakoitzean.
+[{your_quizzes}](/create) orrian, sakatu **{back_up}** botoia. Hortik aurrera, Fuizek zure quizak eta txostenak Google Drivera kopiatzen ditu aldatzen diren bakoitzean.
 
 Zure quizak beste gailu batean izateko, sakatu han botoi bera. Quiz bat bi gailutan aldi berean aldatzen baduzu, bi bertsioak gordetzen dira.
 
@@ -20,7 +20,7 @@ Fuizek ezin ditu zure beste fitxategiak ikusi. Babeskopia ezkutuan dago; beraz, 
 
 Safarik zure quizak eta txostenak ezabatzen ditu, Fuiz 30 egunez erabiltzen ez baduzu. Safari erabiltzen duzun egunak bakarrik zenbatzen dira. Safari 18 baino lehen, 7 egun dira. iPhone edo iPad bateko beste nabigatzaileek gauza bera egin dezakete.
 
-Fuiz ireki eta zerbait sakatzen duzun bakoitzean, zenbaketa berriro hasten da. Google Driveko babeskopia gorde egiten da. Zure quizak handik berreskuratzeko, sakatu berriro **{backup_to provider="Google Drive"}** botoia.
+Fuiz ireki eta zerbait sakatzen duzun bakoitzean, zenbaketa berriro hasten da. Google Driveko babeskopia gorde egiten da. Zure quizak handik berreskuratzeko, sakatu berriro **{back_up}** botoia.
 
 Bere iPadak edo Macak kudeatzen dituen eskola batek hori desaktiba dezake. Horretarako, `fuiz.org` gehitzen du `CrossSiteTrackingPreventionRelaxedDomains` ezarpenean.
 

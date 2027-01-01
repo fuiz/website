@@ -10,7 +10,7 @@ Wenn du die Daten des Browsers löschst, sind deine Quizze gelöscht. Ein privat
 
 ## Auf Google Drive sichern {#back-up-to-google-drive}
 
-Drücke unter [{your_quizzes}](/create) auf **{backup_to provider="Google Drive"}**. Fuiz kopiert deine Quizze und Berichte dann bei jeder Änderung auf Google Drive.
+Drücke unter [{your_quizzes}](/create) auf **{back_up}**. Fuiz kopiert deine Quizze und Berichte dann bei jeder Änderung auf Google Drive.
 
 Um deine Quizze auf ein anderes Gerät zu bekommen, drücke dort auf dieselbe Schaltfläche. Wenn du ein Quiz auf zwei Geräten gleichzeitig änderst, bleiben beide Versionen erhalten.
 
@@ -20,7 +20,7 @@ Fuiz kann deine anderen Dateien nicht sehen. Die Sicherung ist versteckt und ers
 
 Safari löscht deine Quizze und Berichte, wenn du Fuiz 30 Tage nicht benutzt. Es zählen nur Tage, an denen du Safari benutzt. Vor Safari 18 sind es 7 Tage. Andere Browser auf einem iPhone oder iPad können dasselbe tun.
 
-Die Zählung beginnt jedes Mal neu, wenn du Fuiz öffnest und auf etwas drückst. Eine Sicherung auf Google Drive bleibt erhalten. Um deine Quizze von dort zurückzuholen, drücke wieder auf **{backup_to provider="Google Drive"}**.
+Die Zählung beginnt jedes Mal neu, wenn du Fuiz öffnest und auf etwas drückst. Eine Sicherung auf Google Drive bleibt erhalten. Um deine Quizze von dort zurückzuholen, drücke wieder auf **{back_up}**.
 
 Eine Schule, die ihre iPads oder Macs verwaltet, kann das abschalten. Dafür fügt sie `fuiz.org` zur Einstellung `CrossSiteTrackingPreventionRelaxedDomains` hinzu.
 
