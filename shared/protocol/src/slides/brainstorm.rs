@@ -37,7 +37,6 @@ pub struct TakenPart {
 
 /// One idea on the board and how many votes it drew.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "BrainstormIdea"))]
 pub struct IdeaResult {
     /// The idea as it was contributed.
     pub text: String,
@@ -47,7 +46,6 @@ pub struct IdeaResult {
 
 /// Aggregated results for a brainstorm slide.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "BrainstormResults"))]
 pub struct Results {
     /// The board ranked by votes, ties broken by the order ideas arrived.
     pub ideas: Vec<IdeaResult>,

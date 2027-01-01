@@ -1,6 +1,6 @@
 //! What comes of messages in situations that a whole game seldom gets into.
 
-use fuiz_client::{Host, Player, PlayerUpdate, Podium, view::Answer};
+use fuiz_client::{Happened, Host, HostUpdate, Ignored, Player, PlayerUpdate, Podium, view::Answer};
 use serde_json::{Value as Json, json};
 
 fn screen(view: Option<impl serde::Serialize>) -> Json {
@@ -179,25 +179,28 @@ mod hosts {
     #[test]
     fn next_is_pressed_once_a_screen() {
         let mut host = host(&[json!({ "Game": { "WaitingScreen": [] } })]);
-        assert_eq!(host.next(), None, "nobody is there yet");
+        let too_early = HostUpdate {
+            ignored: Some(Ignored::OutOfPlace),
+            ..HostUpdate::default()
+        };
+        assert_eq!(host.next(), too_early, "nobody is there yet");
         host.receive(r#"{"Game":{"PlayerJoined":"Mia"}}"#);
-        assert_eq!(host.next().unwrap(), r#"{"Host":{"Next":"Lobby"}}"#);
-        host.advanced();
-        assert_eq!(host.next(), None);
+        let next = host.next();
+        assert_eq!(next.send.unwrap(), r#"{"Host":{"Next":"Lobby"}}"#);
+        assert_eq!((next.can_advance, next.tell), (Some(false), vec![Happened::Asked]));
+        assert_eq!(host.next().send, None);
 
         // The server still calls this the lobby.
         let teams = host.receive(r#"{"Game":{"TeamDisplay":["Quick Foxes"]}}"#);
         assert_eq!((teams.team_mode, teams.teams_formed), (Some(true), true));
-        assert!(host.can_advance());
+        assert_eq!(teams.can_advance, Some(true));
 
         host.receive(&whole(&question("Poll", 2)));
         assert_eq!(
-            host.next().unwrap(),
+            host.next().send.unwrap(),
             r#"{"Host":{"Next":{"Slide":{"Poll":{"index":2,"phase":"Question"}}}}}"#
         );
-        host.advanced();
-        host.reconnect();
-        assert!(host.can_advance(), "it may not have come through");
+        assert_eq!(host.reconnect().can_advance, Some(true), "it may not have come through");
     }
 
     #[test]
@@ -214,9 +217,30 @@ mod hosts {
         assert_eq!(host.receive(reply).responses.unwrap().index, None);
     }
 
+    #[test]
+    fn the_connection_hears_of_everything_and_when_it_can_go() {
+        let over = |text: &str| match Host::new().receive(text).tell[..] {
+            [
+                Happened::Heard {
+                    over, settled: true, ..
+                },
+            ] => over,
+            ref other => panic!("{other:?}"),
+        };
+        assert!(!over(r#"{"Game":{"WaitingScreen":[]}}"#));
+        assert!(!over(r#"{"Game":"Fireworks"}"#), "only newer");
+        assert!(over(&end(&json!({})).to_string()));
+        assert!(over(r#"{"Game":"NameChoose"}"#), "someone else's");
+        assert_eq!(Host::new().end().tell, [Happened::Asked]);
+    }
+
     fn end(options: &Json) -> Json {
+        let mut all = json!({ "random_names": null, "show_answers": false, "no_leaderboard": false, "teams": null });
+        all.as_object_mut()
+            .unwrap()
+            .extend(options.as_object().unwrap().clone());
         json!({ "Game": { "Summary": { "Host": { "stats": [], "player_count": 4, "team_mapping": [], "config": {},
-            "options": options, "results": [["a", [5]], ["b", [2, 3]], ["z", [5]], ["c", []]] } } } })
+            "options": all, "results": [["a", [5]], ["b", [2, 3]], ["z", [5]], ["c", []]] } } } })
     }
 
     #[test]
@@ -228,7 +252,13 @@ mod hosts {
         let podium = |messages: &[Json], options: Json| {
             let mut host = host(messages);
             let podium = host.receive(&end(&options).to_string()).podium;
-            podium.map(|podium| podium.standings.into_iter().map(|(name, _)| name).collect::<Vec<_>>())
+            podium.map(|podium| {
+                podium
+                    .standings
+                    .into_iter()
+                    .map(|standing| standing.name)
+                    .collect::<Vec<_>>()
+            })
         };
         let after = [scores(1), question("Poll", 2)];
         // Ties keep the order last shown, with whoever wasn't there after.
@@ -334,7 +364,11 @@ mod answers {
     #[test]
     fn of_the_wrong_sort_go_nowhere() {
         let mut player = player(&[choices(2)]);
-        assert_eq!(player.answer(Answer::Text("A".into()), 0.0), PlayerUpdate::default());
+        let nothing = PlayerUpdate {
+            ignored: Some(Ignored::OutOfPlace),
+            ..PlayerUpdate::default()
+        };
+        assert_eq!(player.answer(Answer::Text("A".into()), 0.0), nothing);
         assert!(player.owes_answer());
     }
 
@@ -431,7 +465,10 @@ mod players {
 
     #[test]
     fn know_when_to_expect_something_new() {
-        let due = |message: Json| Player::new("1", None).receive(&whole(&message), 0.0).due;
+        let due = |message: Json| match Player::new("1", None).receive(&whole(&message), 0.0).tell[..] {
+            [Happened::Heard { due, .. }] => due,
+            ref other => panic!("{other:?}"),
+        };
         assert_eq!(due(open("Poll", 0, &json!({}))), Some(5000));
         assert_eq!(
             due(json!({ "InfoSlide": { "ContentAnnouncement": { "duration": 3000 } } })),
@@ -517,7 +554,18 @@ mod players {
             r#"{"Poll":{"Fireworks":{}}}"#,
             r#"{"Poll":{"AnswersAnnouncement":{"answers":7}}}"#,
         ] {
-            assert_eq!(player.receive(text, 0.0), PlayerUpdate::default(), "{text}");
+            // Hearing anything at all still means that the connection is there.
+            let heard = Happened::Heard {
+                settled: true,
+                due: None,
+                over: false,
+            };
+            let nothing = PlayerUpdate {
+                tell: vec![heard],
+                ignored: Some(Ignored::NotUnderstood),
+                ..PlayerUpdate::default()
+            };
+            assert_eq!(player.receive(text, 0.0), nothing, "{text}");
         }
         assert_eq!(screen(player.view()), before);
     }

@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-	import type { ScoreMessage } from '$lib/client';
+	import type { PlayerStanding } from '$lib/client';
 	import { formatNumber } from '$lib/language/numbers';
 	import { medalColors } from '$lib/ui/palette';
 	import * as m from '$lib/paraglide/messages.js';
@@ -23,7 +23,7 @@
 		name: string;
 		score: number;
 		/** Where the player stands, unless the game keeps scores to itself. */
-		standing: ScoreMessage | null;
+		standing: PlayerStanding | null;
 		/** Points the question before this screen brought in. */
 		earned?: number | null;
 		final: boolean;

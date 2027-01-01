@@ -6,7 +6,7 @@
 //! to match the correct ordering, and scoring is based on how close
 //! their arrangement is to the correct order.
 
-pub use fuiz_protocol::slides::order::{AxisLabels, Phase};
+pub use fuiz_protocol::slides::order::Phase;
 use fuiz_protocol::slides::{Question, order as protocol};
 use fuiz_quiz::Media;
 pub use fuiz_quiz::order::SlideConfig;
@@ -185,7 +185,7 @@ impl PhasedSlide<Vec<String>> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Media::as_deref),
+                        media: self.config.media.as_ref().map(Media::to_message),
                         duration: self.config.introduce_question,
                     })
                     .into(),
@@ -233,7 +233,7 @@ impl PhasedSlide<Vec<String>> for State {
 
                 watchers.announce(
                     &UpdateMessage::AnswersAnnouncement {
-                        axis_labels: self.config.axis_labels.as_deref(),
+                        axis_labels: self.config.axis_labels.to_message(),
                         answers: texts(&self.shuffled_answers),
                         duration: self.config.time_limit,
                     }
@@ -381,7 +381,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .introduce_question
@@ -391,8 +391,8 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                axis_labels: self.config.axis_labels.as_deref(),
-                media: self.config.media.as_ref().map(Media::as_deref),
+                axis_labels: self.config.axis_labels.to_message(),
+                media: self.config.media.as_ref().map(Media::to_message),
                 answers: texts(&self.shuffled_answers),
                 duration: self
                     .config
@@ -404,8 +404,8 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                axis_labels: self.config.axis_labels.as_deref(),
-                media: self.config.media.as_ref().map(Media::as_deref),
+                axis_labels: self.config.axis_labels.to_message(),
+                media: self.config.media.as_ref().map(Media::to_message),
                 answers: texts(&self.config.answers),
                 shown: texts(&self.shuffled_answers),
                 results: {

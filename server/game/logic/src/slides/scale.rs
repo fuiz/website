@@ -13,10 +13,10 @@
 //! awarded; the slide still records a zero for every player so per-slide point
 //! arrays stay aligned with the slide indices.
 
-pub use fuiz_protocol::slides::scale::{Labels, NpsBreakdown, Phase, Results, Style};
+pub use fuiz_protocol::slides::scale::{NpsBreakdown, Phase, Results, Style};
 use fuiz_protocol::slides::{Question, scale as protocol};
 use fuiz_quiz::Media;
-pub use fuiz_quiz::scale::SlideConfig;
+pub use fuiz_quiz::scale::{Labels, SlideConfig};
 use std::time::Duration;
 
 use rustc_hash::FxHashMap;
@@ -133,7 +133,7 @@ impl AnswerHandler<i64> for State {
             watchers.announce(
                 &UpdateMessage::AnswersResults {
                     points: self.config.points(),
-                    labels: self.config.labels.as_deref(),
+                    labels: self.config.labels.to_message(),
                     style: self.config.style,
                     results: self.results(),
                 }
@@ -176,7 +176,7 @@ impl PhasedSlide<i64> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Media::as_deref),
+                        media: self.config.media.as_ref().map(Media::to_message),
                         duration: self.config.introduce_question,
                     })
                     .into(),
@@ -218,7 +218,7 @@ impl PhasedSlide<i64> for State {
                     &UpdateMessage::AnswersAnnouncement {
                         duration: self.config.time_limit,
                         points: self.config.points(),
-                        labels: self.config.labels.as_deref(),
+                        labels: self.config.labels.to_message(),
                         style: self.config.style,
                     }
                     .into(),
@@ -380,7 +380,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .introduce_question
@@ -390,13 +390,13 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .time_limit
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
                 points: self.config.points(),
-                labels: self.config.labels.as_deref(),
+                labels: self.config.labels.to_message(),
                 style: self.config.style,
                 answered_count: get_answered_count(self),
             },
@@ -404,9 +404,9 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 points: self.config.points(),
-                labels: self.config.labels.as_deref(),
+                labels: self.config.labels.to_message(),
                 style: self.config.style,
                 results: self.results(),
             },

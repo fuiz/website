@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use fuiz_protocol::game::Presentation;
+use fuiz_protocol::game as message;
 use garde::Validate;
 use serde::{Deserialize, Serialize};
 use serde_with::DurationMilliSeconds;
@@ -26,7 +26,7 @@ pub struct GameRequest {
 ///
 /// When random names are enabled, this enum determines what type of
 /// names are generated for players who don't choose their own names.
-#[derive(Debug, Clone, Copy, Deserialize, Serialize, Validate)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, Validate)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[garde(context(Settings))]
 pub enum NameStyle {
@@ -34,13 +34,13 @@ pub enum NameStyle {
     Roman(
         #[garde(range(min = 2, max = 3))]
         #[cfg_attr(feature = "ts", ts(type = "2 | 3"))]
-        usize,
+        u32,
     ),
     /// Pet-style names (adjective + animal combinations)
     Petname(
         #[garde(range(min = 2, max = 3))]
         #[cfg_attr(feature = "ts", ts(type = "2 | 3"))]
-        usize,
+        u32,
     ),
 }
 
@@ -52,18 +52,18 @@ impl Default for NameStyle {
 }
 
 /// The most players a team can start with.
-pub const MAX_TEAM_SIZE: usize = 5;
+pub const MAX_TEAM_SIZE: u32 = 5;
 
 /// Configuration options for team-based games
 ///
 /// This struct defines how teams are formed and managed within a game session.
-#[derive(Debug, Clone, Copy, Deserialize, Serialize, Validate)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, Validate)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[garde(context(Settings))]
 pub struct TeamOptions {
     /// Maximum initial size for teams
     #[garde(range(min = 1, max = MAX_TEAM_SIZE))]
-    pub size: usize,
+    pub size: u32,
     /// Whether to assign players to random teams or let them choose preferences
     #[garde(skip)]
     pub assign_random: bool,
@@ -142,12 +142,38 @@ impl Default for AutoAdvance {
     }
 }
 
+/// How a game looks, chosen by the host for every screen in it.
+///
+/// The values are names the apps give meaning to, and one that an app doesn't know falls back to
+/// its default. [`message::Presentation`] says what belongs in here.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct Presentation {
+    /// The set of symbols that stand for the answers. `None` leaves it to the app.
+    pub symbols: Option<String>,
+}
+
+impl Presentation {
+    /// The same as messages have it.
+    pub fn to_message<'a, S: From<&'a str>>(&'a self) -> message::Presentation<S> {
+        message::Presentation {
+            symbols: self.symbols.as_deref().map(S::from),
+        }
+    }
+}
+
+impl From<message::Presentation<String>> for Presentation {
+    fn from(message::Presentation { symbols }: message::Presentation<String>) -> Self {
+        Self { symbols }
+    }
+}
+
 /// Longest name a [`Presentation`] can hold, in bytes.
 const MAX_PRESENTATION_VALUE_LENGTH: usize = 24;
 
 /// Checks that what a presentation holds are short names, like `chess`. They are
 /// relayed to every participant, so nothing longer or stranger gets through.
-fn valid_presentation(Presentation { symbols }: &Presentation<String>, _: &Settings) -> garde::Result {
+fn valid_presentation(Presentation { symbols }: &Presentation, _: &Settings) -> garde::Result {
     let is_short_name = |name: &String| {
         (1..=MAX_PRESENTATION_VALUE_LENGTH).contains(&name.len())
             && name
@@ -167,7 +193,7 @@ fn valid_presentation(Presentation { symbols }: &Presentation<String>, _: &Setti
 ///
 /// These options affect the overall behavior of the game, including
 /// name generation, answer visibility, leaderboard display, and team formation.
-#[derive(Debug, Clone, Deserialize, Serialize, Default, Validate)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize, Validate)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "FuizOptions"))]
 #[garde(context(Settings))]
 pub struct Options {
@@ -206,7 +232,7 @@ pub struct Options {
     #[garde(custom(valid_presentation))]
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional, as = "Option<_>"))]
-    pub presentation: Presentation<String>,
+    pub presentation: Presentation,
 }
 
 impl Options {
@@ -234,7 +260,7 @@ impl Options {
 
     /// Builder-style override for the presentation.
     #[must_use]
-    pub fn with_presentation(mut self, presentation: Presentation<String>) -> Self {
+    pub fn with_presentation(mut self, presentation: Presentation) -> Self {
         self.presentation = presentation;
         self
     }

@@ -2,15 +2,26 @@
 //!
 //! The website's TypeScript has these too: `build.sh` writes them down for it, from here.
 
-use fuiz_protocol::{
-    Media, TextOrMedia,
-    game::{self, LeaderboardMessage, NameError, ScoreMessage, Verdict},
+use serde::{Deserialize, Serialize};
+
+// Everything in here that is the same in a message or a quiz, so that an app finds it all in one
+// place, by the names the website has for it.
+pub use fuiz_protocol::{
+    game::NameError,
     slides::{
-        Question, brainstorm, free_text, multiple_choice::AnswerMode, order::AxisLabels, pin, poll, scale, slider,
+        brainstorm::TakenPart,
+        free_text::Mode as FreeTextMode,
+        multiple_choice::AnswerMode,
+        pin::{Point as PinPoint, Shape as PinShape},
+        scale::Style as ScaleStyle,
+        slider::Range as SliderRange,
     },
 };
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
+pub use fuiz_quiz::{
+    Image, Media, SlideConfig, TextOrMedia, Verdict, options::Options, order::AxisLabels, scale::Labels as ScaleLabels,
+};
+
+pub use crate::{quiz::Quiz, told::*};
 
 /// What a player looks at.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -33,10 +44,19 @@ pub enum PlayerView {
     /// In, and waiting for the rest.
     Waiting {
         /// How many there were on coming in
-        player_count: usize,
+        player_count: u32,
     },
     /// Choosing whom to play with.
-    TeammatePicker(Picker),
+    TeammatePicker {
+        /// How many can be chosen
+        max_selection: u32,
+        /// Those chosen
+        selected: Vec<String>,
+        /// Who the last search may have meant
+        suggestions: Vec<String>,
+        /// Whether it found nobody
+        not_found: bool,
+    },
     /// In a team, and waiting for the first slide.
     FindTeam {
         /// What the team is called
@@ -45,9 +65,9 @@ pub enum PlayerView {
     /// Something in the middle of the quiz.
     Slide {
         /// The slide's place in the quiz, counted from 0
-        index: usize,
+        index: u32,
         /// How many slides that has
-        count: usize,
+        count: u32,
         /// The player's points as far as they are known
         score: u64,
         /// The slide
@@ -56,23 +76,22 @@ pub enum PlayerView {
     /// Where the player stands after a slide.
     Score {
         /// The slide's place in the quiz, counted from 0
-        index: usize,
+        index: u32,
         /// How many slides that has
-        count: usize,
+        count: u32,
         /// The player's points as far as they are known
         score: u64,
         /// Where that puts them, unless the game keeps scores to itself
-        standing: Option<ScoreMessage>,
+        standing: Option<PlayerStanding>,
     },
     /// The end of the game.
     Summary {
         /// How the player did, unless the game keeps that to itself
-        score: Option<ScoreMessage>,
+        score: Option<PlayerStanding>,
         /// What each slide brought
         points: Vec<u64>,
         /// The quiz that was played
-        #[cfg_attr(feature = "ts", ts(as = "fuiz_quiz::Fuiz"))]
-        config: Value,
+        config: Quiz,
     },
 }
 
@@ -89,37 +108,37 @@ pub enum HostView {
     /// Something in the middle of the quiz.
     Slide {
         /// The slide's place in the quiz, counted from 0
-        index: usize,
+        index: u32,
         /// How many slides that has
-        count: usize,
+        count: u32,
         /// The slide
         slide: SlideView,
     },
     /// Everyone's points after a slide.
     Leaderboard {
         /// The slide's place in the quiz, counted from 0
-        index: usize,
+        index: u32,
         /// How many slides that has
-        count: usize,
-        /// The points now and before the slide
-        leaderboard: LeaderboardMessage<String>,
+        count: u32,
+        /// Everyone's points, best first
+        current: Vec<Standing>,
+        /// The same as it was before the slide
+        prior: Vec<Standing>,
     },
     /// How the whole game went.
     Summary {
-        /// How many were right on each slide, and how many could have been
-        stats: Vec<(usize, usize)>,
+        /// How each slide went
+        stats: Vec<SlideStats>,
         /// How many played
-        player_count: usize,
+        player_count: u32,
         /// What each player or team earned on every slide
-        results: Vec<(String, Vec<u64>)>,
+        results: Vec<PlayerResult>,
         /// Who was on each team
-        team_mapping: Vec<(String, Vec<String>)>,
+        team_mapping: Vec<Team>,
         /// The quiz that was played
-        #[cfg_attr(feature = "ts", ts(as = "fuiz_quiz::Fuiz"))]
-        config: Value,
-        /// How it was played
-        #[cfg_attr(feature = "ts", ts(as = "fuiz_quiz::options::Options"))]
-        options: Value,
+        config: Quiz,
+        /// How it was played, unless there is something newer than this app to that
+        options: Option<Options>,
     },
 }
 
@@ -136,13 +155,18 @@ pub enum SlideView {
         coming: Coming,
     },
     /// The question alone.
-    Asked(Asked),
+    Asked {
+        /// What is asked
+        question: String,
+        /// The picture that comes with it
+        media: Option<Media>,
+    },
     /// The question, to be answered now.
     Open {
         /// What is asked
         asked: Asked,
         /// How many have answered. Players only hear this on coming in.
-        answered_count: usize,
+        answered_count: u32,
         /// What to answer it with
         task: Task,
     },
@@ -164,7 +188,7 @@ pub enum SlideView {
         /// What it says
         body: Option<String>,
         /// The picture that comes with it
-        media: Option<Media<String>>,
+        media: Option<Media>,
     },
 }
 
@@ -175,16 +199,7 @@ pub struct Asked {
     /// What is asked
     pub question: String,
     /// The picture that comes with it
-    pub media: Option<Media<String>>,
-}
-
-impl From<&Question<String>> for Asked {
-    fn from(from: &Question<String>) -> Self {
-        Self {
-            question: from.question.clone(),
-            media: from.media.clone(),
-        }
-    }
+    pub media: Option<Media>,
 }
 
 /// The sorts of questions, as far as they are told apart before one is asked.
@@ -197,10 +212,10 @@ pub enum Coming {
     TypeAnswer,
     Order,
     Slider,
-    Scale { style: scale::Style },
+    Scale { style: ScaleStyle },
     Poll,
     Pin { scored: bool },
-    FreeText { mode: free_text::Mode },
+    FreeText { mode: FreeTextMode },
     Brainstorm,
 }
 
@@ -214,9 +229,9 @@ pub enum Task {
     /// Some choices, of which one or more are right.
     MultipleChoice {
         /// One is `None` where the game keeps it off phones
-        choices: Vec<Option<TextOrMedia<String>>>,
+        choices: Vec<Option<TextOrMedia>>,
         answer_mode: AnswerMode,
-        given: Option<Vec<usize>>,
+        given: Option<Vec<u32>>,
     },
     /// Something to type.
     TypeAnswer { given: Option<String> },
@@ -224,50 +239,50 @@ pub enum Task {
     Order {
         /// As they are shown at first
         items: Vec<String>,
-        axis_labels: AxisLabels<String>,
+        axis_labels: AxisLabels,
         given: Option<Vec<String>>,
     },
     /// A number on a line.
     Slider {
-        range: slider::Range,
+        range: SliderRange,
         unit: Option<String>,
         given: Option<f64>,
     },
     /// How much something applies.
     Scale {
         points: Vec<i64>,
-        labels: scale::Labels<String>,
-        style: scale::Style,
+        labels: ScaleLabels,
+        style: ScaleStyle,
         given: Option<f64>,
     },
     /// Some choices, none of them wrong.
     Poll {
-        choices: Vec<TextOrMedia<String>>,
-        given: Option<usize>,
+        choices: Vec<TextOrMedia>,
+        given: Option<u32>,
     },
     /// A spot on the picture.
-    Pin { given: Option<pin::Point> },
+    Pin { given: Option<PinPoint> },
     /// Words of the players' own.
     FreeText {
-        mode: free_text::Mode,
-        max_entries: usize,
-        max_entry_length: usize,
+        mode: FreeTextMode,
+        max_entries: u32,
+        max_entry_length: u32,
         given: Option<Vec<String>>,
     },
     /// The first half of a brainstorm.
     Ideas {
         /// Everyone's so far. Only the host hears of new ones.
         ideas: Vec<String>,
-        max_ideas: usize,
-        max_idea_length: usize,
+        max_ideas: u32,
+        max_idea_length: u32,
         given: Option<Vec<String>>,
     },
     /// The second half of a brainstorm.
     Votes {
         /// What can be voted for
         ideas: Vec<String>,
-        max_votes: usize,
-        given: Option<Vec<usize>>,
+        max_votes: u32,
+        given: Option<Vec<u32>>,
     },
 }
 
@@ -282,15 +297,15 @@ pub enum Outcome {
         answer_mode: AnswerMode,
         /// How many answered, for those who were there then: with several picks each, adding
         /// those up doesn't tell
-        answered_count: Option<usize>,
-        given: Option<Vec<usize>>,
+        answered_count: Option<u32>,
+        given: Option<Vec<u32>>,
     },
     TypeAnswer {
         /// All that are right
         answers: Vec<String>,
         case_sensitive: bool,
         /// What was typed, and by how many
-        results: Vec<(String, usize)>,
+        results: Vec<TypedAnswer>,
         given: Option<String>,
     },
     Order {
@@ -298,48 +313,50 @@ pub enum Outcome {
         items: Vec<String>,
         /// In the order they were shown in, which their colours go by
         shown: Vec<String>,
-        axis_labels: AxisLabels<String>,
-        /// How many got it right, and how many wrong
-        results: (usize, usize),
+        axis_labels: AxisLabels,
+        /// How many got it right
+        right_count: u32,
+        /// How many got it wrong
+        wrong_count: u32,
         given: Option<Vec<String>>,
     },
     Slider {
-        range: slider::Range,
+        range: SliderRange,
         unit: Option<String>,
         /// The right number
         correct: f64,
         /// How far off still counts
         tolerance: f64,
-        results: slider::Results,
+        results: SliderResults,
         given: Option<f64>,
     },
     Scale {
         points: Vec<i64>,
-        labels: scale::Labels<String>,
-        style: scale::Style,
-        results: scale::Results,
+        labels: ScaleLabels,
+        style: ScaleStyle,
+        results: ScaleResults,
         given: Option<f64>,
     },
     Poll {
-        choices: Vec<TextOrMedia<String>>,
-        results: poll::Results,
-        given: Option<usize>,
+        choices: Vec<TextOrMedia>,
+        results: PollResults,
+        given: Option<u32>,
     },
     Pin {
         /// Where it should be, unless anywhere will do
-        correct_area: Option<pin::Shape>,
+        correct_area: Option<PinShape>,
         /// Only for the host
-        results: Option<pin::Results>,
-        given: Option<pin::Point>,
+        results: Option<PinResults>,
+        given: Option<PinPoint>,
     },
     FreeText {
-        mode: free_text::Mode,
+        mode: FreeTextMode,
         /// Only for the host
-        results: Option<free_text::Results>,
+        results: Option<FreeTextResults>,
         given: Option<Vec<String>>,
     },
     Brainstorm {
-        results: brainstorm::Results,
+        results: BrainstormResults,
         /// The ideas this player had
         ideas: Option<Vec<String>>,
         /// The ideas they voted for
@@ -352,21 +369,23 @@ pub enum Outcome {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ChoiceResult {
     /// What it says
-    pub content: TextOrMedia<String>,
+    pub content: TextOrMedia,
     /// Whether it was right
     pub correct: bool,
     /// How many picked it
-    pub count: usize,
+    pub count: u32,
 }
 
 /// What a question can be answered with. Which of these it takes is up to the question.
+///
+/// This is also how an answer is kept through a restart, so it has to stay readable.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum Answer {
     /// One of the choices, by its place
-    Pick(usize),
+    Pick(u32),
     /// Several of the choices or ideas, by their places
-    Picks(Vec<usize>),
+    Picks(Vec<u32>),
     /// What was typed
     Text(String),
     /// Several of those, or things in some order
@@ -374,7 +393,7 @@ pub enum Answer {
     /// On a slider or a scale
     Number(f64),
     /// On a picture
-    Point(pin::Point),
+    Point(PinPoint),
 }
 
 /// Why there is no game to show.
@@ -400,23 +419,12 @@ pub enum Problem {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum NameProblem {
     /// The server said so.
-    Refused(NameError),
+    Refused {
+        /// What is wrong with it
+        reason: NameError,
+    },
     /// The request got lost with the connection.
     Lost,
-}
-
-/// Whom a player wants on their team.
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct Picker {
-    /// How many can be chosen
-    pub max_selection: usize,
-    /// Those chosen
-    pub selected: Vec<String>,
-    /// Who the last search may have meant
-    pub suggestions: Vec<String>,
-    /// Whether it found nobody
-    pub not_found: bool,
 }
 
 /// What there is to see while going through a quiz alone.
@@ -426,46 +434,13 @@ pub struct PracticeView {
     /// The slide that is up, or nothing once all are done
     pub slide: Option<SlideView>,
     /// Which of them that is, counted from 0
-    pub at: usize,
+    pub at: u32,
     /// How many there are to go through
-    pub of: usize,
+    pub of: u32,
     /// Whether the next can come: this one was read or answered
     pub can_go_on: bool,
     /// The questions so far, without the one that is up
     pub recap: Vec<RecapEntry>,
     /// How many of those weren't quite right
-    pub missed: usize,
-}
-
-/// A slide the player can look back at.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct RecapEntry {
-    /// What the server says of it
-    #[serde(flatten)]
-    pub told: game::RecapEntry<String>,
-    /// What there was to pick from, where that was some choices
-    pub choices: Option<Vec<RecapChoice>>,
-    /// Which colour and symbol the items of an order had, in the right order
-    pub symbols: Option<Vec<usize>>,
-}
-
-/// One of the choices of a slide the player looks back at.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct RecapChoice {
-    /// What it says
-    pub content: TextOrMedia<String>,
-    /// Whether it was right
-    pub correct: bool,
-}
-
-impl From<game::RecapEntry<String>> for RecapEntry {
-    fn from(told: game::RecapEntry<String>) -> Self {
-        Self {
-            told,
-            choices: None,
-            symbols: None,
-        }
-    }
+    pub missed: u32,
 }

@@ -1,9 +1,9 @@
-import type { ScoreMessage } from '$lib/client';
+import type { PlayerStanding } from '$lib/client';
 import { placeShownAt } from '$lib/game/podium';
 import { remembered } from '$lib/remembered';
 
 /** Nobody gets a podium for nothing, which a leader without points gives away. */
-export const hasPodium = ({ points, position }: ScoreMessage): boolean =>
+export const hasPodium = ({ points, position }: PlayerStanding): boolean =>
 	position > 0 || points > 0;
 
 const OPENED = 'podium_opened';

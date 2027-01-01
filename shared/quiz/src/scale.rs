@@ -1,6 +1,6 @@
 //! How much something applies, with nothing to be right about.
 
-use fuiz_protocol::slides::scale::{Labels, Style};
+use fuiz_protocol::slides::scale::{self as message, Style};
 use std::time::Duration;
 
 use garde::Validate;
@@ -9,8 +9,37 @@ use serde_with::DurationMilliSeconds;
 
 use crate::{Media, settings::Settings, uploaded, valid_label};
 
+/// What is written under the ends of a scale, and its middle.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ScaleLabels", optional_fields = nullable))]
+pub struct Labels {
+    /// Under the lowest point, e.g. "Strongly disagree"
+    pub low: Option<String>,
+    /// Under the middle one, e.g. "Neutral"
+    pub mid: Option<String>,
+    /// Under the highest one, e.g. "Strongly agree"
+    pub high: Option<String>,
+}
+
+impl Labels {
+    /// The same as messages have it.
+    pub fn to_message<'a, S: From<&'a str>>(&'a self) -> message::Labels<S> {
+        message::Labels {
+            low: self.low.as_deref().map(S::from),
+            mid: self.mid.as_deref().map(S::from),
+            high: self.high.as_deref().map(S::from),
+        }
+    }
+}
+
+impl From<message::Labels<String>> for Labels {
+    fn from(message::Labels { low, mid, high }: message::Labels<String>) -> Self {
+        Self { low, mid, high }
+    }
+}
+
 /// Configuration for a scale slide
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Validate)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ScaleConfig", optional_fields = nullable))]
 #[garde(context(Settings as ctx))]
 pub struct SlideConfig {
@@ -61,7 +90,7 @@ pub struct SlideConfig {
     /// Labels shown beneath the scale
     #[garde(custom(valid_labels))]
     #[serde(default)]
-    pub labels: Labels<String>,
+    pub labels: Labels,
 }
 
 fn default_min() -> i64 {
@@ -91,7 +120,7 @@ fn validate_max(min: i64, max: i64, ctx: &Settings) -> garde::Result {
     Ok(())
 }
 
-fn valid_labels(labels: &Labels<String>, limits: &Settings) -> garde::Result {
+fn valid_labels(labels: &Labels, limits: &Settings) -> garde::Result {
     [&labels.low, &labels.mid, &labels.high]
         .into_iter()
         .try_for_each(|label| valid_label(label.as_ref(), limits.scale.max_label_length))

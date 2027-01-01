@@ -4,10 +4,7 @@
 
 use std::{any::TypeId, collections::BTreeMap, fs};
 
-use fuiz_client::{
-    Happened, HostUpdate, PlayerUpdate, Todo,
-    view::{Answer, PracticeView},
-};
+use fuiz_client::{Happened, HostUpdate, PlayerUpdate, PracticeUpdate, Todo, view::Answer};
 use fuiz_protocol::library;
 use fuiz_quiz::{
     options::{GameRequest, MAX_TEAM_SIZE},
@@ -53,7 +50,7 @@ fn write_types() {
     };
     types.visit::<PlayerUpdate>();
     types.visit::<HostUpdate>();
-    types.visit::<PracticeView>();
+    types.visit::<PracticeUpdate>();
     types.visit::<Answer>();
     types.visit::<GameRequest>();
     types.visit::<Happened>();

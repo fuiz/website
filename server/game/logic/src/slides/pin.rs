@@ -199,7 +199,7 @@ impl PhasedSlide<Point> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Media::as_deref),
+                        media: self.config.media.as_ref().map(Media::to_message),
                         duration: self.config.introduce_question,
                     })
                     .into(),
@@ -366,7 +366,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .introduce_question
@@ -376,7 +376,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .time_limit
@@ -388,7 +388,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 correct_area: self.config.correct_area.clone(),
                 results: matches!(watcher_kind, ValueKind::Host).then(|| self.results()),
                 explanation: self.config.explanation.as_deref(),

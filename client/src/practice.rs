@@ -10,13 +10,24 @@ use fuiz_protocol::{
     },
 };
 use fuiz_quiz::SlideConfig;
-use serde::Deserialize;
-use serde_json::Value;
+use serde::Serialize;
 
 use crate::{
-    slide::Slide,
-    view::{Answer, PracticeView, RecapEntry},
+    message::Ignored,
+    quiz::Quiz,
+    slide::{Slide, places},
+    view::{Answer, Media, PracticeView, RecapEntry, TextOrMedia},
 };
+
+/// What came of something: what to show from now on, or why it came to nothing.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct PracticeUpdate {
+    /// What to show from now on. There is nothing to send or to remember here.
+    pub view: Option<PracticeView>,
+    /// Nothing came of it, for this reason.
+    pub ignored: Option<Ignored>,
+}
 
 /// Someone going through a quiz alone. It says what the server would have in a game, straight to
 /// `Slide`, so the questions look as they do there.
@@ -37,11 +48,9 @@ pub struct Practice {
 
 impl Practice {
     /// Starts a quiz. Things to put in order are mixed up by `seed`.
-    pub fn new(quiz: &Value, seed: u64) -> Self {
-        let slides = quiz["slides"].as_array().map_or(&[][..], Vec::as_slice);
-        let read = |slide: &Value| SlideConfig::deserialize(slide).ok().filter(is_finished);
+    pub fn new(quiz: Quiz, seed: u64) -> Self {
         let mut practice = Self {
-            slides: slides.iter().map(read).collect(),
+            slides: quiz.slides.into_iter().map(|slide| slide.filter(is_finished)).collect(),
             run: Vec::new(),
             at: 0,
             up: None,
@@ -52,62 +61,75 @@ impl Practice {
         practice
     }
 
-    /// Everything there is to draw.
+    /// Everything there is to draw. Updates say when that changes, so this is for the start, and for
+    /// an app that has to draw it all over again.
     pub fn view(&self) -> PracticeView {
         PracticeView {
             slide: self.up.as_ref().map(Slide::view),
-            at: self.at,
-            of: self.run.len(),
+            at: self.at as u32,
+            of: self.run.len() as u32,
             can_go_on: self.can_go_on(),
             recap: self.recap.clone(),
-            missed: self.missed().count(),
+            missed: self.missed().count() as u32,
         }
     }
 
     /// Answers the question that is up, and shows how that did. Nothing can be told about an
     /// opinion, so after one the next slide comes right away.
-    pub fn answer(&mut self, answer: Answer) {
+    pub fn answer(&mut self, answer: Answer) -> PracticeUpdate {
         if self.can_go_on() {
-            return;
+            return out_of_place();
         }
         let (Some(config), Some(up)) = (self.config(), &self.up) else {
-            return;
+            return out_of_place();
         };
         let mut open = up.clone();
         if open.give(answer).is_none() {
-            return;
+            return out_of_place();
         }
-        let results = results(config, &open.now);
-        let is_opinion = results.is_none();
-        self.up = Some(results.map_or_else(|| open.clone(), |results| Slide::new(results, Some(&open))));
-        if is_opinion {
+        if let Some(results) = results(config, &open.now) {
+            self.up = Some(Slide::new(results, Some(&open)));
+        } else {
+            self.up = Some(open);
             self.go_on();
         }
+        self.show()
     }
 
     /// Goes on to the next slide, once this one was read or answered.
-    pub fn next(&mut self) {
-        if self.can_go_on() {
-            self.go_on();
+    #[allow(clippy::should_implement_trait)] // It is a button.
+    pub fn next(&mut self) -> PracticeUpdate {
+        if !self.can_go_on() {
+            return out_of_place();
         }
+        self.go_on();
+        self.show()
     }
 
     /// Goes through the whole quiz again.
-    pub fn start_over(&mut self) {
+    pub fn start_over(&mut self) -> PracticeUpdate {
         let there = |(index, slide): (usize, &Option<SlideConfig>)| slide.as_ref().map(|_| index);
-        self.start(self.slides.iter().enumerate().filter_map(there).collect());
+        self.start(self.slides.iter().enumerate().filter_map(there).collect())
     }
 
     /// Goes through those questions again that weren't quite right.
-    pub fn retry_missed(&mut self) {
-        self.start(self.missed().collect());
+    pub fn retry_missed(&mut self) -> PracticeUpdate {
+        self.start(self.missed().collect())
     }
 
-    fn start(&mut self, run: Vec<usize>) {
+    fn show(&self) -> PracticeUpdate {
+        PracticeUpdate {
+            view: Some(self.view()),
+            ignored: None,
+        }
+    }
+
+    fn start(&mut self, run: Vec<usize>) -> PracticeUpdate {
         self.run = run;
         self.at = 0;
         self.recap.clear();
-        self.show();
+        self.open();
+        self.show()
     }
 
     fn go_on(&mut self) {
@@ -115,10 +137,11 @@ impl Practice {
             self.recap.push(entry);
         }
         self.at += 1;
-        self.show();
+        self.open();
     }
 
-    fn show(&mut self) {
+    /// Puts up the slide it has got to, if there is one left.
+    fn open(&mut self) {
         let index = self.run.get(self.at).copied();
         let now = index.and_then(|index| {
             let config = self.slides.get(index)?.as_ref()?;
@@ -128,7 +151,7 @@ impl Practice {
     }
 
     fn config(&self) -> Option<&SlideConfig> {
-        self.slides.get(self.up.as_ref()?.index())?.as_ref()
+        self.slides.get(self.up.as_ref()?.index() as usize)?.as_ref()
     }
 
     fn can_go_on(&self) -> bool {
@@ -141,8 +164,8 @@ impl Practice {
     fn missed(&self) -> impl Iterator<Item = usize> {
         self.recap
             .iter()
-            .filter(|entry| matches!(entry.told.verdict, Verdict::Incorrect | Verdict::Partial))
-            .map(|entry| entry.told.index)
+            .filter(|entry| matches!(entry.verdict, Verdict::Incorrect | Verdict::Partial))
+            .map(|entry| entry.index as usize)
     }
 
     /// The question that is up, for looking back at, once it is answered.
@@ -153,7 +176,7 @@ impl Practice {
             (None, Some(ideas)) => Some(ideas.join(", ")),
             (None, None) => return None,
         };
-        let index = up.index();
+        let index = up.index() as usize;
         let is_question = |slide: &&Option<SlideConfig>| !matches!(slide, Some(SlideConfig::InfoSlide(_)));
         let verdict = up.verdict();
         let told = game::RecapEntry {
@@ -169,6 +192,13 @@ impl Practice {
             points: None,
         };
         Some(RecapEntry::with(told, Some(up)))
+    }
+}
+
+fn out_of_place() -> PracticeUpdate {
+    PracticeUpdate {
+        view: None,
+        ignored: Some(Ignored::OutOfPlace),
     }
 }
 
@@ -203,7 +233,7 @@ fn mixed_up(items: &[String], rng: &mut Rng) -> Vec<String> {
 #[allow(clippy::too_many_lines)] // One kind after the other
 fn opened(slide: &SlideConfig, index: usize, count: usize, rng: &mut Rng) -> SyncMessage<String> {
     let question = slide.title().to_owned();
-    let media = slide.media().cloned();
+    let media = slide.media().map(Media::to_message);
     let (duration, answered_count) = (None, 0);
     match slide {
         SlideConfig::MultipleChoice(slide) => {
@@ -216,7 +246,7 @@ fn opened(slide: &SlideConfig, index: usize, count: usize, rng: &mut Rng) -> Syn
                 answers: slide
                     .answers
                     .iter()
-                    .map(|answer| PossiblyHidden::Visible(answer.content.clone()))
+                    .map(|answer| PossiblyHidden::Visible(answer.content.to_message()))
                     .collect(),
                 answered_count,
                 answer_mode: slide.answer_mode,
@@ -235,7 +265,7 @@ fn opened(slide: &SlideConfig, index: usize, count: usize, rng: &mut Rng) -> Syn
             index,
             count,
             question,
-            axis_labels: slide.axis_labels.clone(),
+            axis_labels: slide.axis_labels.to_message(),
             media,
             answers: mixed_up(&slide.answers, rng),
             duration,
@@ -258,7 +288,7 @@ fn opened(slide: &SlideConfig, index: usize, count: usize, rng: &mut Rng) -> Syn
             media,
             duration,
             points: slide.points(),
-            labels: slide.labels.clone(),
+            labels: slide.labels.to_message(),
             style: slide.style,
             answered_count,
         }),
@@ -268,7 +298,7 @@ fn opened(slide: &SlideConfig, index: usize, count: usize, rng: &mut Rng) -> Syn
             question,
             media,
             duration,
-            answers: slide.answers.clone(),
+            answers: slide.answers.iter().map(TextOrMedia::to_message).collect(),
             answered_count,
         }),
         SlideConfig::Pin(slide) => SyncMessage::Pin(pin::SyncMessage::AnswersAnnouncement {
@@ -287,8 +317,8 @@ fn opened(slide: &SlideConfig, index: usize, count: usize, rng: &mut Rng) -> Syn
             media,
             duration,
             mode: slide.mode,
-            max_entries: slide.max_entries,
-            max_entry_length: slide.max_entry_length,
+            max_entries: slide.max_entries as usize,
+            max_entry_length: slide.max_entry_length as usize,
             answered_count,
             own_entries: None,
         }),
@@ -300,8 +330,8 @@ fn opened(slide: &SlideConfig, index: usize, count: usize, rng: &mut Rng) -> Syn
             media,
             duration,
             ideas: Vec::new(),
-            max_ideas: slide.max_ideas_per_player,
-            max_idea_length: slide.max_idea_length,
+            max_ideas: slide.max_ideas_per_player as usize,
+            max_idea_length: slide.max_idea_length as usize,
             own_ideas: None,
             answered_count,
         }),
@@ -321,7 +351,7 @@ fn opened(slide: &SlideConfig, index: usize, count: usize, rng: &mut Rng) -> Syn
 fn results(slide: &SlideConfig, open: &SyncMessage<String>) -> Option<SyncMessage<String>> {
     let (index, count) = open.place();
     let question = slide.title().to_owned();
-    let media = slide.media().cloned();
+    let media = slide.media().map(Media::to_message);
     let explanation = slide.explanation().map(str::to_owned);
     Some(match slide {
         SlideConfig::MultipleChoice(slide) => {
@@ -330,7 +360,7 @@ fn results(slide: &SlideConfig, open: &SyncMessage<String>) -> Option<SyncMessag
                 count,
                 question,
                 media,
-                answers: slide.answers.iter().map(|answer| answer.content.clone()).collect(),
+                answers: slide.answers.iter().map(|answer| answer.content.to_message()).collect(),
                 results: slide
                     .right()
                     .into_iter()
@@ -354,7 +384,7 @@ fn results(slide: &SlideConfig, open: &SyncMessage<String>) -> Option<SyncMessag
             index,
             count,
             question,
-            axis_labels: slide.axis_labels.clone(),
+            axis_labels: slide.axis_labels.to_message(),
             media,
             answers: slide.answers.clone(),
             shown: match open {
@@ -401,9 +431,9 @@ fn results(slide: &SlideConfig, open: &SyncMessage<String>) -> Option<SyncMessag
 /// An answer as a game's recap has it, or nothing if words don't say it.
 fn in_words(slide: &SlideConfig, answer: &Answer) -> Option<String> {
     Some(match (slide, answer) {
-        (SlideConfig::MultipleChoice(slide), Answer::Pick(pick)) => slide.describe(&[*pick]),
-        (SlideConfig::MultipleChoice(slide), Answer::Picks(picks)) => slide.describe(picks),
-        (SlideConfig::Poll(slide), Answer::Pick(pick)) => slide.describe(*pick),
+        (SlideConfig::MultipleChoice(slide), Answer::Pick(pick)) => slide.describe(&[*pick as usize]),
+        (SlideConfig::MultipleChoice(slide), Answer::Picks(picks)) => slide.describe(&places(picks)),
+        (SlideConfig::Poll(slide), Answer::Pick(pick)) => slide.describe(*pick as usize),
         (SlideConfig::Order(_), Answer::Texts(items)) => fuiz_quiz::order::describe(items),
         (SlideConfig::Slider(slide), Answer::Number(number)) => slide.describe(*number),
         (_, Answer::Number(number)) => number.to_string(),

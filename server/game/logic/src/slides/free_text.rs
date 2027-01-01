@@ -103,7 +103,7 @@ impl AnswerHandler<Vec<String>> for State {
             .map(|entry| self.config.normalize(&entry))
             .filter(|entry| !entry.is_empty())
             .unique()
-            .take(self.config.max_entries)
+            .take(self.config.max_entries as usize)
             .collect_vec()
     }
 
@@ -184,7 +184,7 @@ impl PhasedSlide<Vec<String>> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Media::as_deref),
+                        media: self.config.media.as_ref().map(Media::to_message),
                         duration: self.config.introduce_question,
                     })
                     .into(),
@@ -226,8 +226,8 @@ impl PhasedSlide<Vec<String>> for State {
                     &UpdateMessage::AnswersAnnouncement {
                         duration: self.config.time_limit,
                         mode: self.config.mode,
-                        max_entries: self.config.max_entries,
-                        max_entry_length: self.config.max_entry_length,
+                        max_entries: self.config.max_entries as usize,
+                        max_entry_length: self.config.max_entry_length as usize,
                     }
                     .into(),
                     tunnel_finder,
@@ -372,7 +372,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .introduce_question
@@ -382,14 +382,14 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .time_limit
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
                 mode: self.config.mode,
-                max_entries: self.config.max_entries,
-                max_entry_length: self.config.max_entry_length,
+                max_entries: self.config.max_entries as usize,
+                max_entry_length: self.config.max_entry_length as usize,
                 answered_count: get_answered_count(self),
                 own_entries: self
                     .user_answers
@@ -400,7 +400,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 mode: self.config.mode,
                 results: matches!(watcher_kind, ValueKind::Host).then(|| self.results()),
             },
@@ -491,7 +491,7 @@ impl QuestionReceiveMessage for State {
 mod tests {
     use super::*;
 
-    fn config(mode: Mode, max_entries: usize) -> SlideConfig {
+    fn config(mode: Mode, max_entries: u32) -> SlideConfig {
         SlideConfig {
             title: "One word for today?".to_string(),
             media: None,

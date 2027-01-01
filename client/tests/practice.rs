@@ -1,7 +1,7 @@
 //! A quiz gone through alone. That answers count as they do in a game is up to `games.rs`.
 
 use fuiz_client::{
-    Practice,
+    Ignored, Practice, Quiz, QuizError, read_quiz,
     view::{Answer, Outcome, SlideView, Task},
 };
 use fuiz_protocol::{game::Verdict, slides::pin::Point};
@@ -31,7 +31,7 @@ fn texts(texts: &[&str]) -> Answer {
 }
 
 /// Goes through all of [`quiz`], with an answer to its second question that is up to the test.
-fn go_through(practice: &mut Practice, picks: &[usize]) {
+fn go_through(practice: &mut Practice, picks: &[u32]) {
     assert!(matches!(practice.view().slide, Some(SlideView::Info { .. })));
     for answer in [
         Answer::Picks(picks.to_vec()),
@@ -49,13 +49,13 @@ fn go_through(practice: &mut Practice, picks: &[usize]) {
 
 #[test]
 fn everything_comes_once_and_can_be_looked_back_at() {
-    let mut practice = Practice::new(&quiz(), 1);
+    let mut practice = Practice::new(Quiz::from(&quiz()), 1);
     assert_eq!(practice.view().of, 7);
     go_through(&mut practice, &[2, 1]);
 
     let view = practice.view();
     assert_eq!((view.slide, view.at, view.missed), (None, 7, 2));
-    let recap: Vec<_> = view.recap.iter().map(|entry| &entry.told).collect();
+    let recap = &view.recap;
     let answers: Vec<_> = recap.iter().map(|entry| entry.answer.as_deref()).collect();
     assert_eq!(
         answers,
@@ -85,7 +85,7 @@ fn everything_comes_once_and_can_be_looked_back_at() {
 
 #[test]
 fn only_what_was_missed_comes_again() {
-    let mut practice = Practice::new(&quiz(), 1);
+    let mut practice = Practice::new(Quiz::from(&quiz()), 1);
     go_through(&mut practice, &[0]);
     practice.retry_missed();
     assert_eq!(practice.view().of, 2);
@@ -101,7 +101,7 @@ fn only_what_was_missed_comes_again() {
 
 #[test]
 fn an_answer_is_shown_with_the_right_one_and_counts_once() {
-    let mut practice = Practice::new(&quiz(), 1);
+    let mut practice = Practice::new(Quiz::from(&quiz()), 1);
     practice.next();
     practice.answer(Answer::Picks(vec![0]));
     practice.answer(Answer::Picks(vec![0, 1]));
@@ -121,10 +121,11 @@ fn an_answer_is_shown_with_the_right_one_and_counts_once() {
 
 #[test]
 fn an_answer_of_another_sort_does_nothing() {
-    let mut practice = Practice::new(&quiz(), 1);
+    let mut practice = Practice::new(Quiz::from(&quiz()), 1);
     practice.next();
     let before = practice.view();
-    practice.answer(Answer::Number(3.0));
+    let update = practice.answer(Answer::Number(3.0));
+    assert_eq!((update.view, update.ignored), (None, Some(Ignored::OutOfPlace)));
     assert_eq!(practice.view(), before);
 }
 
@@ -135,7 +136,7 @@ fn an_order_is_never_right_from_the_start() {
         let Some(SlideView::Open {
             task: Task::Order { mut items, .. },
             ..
-        }) = Practice::new(&quiz, seed).view().slide
+        }) = Practice::new(Quiz::from(&quiz), seed).view().slide
         else {
             panic!("it isn't there");
         };
@@ -158,12 +159,22 @@ fn what_was_never_finished_is_left_out() {
         { "Hologram": { "title": "From a newer version" } },
         { "Poll": { "title": "Last", "points_awarded": 0, "answers": [{ "Text": "A" }] } },
     ] });
-    let mut practice = Practice::new(&quiz, 1);
+    let mut practice = Practice::new(Quiz::from(&quiz), 1);
     assert_eq!(practice.view().of, 1);
     practice.answer(Answer::Pick(0));
-    assert_eq!(practice.view().recap[0].told.index, 6);
+    assert_eq!(practice.view().recap[0].index, 6);
 
-    for nothing in [json!({}), json!({ "slides": [] }), Json::Null] {
-        assert_eq!(Practice::new(&nothing, 1).view().of, 0);
+    let empty = read_quiz(r#"{"slides":[]}"#).unwrap();
+    assert_eq!(Practice::new(empty, 1).view().of, 0);
+}
+
+#[test]
+fn what_is_no_quiz_is_told_from_one_that_is_newer() {
+    assert_eq!(read_quiz(r#"{"title":"Cut sh"#), Err(QuizError::NotJson));
+    for other in ["null", "{}", "[]", r#"{"slides":3}"#] {
+        assert_eq!(read_quiz(other), Err(QuizError::NoSlides), "{other}");
     }
+    let newer = read_quiz(r#"{"slides":[{"Hologram":{}},{"InfoSlide":{"title":"Hi"}}]}"#).unwrap();
+    let known: Vec<_> = newer.slides.iter().map(Option::is_some).collect();
+    assert_eq!(known, [false, true]);
 }

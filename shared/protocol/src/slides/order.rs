@@ -10,22 +10,11 @@ use crate::content::{Media, known_media};
 
 /// What the two ends of an order stand for, such as "Smallest" and "Largest".
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(concrete(S = String), optional_fields = nullable))]
 pub struct AxisLabels<S> {
     /// The end where the first item goes
     pub from: Option<S>,
     /// The other one
     pub to: Option<S>,
-}
-
-impl AxisLabels<String> {
-    /// The same, borrowed.
-    pub fn as_deref(&self) -> AxisLabels<&str> {
-        AxisLabels {
-            from: self.from.as_deref(),
-            to: self.to.as_deref(),
-        }
-    }
 }
 
 /// Lifecycle phases for an order slide.

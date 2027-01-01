@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { PlayerSession } from '../src/lib/client';
+import { HostSession, PlayerSession } from '../src/lib/client';
 import { initSync } from '../src/lib/client/generated/client';
 import { nameProblemText, recapFrom, screenFrom } from '../src/lib/play/fromClient';
+import { screenFrom as hostScreenFrom } from '../src/routes/[[locale]]/host/fromClient';
 
 /**
  * What the client makes of messages is tested where it is written, in client/tests. This is
@@ -68,5 +69,30 @@ describe('a player', () => {
 			{ text: 'A', correct: false },
 			{ text: '#2', media: picture.Media, correct: true }
 		]);
+	});
+});
+
+describe('a host', () => {
+	test('gets the results the way they have always been kept', () => {
+		const known = { InfoSlide: { title: 'Hi', body: null, media: null, duration: null } };
+		const Host = {
+			stats: [
+				[1, 2],
+				[0, 0]
+			],
+			player_count: 3,
+			results: [['Mia', [500, 0]]],
+			team_mapping: [['Quick Foxes', ['Mia', 'Ben']]],
+			config: { title: 'T', slides: [known, { Hologram: {} }] },
+			options: { random_names: 'Newer' }
+		};
+		const { view } = new HostSession().receive(JSON.stringify({ Game: { Summary: { Host } } }));
+		expect(view && hostScreenFrom(view)).toMatchObject({
+			kind: 'Summary',
+			...Host,
+			// What only a newer version knows leaves something plain in its place.
+			config: { title: 'T', slides: [known, { InfoSlide: { title: '' } }] },
+			options: { random_names: null }
+		});
 	});
 });

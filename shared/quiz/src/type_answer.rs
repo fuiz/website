@@ -18,7 +18,7 @@ use crate::{
 ///
 /// Contains all the settings and content for a single type answer question,
 /// including the question text, media, timing, and acceptable answers.
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Validate)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "TypeAnswerConfig", optional_fields = nullable))]
 #[garde(context(Settings as ctx))]
 pub struct SlideConfig {

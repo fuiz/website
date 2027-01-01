@@ -67,7 +67,7 @@ pub enum Past {
 }
 
 /// What the server says about a game when asked over a request of its own.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "lowercase")]
 pub enum GameStatus {
@@ -80,12 +80,13 @@ pub enum GameStatus {
 }
 
 /// Something a [`Connection`] has to know of.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum Happened {
     /// The time asked for with [`Todo::wake_in`] is up.
     Wake,
-    /// The server said something.
+    /// The server said something. A [`Player`](crate::Player) or a [`Host`](crate::Host) says what
+    /// it came to.
     Heard {
         /// Whether it has said what to show, since this connection was opened.
         settled: bool,
@@ -94,7 +95,7 @@ pub enum Happened {
         /// Whether that was the last it had to say.
         over: bool,
     },
-    /// The server was sent something that it replies to.
+    /// The server was sent something that it replies to. They say that too.
     Asked,
     /// The connection closed, or couldn't be opened.
     Closed {

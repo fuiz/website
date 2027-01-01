@@ -262,7 +262,7 @@ impl PhasedSlide<String> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Media::as_deref),
+                        media: self.config.media.as_ref().map(Media::to_message),
                         duration: self.config.introduce_question,
                         accept_answers: false,
                     }
@@ -294,7 +294,7 @@ impl PhasedSlide<String> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Media::as_deref),
+                        media: self.config.media.as_ref().map(Media::to_message),
                         duration: self.config.time_limit,
                         accept_answers: true,
                     }
@@ -412,7 +412,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .introduce_question
@@ -424,7 +424,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .time_limit
@@ -436,7 +436,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 answers: self.config.accepted(),
                 results: self.results_for(watcher_kind),
                 case_sensitive: self.config.case_sensitive,

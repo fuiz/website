@@ -52,7 +52,6 @@ pub enum Phase {
 
 /// Aggregated results for a pin slide.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PinResults"))]
 pub struct Results {
     /// Individual pins, capped at the configured reporting limit so a very
     /// large room doesn't ship a megabyte of coordinates.

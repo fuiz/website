@@ -10,7 +10,6 @@ use crate::{HostScreen, slides};
 
 /// Auto-advance as the host's controls show it.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AutoAdvanceStatus {
     /// Whether auto-advance is on.
     pub running: bool,
@@ -20,24 +19,20 @@ pub struct AutoAdvanceStatus {
 
 /// A countdown to an automatic "Next", for [`AutoAdvanceStatus`].
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct NextAdvance {
     /// The screen being advanced past. The host compares it against its own
     /// screen, so a countdown never shows on a screen it doesn't belong to.
     pub screen: HostScreen,
     /// Time left before the game advances.
     #[serde(with = "serde_with::As::<DurationMilliSeconds<u64>>")]
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub remaining: Duration,
     /// The full length of the countdown.
     #[serde(with = "serde_with::As::<DurationMilliSeconds<u64>>")]
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub delay: Duration,
 }
 
 /// One player's answer to the current slide, for the host's response list.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct PlayerResponse<S> {
     /// The player's name.
     pub name: S,
@@ -46,13 +41,11 @@ pub struct PlayerResponse<S> {
     /// In a brainstorm, `answer` holds the votes, or the ideas of someone who
     /// didn't vote. This has both, each under its own name.
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub brainstorm: Option<slides::brainstorm::TakenPart>,
 }
 
 /// One team's membership, for the host's roster view.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TeamRoster<S> {
     /// The team's name.
     pub name: S,
@@ -62,7 +55,6 @@ pub struct TeamRoster<S> {
 
 /// One member of a team, for [`TeamRoster`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TeamMember<S> {
     /// The player's name.
     pub name: S,
@@ -225,7 +217,7 @@ pub enum SummaryMessage<Q, O> {
     },
     /// Summary for the game host with detailed statistics
     Host {
-        /// Statistics for each question: (correct_count, total_count)
+        /// For each question, how many were right and how many were not
         stats: Vec<(usize, usize)>,
         /// Total number of players who participated
         player_count: usize,
@@ -277,19 +269,9 @@ pub enum MetainfoMessage {
 /// server release, and one it doesn't know falls back to its default. A new kind
 /// of choice is a new field here.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Presentation<S> {
     /// The set of symbols that stand for the answers. `None` leaves it to the app.
     pub symbols: Option<S>,
-}
-
-impl Presentation<String> {
-    /// The same, borrowed.
-    pub fn as_deref(&self) -> Presentation<&str> {
-        Presentation {
-            symbols: self.symbols.as_deref(),
-        }
-    }
 }
 
 /// Why someone couldn't join.
@@ -328,7 +310,6 @@ pub enum NameError {
 /// Contains both current standings and previous round standings
 /// for comparison and ranking visualization.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct LeaderboardMessage<S> {
     /// Current leaderboard standings, whole and in descending score order
     pub current: Vec<(S, u64)>,
@@ -341,7 +322,6 @@ pub struct LeaderboardMessage<S> {
 /// Contains the player's current score and their position in the leaderboard.
 /// This information is sent to players so they can see their performance.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ScoreMessage {
     /// Total points earned by the player or team
     pub points: u64,
@@ -350,16 +330,13 @@ pub struct ScoreMessage {
     pub position: usize,
     /// Points separating them from the next score up. Absent for the leaders.
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub behind: Option<u64>,
     /// The position of whoever has that next score up, which a tie can put
     /// more than one above theirs. Absent for the leaders.
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub next_position: Option<usize>,
     /// Whether someone else is on the same score
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[cfg_attr(feature = "ts", ts(optional, as = "Option<bool>"))]
     pub tied: bool,
 }
 
@@ -382,7 +359,6 @@ pub enum Verdict {
 
 /// One slide of a player's recap, as sent to that player.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "FinishedSlide"))]
 pub struct RecapEntry<S> {
     /// The slide's position in the quiz.
     pub index: usize,
@@ -394,13 +370,11 @@ pub struct RecapEntry<S> {
     pub answer: Option<S>,
     /// The teammate who gave that answer, absent when it is the player's own.
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub answered_by: Option<S>,
     /// The right answer, absent when the slide has none to name.
     pub correct_answer: Option<S>,
     /// Why that is right, absent when the host wrote nothing.
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "ts", ts(optional))]
     pub explanation: Option<S>,
     /// Whether the slide has a right answer, so a player who skipped a poll
     /// is not counted as missing a question.

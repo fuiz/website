@@ -164,9 +164,9 @@ pub struct PinSettings {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FreeTextSettings {
     /// Maximum number of entries a single player may submit.
-    pub max_entries_per_player: usize,
+    pub max_entries_per_player: u32,
     /// Maximum length of a single entry in characters.
-    pub max_entry_length: usize,
+    pub max_entry_length: u32,
     /// Maximum number of distinct entries reported in the results.
     pub max_reported_entries: usize,
 }
@@ -175,13 +175,13 @@ pub struct FreeTextSettings {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BrainstormSettings {
     /// Maximum number of ideas a single player may contribute.
-    pub max_ideas_per_player: usize,
+    pub max_ideas_per_player: u32,
     /// Maximum number of ideas collected across the whole room.
     pub max_ideas_total: usize,
     /// Maximum number of votes a single player may cast.
-    pub max_votes_per_player: usize,
+    pub max_votes_per_player: u32,
     /// Maximum length of an idea in characters.
-    pub max_idea_length: usize,
+    pub max_idea_length: u32,
 }
 
 /// Info-slide-specific limits.

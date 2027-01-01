@@ -159,7 +159,7 @@ impl PhasedSlide<()> for State {
                         count,
                         title: &self.config.title,
                         body: self.config.body.as_deref(),
-                        media: self.config.media.as_ref().map(Media::as_deref),
+                        media: self.config.media.as_ref().map(Media::to_message),
                         duration: self.config.duration,
                     }
                     .into(),
@@ -217,7 +217,7 @@ impl State {
             count,
             title: &self.config.title,
             body: self.config.body.as_deref(),
-            media: self.config.media.as_ref().map(Media::as_deref),
+            media: self.config.media.as_ref().map(Media::to_message),
             duration: match self.state() {
                 // Not on screen yet, so the full duration is still ahead.
                 Phase::Unstarted => self.config.duration,

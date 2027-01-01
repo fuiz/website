@@ -14,7 +14,7 @@ use crate::{
 };
 
 /// Configuration for a brainstorm slide
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Validate)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "BrainstormConfig", optional_fields = nullable))]
 #[garde(context(Settings as ctx))]
 pub struct SlideConfig {
@@ -59,33 +59,33 @@ pub struct SlideConfig {
     /// How many ideas a single player may contribute
     #[garde(range(min = 1, max = ctx.brainstorm.max_ideas_per_player))]
     #[serde(default = "default_ideas_per_player")]
-    pub max_ideas_per_player: usize,
+    pub max_ideas_per_player: u32,
     /// How many votes a single player may cast
     #[garde(range(min = 1, max = ctx.brainstorm.max_votes_per_player))]
     #[serde(default = "default_votes_per_player")]
-    pub max_votes_per_player: usize,
+    pub max_votes_per_player: u32,
     /// Maximum length of an idea in characters
     #[garde(range(min = 1, max = ctx.brainstorm.max_idea_length))]
     #[serde(default = "default_idea_length")]
-    pub max_idea_length: usize,
+    pub max_idea_length: u32,
 }
 
-fn default_ideas_per_player() -> usize {
+fn default_ideas_per_player() -> u32 {
     BrainstormSettings::default().max_ideas_per_player
 }
 
-fn default_votes_per_player() -> usize {
+fn default_votes_per_player() -> u32 {
     BrainstormSettings::default().max_votes_per_player
 }
 
-fn default_idea_length() -> usize {
+fn default_idea_length() -> u32 {
     BrainstormSettings::default().max_idea_length
 }
 
 impl SlideConfig {
     /// An idea as the board keeps it.
     pub fn trimmed_idea(&self, idea: &str) -> String {
-        idea.trim().chars().take(self.max_idea_length).collect()
+        idea.trim().chars().take(self.max_idea_length as usize).collect()
     }
 
     /// What two spellings of one idea share. Empty when nothing is visible.

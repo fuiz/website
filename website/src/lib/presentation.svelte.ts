@@ -13,7 +13,7 @@ const [getSetLook, setLook] = createOptionalContext<Look>();
  * Sets how everything below looks. Takes a function, so it can change once the game says. A name
  * this page doesn't know, from a host who runs a newer version, gives the default.
  */
-export function setPresentation(presentation: () => Presentation<string> | undefined) {
+export function setPresentation(presentation: () => Presentation | undefined) {
 	const symbols = $derived(resolveSymbolSet(presentation()?.symbols));
 	setLook({
 		get symbols() {

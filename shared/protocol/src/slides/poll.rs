@@ -25,7 +25,6 @@ pub enum Phase {
 
 /// Aggregated results for a poll slide.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PollResults"))]
 pub struct Results {
     /// One count per option, aligned with the configured order.
     pub counts: Vec<usize>,

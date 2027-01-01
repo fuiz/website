@@ -291,7 +291,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self.config.introduce_question,
             })
             .into(),
@@ -336,8 +336,8 @@ impl State {
         watchers.announce(
             &UpdateMessage::IdeasAnnouncement {
                 duration: self.config.idea_time_limit,
-                max_ideas: self.config.max_ideas_per_player,
-                max_idea_length: self.config.max_idea_length,
+                max_ideas: self.config.max_ideas_per_player as usize,
+                max_idea_length: self.config.max_idea_length as usize,
             }
             .into(),
             tunnel_finder,
@@ -382,7 +382,7 @@ impl State {
             &UpdateMessage::VotingAnnouncement {
                 duration: self.config.vote_time_limit,
                 ideas: self.ideas.iter().map(String::as_str).collect_vec(),
-                max_votes: self.config.max_votes_per_player,
+                max_votes: self.config.max_votes_per_player as usize,
             }
             .into(),
             tunnel_finder,
@@ -453,7 +453,7 @@ impl State {
     /// "recycling" don't split the vote, but the board keeps the first spelling it saw.
     fn accept_ideas(&mut self, ideas: Vec<String>) -> Vec<usize> {
         let mut added = Vec::new();
-        for idea in ideas.into_iter().take(self.config.max_ideas_per_player) {
+        for idea in ideas.into_iter().take(self.config.max_ideas_per_player as usize) {
             if self.ideas.len() >= MAX_IDEAS_TOTAL {
                 break;
             }
@@ -550,7 +550,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .introduce_question
@@ -560,14 +560,14 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .idea_time_limit
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
                 ideas: self.ideas.iter().map(String::as_str).collect_vec(),
-                max_ideas: self.config.max_ideas_per_player,
-                max_idea_length: self.config.max_idea_length,
+                max_ideas: self.config.max_ideas_per_player as usize,
+                max_idea_length: self.config.max_idea_length as usize,
                 own_ideas: self
                     .idea_submitters
                     .contains(&watcher_id)
@@ -578,20 +578,20 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .vote_time_limit
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
                 ideas: self.ideas.iter().map(String::as_str).collect_vec(),
-                max_votes: self.config.max_votes_per_player,
+                max_votes: self.config.max_votes_per_player as usize,
                 answered_count: get_answered_count(self),
             },
             Phase::AnswersResults => SyncMessage::AnswersResults {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 results: self.results(),
             },
         }
@@ -648,7 +648,7 @@ impl State {
         for idea in &usable {
             let idea = self.config.trimmed_idea(idea);
             let (own, _) = self.own_ideas.entry(watcher_id).or_insert_with(|| (Vec::new(), now));
-            if own.len() < self.config.max_ideas_per_player
+            if own.len() < self.config.max_ideas_per_player as usize
                 && !own
                     .iter()
                     .any(|known| self.config.idea_key(known) == self.config.idea_key(&idea))
@@ -664,7 +664,7 @@ impl State {
             .into_iter()
             .filter(|idea| !self.seen_ideas.contains(&self.config.idea_key(idea)))
             .unique_by(|idea| self.config.idea_key(idea))
-            .take(self.config.max_ideas_per_player.saturating_sub(given))
+            .take((self.config.max_ideas_per_player as usize).saturating_sub(given))
             .collect_vec();
         let added = self.accept_ideas(fresh);
         *self.ideas_by.entry(watcher_id).or_default() += added.len();
@@ -802,7 +802,7 @@ impl State {
                     .into_iter()
                     .filter(|&choice| choice < self.ideas.len())
                     .unique()
-                    .take(self.config.max_votes_per_player)
+                    .take(self.config.max_votes_per_player as usize)
                     .collect_vec();
                 if !choices.is_empty() {
                     self.record_answer_at(watcher_id, choices, tick.now());

@@ -1,6 +1,6 @@
 //! Things to put in order.
 
-use fuiz_protocol::slides::order::AxisLabels;
+use fuiz_protocol::slides::order as message;
 use std::time::Duration;
 
 use garde::Validate;
@@ -9,12 +9,38 @@ use serde_with::DurationMilliSeconds;
 
 use crate::{Media, settings::Settings, uploaded, valid_label};
 
+/// What the two ends of an order stand for, such as "Smallest" and "Largest".
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(optional_fields = nullable))]
+pub struct AxisLabels {
+    /// The end where the first item goes
+    pub from: Option<String>,
+    /// The other one
+    pub to: Option<String>,
+}
+
+impl AxisLabels {
+    /// The same as messages have it.
+    pub fn to_message<'a, S: From<&'a str>>(&'a self) -> message::AxisLabels<S> {
+        message::AxisLabels {
+            from: self.from.as_deref().map(S::from),
+            to: self.to.as_deref().map(S::from),
+        }
+    }
+}
+
+impl From<message::AxisLabels<String>> for AxisLabels {
+    fn from(message::AxisLabels { from, to }: message::AxisLabels<String>) -> Self {
+        Self { from, to }
+    }
+}
+
 /// Configuration for an order question slide
 ///
 /// Contains all the settings and content for a single order question,
 /// including the question text, media, timing, items to be ordered,
 /// and axis labels for the ordering interface.
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Validate)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "OrderConfig", optional_fields = nullable))]
 #[garde(context(Settings as ctx))]
 pub struct SlideConfig {
@@ -62,10 +88,10 @@ pub struct SlideConfig {
     pub answers: Vec<String>,
     /// From and to labels for the order
     #[garde(custom(valid_labels))]
-    pub axis_labels: AxisLabels<String>,
+    pub axis_labels: AxisLabels,
 }
 
-fn valid_labels(labels: &AxisLabels<String>, limits: &Settings) -> garde::Result {
+fn valid_labels(labels: &AxisLabels, limits: &Settings) -> garde::Result {
     valid_label(labels.from.as_ref(), limits.order.max_label_length)?;
     valid_label(labels.to.as_ref(), limits.order.max_label_length)
 }

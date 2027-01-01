@@ -1,7 +1,7 @@
 //! What the server says, and how it is told something.
 
 use fuiz_protocol::{IncomingHostMessage, IncomingMessage, IncomingPlayerMessage, IncomingUnassignedMessage};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// All there is to what is on screen. The quiz and how it is played are passed on as they are.
@@ -17,6 +17,18 @@ pub enum Message {
     Sync(SyncMessage),
     /// Something new.
     Update(UpdateMessage),
+}
+
+/// Why nothing came of something. Everything goes on as it was.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub enum Ignored {
+    /// The server said something this version doesn't know of. The game goes on, but the app may
+    /// miss something of it, so this is a reason to look for an update.
+    NotUnderstood,
+    /// There is no place for it on the screen that is up, like an answer where none is asked for,
+    /// one of the wrong sort, or a second "Next".
+    OutOfPlace,
 }
 
 impl Message {
@@ -41,7 +53,7 @@ impl Message {
 }
 
 fn say(message: &IncomingMessage) -> String {
-    serde_json::to_string(message).unwrap_or_default()
+    serde_json::to_string(message).expect("there is nothing in a message that JSON can't have")
 }
 
 pub(crate) fn as_host(message: IncomingHostMessage) -> String {

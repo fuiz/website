@@ -11,6 +11,7 @@ use garde::Validate;
 use serde::{Deserialize, Serialize};
 
 pub mod brainstorm;
+mod content;
 pub mod free_text;
 pub mod info_slide;
 pub mod multiple_choice;
@@ -24,18 +25,12 @@ pub mod slider;
 pub mod text;
 pub mod type_answer;
 
-use fuiz_protocol::Image;
+pub use content::{Image, Media, TextOrMedia};
 pub use fuiz_protocol::game::Verdict;
 use settings::Settings;
 
-/// Something to look at.
-pub type Media = fuiz_protocol::Media<String>;
-
-/// Something to pick.
-pub type TextOrMedia = fuiz_protocol::TextOrMedia<String>;
-
 /// A whole quiz.
-#[derive(Debug, Clone, Serialize, Deserialize, Default, Validate)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Validate)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[garde(context(Settings as ctx))]
 pub struct Fuiz {
@@ -61,7 +56,7 @@ impl Fuiz {
 }
 
 /// One question, or something between them.
-#[derive(Debug, Serialize, Deserialize, Clone, Validate)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Validate)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[garde(context(Settings as ctx))]
 pub enum SlideConfig {
@@ -145,7 +140,7 @@ pub fn verdict(credit: f64) -> Verdict {
 fn in_words(choice: Option<&TextOrMedia>, index: usize) -> String {
     match choice {
         Some(TextOrMedia::Text(text)) => text.clone(),
-        Some(TextOrMedia::Media(media)) if !media.alt().trim().is_empty() => media.alt().clone(),
+        Some(TextOrMedia::Media(media)) if !media.alt().trim().is_empty() => media.alt().to_owned(),
         Some(TextOrMedia::Media(_)) | None => format!("#{}", index + 1),
     }
 }

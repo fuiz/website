@@ -8,8 +8,8 @@ describe('tally', () => {
 		expect(
 			tally(
 				[
-					['london', 4],
-					['paris', 2]
+					{ text: 'london', count: 4 },
+					{ text: 'paris', count: 2 }
 				],
 				['Paris', 'Lutetia'],
 				false
@@ -28,7 +28,7 @@ describe('tally', () => {
 	});
 
 	it('keeps the case apart where it counts', () => {
-		expect(tally([['paris', 3]], ['Paris'], true)).toEqual([
+		expect(tally([{ text: 'paris', count: 3 }], ['Paris'], true)).toEqual([
 			{ text: 'paris', count: 3, correct: false },
 			{ text: 'Paris', count: 0, correct: true }
 		]);
@@ -65,7 +65,7 @@ describe('typed answers', () => {
 	});
 
 	it('counts both apostrophes as the one answer', () => {
-		expect(tally([["don't", 3]], ['Don\u2019t', "Don't"], false)).toEqual([
+		expect(tally([{ text: "don't", count: 3 }], ['Don\u2019t', "Don't"], false)).toEqual([
 			{ text: 'Don\u2019t', count: 3, correct: true }
 		]);
 	});

@@ -88,7 +88,7 @@ export type HostAutoAdvance = {
 export const [getHostAutoAdvance, setHostAutoAdvance] = createOptionalContext<HostAutoAdvance>();
 
 /** One team and who is on it, as the host's roster list shows it. */
-export type TeamRoster = Roster<string>;
+export type TeamRoster = Roster;
 
 /**
  * Ends the quiz early, for everyone. Takes what to do when there are no results to

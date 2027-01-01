@@ -10,7 +10,6 @@ use crate::content::{Media, known_media};
 
 /// What is written under the ends of a scale, and its middle.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ScaleLabels", concrete(S = String), optional_fields = nullable))]
 pub struct Labels<S> {
     /// Under the lowest point, e.g. "Strongly disagree"
     pub low: Option<S>,
@@ -18,17 +17,6 @@ pub struct Labels<S> {
     pub mid: Option<S>,
     /// Under the highest one, e.g. "Strongly agree"
     pub high: Option<S>,
-}
-
-impl Labels<String> {
-    /// The same, borrowed.
-    pub fn as_deref(&self) -> Labels<&str> {
-        Labels {
-            low: self.low.as_deref(),
-            mid: self.mid.as_deref(),
-            high: self.high.as_deref(),
-        }
-    }
 }
 
 /// Which flavour of scale this slide presents.
@@ -59,7 +47,6 @@ pub enum Phase {
 
 /// Net Promoter Score breakdown, present only on [`Style::Nps`] slides.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct NpsBreakdown {
     /// Ratings of 9 or 10.
     pub promoters: usize,
@@ -73,7 +60,6 @@ pub struct NpsBreakdown {
 
 /// Aggregated results for a scale slide.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ScaleResults"))]
 pub struct Results {
     /// One count per selectable point, ascending and aligned with the scale.
     pub counts: Vec<usize>,

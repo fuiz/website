@@ -163,7 +163,7 @@ impl PhasedSlide<usize> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Media::as_deref),
+                        media: self.config.media.as_ref().map(Media::to_message),
                         duration: self.config.introduce_question,
                     })
                     .into(),
@@ -276,7 +276,7 @@ impl State {
 
     /// Borrowed view of the configured options for outgoing messages.
     fn answers(&self) -> Vec<fuiz_protocol::TextOrMedia<&str>> {
-        self.config.answers.iter().map(TextOrMedia::as_deref).collect_vec()
+        self.config.answers.iter().map(TextOrMedia::to_message).collect_vec()
     }
 
     /// Tallies one bucket per configured option.
@@ -331,7 +331,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .introduce_question
@@ -341,7 +341,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .time_limit
@@ -353,7 +353,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 answers: self.answers(),
                 results: self.results(),
             },

@@ -1,14 +1,13 @@
 import init from './generated/client';
+import type { Fuiz, Quiz } from './generated/types';
 
 export {
 	ConnectionSession,
-	deselect_teammate as deselectTeammate,
 	HostSession,
 	Past,
 	PlayerSession,
 	PracticeSession,
-	Role,
-	search_teammate as searchTeammate
+	Role
 } from './generated/client';
 export type * from './generated/types';
 
@@ -50,3 +49,12 @@ export function loadClient(): Promise<Loaded> {
 	loading ??= load();
 	return loading;
 }
+
+/**
+ * A quiz as every page shows it. A slide from a newer version, which this one can't read, leaves
+ * an empty one in its place, so that the others keep their numbers.
+ */
+export const quizFrom = ({ title, slides }: Quiz): Fuiz => ({
+	title,
+	slides: slides.map((slide) => slide ?? { InfoSlide: { title: '', body: '', duration: null } })
+});

@@ -1,16 +1,16 @@
 //! The slide a game is on, from its announcement to its results.
 
 use fuiz_protocol::{
-    IncomingPlayerMessage, Media, TextOrMedia,
+    IncomingPlayerMessage, Media,
     game::{self, Verdict},
     slides::{
-        SyncMessage, UpdateMessage, brainstorm, free_text, info_slide,
+        Question, SyncMessage, UpdateMessage, brainstorm, free_text, info_slide,
         multiple_choice::{self, PossiblyHidden},
         order, pin, poll, scale, slider, type_answer,
     },
 };
 
-use crate::view::{Answer, Asked, ChoiceResult, Coming, Outcome, RecapChoice, RecapEntry, SlideView, Task};
+use crate::view::{Answer, Asked, ChoiceResult, Coming, Outcome, PinPoint, RecapChoice, RecapEntry, SlideView, Task};
 
 /// The slide that is up.
 #[derive(Debug, Clone, PartialEq)]
@@ -30,7 +30,7 @@ impl Slide {
     /// What is up after hearing all about a slide, with what was up before.
     pub(crate) fn new(now: SyncMessage<String>, up: Option<&Self>) -> Self {
         // The same slide a moment ago.
-        let up = up.filter(|up| up.now.kind() == now.kind() && up.index() == now.place().0);
+        let up = up.filter(|up| up.now.kind() == now.kind() && up.index() == now.place().0 as u32);
         let own = up.filter(|_| now.is_open() || now.has_results());
         Self {
             before: up.and_then(|up| {
@@ -52,9 +52,15 @@ impl Slide {
         Some(Self::new(now, up))
     }
 
+    /// Its place in the quiz, and how many slides that has.
+    pub(crate) fn place(&self) -> (u32, u32) {
+        let (index, count) = self.now.place();
+        (index as u32, count as u32)
+    }
+
     /// Its place in the quiz.
-    pub fn index(&self) -> usize {
-        self.now.place().0
+    pub(crate) fn index(&self) -> u32 {
+        self.place().0
     }
 
     /// How long this part of it takes, in milliseconds, unless that is up to the host.
@@ -96,14 +102,16 @@ impl Slide {
             });
         }
         let message = match (&*self.now, answer.clone()) {
-            (SyncMessage::MultipleChoice(_) | SyncMessage::Poll(_), Pick(pick)) => Message::IndexAnswer(pick),
-            (SyncMessage::MultipleChoice(_), Picks(picks)) => Message::IndexArrayAnswer(picks),
-            (SyncMessage::Brainstorm(_), Picks(votes)) if !self.takes_ideas() => Message::IndexArrayAnswer(votes),
+            (SyncMessage::MultipleChoice(_) | SyncMessage::Poll(_), Pick(pick)) => Message::IndexAnswer(pick as usize),
+            (SyncMessage::MultipleChoice(_), Picks(picks)) => Message::IndexArrayAnswer(places(&picks)),
+            (SyncMessage::Brainstorm(_), Picks(votes)) if !self.takes_ideas() => {
+                Message::IndexArrayAnswer(places(&votes))
+            }
             (SyncMessage::Brainstorm(_), Texts(ideas)) if self.takes_ideas() => Message::StringArrayAnswer(ideas),
             (SyncMessage::Order(_) | SyncMessage::FreeText(_), Texts(texts)) => Message::StringArrayAnswer(texts),
             (SyncMessage::TypeAnswer(_), Text(text)) => Message::StringAnswer(text),
             (SyncMessage::Slider(_) | SyncMessage::Scale(_), Number(number)) => Message::NumberAnswer(number),
-            (SyncMessage::Pin(_), Point(pin::Point { x, y })) => Message::PointAnswer { x, y },
+            (SyncMessage::Pin(_), Point(PinPoint { x, y })) => Message::PointAnswer { x, y },
             _ => return None,
         };
         match answer {
@@ -121,7 +129,7 @@ impl Slide {
         let Some(answer) = &self.answered else { return false };
         match (&*self.now, answer) {
             (SyncMessage::MultipleChoice(multiple_choice::SyncMessage::AnswersResults { results, .. }), answer) => {
-                let nobody = |pick: &usize| results.get(*pick).is_some_and(|result| result.count == 0);
+                let nobody = |pick: &u32| results.get(*pick as usize).is_some_and(|result| result.count == 0);
                 match answer {
                     Pick(pick) => nobody(pick),
                     Picks(picks) => picks.iter().any(nobody),
@@ -129,7 +137,7 @@ impl Slide {
                 }
             }
             (SyncMessage::Poll(poll::SyncMessage::AnswersResults { results, .. }), Pick(pick)) => {
-                results.counts.get(*pick) == Some(&0)
+                results.counts.get(*pick as usize) == Some(&0)
             }
             (SyncMessage::Scale(scale::SyncMessage::AnswersResults { points, results, .. }), Number(given)) => {
                 #[allow(clippy::cast_precision_loss, clippy::float_cmp)]
@@ -178,7 +186,11 @@ impl Slide {
             ) => {
                 let picks = self.picks().unwrap_or_default();
                 let choices: Vec<bool> = results.iter().map(|result| result.correct).collect();
-                fuiz_quiz::verdict(fuiz_quiz::multiple_choice::credit(&picks, &choices, *answer_mode))
+                fuiz_quiz::verdict(fuiz_quiz::multiple_choice::credit(
+                    &places(&picks),
+                    &choices,
+                    *answer_mode,
+                ))
             }
             (
                 SyncMessage::TypeAnswer(type_answer::SyncMessage::AnswersResults {
@@ -212,12 +224,12 @@ impl Slide {
     }
 
     /// The ideas behind some votes, as far as it is known what could be voted for.
-    fn voted_for<'a>(&'a self, votes: &'a [usize]) -> impl Iterator<Item = &'a String> {
+    fn voted_for<'a>(&'a self, votes: &'a [u32]) -> impl Iterator<Item = &'a String> {
         let ideas: &[String] = match self.before.as_deref() {
             Some(SyncMessage::Brainstorm(brainstorm::SyncMessage::VotingAnnouncement { ideas, .. })) => ideas,
             _ => &[],
         };
-        votes.iter().filter_map(|vote| ideas.get(*vote))
+        votes.iter().filter_map(|vote| ideas.get(*vote as usize))
     }
 }
 
@@ -252,7 +264,7 @@ impl Slide {
                     answer_mode: *answer_mode,
                 },
             },
-            Now::QuestionAnnouncement(question) => SlideView::Asked(question.into()),
+            Now::QuestionAnnouncement(question) => asked_alone(question),
             Now::AnswersAnnouncement {
                 question,
                 media,
@@ -262,12 +274,12 @@ impl Slide {
                 ..
             } => SlideView::Open {
                 asked: asked(question, media.as_ref()),
-                answered_count: *answered_count,
+                answered_count: *answered_count as u32,
                 task: Task::MultipleChoice {
                     choices: answers
                         .iter()
                         .map(|choice| match choice {
-                            PossiblyHidden::Visible(choice) => Some(choice.clone()),
+                            PossiblyHidden::Visible(choice) => Some(choice.clone().into()),
                             PossiblyHidden::Hidden => None,
                         })
                         .collect(),
@@ -287,7 +299,7 @@ impl Slide {
                 // The server doesn't repeat this one.
                 let count = match self.before.as_deref() {
                     Some(SyncMessage::MultipleChoice(Now::AnswersAnnouncement { answered_count, .. })) => {
-                        Some(*answered_count)
+                        Some(*answered_count as u32)
                     }
                     _ => None,
                 };
@@ -299,9 +311,9 @@ impl Slide {
                             .iter()
                             .zip(results)
                             .map(|(content, result)| ChoiceResult {
-                                content: content.clone(),
+                                content: content.clone().into(),
                                 correct: result.correct,
-                                count: result.count,
+                                count: result.count as u32,
                             })
                             .collect(),
                         answer_mode: *answer_mode,
@@ -326,7 +338,10 @@ impl Slide {
                 media,
                 accept_answers: false,
                 ..
-            } => SlideView::Asked(asked(question, media.as_ref())),
+            } => SlideView::Asked {
+                question: question.clone(),
+                media: media.clone().map(Into::into),
+            },
             Now::QuestionAnnouncement {
                 question,
                 media,
@@ -335,7 +350,7 @@ impl Slide {
                 ..
             } => SlideView::Open {
                 asked: asked(question, media.as_ref()),
-                answered_count: answered_count.unwrap_or_default(),
+                answered_count: answered_count.unwrap_or_default() as u32,
                 task: Task::TypeAnswer { given: self.text() },
             },
             Now::AnswersResults {
@@ -352,7 +367,7 @@ impl Slide {
                 outcome: Outcome::TypeAnswer {
                     answers: answers.clone(),
                     case_sensitive: *case_sensitive,
-                    results: results.clone(),
+                    results: results.iter().cloned().map(Into::into).collect(),
                     given: self.text(),
                 },
                 explanation: explanation.clone(),
@@ -367,7 +382,7 @@ impl Slide {
                 points_awarded: *points_awarded,
                 coming: Coming::Order,
             },
-            Now::QuestionAnnouncement(question) => SlideView::Asked(question.into()),
+            Now::QuestionAnnouncement(question) => asked_alone(question),
             Now::AnswersAnnouncement {
                 question,
                 media,
@@ -377,10 +392,10 @@ impl Slide {
                 ..
             } => SlideView::Open {
                 asked: asked(question, media.as_ref()),
-                answered_count: *answered_count,
+                answered_count: *answered_count as u32,
                 task: Task::Order {
                     items: answers.clone(),
-                    axis_labels: axis_labels.clone(),
+                    axis_labels: axis_labels.clone().into(),
                     given: self.texts(),
                 },
             },
@@ -399,8 +414,9 @@ impl Slide {
                 outcome: Outcome::Order {
                     items: answers.clone(),
                     shown: shown.clone(),
-                    axis_labels: axis_labels.clone(),
-                    results: *results,
+                    axis_labels: axis_labels.clone().into(),
+                    right_count: results.0 as u32,
+                    wrong_count: results.1 as u32,
                     given: self.texts(),
                 },
                 explanation: explanation.clone(),
@@ -415,7 +431,7 @@ impl Slide {
                 points_awarded: *points_awarded,
                 coming: Coming::Slider,
             },
-            Now::QuestionAnnouncement(question) => SlideView::Asked(question.into()),
+            Now::QuestionAnnouncement(question) => asked_alone(question),
             Now::AnswersAnnouncement {
                 question,
                 media,
@@ -425,7 +441,7 @@ impl Slide {
                 ..
             } => SlideView::Open {
                 asked: asked(question, media.as_ref()),
-                answered_count: *answered_count,
+                answered_count: *answered_count as u32,
                 task: Task::Slider {
                     range: *range,
                     unit: unit.clone(),
@@ -450,7 +466,7 @@ impl Slide {
                     unit: unit.clone(),
                     correct: *correct,
                     tolerance: *tolerance,
-                    results: results.clone(),
+                    results: results.clone().into(),
                     given: self.number(),
                 },
                 explanation: explanation.clone(),
@@ -467,7 +483,7 @@ impl Slide {
                 points_awarded: *points_awarded,
                 coming: Coming::Scale { style: *style },
             },
-            Now::QuestionAnnouncement(question) => SlideView::Asked(question.into()),
+            Now::QuestionAnnouncement(question) => asked_alone(question),
             Now::AnswersAnnouncement {
                 question,
                 media,
@@ -478,10 +494,10 @@ impl Slide {
                 ..
             } => SlideView::Open {
                 asked: asked(question, media.as_ref()),
-                answered_count: *answered_count,
+                answered_count: *answered_count as u32,
                 task: Task::Scale {
                     points: points.clone(),
-                    labels: labels.clone(),
+                    labels: labels.clone().into(),
                     style: *style,
                     given: self.number(),
                 },
@@ -499,9 +515,9 @@ impl Slide {
                 verdict: self.verdict(),
                 outcome: Outcome::Scale {
                     points: points.clone(),
-                    labels: labels.clone(),
+                    labels: labels.clone().into(),
                     style: *style,
-                    results: results.clone(),
+                    results: results.clone().into(),
                     given: self.number(),
                 },
                 explanation: None,
@@ -516,7 +532,7 @@ impl Slide {
                 points_awarded: *points_awarded,
                 coming: Coming::Poll,
             },
-            Now::QuestionAnnouncement(question) => SlideView::Asked(question.into()),
+            Now::QuestionAnnouncement(question) => asked_alone(question),
             Now::AnswersAnnouncement {
                 question,
                 media,
@@ -525,9 +541,9 @@ impl Slide {
                 ..
             } => SlideView::Open {
                 asked: asked(question, media.as_ref()),
-                answered_count: *answered_count,
+                answered_count: *answered_count as u32,
                 task: Task::Poll {
-                    choices: answers.clone(),
+                    choices: answers.iter().cloned().map(Into::into).collect(),
                     given: self.pick(),
                 },
             },
@@ -541,8 +557,8 @@ impl Slide {
                 asked: asked(question, media.as_ref()),
                 verdict: self.verdict(),
                 outcome: Outcome::Poll {
-                    choices: answers.clone(),
-                    results: results.clone(),
+                    choices: answers.iter().cloned().map(Into::into).collect(),
+                    results: results.clone().into(),
                     given: self.pick(),
                 },
                 explanation: None,
@@ -559,7 +575,7 @@ impl Slide {
                 points_awarded: *points_awarded,
                 coming: Coming::Pin { scored: *scored },
             },
-            Now::QuestionAnnouncement(question) => SlideView::Asked(question.into()),
+            Now::QuestionAnnouncement(question) => asked_alone(question),
             Now::AnswersAnnouncement {
                 question,
                 media,
@@ -567,7 +583,7 @@ impl Slide {
                 ..
             } => SlideView::Open {
                 asked: asked(question, media.as_ref()),
-                answered_count: *answered_count,
+                answered_count: *answered_count as u32,
                 task: Task::Pin { given: self.point() },
             },
             Now::AnswersResults {
@@ -582,7 +598,7 @@ impl Slide {
                 verdict: self.verdict(),
                 outcome: Outcome::Pin {
                     correct_area: correct_area.clone(),
-                    results: results.clone(),
+                    results: results.clone().map(Into::into),
                     given: self.point(),
                 },
                 explanation: explanation.clone(),
@@ -599,7 +615,7 @@ impl Slide {
                 points_awarded: *points_awarded,
                 coming: Coming::FreeText { mode: *mode },
             },
-            Now::QuestionAnnouncement(question) => SlideView::Asked(question.into()),
+            Now::QuestionAnnouncement(question) => asked_alone(question),
             Now::AnswersAnnouncement {
                 question,
                 media,
@@ -610,11 +626,11 @@ impl Slide {
                 ..
             } => SlideView::Open {
                 asked: asked(question, media.as_ref()),
-                answered_count: *answered_count,
+                answered_count: *answered_count as u32,
                 task: Task::FreeText {
                     mode: *mode,
-                    max_entries: *max_entries,
-                    max_entry_length: *max_entry_length,
+                    max_entries: *max_entries as u32,
+                    max_entry_length: *max_entry_length as u32,
                     given: self.texts(),
                 },
             },
@@ -629,7 +645,7 @@ impl Slide {
                 verdict: self.verdict(),
                 outcome: Outcome::FreeText {
                     mode: *mode,
-                    results: results.clone(),
+                    results: results.clone().map(Into::into),
                     given: self.texts(),
                 },
                 explanation: None,
@@ -644,7 +660,7 @@ impl Slide {
                 points_awarded: *points_awarded,
                 coming: Coming::Brainstorm,
             },
-            Now::QuestionAnnouncement(question) => SlideView::Asked(question.into()),
+            Now::QuestionAnnouncement(question) => asked_alone(question),
             Now::IdeasAnnouncement {
                 question,
                 media,
@@ -655,11 +671,11 @@ impl Slide {
                 ..
             } => SlideView::Open {
                 asked: asked(question, media.as_ref()),
-                answered_count: *answered_count,
+                answered_count: *answered_count as u32,
                 task: Task::Ideas {
                     ideas: ideas.clone(),
-                    max_ideas: *max_ideas,
-                    max_idea_length: *max_idea_length,
+                    max_ideas: *max_ideas as u32,
+                    max_idea_length: *max_idea_length as u32,
                     given: self.contributed.clone(),
                 },
             },
@@ -672,10 +688,10 @@ impl Slide {
                 ..
             } => SlideView::Open {
                 asked: asked(question, media.as_ref()),
-                answered_count: *answered_count,
+                answered_count: *answered_count as u32,
                 task: Task::Votes {
                     ideas: ideas.clone(),
-                    max_votes: *max_votes,
+                    max_votes: *max_votes as u32,
                     given: self.picks(),
                 },
             },
@@ -688,7 +704,7 @@ impl Slide {
                 asked: asked(question, media.as_ref()),
                 verdict: self.verdict(),
                 outcome: Outcome::Brainstorm {
-                    results: results.clone(),
+                    results: results.clone().into(),
                     ideas: self.contributed.clone(),
                     votes: self.picks().map(|votes| self.voted_for(&votes).cloned().collect()),
                 },
@@ -697,7 +713,7 @@ impl Slide {
         }
     }
 
-    fn picks(&self) -> Option<Vec<usize>> {
+    fn picks(&self) -> Option<Vec<u32>> {
         match self.answered.as_ref()? {
             Answer::Pick(pick) => Some(vec![*pick]),
             Answer::Picks(picks) => Some(picks.clone()),
@@ -705,7 +721,7 @@ impl Slide {
         }
     }
 
-    fn pick(&self) -> Option<usize> {
+    fn pick(&self) -> Option<u32> {
         match self.answered {
             Some(Answer::Pick(pick)) => Some(pick),
             _ => None,
@@ -733,7 +749,7 @@ impl Slide {
         }
     }
 
-    fn point(&self) -> Option<pin::Point> {
+    fn point(&self) -> Option<PinPoint> {
         match self.answered {
             Some(Answer::Point(point)) => Some(point),
             _ => None,
@@ -746,33 +762,45 @@ fn info_slide(now: &info_slide::SyncMessage<String>) -> SlideView {
     SlideView::Info {
         title: title.clone(),
         body: body.clone(),
-        media: media.clone(),
+        media: media.clone().map(Into::into),
     }
 }
 
 fn asked(question: &str, media: Option<&Media<String>>) -> Asked {
     Asked {
         question: question.into(),
-        media: media.cloned(),
+        media: media.cloned().map(Into::into),
     }
+}
+
+/// A question that can't be answered yet.
+fn asked_alone(from: &Question<String>) -> SlideView {
+    SlideView::Asked {
+        question: from.question.clone(),
+        media: from.media.clone().map(Into::into),
+    }
+}
+
+/// Places in a list as Rust has them.
+pub(crate) fn places(picks: &[u32]) -> Vec<usize> {
+    picks.iter().map(|pick| *pick as usize).collect()
 }
 
 impl RecapEntry {
     /// An entry with what its slide looked like, if the results of that are still up.
     pub(crate) fn with(told: game::RecapEntry<String>, up: Option<&Slide>) -> Self {
         let mut entry = Self::from(told);
-        match up.filter(|up| up.index() == entry.told.index).map(|up| &*up.now) {
+        match up.filter(|up| up.index() == entry.index).map(|up| &*up.now) {
             Some(SyncMessage::MultipleChoice(multiple_choice::SyncMessage::AnswersResults {
                 answers,
                 results,
                 ..
             })) => {
-                let choice =
-                    |(content, result): (&TextOrMedia<String>, &multiple_choice::AnswerChoiceResult)| RecapChoice {
-                        content: content.clone(),
-                        correct: result.correct,
-                    };
-                entry.choices = Some(answers.iter().zip(results).map(choice).collect());
+                let choices = answers.iter().zip(results).map(|(content, result)| RecapChoice {
+                    content: content.clone().into(),
+                    correct: result.correct,
+                });
+                entry.choices = Some(choices.collect());
             }
             Some(SyncMessage::Order(order::SyncMessage::AnswersResults { answers, shown, .. })) => {
                 entry.symbols = Some(symbols(shown, answers));
@@ -785,15 +813,15 @@ impl RecapEntry {
 
 /// The symbol each item, now in the right order, had while players were sorting them: its place
 /// back then. Someone looking for "the green one" finds it under the same symbol.
-fn symbols(shown: &[String], right: &[String]) -> Vec<usize> {
+fn symbols(shown: &[String], right: &[String]) -> Vec<u32> {
     let mut left: Vec<Option<&String>> = shown.iter().map(Some).collect();
-    let found: Option<Vec<usize>> = right
+    let found: Option<Vec<u32>> = right
         .iter()
         .map(|item| {
             let at = left.iter().position(|other| *other == Some(item))?;
             left[at] = None;
-            Some(at)
+            Some(at as u32)
         })
         .collect();
-    found.unwrap_or_else(|| (0..right.len()).collect())
+    found.unwrap_or_else(|| (0..right.len() as u32).collect())
 }

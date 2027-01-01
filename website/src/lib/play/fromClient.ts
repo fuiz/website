@@ -1,13 +1,25 @@
 import { shownAnswer } from '$lib/answers';
-import type { NameProblem, PlayerUpdate, PlayerView, Problem } from '$lib/client';
+import {
+	type Fuiz,
+	type NameProblem,
+	type PlayerUpdate,
+	type PlayerView,
+	type Problem,
+	quizFrom
+} from '$lib/client';
 import type { RecapEntry } from '$lib/feedback/recap/context';
 import * as m from '$lib/paraglide/messages.js';
 
-/** What is on screen: whatever the game is at, or why there is none to show, in words. */
-export type Screen = Exclude<PlayerView, { kind: 'Error' }> | { kind: 'Error'; problem: string };
+type ViewOf<Kind extends PlayerView['kind']> = Extract<PlayerView, { kind: Kind }>;
 
-/** What the summary at the end is made of. */
-export type SummaryView = Extract<PlayerView, { kind: 'Summary' }>;
+/** What the summary at the end is made of. This is also how it is kept, so it has to stay so. */
+export type SummaryView = Omit<ViewOf<'Summary'>, 'config'> & { config: Fuiz };
+
+/** What is on screen: whatever the game is at, or why there is none to show, in words. */
+export type Screen =
+	| Exclude<PlayerView, { kind: 'Error' | 'Summary' }>
+	| SummaryView
+	| { kind: 'Error'; problem: string };
 
 function problemText(problem: Problem): string {
 	switch (problem) {
@@ -27,7 +39,7 @@ function problemText(problem: Problem): string {
 
 export function nameProblemText(problem: NameProblem): string {
 	if (problem === 'Lost') return m.cannot_connect();
-	switch (problem.Refused) {
+	switch (problem.Refused.reason) {
 		case 'Used':
 			return m.in_use();
 		case 'Assigned':
@@ -43,8 +55,11 @@ export function nameProblemText(problem: NameProblem): string {
 	}
 }
 
-export const screenFrom = (view: PlayerView): Screen =>
-	view.kind === 'Error' ? { kind: 'Error', problem: problemText(view.problem) } : view;
+export function screenFrom(view: PlayerView): Screen {
+	if (view.kind === 'Error') return { kind: 'Error', problem: problemText(view.problem) };
+	if (view.kind === 'Summary') return { ...view, config: quizFrom(view.config) };
+	return view;
+}
 
 export const recapFrom = (entries: NonNullable<PlayerUpdate['recap']>): RecapEntry[] =>
 	entries.map((entry) => ({

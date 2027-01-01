@@ -157,7 +157,6 @@ macro_rules! kinds {
 
         /// Which part of which slide is up.
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-        #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
         pub enum SlidePosition {
             $(
                 $(#[$doc])*
@@ -165,7 +164,6 @@ macro_rules! kinds {
                     /// The slide's place in the quiz.
                     index: usize,
                     /// The part it is at.
-                    #[cfg_attr(feature = "ts", ts(type = "string"))]
                     phase: $module::Phase,
                 },
             )*

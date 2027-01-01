@@ -21,7 +21,7 @@
 	let rows = $derived(shortlist(everything, SHOWN));
 	let hidden = $derived(everything.length - rows.length);
 	let maxCount = $derived(Math.max(...rows.map(({ count }) => count), 1));
-	let total = $derived(results.reduce((sum, [, count]) => sum + count, 0));
+	let total = $derived(results.reduce((sum, { count }) => sum + count, 0));
 </script>
 
 <StatisticsLayout

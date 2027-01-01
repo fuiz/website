@@ -367,7 +367,7 @@ impl Game {
             leaderboard: Leaderboard::default(),
             state: State::WaitingScreen,
             team_manager: options.teams.map(|TeamOptions { size, assign_random }| {
-                TeamManager::new(size, assign_random, options.random_names.unwrap_or_default())
+                TeamManager::new(size as usize, assign_random, options.random_names.unwrap_or_default())
             }),
             locked: false,
             auto_advance_running: options.auto_advance.enabled,
@@ -692,7 +692,7 @@ impl Game {
     /// Tells a participant how the game looks, ahead of their first screen.
     fn send_presentation<F: TunnelFinder>(&self, watcher: Id, tunnel_finder: F) {
         Watchers::send_state(
-            &SyncMessage::Presentation(self.options.presentation.as_deref()).into(),
+            &SyncMessage::Presentation(self.options.presentation.to_message()).into(),
             watcher,
             tunnel_finder,
         );

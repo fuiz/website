@@ -6,7 +6,7 @@ use super::*;
 use crate::options::{AutoAdvance, Profanity};
 use crate::tick::testing::TestTick;
 use crate::time::test_now;
-use fuiz_protocol::game::Presentation;
+use fuiz_quiz::options::Presentation;
 use serde_json;
 
 fn test_settings() -> crate::settings::Settings {

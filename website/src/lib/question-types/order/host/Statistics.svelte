@@ -10,7 +10,7 @@
 
 	let { bindableGameInfo = $bindable(), outcome, ...shared }: StatisticsProps<'Order'> = $props();
 
-	let { items, shown, results, axis_labels } = $derived(outcome);
+	let { items, shown, right_count, wrong_count, axis_labels } = $derived(outcome);
 
 	let symbols = $derived(symbolsFrom(shown, items));
 </script>
@@ -18,22 +18,22 @@
 <StatisticsLayout
 	bind:bindableGameInfo
 	{...shared}
-	responses={{ count: results[0] + results[1] }}
+	responses={{ count: right_count + wrong_count }}
 	tooLong={0.7}
 	smallest={1.5}
 >
 	<VerticalSplit>
 		{#snippet top()}
-			{#if results[0] + results[1] === 0}
+			{#if right_count + wrong_count === 0}
 				<div class="none" data-spoken data-appear>{m.nobody_answered()}</div>
 			{:else}
 			<div class="score-row" data-appear>
 				<div class="score" data-spoken>
-					{results[0]}
+					{right_count}
 					<Check height="1.25em" title={m.correct()} />
 				</div>
 				<div class="score" data-spoken>
-					{results[1]}
+					{wrong_count}
 					<Close height="1.25em" title={m.wrong()} />
 				</div>
 			</div>

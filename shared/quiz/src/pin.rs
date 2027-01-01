@@ -10,7 +10,7 @@ use serde_with::DurationMilliSeconds;
 use crate::{Media, settings::Settings, uploaded};
 
 /// Configuration for a pin slide
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Validate)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PinConfig", optional_fields = nullable))]
 #[garde(context(Settings as ctx))]
 pub struct SlideConfig {

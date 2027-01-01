@@ -110,7 +110,6 @@ pub enum IncomingHostMessage {
 /// otherwise advance the slide twice (the answering window getting skipped).
 /// A "Next" is acted on only when its screen still matches the live game state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum HostScreen {
     /// Pre-game lobby (waiting screen or team display).
     Lobby,

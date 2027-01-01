@@ -143,7 +143,7 @@ impl AnswerHandler<Vec<usize>> for State {
             let answer_count = self.per_index_answer_counts();
             watchers.announce(
                 &UpdateMessage::AnswersResults {
-                    answers: self.config.answers.iter().map(|a| a.content.as_deref()).collect_vec(),
+                    answers: self.config.answers.iter().map(|a| a.content.to_message()).collect_vec(),
                     results: self
                         .config
                         .answers
@@ -200,7 +200,7 @@ impl PhasedSlide<Vec<usize>> for State {
                         index,
                         count,
                         question: &self.config.title,
-                        media: self.config.media.as_ref().map(Media::as_deref),
+                        media: self.config.media.as_ref().map(Media::to_message),
                         duration: self.config.introduce_question,
                     })
                     .into(),
@@ -395,7 +395,7 @@ impl State {
                     self.config
                         .answers
                         .iter()
-                        .map(|answer_choice| PossiblyHidden::Visible(answer_choice.content.as_deref()))
+                        .map(|answer_choice| PossiblyHidden::Visible(answer_choice.content.to_message()))
                         .collect_vec()
                 }
             }
@@ -410,7 +410,7 @@ impl State {
                         .enumerate()
                         .map(|(answer_index, answer_choice)| {
                             if answer_index % team_size == adjusted_team_index {
-                                PossiblyHidden::Visible(answer_choice.content.as_deref())
+                                PossiblyHidden::Visible(answer_choice.content.to_message())
                             } else {
                                 PossiblyHidden::Hidden
                             }
@@ -469,7 +469,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .introduce_question
@@ -479,7 +479,7 @@ impl State {
                 index,
                 count,
                 question: &self.config.title,
-                media: self.config.media.as_ref().map(Media::as_deref),
+                media: self.config.media.as_ref().map(Media::to_message),
                 duration: self
                     .config
                     .time_limit
@@ -501,8 +501,8 @@ impl State {
                     index,
                     count,
                     question: &self.config.title,
-                    media: self.config.media.as_ref().map(Media::as_deref),
-                    answers: self.config.answers.iter().map(|a| a.content.as_deref()).collect_vec(),
+                    media: self.config.media.as_ref().map(Media::to_message),
+                    answers: self.config.answers.iter().map(|a| a.content.to_message()).collect_vec(),
                     results: self
                         .config
                         .answers

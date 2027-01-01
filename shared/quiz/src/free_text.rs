@@ -15,7 +15,7 @@ use crate::{
 };
 
 /// Configuration for a free-text slide
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Validate)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "FreeTextConfig", optional_fields = nullable))]
 #[garde(context(Settings as ctx))]
 pub struct SlideConfig {
@@ -58,18 +58,18 @@ pub struct SlideConfig {
     /// How many entries a single player may submit
     #[garde(range(min = 1, max = ctx.free_text.max_entries_per_player))]
     #[serde(default = "default_max_entries")]
-    pub max_entries: usize,
+    pub max_entries: u32,
     /// Maximum length of a single entry in characters
     #[garde(range(min = 1, max = ctx.free_text.max_entry_length))]
     #[serde(default = "default_max_entry_length")]
-    pub max_entry_length: usize,
+    pub max_entry_length: u32,
 }
 
-fn default_max_entries() -> usize {
+fn default_max_entries() -> u32 {
     1
 }
 
-fn default_max_entry_length() -> usize {
+fn default_max_entry_length() -> u32 {
     FreeTextSettings::default().max_entry_length
 }
 
@@ -80,7 +80,12 @@ impl SlideConfig {
     /// letter with an accent. Nothing visible is left as an empty entry.
     pub fn normalize(&self, entry: &str) -> String {
         let plain = plain(entry);
-        let truncate = |text: &str| composed(text).chars().take(self.max_entry_length).collect::<String>();
+        let truncate = |text: &str| {
+            composed(text)
+                .chars()
+                .take(self.max_entry_length as usize)
+                .collect::<String>()
+        };
         match self.mode {
             Mode::WordCloud => truncate(&plain).to_lowercase(),
             Mode::OpenEnded if plain.is_empty() => plain,

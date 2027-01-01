@@ -14,7 +14,7 @@ use crate::{Media, TextOrMedia, in_words, settings::Settings, uploaded, valid_co
 /// This struct defines all the parameters needed to create and present
 /// a multiple choice question, including timing, content, scoring, and
 /// the available answer options.
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Validate)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "MultipleChoiceConfig", optional_fields = nullable))]
 #[garde(context(Settings as ctx))]
 pub struct SlideConfig {
@@ -69,7 +69,7 @@ pub struct SlideConfig {
 ///
 /// Each answer choice contains the content to display and whether
 /// it is a correct answer to the question.
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Validate)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[garde(context(Settings as ctx))]
 pub struct AnswerChoice {

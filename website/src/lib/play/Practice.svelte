@@ -3,7 +3,13 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { carryOver } from '$lib/animation/carryOver.svelte';
-	import { type Answer, loadClient, PracticeSession, type PracticeView } from '$lib/client';
+	import {
+		type Answer,
+		loadClient,
+		PracticeSession,
+		type PracticeUpdate,
+		type PracticeView
+	} from '$lib/client';
 	import ErrorPage from '$lib/feedback/ErrorPage.svelte';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import { setRecap } from '$lib/feedback/recap/context';
@@ -66,27 +72,27 @@
 		}
 	});
 
+	function apply(update: PracticeUpdate | undefined) {
+		if (update?.view) view = update.view;
+	}
+
 	function give(answer: Answer) {
-		session?.answer(answer);
-		view = session?.view();
+		apply(session?.answer(answer));
 	}
 
 	function next() {
-		session?.next();
+		apply(session?.next());
 		viewing = undefined;
-		view = session?.view();
 	}
 
 	function startOver() {
-		session?.start_over();
+		apply(session?.start_over());
 		round += 1;
-		view = session?.view();
 	}
 
 	function retryMissed() {
-		session?.retry_missed();
+		apply(session?.retry_missed());
 		round += 1;
-		view = session?.view();
 	}
 
 	/** Whether the page of the quiz is the one before this in the browser's history */

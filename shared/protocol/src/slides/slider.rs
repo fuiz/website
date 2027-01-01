@@ -48,7 +48,6 @@ pub enum Phase {
 
 /// How many players landed on a given slider value.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "SliderValueCount"))]
 pub struct ValueCount {
     /// The value players landed on.
     pub value: f64,
@@ -58,7 +57,6 @@ pub struct ValueCount {
 
 /// Aggregated results for a slider slide.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "SliderResults"))]
 pub struct Results {
     /// One entry per distinct submitted value, ascending.
     pub distribution: Vec<ValueCount>,

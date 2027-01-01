@@ -5,8 +5,8 @@
 		type AutoAdvanceStatus,
 		type ClosingPodium,
 		type Condition,
-		type HostScreen,
 		HostSession,
+		type HostUpdate,
 		Past,
 		type Presentation,
 		Role
@@ -38,7 +38,7 @@
 	import { remembered } from '$lib/remembered';
 	import { toSorted } from '$lib/util';
 	import { type AnswersSoFar, answersSoFar, gameResults } from './answersSoFar';
-	import { responsesFrom, type Screen } from './fromClient';
+	import { responsesFrom, type Screen, screenFrom, standingsFrom } from './fromClient';
 	import Leaderboard from './Leaderboard.svelte';
 	import Podium from './Podium.svelte';
 	import Question from './Question.svelte';
@@ -51,28 +51,24 @@
 	/** Follows the game: what each message means for the screen, and what to send back. */
 	let session: HostSession | undefined;
 
-	/** The screen the host is on, which goes along with each "Next". */
-	let currentScreen = $state.raw<HostScreen>();
+	/** Names the screen the host is on, so a new one can be told from an update to this one. */
+	let currentScreen = $state<string>();
 
 	/** The slide whose results are up. */
-	let resultsIndex = $state<number>();
+	let resultsIndex = $derived(
+		shown?.kind === 'Slide' && shown.slide.phase === 'Results' ? shown.index : undefined
+	);
 
 	/** Whether "Next" does anything: not in an empty lobby, nor a second time on one screen. */
 	let canAdvance = $state(false);
 
-	/** Puts what the game is at on screen. */
-	function show(next: Screen, screen: HostScreen | null) {
-		shown = next;
-		currentScreen = screen ?? undefined;
-		resultsIndex = session?.results_index;
-		canAdvance = session?.can_advance ?? false;
-	}
+	/** Whether a question has been finished, without which there are no results to end on. */
+	let hasResults = false;
 
 	/** Puts something else there, for when that can't be known any more. */
 	function showInstead(next: Screen | undefined) {
 		shown = next;
 		currentScreen = next?.kind === 'Summary' ? 'Summary' : undefined;
-		resultsIndex = undefined;
 	}
 
 	// The podium still to be shown over the summary when the quiz ends on a slide with no
@@ -87,7 +83,7 @@
 	// so it survives an advance; it is re-fetched rather than patched, because
 	// a member dropping raises no event the host could key an update off.
 	let teamRosters = $state<TeamRoster[]>();
-	let presentation = $state.raw<Presentation<string>>();
+	let presentation = $state.raw<Presentation>();
 	setPresentation(() => presentation);
 
 	let teamMode = $state(false);
@@ -139,9 +135,6 @@
 
 	let connection: LiveConnection | undefined;
 
-	/** Says whether it was sent, which it isn't while there is no connection. */
-	const sendEvent = (data: string) => connection?.send(data) ?? false;
-
 	let reconnecting = $state(false);
 
 	/** Whether loading the page again may bring the game back. */
@@ -154,7 +147,7 @@
 	onMount(() => {
 		tabs = new BroadcastChannel('host');
 		tabs.onmessage = ({ data }) => {
-			if (data === code) connection?.takenOver();
+			if (data === code) connection?.tell('TakenOver');
 		};
 		return () => tabs?.close();
 	});
@@ -198,17 +191,20 @@
 
 	function receive(text: string) {
 		session ??= new HostSession();
-		const update = session.receive(text);
-		connection?.heard({ settled: true, due: null, over: update.over || update.not_ours });
+		apply(session.receive(text));
+	}
 
+	/**
+	 * Does what came of a message or of something pressed. What is `null` has not changed. Says
+	 * whether all there was to send was sent, which it isn't while there is no connection.
+	 */
+	function apply(update: HostUpdate): boolean {
 		// Codes come round again, and this one is someone else's game by now.
 		if (update.not_ours) {
 			remembered.forget(idKey(code, Role.Host));
 			if (openGame.get() === code) openGame.forget();
 			showOver(m.game_ended());
-			return;
 		}
-
 		if (update.remember !== null) {
 			remembered.set(idKey(code, Role.Host), update.remember);
 		}
@@ -232,9 +228,15 @@
 			closingPodium = update.podium;
 			// One more answer to the same slide leaves the list up, for whoever is reading it.
 			if (update.moved) playerResponses = undefined;
-			show(update.view, update.screen);
-			if (update.over && update.view.kind === 'Summary') gameResults.save(code, update.view);
+			shown = screenFrom(update.view);
+			if (shown.kind === 'Summary') {
+				gameResults.save(code, shown);
+				if (openGame.get() === code) openGame.forget();
+			}
 		}
+		if (update.screen !== null) currentScreen = update.screen;
+		if (update.has_results !== null) hasResults = update.has_results;
+		if (update.can_advance !== null) canAdvance = update.can_advance;
 		if (update.timer !== null) {
 			startTimer(update.timer.lasts);
 			initialTimer = update.timer.lasts;
@@ -248,7 +250,9 @@
 				answersSoFar.save(code, index, playerResponses);
 			}
 		}
-		if (update.over && openGame.get() === code) openGame.forget();
+		const sent = update.send === null || (connection?.send(update.send) ?? false);
+		for (const what of update.tell) connection?.tell(what);
+		return sent;
 	}
 
 	$effect(() => {
@@ -268,8 +272,7 @@
 				opening() {
 					tabs?.postMessage(gameCode);
 					// The last "Next" may never have arrived, so it can be pressed again, and so can "End".
-					session?.reconnect();
-					canAdvance = session?.can_advance ?? false;
+					if (session) apply(session.reconnect());
 					leave = undefined;
 				},
 				checkIn: onrequestteamrosters
@@ -278,16 +281,14 @@
 		});
 	});
 
-	let screenKey = $derived(JSON.stringify(currentScreen));
-
 	let screensShown = 0;
 	$effect.pre(() => {
-		if (screenKey !== undefined) screensShown++;
+		if (currentScreen !== undefined) screensShown++;
 	});
 	provideCameBack(() => screensShown <= 1);
 
 	carryOver(
-		() => screenKey,
+		() => currentScreen,
 		() => (shown?.kind === 'Slide' || shown?.kind === 'Leaderboard' ? shown.index : undefined)
 	);
 
@@ -296,7 +297,7 @@
 	const TOO_SOON_MS = 400;
 	let shownAt = -Infinity;
 	$effect(() => {
-		void screenKey;
+		void currentScreen;
 		void closingPodium;
 		shownAt = performance.now();
 	});
@@ -306,7 +307,7 @@
 	let byKeyboard = false;
 
 	$effect(() => {
-		void currentScreen;
+		void shown;
 		void closingPodium;
 		// The lobby stays up to show the teams, but its button was off for a moment.
 		void teamsFormed;
@@ -332,15 +333,11 @@
 			closingPodium = null;
 			return;
 		}
-		const next = session?.next();
-		if (!next || !sendEvent(next)) return;
-		connection?.asked();
-		session?.advanced();
-		canAdvance = false;
+		if (session) apply(session.next());
 	}
 
 	function onrequestresponses() {
-		if (session) sendEvent(session.request_responses());
+		if (session) apply(session.request_responses());
 	}
 
 	// Pull each slide's answers as its results screen comes up, whether or not
@@ -366,7 +363,7 @@
 	});
 
 	function onrequestteamrosters() {
-		if (session) sendEvent(session.request_team_rosters());
+		if (session) apply(session.request_team_rosters());
 	}
 
 	/** How much longer than its other answers the results of a quiz ended early may take. */
@@ -394,10 +391,8 @@
 			closingPodium = null;
 			return;
 		}
-		const sent = session !== undefined && sendEvent(session.end());
-		// With no question finished there are no results either.
-		const finished = session?.has_results ?? false;
-		if (!sent || !finished) {
+		const sent = session !== undefined && apply(session.end());
+		if (!sent || !hasResults) {
 			// Nothing is left to come back to.
 			if (sent && openGame.get() === code) openGame.forget();
 			exit();
@@ -406,7 +401,6 @@
 		clearTimeout(leaving);
 		leave = exit;
 		onrequestteamrosters();
-		connection?.asked();
 	});
 
 	setHostTeamRosters({
@@ -430,22 +424,22 @@
 			// The countdown stops at once; switching back on waits for the
 			// server to say when the next advance is.
 			autoAdvance = { running, next: null };
-			if (session) sendEvent(session.auto_advance(running));
+			if (session) apply(session.auto_advance(running));
 		},
 		get countdown() {
 			const next = autoAdvance.next;
 			if (!autoAdvance.running || !next) return undefined;
-			if (JSON.stringify(next.screen) !== JSON.stringify(currentScreen)) return undefined;
+			if (next.screen !== currentScreen) return undefined;
 			return { delay: next.delay, endsAt: autoAdvanceEndsAt };
 		}
 	});
 
 	function onlock(e: boolean) {
-		if (session) sendEvent(session.lock(e));
+		if (session) apply(session.lock(e));
 	}
 
 	function onkick(name: string) {
-		if (session) sendEvent(session.kick(name));
+		if (session) apply(session.kick(name));
 	}
 
 	function onkeydown(e: KeyboardEvent) {
@@ -517,7 +511,7 @@
 			questionTotalCount: closingPodium.count,
 			nextDisabled: false
 		}}
-		standings={closingPodium.standings}
+		standings={standingsFrom(closingPodium.standings)}
 	/>
 {:else if shown.kind === 'Summary'}
 	{const { stats, player_count, config, options, results, team_mapping } = $derived(shown)}
@@ -542,7 +536,8 @@
 		explanation: shown.kind === 'Slide' && shown.slide.phase === 'Results' ? shown.slide.explanation : null
 	})}
 	{#if shown.kind === 'Leaderboard'}
-		{const { current, prior } = $derived(shown.leaderboard)}
+		{const current = $derived(standingsFrom(shown.current))}
+		{const prior = $derived(standingsFrom(shown.prior))}
 		{#if index + 1 === count && hasWinner(current)}
 			<Podium
 				{onnext}

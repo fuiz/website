@@ -2,16 +2,19 @@
 
 use fuiz_protocol::{
     IncomingPlayerMessage, IncomingUnassignedMessage, SyncMessage, UpdateMessage,
-    game::{self, JoinError, MetainfoMessage, Presentation, ScoreMessage, SummaryMessage},
+    game::{self, JoinError, MetainfoMessage, SummaryMessage},
     slides::Kind,
 };
+use fuiz_quiz::options::Presentation;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::{
-    message::{Message, as_newcomer, as_player},
+    Happened,
+    message::{Ignored, Message, as_newcomer, as_player},
+    quiz::Quiz,
     slide::Slide,
-    view::{Answer, NameProblem, Picker, PlayerView, Problem, RecapEntry},
+    view::{Answer, NameProblem, PlayerStanding, PlayerView, Problem, RecapEntry},
 };
 
 /// Codes are handed out again, so an old answer is no use to a later game.
@@ -36,7 +39,7 @@ enum State {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct OwnAnswer {
     code: String,
-    index: usize,
+    index: u32,
     kind: Kind,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     answered: Option<Answer>,
@@ -48,14 +51,15 @@ struct OwnAnswer {
 }
 
 impl OwnAnswer {
-    /// Reads what was kept, unless that was something else.
+    /// Reads what was kept, unless that was something else. Then there is nothing to go on with, just
+    /// as when nothing was kept.
     fn read(kept: &str) -> Option<Self> {
         // By way of a `Value`, as messages are, so that the download has the code for only that.
         Self::deserialize(&serde_json::from_str::<Value>(kept).ok()?).ok()
     }
 
     fn write(&self) -> String {
-        serde_json::to_string(self).unwrap_or_default()
+        serde_json::to_string(self).expect("there is nothing in an answer that JSON can't have")
     }
 }
 
@@ -71,14 +75,21 @@ pub enum Podium {
     None,
 }
 
-/// What came of something. Whatever is `None` has not changed.
+/// What came of something, for the app to do all of: show, remember, send and tell. Whatever is
+/// `None` has not changed.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct PlayerUpdate {
-    /// What to show from now on.
+    /// What to show from now on. The next three come along with it.
     pub view: Option<PlayerView>,
+    /// Names that screen, so a new one can be told from something new on this one.
+    pub screen: Option<String>,
+    /// Whether it waits for this player's answer.
+    pub owes_answer: Option<bool>,
+    /// Whether the question on it has that.
+    pub has_answered: Option<bool>,
     /// How the game looks.
-    pub presentation: Option<Presentation<String>>,
+    pub presentation: Option<Presentation>,
     /// The player's name.
     pub name: Option<String>,
     /// The name of their team.
@@ -94,18 +105,18 @@ pub struct PlayerUpdate {
 
     /// What to send to the server, now.
     pub send: Option<String>,
+    /// What to tell the [`Connection`](crate::Connection) after that, in this order.
+    pub tell: Vec<Happened>,
     /// Who this player is, to be told to the server on coming back.
     pub remember: Option<String>,
     /// The answer to keep, to be given to [`Player::new`] after a restart.
     pub keep_answer: Option<String>,
     /// The one that was kept has no more use.
     pub forget_answer: bool,
-    /// How many milliseconds until the server has something new to say, if it is known.
-    pub due: Option<u64>,
     /// This is a game that goes on, so results kept under its code are another one's.
     pub joined: bool,
-    /// The server has nothing more to say, and the connection can go.
-    pub over: bool,
+    /// Nothing came of it, for this reason.
+    pub ignored: Option<Ignored>,
 }
 
 /// One player's side of a game.
@@ -156,14 +167,10 @@ impl Player {
         }
     }
 
-    /// What is on screen, if anything is yet.
+    /// What is on screen, if anything is yet. Updates say when that changes, so this is for an app
+    /// that has to draw it all over again.
     pub fn view(&self) -> Option<PlayerView> {
         Some(self.state.as_ref()?.view())
-    }
-
-    /// Whether the server has said what to show since the last connection.
-    pub fn is_settled(&self) -> bool {
-        self.settled
     }
 
     /// A new connection to the same game. Until the server has said where the game is now, what
@@ -179,19 +186,51 @@ impl Player {
         self.unsure = self.kept.as_ref().is_some_and(|kept| now - kept.at <= UNSURE_MS);
     }
 
-    /// There is no reaching the game.
-    pub fn give_up(&mut self) {
+    /// There is no reaching the game. The update says so on screen, unless the app has something
+    /// better to show, like results it kept.
+    pub fn give_up(&mut self) -> PlayerUpdate {
         self.state = Some(State::Other(PlayerView::Error {
             problem: Problem::Connection,
         }));
+        self.show(PlayerUpdate::default())
+    }
+
+    /// An update with everything about the screen that is up, and what else there is to it.
+    fn show(&self, rest: PlayerUpdate) -> PlayerUpdate {
+        PlayerUpdate {
+            view: self.view(),
+            screen: Some(self.screen()),
+            owes_answer: Some(self.owes_answer()),
+            has_answered: Some(self.has_answered()),
+            ..rest
+        }
     }
 
     /// Takes in what the server says, as it said it. Anything unheard of changes nothing.
     pub fn receive(&mut self, text: &str, now: f64) -> PlayerUpdate {
-        let mut update = PlayerUpdate::default();
-        let Some(message) = Message::read(text) else {
-            return update;
+        let mut update = match Message::read(text) {
+            Some(message) => self.take_in(message, now),
+            None => PlayerUpdate {
+                ignored: Some(Ignored::NotUnderstood),
+                ..PlayerUpdate::default()
+            },
         };
+        let heard = Happened::Heard {
+            settled: self.settled,
+            due: self
+                .on_slide()
+                .filter(|_| update.view.is_some())
+                .and_then(Slide::lasts)
+                .filter(|left| *left > 0),
+            over: matches!(update.view, Some(PlayerView::Error { .. } | PlayerView::Summary { .. })),
+        };
+        // Ahead of anything asked in return, whose reply is still to come.
+        update.tell.insert(0, heard);
+        update
+    }
+
+    fn take_in(&mut self, message: Message, now: f64) -> PlayerUpdate {
+        let mut update = PlayerUpdate::default();
         // Nothing on a screen from before the connection dropped says anything about this one.
         let known = self.state.clone().filter(|_| !self.behind);
         let up = known.as_ref().and_then(State::on_slide);
@@ -205,15 +244,10 @@ impl Player {
             Message::Sync(SyncMessage::Game(message)) => self.synced(message, known.as_ref(), &mut update),
             Message::Update(UpdateMessage::Game(message)) => self.updated(message, known.as_ref(), &mut update),
         };
-        if let Some(slide) = next.as_ref().and_then(State::on_slide) {
-            update.due = slide.lasts().filter(|left| *left > 0);
-        }
-        if let Some(next) = next {
-            let shown = self.state.replace(next);
-            self.arrive(shown.as_ref(), known.as_ref(), now, &mut update);
-            update.view = self.view();
-        }
-        update
+        let Some(next) = next else { return update };
+        let shown = self.state.replace(next);
+        self.arrive(shown.as_ref(), known.as_ref(), now, &mut update);
+        self.show(update)
     }
 
     fn score(&self, known: Option<&State>) -> u64 {
@@ -231,21 +265,28 @@ impl Player {
         update: &mut PlayerUpdate,
     ) -> Option<State> {
         let view = match message {
-            game::SyncMessage::WaitingCount(player_count) => PlayerView::Waiting { player_count },
+            game::SyncMessage::WaitingCount(player_count) => PlayerView::Waiting {
+                player_count: player_count as u32,
+            },
             game::SyncMessage::FindTeam(team) => self.in_team(team, update)?,
             game::SyncMessage::TeammatePicker {
                 max_selection,
                 selected,
-            } => PlayerView::TeammatePicker(Picker {
-                max_selection,
+            } => PlayerView::TeammatePicker {
+                max_selection: max_selection as u32,
                 selected,
-                ..Picker::default()
-            }),
-            game::SyncMessage::Score { index, count, score } => self.scores((index, count), score, known),
+                suggestions: Vec::new(),
+                not_found: false,
+            },
+            game::SyncMessage::Score { index, count, score } => {
+                self.scores((index as u32, count as u32), score.map(Into::into), known)
+            }
             game::SyncMessage::Summary(summary) => Self::end(summary, known, update)?,
-            game::SyncMessage::NotAllowed => Self::out(Problem::Ended, update),
+            game::SyncMessage::NotAllowed => PlayerView::Error {
+                problem: Problem::Ended,
+            },
             game::SyncMessage::Presentation(presentation) => {
-                update.presentation = Some(presentation);
+                update.presentation = Some(presentation.into());
                 return None;
             }
             game::SyncMessage::Metainfo(MetainfoMessage::Player { score, show_answers }) => {
@@ -255,15 +296,14 @@ impl Player {
             }
             game::SyncMessage::Recap(entries) => {
                 let before = std::mem::take(&mut self.recap);
+                self.recap = entries.into_iter().map(RecapEntry::from).collect();
                 // The server doesn't know what the slides looked like.
-                let seen = |new: game::RecapEntry<String>| match before.iter().find(|old| old.told.index == new.index) {
-                    Some(old) => RecapEntry {
-                        told: new,
-                        ..old.clone()
-                    },
-                    None => new.into(),
-                };
-                self.recap = entries.into_iter().map(seen).collect();
+                for entry in &mut self.recap {
+                    if let Some(old) = before.iter().find(|old| old.index == entry.index) {
+                        entry.choices.clone_from(&old.choices);
+                        entry.symbols.clone_from(&old.symbols);
+                    }
+                }
                 update.recap = Some(self.recap.clone());
                 return None;
             }
@@ -277,6 +317,7 @@ impl Player {
     }
 
     /// What is on screen after something new, if that is about a screen.
+    #[allow(clippy::too_many_lines)] // One message after the other
     fn updated(
         &mut self,
         message: game::UpdateMessage<String, Value, Value>,
@@ -296,7 +337,7 @@ impl Player {
                 self.wanted = None;
                 PlayerView::NameChoose {
                     sending: false,
-                    error: Some(NameProblem::Refused(problem)),
+                    error: Some(NameProblem::Refused { reason: problem }),
                 }
             }
             game::UpdateMessage::NameAssign(name) => {
@@ -308,7 +349,9 @@ impl Player {
             game::UpdateMessage::Kicked => {
                 // Back in under a new name, the question can be answered again.
                 self.forget_answer(update);
-                Self::out(Problem::Kicked, update)
+                PlayerView::Error {
+                    problem: Problem::Kicked,
+                }
             }
             game::UpdateMessage::CannotJoin(reason) => {
                 let problem = match reason {
@@ -316,17 +359,17 @@ impl Player {
                     JoinError::Locked => Problem::Locked,
                     JoinError::Other => Problem::Other,
                 };
-                Self::out(problem, update)
+                PlayerView::Error { problem }
             }
             game::UpdateMessage::Score { score } => {
                 let place = known.and_then(State::place).unwrap_or((0, 1));
-                self.scores(place, score, known)
+                self.scores(place, score.map(Into::into), known)
             }
             game::UpdateMessage::RecapEntry(told) => {
                 let entry = RecapEntry::with(told, known.and_then(State::on_slide));
-                self.recap.retain(|other| other.told.index != entry.told.index);
+                self.recap.retain(|other| other.index != entry.index);
                 self.recap.push(entry);
-                self.recap.sort_by_key(|entry| entry.told.index);
+                self.recap.sort_by_key(|entry| entry.index);
                 update.recap = Some(self.recap.clone());
                 return None;
             }
@@ -336,25 +379,42 @@ impl Player {
             }
             game::UpdateMessage::FindTeam(team) => self.in_team(team, update)?,
             game::UpdateMessage::TeammateSelected { name } => {
-                let mut picker = known?.picker()?.clone();
-                if !picker.selected.contains(&name) {
-                    picker.selected.push(name);
+                let mut view = known?.view();
+                let PlayerView::TeammatePicker {
+                    selected,
+                    suggestions,
+                    not_found,
+                    ..
+                } = &mut view
+                else {
+                    return None;
+                };
+                if !selected.contains(&name) {
+                    selected.push(name);
                 }
-                PlayerView::TeammatePicker(Picker {
-                    suggestions: Vec::new(),
-                    not_found: false,
-                    ..picker
-                })
+                suggestions.clear();
+                *not_found = false;
+                view
             }
-            game::UpdateMessage::TeammateSuggestions { suggestions } => PlayerView::TeammatePicker(Picker {
-                not_found: suggestions.is_empty(),
-                suggestions,
-                ..known?.picker()?.clone()
-            }),
+            game::UpdateMessage::TeammateSuggestions { suggestions: new } => {
+                let mut view = known?.view();
+                let PlayerView::TeammatePicker {
+                    suggestions, not_found, ..
+                } = &mut view
+                else {
+                    return None;
+                };
+                *not_found = new.is_empty();
+                *suggestions = new;
+                view
+            }
             game::UpdateMessage::TeammateDeselected { name } => {
-                let mut picker = known?.picker()?.clone();
-                picker.selected.retain(|other| *other != name);
-                PlayerView::TeammatePicker(picker)
+                let mut view = known?.view();
+                let PlayerView::TeammatePicker { selected, .. } = &mut view else {
+                    return None;
+                };
+                selected.retain(|other| *other != name);
+                view
             }
             game::UpdateMessage::Summary(summary) => Self::end(summary, known, update)?,
             // Only hosts are told these.
@@ -367,11 +427,6 @@ impl Player {
             | game::UpdateMessage::Leaderboard { .. } => return None,
         };
         Some(State::Other(view))
-    }
-
-    fn out(problem: Problem, update: &mut PlayerUpdate) -> PlayerView {
-        update.over = true;
-        PlayerView::Error { problem }
     }
 
     fn in_team(&self, team: String, update: &mut PlayerUpdate) -> Option<PlayerView> {
@@ -389,20 +444,24 @@ impl Player {
         let SummaryMessage::Player { score, points, config } = summary else {
             return None;
         };
-        update.over = true;
+        let score = score.map(PlayerStanding::from);
         // Coming back to a game that is over, the podium has been and gone.
         update.podium = Some(match known {
-            Some(state) if state.ends_on_podium(score.as_ref(), &config) => Podium::Starts,
+            Some(state) if state.ends_on_podium(score, &config) => Podium::Starts,
             Some(_) => Podium::None,
             None => Podium::MayBeOn,
         });
-        Some(PlayerView::Summary { score, points, config })
+        Some(PlayerView::Summary {
+            score,
+            points,
+            config: Quiz::from(&config),
+        })
     }
 
     fn scores(
         &self,
-        (index, count): (usize, usize),
-        standing: Option<ScoreMessage>,
+        (index, count): (u32, u32),
+        standing: Option<PlayerStanding>,
         known: Option<&State>,
     ) -> PlayerView {
         PlayerView::Score {
@@ -428,6 +487,7 @@ impl Player {
                     // It got lost with the last connection. One that is lost again is given up.
                     self.state = Some(asking());
                     update.send = Some(name_request(&name));
+                    update.tell.push(Happened::Asked);
                 } else if sending {
                     self.state = Some(State::Other(PlayerView::NameChoose {
                         sending: false,
@@ -483,24 +543,23 @@ impl Player {
 
     /// Gives an answer to the question on screen, if it is of the sort that takes.
     pub fn answer(&mut self, answer: Answer, now: f64) -> PlayerUpdate {
-        let mut update = PlayerUpdate::default();
-        let Some(slide) = self.on_slide_mut() else {
-            return update;
-        };
-        let Some(message) = slide.give(answer).map(as_player) else {
-            return update;
+        let Some(message) = self.on_slide_mut().and_then(|slide| slide.give(answer)).map(as_player) else {
+            return PlayerUpdate {
+                ignored: Some(Ignored::OutOfPlace),
+                ..PlayerUpdate::default()
+            };
         };
         self.sent = Some(message.clone());
         // Sent now, it would count for whatever question the game has got to meanwhile. Nor is it
         // kept until it goes out: after a restart it would pass for sent.
         self.held = self.held || self.behind;
         self.keep_answer(now);
+        let mut update = PlayerUpdate::default();
         if !self.held {
             update.keep_answer = self.kept.as_ref().map(OwnAnswer::write);
             update.send = Some(message);
         }
-        update.view = self.view();
-        update
+        self.show(update)
     }
 
     fn keep_answer(&mut self, now: f64) {
@@ -541,15 +600,30 @@ impl Player {
     pub fn choose_name(&mut self, name: &str) -> PlayerUpdate {
         self.wanted = Some(name.into());
         self.state = Some(asking());
-        PlayerUpdate {
-            view: self.view(),
+        self.show(PlayerUpdate {
             send: Some(name_request(name)),
+            tell: vec![Happened::Asked],
+            ..PlayerUpdate::default()
+        })
+    }
+
+    /// Asks the server who is called something like this.
+    pub fn search_teammate(&self, query: &str) -> PlayerUpdate {
+        PlayerUpdate {
+            send: Some(as_player(IncomingPlayerMessage::SearchTeammate(query.into()))),
             ..PlayerUpdate::default()
         }
     }
 
-    /// Names the screen, so a new one can be told from an update to this one.
-    pub fn screen(&self) -> String {
+    /// Takes someone off the list of wanted teammates.
+    pub fn deselect_teammate(&self, name: &str) -> PlayerUpdate {
+        PlayerUpdate {
+            send: Some(as_player(IncomingPlayerMessage::DeselectTeammate(name.into()))),
+            ..PlayerUpdate::default()
+        }
+    }
+
+    fn screen(&self) -> String {
         match &self.state {
             None => String::new(),
             Some(State::Slide(slide, _)) => format!("{:?}", slide.now.position()),
@@ -558,7 +632,7 @@ impl Player {
                 PlayerView::Error { .. } => "Error".into(),
                 PlayerView::NameChoose { .. } => "NameChoose".into(),
                 PlayerView::Waiting { .. } => "Waiting".into(),
-                PlayerView::TeammatePicker(_) => "TeammatePicker".into(),
+                PlayerView::TeammatePicker { .. } => "TeammatePicker".into(),
                 PlayerView::FindTeam { .. } => "FindTeam".into(),
                 PlayerView::Summary { .. } => "Summary".into(),
                 PlayerView::Slide { .. } => "Slide".into(),
@@ -576,7 +650,7 @@ impl State {
     fn view(&self) -> PlayerView {
         match self {
             Self::Slide(slide, score) => {
-                let (index, count) = slide.now.place();
+                let (index, count) = slide.place();
                 PlayerView::Slide {
                     index,
                     count,
@@ -596,24 +670,17 @@ impl State {
     }
 
     /// Which slide the game is on, or has the scores of, and how many there are.
-    fn place(&self) -> Option<(usize, usize)> {
+    fn place(&self) -> Option<(u32, u32)> {
         match self {
-            Self::Slide(slide, _) => Some(slide.now.place()),
+            Self::Slide(slide, _) => Some(slide.place()),
             Self::Other(PlayerView::Score { index, count, .. }) => Some((*index, *count)),
             Self::Other(_) => None,
         }
     }
 
-    fn picker(&self) -> Option<&Picker> {
-        match self {
-            Self::Other(PlayerView::TeammatePicker(picker)) => Some(picker),
-            _ => None,
-        }
-    }
-
     /// Whether a game that ends from here shows a podium on the host's screen: when the last
     /// slide had no scores, like a poll, or the quiz was ended early.
-    fn ends_on_podium(&self, score: Option<&ScoreMessage>, config: &Value) -> bool {
+    fn ends_on_podium(&self, score: Option<PlayerStanding>, config: &Value) -> bool {
         let Some((index, count)) = self.place() else {
             return false;
         };
@@ -647,14 +714,4 @@ fn asking() -> State {
 
 fn name_request(name: &str) -> String {
     as_newcomer(IncomingUnassignedMessage::NameRequest(name.into()))
-}
-
-/// Asks the server who is called something like this.
-pub fn search_teammate(query: &str) -> String {
-    as_player(IncomingPlayerMessage::SearchTeammate(query.into()))
-}
-
-/// Takes someone off the list of wanted teammates.
-pub fn deselect_teammate(name: &str) -> String {
-    as_player(IncomingPlayerMessage::DeselectTeammate(name.into()))
 }

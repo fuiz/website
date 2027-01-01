@@ -9,7 +9,7 @@ use serde_with::DurationMilliSeconds;
 use crate::{Media, TextOrMedia, in_words, settings::Settings, uploaded, valid_content};
 
 /// Configuration for a poll slide
-#[derive(Debug, Clone, Serialize, Deserialize, Validate)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Validate)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PollConfig", optional_fields = nullable))]
 #[garde(context(Settings as ctx))]
 pub struct SlideConfig {

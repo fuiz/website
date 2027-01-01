@@ -36,7 +36,6 @@ pub enum Phase {
 
 /// One collected entry and how many players said it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "FreeTextEntry"))]
 pub struct EntryCount {
     /// The entry as it will be displayed.
     pub text: String,
@@ -46,7 +45,6 @@ pub struct EntryCount {
 
 /// Aggregated results for a free-text slide.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "FreeTextResults"))]
 pub struct Results {
     /// Distinct entries, most frequent first.
     pub entries: Vec<EntryCount>,

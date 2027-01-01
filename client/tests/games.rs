@@ -16,8 +16,8 @@ use std::{
 };
 
 use fuiz_client::{
-    Host, Message, Player, Practice,
-    view::{Answer, PlayerView, RecapEntry, SlideView, Task},
+    Host, Message, Player, Practice, Quiz,
+    view::{Answer, HostView, PlayerView, RecapEntry, SlideView, Task},
 };
 use fuiz_game::{
     AlarmMessage, SyncMessage, UpdateMessage,
@@ -106,7 +106,7 @@ struct Table {
     teams: bool,
     quiz: Json,
     /// What each player answered last, and to which slide
-    answered: BTreeMap<Id, (usize, Answer)>,
+    answered: BTreeMap<Id, (u32, Answer)>,
 }
 
 impl Table {
@@ -212,33 +212,32 @@ impl Table {
     /// What the server makes of an answer is what the player was shown, and what practice makes of
     /// it too.
     fn check_verdict(&self, id: Id, entry: &RecapEntry) {
-        let told = &entry.told;
-        let Some((_, answer)) = self.answered.get(&id).filter(|(index, _)| *index == told.index) else {
+        let Some((_, answer)) = self.answered.get(&id).filter(|(index, _)| *index == entry.index) else {
             return;
         };
         // It came in too late, or a teammate was faster.
-        if self.teams || told.verdict == Verdict::Unanswered {
+        if self.teams || entry.verdict == Verdict::Unanswered {
             return;
         }
         if let Client::Player(player) = &self.clients[&id]
             && let Some(PlayerView::Slide { index, slide, .. }) = player.view()
-            && index == told.index
+            && index == entry.index
             && let SlideView::Results { verdict, .. } = slide
         {
-            assert_eq!(verdict, told.verdict, "{answer:?} to {}", told.question);
+            assert_eq!(verdict, entry.verdict, "{answer:?} to {}", entry.question);
         }
 
-        let slide = &self.quiz["slides"][told.index];
+        let slide = &self.quiz["slides"][entry.index as usize];
         // Alone there is no vote.
         if !slide["Brainstorm"].is_null() {
             return;
         }
-        let mut practice = Practice::new(&json!({ "slides": [slide] }), 0);
+        let mut practice = Practice::new(Quiz::from(&json!({ "slides": [slide] })), 0);
         practice.answer(answer.clone());
         practice.next();
         let mut alone = practice.view().recap.remove(0);
         assert!(practice.view().slide.is_none());
-        (alone.told.index, alone.told.number, alone.told.points) = (told.index, told.number, told.points);
+        (alone.index, alone.number, alone.points) = (entry.index, entry.number, entry.points);
         // Which are mixed up anew,
         alone.symbols.clone_from(&entry.symbols);
         // whoever wasn't there for the results doesn't know what there was to pick from,
@@ -247,7 +246,7 @@ impl Table {
         }
         // and what others would see is evened out.
         if ["TypeAnswer", "FreeText"].iter().any(|kind| !slide[kind].is_null()) {
-            alone.told.answer.clone_from(&told.answer);
+            alone.answer.clone_from(&entry.answer);
         }
         assert_eq!(&alone, entry, "practice sees {answer:?} another way");
     }
@@ -324,14 +323,14 @@ impl Table {
             Task::MultipleChoice {
                 choices, answer_mode, ..
             } => {
-                let of = choices.len();
+                let of = choices.len() as u32;
                 if answer_mode == AnswerMode::MultipleAnswers {
-                    Answer::Picks((0..rng.usize(1..=of)).map(|_| rng.usize(..of)).collect())
+                    Answer::Picks((0..rng.u32(1..=of)).map(|_| rng.u32(..of)).collect())
                 } else {
-                    Answer::Pick(rng.usize(..of))
+                    Answer::Pick(rng.u32(..of))
                 }
             }
-            Task::Poll { choices, .. } => Answer::Pick(rng.usize(..choices.len())),
+            Task::Poll { choices, .. } => Answer::Pick(rng.u32(..choices.len() as u32)),
             Task::TypeAnswer { .. } => Answer::Text(["hello", "no", "Straße"][rng.usize(..3)].into()),
             Task::Order { mut items, .. } => {
                 rng.shuffle(&mut items);
@@ -342,7 +341,7 @@ impl Table {
             Task::Scale { points, .. } => Answer::Number(points[0] as f64),
             Task::Pin { .. } => Answer::Point(Point { x: rng.f64(), y: 0.5 }),
             Task::Votes { ideas, .. } if ideas.is_empty() => Answer::Picks(vec![]),
-            Task::Votes { ideas, .. } => Answer::Picks(vec![rng.usize(..ideas.len())]),
+            Task::Votes { ideas, .. } => Answer::Picks(vec![rng.u32(..ideas.len() as u32)]),
             Task::FreeText { .. } | Task::Ideas { .. } => {
                 Answer::Texts(vec![["zoo", "sea", "city"][rng.usize(..3)].into()])
             }
@@ -450,7 +449,7 @@ fn play(seed: u64) -> Vec<Json> {
         let Some(Client::Player(player)) = table.clients.get_mut(&id) else {
             unreachable!()
         };
-        if player.screen() == "NameChoose" {
+        if matches!(player.view(), Some(PlayerView::NameChoose { .. })) {
             let name = format!("Player {number}");
             let update = player.choose_name(&name);
             table.note(id, "names", json!(name));
@@ -499,16 +498,19 @@ fn play(seed: u64) -> Vec<Json> {
                 let Some(Client::Host(own)) = table.clients.get_mut(&host) else {
                     unreachable!()
                 };
-                if own.results_index().is_some() {
-                    let ask = own.request_responses();
+                if let Some(HostView::Slide {
+                    slide: SlideView::Results { .. },
+                    ..
+                }) = own.view()
+                {
+                    let ask = own.request_responses().send.unwrap();
                     table.note(host, "asks", json!(true));
                     table.send(host, &ask);
                 }
                 let Some(Client::Host(own)) = table.clients.get_mut(&host) else {
                     unreachable!()
                 };
-                if let Some(next) = own.next() {
-                    own.advanced();
+                if let Some(next) = own.next().send {
                     assert!(!own.can_advance());
                     table.note(host, "advances", json!(true));
                     table.send(host, &next);

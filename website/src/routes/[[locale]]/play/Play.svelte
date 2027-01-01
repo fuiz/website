@@ -5,13 +5,11 @@
 	import {
 		type Answer,
 		type Condition,
-		deselectTeammate,
 		Past,
 		PlayerSession,
 		type PlayerUpdate,
 		type Presentation,
-		Role,
-		searchTeammate
+		Role
 	} from '$lib/client';
 	import Loading from '$lib/feedback/Loading.svelte';
 	import Reconnecting from '$lib/feedback/Reconnecting.svelte';
@@ -56,18 +54,18 @@
 	/** Whether this question has the player's answer, which brings another screen as well. */
 	let hasAnswered = $state(false);
 
-	/** Puts something on screen, which is what the game is at unless `other` says otherwise. */
-	function show(next: Screen | undefined, other?: string) {
+	/** Puts something on screen that the game isn't at. */
+	function showInstead(next: Screen | undefined) {
 		shown = next;
-		screen = other ?? session?.screen ?? '';
-		owesAnswer = other === undefined && (session?.owes_answer ?? false);
-		hasAnswered = other === undefined && (session?.has_answered ?? false);
+		screen = next?.kind ?? '';
+		owesAnswer = false;
+		hasAnswered = false;
 	}
 
 	/** For when there is no game to show. */
 	function showProblem(problem: string) {
 		session?.give_up();
-		show({ kind: 'Error', problem }, 'Error');
+		showInstead({ kind: 'Error', problem });
 	}
 
 	/** The game's own screens, which come after the way in. */
@@ -177,7 +175,7 @@
 
 	let teammates = $state<string[]>([]);
 
-	let presentation = $state.raw<Presentation<string>>();
+	let presentation = $state.raw<Presentation>();
 	setPresentation(() => presentation);
 
 	let showAnswers = $state(false);
@@ -228,7 +226,7 @@
 			setName = kept.name;
 			leaderboardName = kept.team ?? '';
 			session?.give_up();
-			show(kept.summary, 'Summary');
+			showInstead(kept.summary);
 		} else {
 			showProblem(problem);
 		}
@@ -238,7 +236,7 @@
 	function startAfresh() {
 		session = undefined;
 		setName = undefined;
-		show(undefined);
+		showInstead(undefined);
 		leaderboardName = '';
 		teammates = [];
 		recapEntries = [];
@@ -267,9 +265,11 @@
 
 	function receive(text: string) {
 		session ??= new PlayerSession(code, readOwnAnswer());
-		const update = session.receive(text, Date.now());
-		connection?.heard({ settled: session.settled, due: update.due, over: update.over });
+		apply(session.receive(text, Date.now()));
+	}
 
+	/** Does what came of a message, a name or an answer. What is `null` has not changed. */
+	function apply(update: PlayerUpdate) {
 		if (update.remember !== null) remembered.set(idKey(code, Role.Player), update.remember);
 		if (update.presentation !== null) presentation = update.presentation;
 		if (update.name !== null) setName = update.name;
@@ -284,7 +284,14 @@
 		// Codes are handed out again: this is a new game, and the last one's results are no
 		// longer what its code stands for. A game that is over sends them anew.
 		if (update.joined) forgetSummary(code);
-		apply(update);
+		if (update.keep_answer !== null) writeOwnAnswer(update.keep_answer);
+		else if (update.forget_answer) writeOwnAnswer(null);
+		if (update.view !== null) shown = screenFrom(update.view);
+		if (update.screen !== null) screen = update.screen;
+		if (update.owes_answer !== null) owesAnswer = update.owes_answer;
+		if (update.has_answered !== null) hasAnswered = update.has_answered;
+		if (update.send !== null) connection?.send(update.send);
+		for (const what of update.tell) connection?.tell(what);
 	}
 
 	$effect(() => {
@@ -311,21 +318,20 @@
 		if (!over) return keepAwake();
 	});
 
-	/** Does what came of a message, a name or an answer. */
-	function apply({ view, keep_answer, forget_answer, send }: PlayerUpdate) {
-		if (view !== null) show(screenFrom(view));
-		if (keep_answer !== null) writeOwnAnswer(keep_answer);
-		else if (forget_answer) writeOwnAnswer(null);
-		if (send !== null) connection?.send(send);
-		if (view?.kind === 'NameChoose' && view.sending) connection?.asked();
-	}
-
 	function requestName(name: string) {
 		if (session) apply(session.choose_name(name));
 	}
 
 	function answer(value: Answer) {
 		if (session) apply(session.answer(value, Date.now()));
+	}
+
+	function searchTeammate(query: string) {
+		if (session) apply(session.search_teammate(query));
+	}
+
+	function deselectTeammate(name: string) {
+		if (session) apply(session.deselect_teammate(name));
 	}
 </script>
 
@@ -363,8 +369,8 @@
 			notFound={shown.not_found}
 			ownName={setName}
 			max_selection={shown.max_selection}
-			onsearch={(query) => connection?.send(searchTeammate(query))}
-			ondeselect={(teammate) => connection?.send(deselectTeammate(teammate))}
+			onsearch={searchTeammate}
+			ondeselect={deselectTeammate}
 		/>
 	{:else if shown.kind === 'Slide'}
 		<SlideScreens slide={shown.slide} score={shown.score} {name} {showAnswers} onanswer={answer} />

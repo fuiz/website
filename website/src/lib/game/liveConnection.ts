@@ -21,7 +21,7 @@ export type LiveGame = {
 	role: Role;
 	/** What this browser has of the game from before. */
 	past: Past;
-	/** Takes in what the server said. It has to say what that was with `heard`. */
+	/** Takes in what the server said, which the update from that has to `tell` of. */
 	receive: (text: string) => void;
 	/** How the connection is from now on. */
 	show: (condition: Condition) => void;
@@ -155,19 +155,8 @@ export function connect(game: LiveGame) {
 			return true;
 		},
 
-		/**
-		 * What the server said: whether it has said what to show by now, how many milliseconds
-		 * until there is more, if that is known, and whether that was all.
-		 */
-		heard(said: { settled: boolean; due: number | null; over: boolean }) {
-			tell({ Heard: said });
-		},
-
-		/** Something was sent that the server replies to. */
-		asked: () => tell('Asked'),
-
-		/** The same game was opened in another tab. */
-		takenOver: () => tell('TakenOver'),
+		/** What happened in the game, as its updates say, or with this tab. */
+		tell,
 
 		stop
 	};
