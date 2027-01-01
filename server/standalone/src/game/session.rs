@@ -100,14 +100,14 @@ impl Session {
     }
 }
 
-impl fuiz::session::Tunnel for Session {
-    fn send_message(&self, message: &fuiz::UpdateMessage) {
+impl fuiz_game::session::Tunnel for Session {
+    fn send_message(&self, message: &fuiz_game::UpdateMessage) {
         self.send(Outgoing::Text(
             serde_json::to_string(message).expect("message should be serializable"),
         ));
     }
 
-    fn send_state(&self, state: &fuiz::SyncMessage) {
+    fn send_state(&self, state: &fuiz_game::SyncMessage) {
         self.send(Outgoing::Text(
             serde_json::to_string(state).expect("message should be serializable"),
         ));

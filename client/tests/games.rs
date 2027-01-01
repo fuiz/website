@@ -15,7 +15,11 @@ use std::{
     time::Duration,
 };
 
-use fuiz::{
+use fuiz_client::{
+    Host, Message, Player, Practice,
+    view::{Answer, PlayerView, RecapEntry, SlideView, Task},
+};
+use fuiz_game::{
     AlarmMessage, SyncMessage, UpdateMessage,
     game::{Game, IncomingMessage, State},
     session::Tunnel,
@@ -24,10 +28,6 @@ use fuiz::{
     time::Timestamp,
     wal::{Event, apply},
     watcher::{Id, ValueKind},
-};
-use fuiz_client::{
-    Host, Message, Player, Practice,
-    view::{Answer, PlayerView, RecapEntry, SlideView, Task},
 };
 use fuiz_protocol::{
     game::Verdict,
@@ -585,7 +585,7 @@ fn facts(value: &Json, at: &str, found: &mut BTreeSet<String>) {
 
 /// What there is to say that random games don't get to.
 fn rarely_heard() -> Vec<String> {
-    use fuiz::game::{SyncMessage, UpdateMessage};
+    use fuiz_game::game::{SyncMessage, UpdateMessage};
     use fuiz_protocol::game::{JoinError, NameError, TeamMember, TeamRoster};
 
     let member = |name, connected| TeamMember { name, connected };
@@ -611,8 +611,8 @@ fn rarely_heard() -> Vec<String> {
         UpdateMessage::TeammateDeselected { name: "Ben" },
     ]
     .into_iter()
-    .map(|message| serde_json::to_string(&fuiz::UpdateMessage::from(message)).unwrap())
-    .chain([serde_json::to_string(&fuiz::SyncMessage::from(SyncMessage::NotAllowed)).unwrap()])
+    .map(|message| serde_json::to_string(&fuiz_game::UpdateMessage::from(message)).unwrap())
+    .chain([serde_json::to_string(&fuiz_game::SyncMessage::from(SyncMessage::NotAllowed)).unwrap()])
     .collect()
 }
 

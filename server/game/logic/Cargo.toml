@@ -1,5 +1,5 @@
 [package]
-name = "fuiz"
+name = "fuiz-game"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

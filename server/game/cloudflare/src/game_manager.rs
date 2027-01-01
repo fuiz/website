@@ -1,6 +1,6 @@
 use std::{cell::RefCell, time::Duration};
 
-use fuiz::game_id::GameId;
+use fuiz_game::game_id::GameId;
 use serde::{Deserialize, Serialize};
 use worker::*;
 

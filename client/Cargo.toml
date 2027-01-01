@@ -29,7 +29,7 @@ ts-rs = { version = "12", default-features = false, features = ["serde-compat", 
 
 [dev-dependencies]
 # The game itself, to follow real ones
-fuiz = { path = "../server/game/logic", features = ["serializable"] }
+fuiz-game = { path = "../server/game/logic", features = ["serializable"] }
 uuid = "1"
 
 [lints]

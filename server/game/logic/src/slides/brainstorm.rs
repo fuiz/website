@@ -23,10 +23,10 @@ use serde::{Deserialize, Serialize};
 use crate::tick::Tick;
 use crate::time::Timestamp;
 use crate::{
-    fuiz::config::{ScheduleMessageFn, SlideAction},
     leaderboard::Leaderboard,
     recap::{GivenAnswer, SlideRecap, Verdict},
     session::TunnelFinder,
+    slides::state::{ScheduleMessageFn, SlideAction},
     teams::TeamManager,
     watcher::{Id, ValueKind, Watchers},
 };

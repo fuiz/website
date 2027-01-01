@@ -14,7 +14,7 @@
 mod common;
 
 use common::{SampledTick, host_screen};
-use fuiz::time::Timestamp;
+use fuiz_game::time::Timestamp;
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -22,9 +22,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use ciborium::Value as Cbor;
-use fuiz::{
-    AlarmMessage, SyncMessage, UpdateMessage,
-    fuiz::config::Fuiz,
+use fuiz_game::{
+    AlarmMessage, Fuiz, SyncMessage, UpdateMessage,
     game::{
         Game, HostScreen, IncomingGhostMessage, IncomingHostMessage, IncomingMessage, IncomingPlayerMessage,
         IncomingUnassignedMessage, Options,
@@ -446,7 +445,7 @@ fn run(seed: u64, steps: usize) -> Result<Vec<u8>, String> {
             alarm = Some(latest);
         }
         seq += 1;
-        log.push(fuiz::wal::Entry {
+        log.push(fuiz_game::wal::Entry {
             seq,
             tick,
             event: event.clone(),

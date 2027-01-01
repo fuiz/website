@@ -15,7 +15,6 @@
 
 pub mod brainstorm;
 pub mod common;
-pub mod config;
 pub mod free_text;
 pub mod info_slide;
 pub mod multiple_choice;
@@ -24,4 +23,5 @@ pub mod pin;
 pub mod poll;
 pub mod scale;
 pub mod slider;
+pub mod state;
 pub mod type_answer;

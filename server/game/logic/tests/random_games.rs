@@ -13,7 +13,7 @@ mod common;
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc, time::Duration};
 
 use common::{SampledTick, host_screen};
-use fuiz::{
+use fuiz_game::{
     AlarmMessage, SyncMessage, UpdateMessage,
     game::{Game, IncomingHostMessage, IncomingMessage, State},
     session::Tunnel,

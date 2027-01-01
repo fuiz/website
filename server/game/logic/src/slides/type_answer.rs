@@ -1,32 +1,31 @@
-//! Slider (numeric estimate) question implementation
+//! Type answer (free text) question implementation
 //!
-//! Players drag a slider along a numeric range and submit a value. The answer
-//! is correct when it lands within `tolerance` of the configured value, so the
-//! type works both for exact-value questions (`tolerance: 0`) and for
-//! "how close can you get" estimates.
-//!
-//! Submitted values are snapped to the configured `step` grid and clamped to
-//! `[min, max]` server-side, so the results histogram always has one bucket per
-//! reachable value regardless of what a client sends.
+//! This module implements the type answer question type for Fuiz games.
+//! Type answer questions present a question and allow players to submit
+//! free text responses. The system supports multiple acceptable answers
+//! and uses fuzzy matching to determine correctness.
 
-pub use fuiz_protocol::slides::slider::{Phase, Range, Results, ValueCount};
-use fuiz_protocol::slides::{Question, slider as protocol};
+use fuiz_protocol::slides::type_answer as protocol;
+pub use fuiz_protocol::slides::type_answer::Phase;
 use fuiz_quiz::Media;
-pub use fuiz_quiz::slider::SlideConfig;
-use fuiz_quiz::slider::{is_right, snap};
-use std::time::Duration;
+pub use fuiz_quiz::type_answer::SlideConfig;
+use fuiz_quiz::{text::composed, type_answer::cleaned};
+use std::{
+    collections::{HashMap, HashSet},
+    time::Duration,
+};
 
+use crate::tick::Tick;
+use crate::time::Timestamp;
 use itertools::Itertools;
 use rustc_hash::FxHashMap;
 #[cfg(feature = "serializable")]
 use serde::{Deserialize, Serialize};
 
-use crate::tick::Tick;
-use crate::time::Timestamp;
 use crate::{
-    fuiz::config::{ScheduleMessageFn, SlideAction},
     leaderboard::Leaderboard,
     session::TunnelFinder,
+    slides::state::{ScheduleMessageFn, SlideAction},
     teams::TeamManager,
     watcher::{Id, ValueKind, Watchers},
 };
@@ -50,7 +49,10 @@ impl super::common::Phase for Phase {
     }
 }
 
-/// Runtime state for a slider slide
+/// Runtime state for a type answer slide
+///
+/// Tracks the current state of the slide including player answers,
+/// timing information, and the current phase of the question.
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "serializable", derive(Serialize, Deserialize))]
 pub struct State {
@@ -58,11 +60,13 @@ pub struct State {
     config: SlideConfig,
 
     // Runtime State
-    /// Player values (already snapped to the step grid) with submission timestamps
-    user_answers: FxHashMap<Id, (f64, Timestamp)>,
+    /// Player text answers with submission timestamps
+    user_answers: FxHashMap<Id, (String, Timestamp)>,
     /// Shared runtime core: slide phase, answer-start timestamp, live-answered tally.
     #[cfg_attr(feature = "serializable", serde(flatten))]
     core: SlideCore<Phase>,
+    /// The set of cleaned player answers
+    cleaned_answers: HashSet<String>,
 }
 
 impl Playable for SlideConfig {
@@ -71,8 +75,15 @@ impl Playable for SlideConfig {
     fn to_state(&self) -> State {
         State {
             config: self.clone(),
-            user_answers: FxHashMap::default(),
+            user_answers: HashMap::default(),
             core: SlideCore::default(),
+            cleaned_answers: self
+                .answers
+                .iter()
+                .map(|a| cleaned(a, self.case_sensitive))
+                // A line the host left blank is no answer to get right.
+                .filter(|a| !a.is_empty())
+                .collect(),
         }
     }
 }
@@ -83,30 +94,81 @@ pub type UpdateMessage<'a> = protocol::UpdateMessage<&'a str>;
 /// All there is to the slide, for those who have just connected.
 pub type SyncMessage<'a> = protocol::SyncMessage<&'a str>;
 
-/// Scheduled phase-transition alarm for slider slides.
+/// Scheduled phase-transition alarm for type-answer slides.
 pub type AlarmMessage = ProceedFromSlideIntoSlide<Phase>;
+
+/// Characters kept of a player's answer, unless an accepted answer is longer.
+const MAX_ANSWER_LENGTH: usize = 500;
+
+impl State {
+    /// Each distinct answer given and how many gave it, most common first and
+    /// ties in text order, so every message about the slide lists them alike.
+    fn results(&self) -> Vec<(&str, usize)> {
+        self.user_answers
+            .values()
+            .map(|(answer, _)| answer.as_str())
+            .counts()
+            .into_iter()
+            .sorted_by_key(|(answer, count)| (std::cmp::Reverse(*count), *answer))
+            .collect_vec()
+    }
+}
+
+impl State {
+    /// What everyone typed goes on the host's screen alone. Sent to all of a
+    /// thousand players, their thousand answers would be a million.
+    fn results_for(&self, kind: ValueKind) -> Vec<(&str, usize)> {
+        if matches!(kind, ValueKind::Host) {
+            self.results()
+        } else {
+            Vec::new()
+        }
+    }
+}
 
 impl_slide_core!(State, Phase);
 
-impl AnswerHandler<f64> for State {
-    fn user_answers(&self) -> &FxHashMap<Id, (f64, Timestamp)> {
+impl AnswerHandler<String> for State {
+    fn user_answers(&self) -> &FxHashMap<Id, (String, Timestamp)> {
         &self.user_answers
     }
 
-    fn user_answers_mut(&mut self) -> &mut FxHashMap<Id, (f64, Timestamp)> {
+    fn user_answers_mut(&mut self) -> &mut FxHashMap<Id, (String, Timestamp)> {
         &mut self.user_answers
     }
 
-    fn transform_answer(&self, answer: f64) -> f64 {
-        snap(answer, &self.config.range)
+    fn transform_answer(&self, answer: String) -> String {
+        // The results list every answer to the whole room, so one player can't
+        // be let to send pages of text. One character over the longest accepted
+        // answer keeps a cut answer from turning into a right one.
+        let longest = self
+            .cleaned_answers
+            .iter()
+            .map(|accepted| accepted.chars().count())
+            .max();
+        let limit = MAX_ANSWER_LENGTH.max(longest.unwrap_or(0) + 1);
+        let answer = composed(&cleaned(&answer, self.config.case_sensitive));
+        // Some keyboards write "é" as one character and others as "e" and an
+        // accent. A right answer is kept the way the host wrote it, as pages
+        // look for it among the results by that.
+        self.cleaned_answers
+            .iter()
+            .filter(|accepted| {
+                // Cleaned once more for games saved when cleaning did less.
+                let accepted = cleaned(accepted, self.config.case_sensitive);
+                !accepted.is_empty() && composed(&accepted) == answer
+            })
+            .min()
+            .cloned()
+            .unwrap_or_else(|| answer.chars().take(limit).collect())
     }
 
-    fn is_correct_answer(&self, answer: &f64) -> bool {
-        is_right(*answer, self.config.correct, self.config.tolerance, &self.config.range)
+    fn is_correct_answer(&self, answer: &String) -> bool {
+        self.cleaned_answers.contains(answer)
     }
 
-    fn describe_answer(&self, answer: &f64) -> String {
-        self.config.describe(*answer)
+    fn describe_answer(&self, answer: &String) -> String {
+        answer.clone()
     }
 
     fn question_text(&self) -> &str {
@@ -122,7 +184,7 @@ impl AnswerHandler<f64> for State {
     }
 
     fn describe_correct_answer(&self) -> Option<String> {
-        Some(self.config.describe_right())
+        self.config.describe_right()
     }
 
     fn max_points(&self) -> u64 {
@@ -139,23 +201,25 @@ impl AnswerHandler<f64> for State {
 
     fn send_answers_results<F: TunnelFinder>(&mut self, watchers: &Watchers, tunnel_finder: F) {
         if self.change_state(Phase::Answers, Phase::AnswersResults) {
-            watchers.announce(
-                &UpdateMessage::AnswersResults {
-                    range: self.config.range,
-                    unit: self.config.unit.as_deref(),
-                    correct: self.config.correct,
-                    tolerance: self.config.tolerance,
-                    results: self.results(),
-                    explanation: self.config.explanation.as_deref(),
-                }
-                .into(),
-                tunnel_finder,
-            );
+            let answers = self.config.accepted();
+            for kind in [ValueKind::Host, ValueKind::Player] {
+                watchers.announce_specific(
+                    kind,
+                    &UpdateMessage::AnswersResults {
+                        answers: answers.clone(),
+                        results: self.results_for(kind),
+                        case_sensitive: self.config.case_sensitive,
+                        explanation: self.config.explanation.as_deref(),
+                    }
+                    .into(),
+                    &tunnel_finder,
+                );
+            }
         }
     }
 }
 
-impl PhasedSlide<f64> for State {
+impl PhasedSlide<String> for State {
     fn enter_phase<F: TunnelFinder, S: ScheduleMessageFn>(
         &mut self,
         phase: Phase,
@@ -175,48 +239,48 @@ impl PhasedSlide<f64> for State {
                 if !self.change_state(Phase::Unstarted, Phase::Question) {
                     return;
                 }
+                if let Some(duration) = self.config.introduce_question
+                    && duration.is_zero()
+                {
+                    self.enter_phase(
+                        Phase::Answers,
+                        None,
+                        watchers,
+                        schedule_message,
+                        tick,
+                        tunnel_finder,
+                        index,
+                        count,
+                    );
+                    return;
+                }
 
                 self.start_timer_at(tick.now());
 
-                // Announced before any skip ahead. This is the only live
-                // message carrying the question and its media, and the one
-                // that opens the input carries neither, so a zero-length
-                // intro must not be allowed to swallow it.
                 watchers.announce(
-                    &UpdateMessage::QuestionAnnouncement(Question {
+                    &UpdateMessage::QuestionAnnouncement {
                         index,
                         count,
                         question: &self.config.title,
                         media: self.config.media.as_ref().map(Media::as_deref),
                         duration: self.config.introduce_question,
-                    })
+                        accept_answers: false,
+                    }
                     .into(),
-                    &tunnel_finder,
+                    tunnel_finder,
                 );
 
                 if let Some(duration) = self.config.introduce_question {
-                    if duration.is_zero() {
-                        self.enter_phase(
-                            Phase::Answers,
-                            None,
-                            watchers,
-                            schedule_message,
-                            tick,
-                            tunnel_finder,
+                    schedule_message(
+                        AlarmMessage {
                             index,
-                            count,
-                        );
-                    } else {
-                        schedule_message(
-                            AlarmMessage {
-                                index,
-                                to: Phase::Answers,
-                            }
-                            .into(),
-                            duration,
-                        );
-                    }
+                            to: Phase::Answers,
+                        }
+                        .into(),
+                        duration,
+                    );
                 }
+                // None = host-paced: no timer, host must press Next.
             }
             Phase::Answers => {
                 if !self.change_state(Phase::Question, Phase::Answers) {
@@ -226,10 +290,13 @@ impl PhasedSlide<f64> for State {
                 self.reserve_for_players(watchers.specific_count(ValueKind::Player));
 
                 watchers.announce(
-                    &UpdateMessage::AnswersAnnouncement {
+                    &UpdateMessage::QuestionAnnouncement {
+                        index,
+                        count,
+                        question: &self.config.title,
+                        media: self.config.media.as_ref().map(Media::as_deref),
                         duration: self.config.time_limit,
-                        range: self.config.range,
-                        unit: self.config.unit.as_deref(),
+                        accept_answers: true,
                     }
                     .into(),
                     tunnel_finder,
@@ -255,8 +322,8 @@ impl PhasedSlide<f64> for State {
 
 impl State {
     /// Announces the upcoming question's type and scoring (the `Unstarted`
-    /// phase), then auto-advances after `introduce_slide`: immediately if
-    /// zero, never if `None` (host-paced).
+    /// phase), then auto-advances to the question after `introduce_slide`:
+    /// immediately if zero, never if `None` (host-paced).
     fn announce_slide<F: TunnelFinder, S: ScheduleMessageFn>(
         &mut self,
         watchers: &Watchers,
@@ -300,44 +367,7 @@ impl State {
         }
     }
 
-    /// Groups the submitted values into an ascending histogram.
-    ///
-    /// Answers are snapped on the way in, so grouping by step index is exact
-    /// rather than a float-equality gamble.
-    fn results(&self) -> Results {
-        let step = self.config.range.step;
-        let min = self.config.range.min;
-
-        let mut per_step: FxHashMap<i64, usize> = FxHashMap::default();
-        let mut sum = 0.0;
-        let mut correct_count = 0;
-        for (value, _) in self.user_answers.values() {
-            let bucket = ((value - min) / step).round() as i64;
-            *per_step.entry(bucket).or_default() += 1;
-            sum += value;
-            if self.is_correct_answer(value) {
-                correct_count += 1;
-            }
-        }
-
-        let total_count = self.user_answers.len();
-
-        Results {
-            distribution: per_step
-                .into_iter()
-                .sorted_by_key(|(bucket, _)| *bucket)
-                .map(|(bucket, count)| ValueCount {
-                    value: snap(min + bucket as f64 * step, &self.config.range),
-                    count,
-                })
-                .collect_vec(),
-            average: (total_count > 0).then_some(sum / total_count as f64),
-            correct_count,
-            total_count,
-        }
-    }
-
-    /// Starts the slider slide by entering the [`Phase::Unstarted`] phase.
+    /// Starts the type answer slide by entering the [`Phase::Question`] phase.
     pub fn play<F: TunnelFinder, S: ScheduleMessageFn>(
         &mut self,
         watchers: &Watchers,
@@ -361,7 +391,13 @@ impl State {
 
     /// Synchronization message for a newly connected watcher, derived from the
     /// current phase.
-    pub fn state_message(&self, now: Timestamp, index: usize, count: usize) -> SyncMessage<'_> {
+    pub fn state_message(
+        &self,
+        now: Timestamp,
+        watcher_kind: ValueKind,
+        index: usize,
+        count: usize,
+    ) -> SyncMessage<'_> {
         match self.state() {
             Phase::Unstarted => SyncMessage::SlideAnnouncement {
                 index,
@@ -372,7 +408,7 @@ impl State {
                     .introduce_slide
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
             },
-            Phase::Question => SyncMessage::QuestionAnnouncement(Question {
+            Phase::Question => SyncMessage::QuestionAnnouncement {
                 index,
                 count,
                 question: &self.config.title,
@@ -381,8 +417,10 @@ impl State {
                     .config
                     .introduce_question
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
-            }),
-            Phase::Answers => SyncMessage::AnswersAnnouncement {
+                accept_answers: false,
+                answered_count: None,
+            },
+            Phase::Answers => SyncMessage::QuestionAnnouncement {
                 index,
                 count,
                 question: &self.config.title,
@@ -391,20 +429,17 @@ impl State {
                     .config
                     .time_limit
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
-                range: self.config.range,
-                unit: self.config.unit.as_deref(),
-                answered_count: get_answered_count(self),
+                accept_answers: true,
+                answered_count: Some(get_answered_count(self)),
             },
             Phase::AnswersResults => SyncMessage::AnswersResults {
                 index,
                 count,
                 question: &self.config.title,
                 media: self.config.media.as_ref().map(Media::as_deref),
-                range: self.config.range,
-                unit: self.config.unit.as_deref(),
-                correct: self.config.correct,
-                tolerance: self.config.tolerance,
-                results: self.results(),
+                answers: self.config.accepted(),
+                results: self.results_for(watcher_kind),
+                case_sensitive: self.config.case_sensitive,
                 explanation: self.config.explanation.as_deref(),
             },
         }
@@ -421,7 +456,7 @@ impl State {
         index: usize,
         count: usize,
     ) -> SlideAction<S> {
-        if let crate::AlarmMessage::Slider(inner) = message {
+        if let crate::AlarmMessage::TypeAnswer(inner) = message {
             self.default_receive_alarm(
                 inner.to,
                 None,
@@ -473,10 +508,8 @@ impl QuestionReceiveMessage for State {
         if self.state() != Phase::Answers {
             return;
         }
-        if let IncomingPlayerMessage::NumberAnswer(value) = message
-            && value.is_finite()
-        {
-            self.record_answer_at(watcher_id, value, tick.now());
+        if let IncomingPlayerMessage::StringAnswer(v) = message {
+            self.record_answer_at(watcher_id, v, tick.now());
             self.handle_post_answer(watchers, &tunnel_finder);
         }
     }
@@ -487,71 +520,78 @@ impl QuestionReceiveMessage for State {
 mod tests {
     use super::*;
 
-    /// Slider values ride through float arithmetic, so compare them by
-    /// closeness rather than by bit pattern.
-    #[track_caller]
-    fn assert_value(actual: f64, expected: f64) {
-        assert!((actual - expected).abs() < 1e-9, "expected {expected}, got {actual}");
+    fn state(answers: &[&str], case_sensitive: bool) -> State {
+        serde_json::from_value::<SlideConfig>(serde_json::json!({
+            "title": "Capital of France?",
+            "media": null,
+            "points_awarded": 1000,
+            "answers": answers,
+            "case_sensitive": case_sensitive,
+        }))
+        .expect("valid config")
+        .to_state()
     }
 
-    fn config(range: Range, correct: f64, tolerance: f64) -> SlideConfig {
-        SlideConfig {
-            title: "How tall?".to_string(),
-            media: None,
-            explanation: None,
-            introduce_slide: None,
-            introduce_question: None,
-            time_limit: None,
-            points_awarded: 1000,
-            range,
-            correct,
-            tolerance,
-            unit: None,
+    #[test]
+    fn spellings_the_slide_treats_as_one_are_shown_once() {
+        let state = state(&["Paris", "paris", " Paris ", "Lutetia"], false);
+        assert_eq!(state.config.accepted(), vec!["Paris", "Lutetia"]);
+    }
+
+    #[test]
+    fn a_case_sensitive_slide_keeps_each_case() {
+        let state = state(&["Paris", "paris"], true);
+        assert_eq!(state.config.accepted(), vec!["Paris", "paris"]);
+    }
+
+    #[test]
+    fn any_apostrophe_is_right() {
+        for case_sensitive in [false, true] {
+            for accepted in ["Don't", "Don\u{2019}t"] {
+                let state = state(&[accepted], case_sensitive);
+                for typed in ["Don't", "Don\u{2019}t", "Don\u{2018}t", "Don\u{02BC}t"] {
+                    let answer = state.transform_answer(typed.to_owned());
+                    assert!(state.is_correct_answer(&answer), "{typed} for {accepted}");
+                }
+                let missing = state.transform_answer("Dont".to_owned());
+                assert!(!state.is_correct_answer(&missing));
+            }
         }
     }
 
     #[test]
-    fn results_bucket_by_value_and_average() {
-        let mut state = config(Range::default(), 50.0, 0.0).to_state();
-        state.record_answer(Id::new(), 10.0);
-        state.record_answer(Id::new(), 10.0);
-        state.record_answer(Id::new(), 50.0);
-
-        let results = state.results();
-        assert_eq!(results.total_count, 3);
-        assert_eq!(results.correct_count, 1);
-        assert_eq!(
-            results.distribution.iter().map(|v| v.count).collect::<Vec<_>>(),
-            vec![2, 1]
-        );
-        assert_value(results.distribution[0].value, 10.0);
-        assert_value(results.distribution[1].value, 50.0);
-        assert!((results.average.expect("answers exist") - 70.0 / 3.0).abs() < 1e-9);
+    fn any_dash_or_space_is_right() {
+        for (spellings, other) in [
+            (["-5", "\u{2212}5", "\u{2013}5\u{200B}"], "5"),
+            (["New York", "New  York", "New\u{A0}York "], "NewYork"),
+        ] {
+            for accepted in spellings {
+                let state = state(&[accepted], false);
+                assert_eq!(state.config.accepted(), [spellings[0]]);
+                for typed in spellings {
+                    let answer = state.transform_answer(typed.to_owned());
+                    assert!(state.is_correct_answer(&answer), "{typed:?} for {accepted:?}");
+                }
+                let wrong = state.transform_answer(other.to_owned());
+                assert!(!state.is_correct_answer(&wrong));
+            }
+        }
     }
 
     #[test]
-    fn results_are_empty_without_answers() {
-        let state = config(Range::default(), 50.0, 0.0).to_state();
-        let results = state.results();
-        assert_eq!(results.total_count, 0);
-        assert_eq!(results.distribution, []);
-        assert!(results.average.is_none());
+    fn a_question_open_while_the_server_was_updated_still_takes_its_answers() {
+        let mut state = state(&["\u{2212}5"], false);
+        state.cleaned_answers = HashSet::from(["\u{2212}5".to_owned()]);
+        let answer = state.transform_answer("-5".to_owned());
+        assert!(state.is_correct_answer(&answer));
     }
 
     #[test]
-    fn recorded_answers_are_snapped() {
-        let mut state = config(
-            Range {
-                min: 0.0,
-                max: 10.0,
-                step: 5.0,
-            },
-            5.0,
-            0.0,
-        )
-        .to_state();
-        let id = Id::new();
-        state.record_answer(id, 7.4);
-        assert_value(state.user_answers().get(&id).map(|(v, _)| *v).expect("recorded"), 5.0);
+    fn a_blank_line_among_the_answers_is_not_an_answer() {
+        let state = state(&[" ", "Paris"], false);
+        assert_eq!(state.config.accepted(), ["Paris"]);
+        assert_eq!(state.describe_correct_answer().as_deref(), Some("Paris"));
+        let blank = state.transform_answer("  ".to_owned());
+        assert!(!state.is_correct_answer(&blank));
     }
 }

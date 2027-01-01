@@ -16,10 +16,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::tick::Tick;
 use crate::{
-    fuiz::config::{ScheduleMessageFn, SlideAction},
     leaderboard::Leaderboard,
     recap::{GivenAnswer, SlideRecap, Verdict},
     session::TunnelFinder,
+    slides::state::{ScheduleMessageFn, SlideAction},
     teams::TeamManager,
     time::Timestamp,
     watcher::{Id, ValueKind, Watchers},
@@ -113,14 +113,14 @@ pub trait HasSlideCore {
 /// the macro keeps the one thing that varies, the phase enum, in plain sight.
 macro_rules! impl_slide_core {
     ($state:ty, $phase:ty) => {
-        impl $crate::fuiz::common::HasSlideCore for $state {
+        impl $crate::slides::common::HasSlideCore for $state {
             type Phase = $phase;
 
-            fn slide_core(&self) -> &$crate::fuiz::common::SlideCore<$phase> {
+            fn slide_core(&self) -> &$crate::slides::common::SlideCore<$phase> {
                 &self.core
             }
 
-            fn slide_core_mut(&mut self) -> &mut $crate::fuiz::common::SlideCore<$phase> {
+            fn slide_core_mut(&mut self) -> &mut $crate::slides::common::SlideCore<$phase> {
                 &mut self.core
             }
         }
@@ -571,7 +571,7 @@ pub fn should_announce_answered_count(count: usize) -> bool {
 /// walking [`Phase::next`].
 ///
 /// The generic `enter_phase` signature is the union of every slide's needs
-/// (e.g. `team_manager` is only consumed by [`crate::fuiz::multiple_choice`]
+/// (e.g. `team_manager` is only consumed by [`crate::slides::multiple_choice`]
 /// but appears here so the trait is uniform). Slides that don't need a
 /// parameter just bind it as `_`.
 pub(crate) trait PhasedSlide<AnswerType: Clone>: AnswerHandler<AnswerType> + SlideStateManager + Sized {

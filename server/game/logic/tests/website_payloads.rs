@@ -10,17 +10,14 @@ mod common;
 
 use common::SampledTick;
 
-use fuiz::{
-    AlarmMessage, SyncMessage, UpdateMessage,
-    fuiz::{
-        common::SlideStateManager,
-        config::{Fuiz, SlideState},
-    },
+use fuiz_game::{
+    AlarmMessage, Fuiz, SyncMessage, UpdateMessage,
     game::{
         Game, HostScreen, IncomingHostMessage, IncomingMessage, IncomingPlayerMessage, Options, SlidePosition, State,
     },
     session::Tunnel,
     settings::Settings,
+    slides::{common::SlideStateManager, state::SlideState},
     watcher::{Id, ValueKind},
 };
 use garde::Validate;
@@ -160,14 +157,16 @@ fn new_game() -> (Game, Id, RecordingTunnel) {
 /// accepted rather than rejected as coming from an unassigned watcher.
 fn join_player<F>(game: &mut Game, name: &str, finder: F) -> Id
 where
-    F: fuiz::session::TunnelFinder,
+    F: fuiz_game::session::TunnelFinder,
 {
     let player = common::new_id();
     game.add_unassigned(player, SampledTick::sample(), &finder)
         .expect("under capacity");
     game.receive_message(
         player,
-        IncomingMessage::Unassigned(fuiz::game::IncomingUnassignedMessage::NameRequest(name.to_string())),
+        IncomingMessage::Unassigned(fuiz_game::game::IncomingUnassignedMessage::NameRequest(
+            name.to_string(),
+        )),
         |_: AlarmMessage, _: std::time::Duration| {},
         SampledTick::sample(),
         &finder,

@@ -21,9 +21,9 @@ use serde::{Deserialize, Serialize};
 use crate::tick::Tick;
 use crate::time::Timestamp;
 use crate::{
-    fuiz::config::{ScheduleMessageFn, SlideAction},
     leaderboard::Leaderboard,
     session::TunnelFinder,
+    slides::state::{ScheduleMessageFn, SlideAction},
     teams::TeamManager,
     watcher::{Id, Watchers},
 };
@@ -286,7 +286,7 @@ impl QuestionReceiveMessage for State {
 #[cfg_attr(coverage_nightly, coverage(off))]
 mod tests {
     use super::*;
-    use crate::fuiz::common::Phase as _;
+    use crate::slides::common::Phase as _;
     use crate::time::test_now;
 
     fn config(duration: Option<Duration>) -> SlideConfig {

@@ -4,7 +4,7 @@
 //! part of the journal's format: the fields keep the names and order logs on
 //! disk already use.
 
-use fuiz::{
+use fuiz_game::{
     tick::{Rng, Tick},
     time::Timestamp,
 };

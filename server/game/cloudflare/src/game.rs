@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 use worker::*;
 
 use crate::tick::{SampledTick, SecureRng};
-use fuiz::wal::Event;
-use fuiz::{
+use fuiz_game::wal::Event;
+use fuiz_game::{
     game,
     session::Tunnel,
     watcher::{self},
@@ -19,12 +19,12 @@ use rustc_hash::FxHashSet;
 use crate::journal::Journal;
 
 #[derive(Debug, serde::Deserialize, garde::Validate, Serialize)]
-#[garde(context(fuiz::settings::Settings))]
+#[garde(context(fuiz_game::settings::Settings))]
 pub struct GameRequest {
     #[garde(dive)]
-    pub config: fuiz::fuiz::config::Fuiz,
+    pub config: fuiz_game::Fuiz,
     #[garde(dive)]
-    pub options: fuiz::game::Options,
+    pub options: fuiz_game::game::Options,
 }
 
 struct WebSocketTunnel(WebSocket);
@@ -43,13 +43,13 @@ impl Tunnel for WebSocketTunnel {
         self.close_tunnel();
     }
 
-    fn send_message(&self, message: &fuiz::UpdateMessage) {
+    fn send_message(&self, message: &fuiz_game::UpdateMessage) {
         let message = serde_json::to_string(message).expect("Failed to serialize message");
 
         let _ = self.0.send_with_str(message);
     }
 
-    fn send_state(&self, state: &fuiz::SyncMessage) {
+    fn send_state(&self, state: &fuiz_game::SyncMessage) {
         let message = serde_json::to_string(state).expect("Failed to serialize state");
 
         let _ = self.0.send_with_str(message);
@@ -58,7 +58,7 @@ impl Tunnel for WebSocketTunnel {
 
 #[durable_object]
 pub struct Game {
-    game: RefCell<Option<fuiz::game::Game>>,
+    game: RefCell<Option<fuiz_game::game::Game>>,
     alarm_message: RefCell<Option<AlarmMessage>>,
     /// Where this game's history has got to in storage.
     journal: Journal,
@@ -73,7 +73,7 @@ pub struct Game {
 #[derive(Serialize, Deserialize)]
 enum AlarmMessage {
     DeleteGame,
-    Game(fuiz::AlarmMessage),
+    Game(fuiz_game::AlarmMessage),
 }
 
 /// How long a game with nothing scheduled is kept before it is swept away,
@@ -112,11 +112,11 @@ impl Game {
         let mut scheduled = None;
 
         let Some(admission) = self.with_mut_game(|game| {
-            fuiz::wal::apply(
+            fuiz_game::wal::apply(
                 game,
                 &event,
                 tick,
-                |message: fuiz::AlarmMessage, duration: Duration| scheduled = Some((message, duration)),
+                |message: fuiz_game::AlarmMessage, duration: Duration| scheduled = Some((message, duration)),
                 self.tunnel_finder(),
             )
         }) else {
@@ -145,7 +145,7 @@ impl Game {
     /// Rewrites the alarm bookkeeping the way the pre-log object did: a
     /// scheduled transition when the game asked for one, otherwise the expiry
     /// sweep, so an abandoned game still cleans itself up.
-    async fn update_alarm(&self, scheduled: Option<(fuiz::AlarmMessage, Duration)>) -> Result<()> {
+    async fn update_alarm(&self, scheduled: Option<(fuiz_game::AlarmMessage, Duration)>) -> Result<()> {
         let storage = self.state.storage();
 
         if let Some((message, duration)) = scheduled {
@@ -200,13 +200,13 @@ impl Game {
 }
 
 impl Game {
-    fn borrow_game_mut(&self) -> Option<RefMut<'_, fuiz::game::Game>> {
+    fn borrow_game_mut(&self) -> Option<RefMut<'_, fuiz_game::game::Game>> {
         let game = RefMut::filter_map(self.game.borrow_mut(), std::option::Option::as_mut);
 
         game.ok()
     }
 
-    fn borrow_game(&self) -> Option<std::cell::Ref<'_, fuiz::game::Game>> {
+    fn borrow_game(&self) -> Option<std::cell::Ref<'_, fuiz_game::game::Game>> {
         let game = std::cell::Ref::filter_map(self.game.borrow(), std::option::Option::as_ref);
 
         game.ok()
@@ -214,7 +214,7 @@ impl Game {
 
     fn with_mut_game<F, R>(&self, f: F) -> Option<R>
     where
-        F: FnOnce(&mut fuiz::game::Game) -> R,
+        F: FnOnce(&mut fuiz_game::game::Game) -> R,
     {
         self.borrow_game_mut().map(|mut game| f(&mut game))
     }
@@ -338,8 +338,8 @@ impl DurableObject for Game {
 
             let host_id = watcher::Id::from_rng(&mut SecureRng);
 
-            let settings = fuiz::settings::Settings::default();
-            self.game.replace(Some(fuiz::game::Game::new(
+            let settings = fuiz_game::settings::Settings::default();
+            self.game.replace(Some(fuiz_game::game::Game::new(
                 game_request.config,
                 game_request.options,
                 host_id,

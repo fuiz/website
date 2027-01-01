@@ -14,18 +14,15 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use fuiz::{
-    AlarmMessage, SyncMessage, UpdateMessage,
-    fuiz::{
-        common::SlideStateManager,
-        config::{Fuiz, SlideState},
-    },
+use fuiz_game::{
+    AlarmMessage, Fuiz, SyncMessage, UpdateMessage,
     game::{
         Game, HostScreen, IncomingGhostMessage, IncomingHostMessage, IncomingMessage, IncomingPlayerMessage,
         IncomingUnassignedMessage, Options, Profanity, SlidePosition, State,
     },
     session::Tunnel,
     settings::Settings,
+    slides::{common::SlideStateManager, state::SlideState},
     wal::{Entry, Event, Replay, apply},
     watcher::{Id, ValueKind},
 };
@@ -591,7 +588,7 @@ fn a_snapshot_keeps_departed_players_departed() {
         matches!(
             live_screen,
             HostScreen::Slide(SlidePosition::Poll {
-                phase: fuiz::fuiz::poll::Phase::AnswersResults,
+                phase: fuiz_game::slides::poll::Phase::AnswersResults,
                 ..
             })
         ),

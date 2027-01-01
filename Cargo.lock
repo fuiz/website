@@ -1246,7 +1246,41 @@ dependencies = [
 ]
 
 [[package]]
-name = "fuiz"
+name = "fuiz-client"
+version = "0.1.0"
+dependencies = [
+ "fastrand",
+ "fuiz-game",
+ "fuiz-protocol",
+ "fuiz-quiz",
+ "serde",
+ "serde_json",
+ "ts-rs",
+ "uuid",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "fuiz-cloudflare"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "ciborium",
+ "fastrand",
+ "fuiz-game",
+ "garde",
+ "getrandom 0.4.3",
+ "rustc-hash 2.1.3",
+ "serde",
+ "serde-wasm-bindgen",
+ "serde_bytes",
+ "serde_json",
+ "worker",
+ "worker-macros",
+]
+
+[[package]]
+name = "fuiz-game"
 version = "0.1.0"
 dependencies = [
  "ciborium",
@@ -1267,40 +1301,6 @@ dependencies = [
  "serde_with",
  "thiserror",
  "uuid",
-]
-
-[[package]]
-name = "fuiz-client"
-version = "0.1.0"
-dependencies = [
- "fastrand",
- "fuiz",
- "fuiz-protocol",
- "fuiz-quiz",
- "serde",
- "serde_json",
- "ts-rs",
- "uuid",
- "wasm-bindgen",
-]
-
-[[package]]
-name = "fuiz-cloudflare"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "ciborium",
- "fastrand",
- "fuiz",
- "garde",
- "getrandom 0.4.3",
- "rustc-hash 2.1.3",
- "serde",
- "serde-wasm-bindgen",
- "serde_bytes",
- "serde_json",
- "worker",
- "worker-macros",
 ]
 
 [[package]]
@@ -1344,7 +1344,7 @@ dependencies = [
  "enum-map",
  "fastrand",
  "figment",
- "fuiz",
+ "fuiz-game",
  "fuiz-protocol",
  "futures-util",
  "garde",

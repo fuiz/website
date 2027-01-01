@@ -7,15 +7,15 @@
 #![cfg_attr(all(coverage_nightly, test), feature(coverage_attribute))]
 use serde::{Deserialize, Serialize};
 
-pub use fuiz_quiz::settings;
+pub use fuiz_quiz::{Fuiz, settings};
 
-pub mod fuiz;
 pub mod game;
 pub mod game_id;
 pub mod leaderboard;
 mod names;
 pub mod recap;
 pub mod session;
+pub mod slides;
 pub mod teams;
 pub mod tick;
 pub mod time;
@@ -27,10 +27,10 @@ pub mod wal;
 pub mod watcher;
 
 /// Everything there is to what is on screen, for whoever has just connected.
-pub type SyncMessage<'a> = fuiz_protocol::SyncMessage<&'a str, &'a fuiz::config::Fuiz, &'a game::Options>;
+pub type SyncMessage<'a> = fuiz_protocol::SyncMessage<&'a str, &'a Fuiz, &'a game::Options>;
 
 /// Something new, for everyone who was there already.
-pub type UpdateMessage<'a> = fuiz_protocol::UpdateMessage<&'a str, &'a fuiz::config::Fuiz, &'a game::Options>;
+pub type UpdateMessage<'a> = fuiz_protocol::UpdateMessage<&'a str, &'a Fuiz, &'a game::Options>;
 
 /// Alarm messages for timed events in different question types
 ///
@@ -39,25 +39,25 @@ pub type UpdateMessage<'a> = fuiz_protocol::UpdateMessage<&'a str, &'a fuiz::con
 #[derive(Debug, Clone, derive_more::From, Serialize, Deserialize)]
 pub enum AlarmMessage {
     /// Multiple choice question alarms
-    MultipleChoice(fuiz::multiple_choice::AlarmMessage),
+    MultipleChoice(slides::multiple_choice::AlarmMessage),
     /// Type answer question alarms
-    TypeAnswer(fuiz::type_answer::AlarmMessage),
+    TypeAnswer(slides::type_answer::AlarmMessage),
     /// Order question alarms
-    Order(fuiz::order::AlarmMessage),
+    Order(slides::order::AlarmMessage),
     /// Slider question alarms
-    Slider(fuiz::slider::AlarmMessage),
+    Slider(slides::slider::AlarmMessage),
     /// Scale (agreement / NPS) question alarms
-    Scale(fuiz::scale::AlarmMessage),
+    Scale(slides::scale::AlarmMessage),
     /// Poll alarms
-    Poll(fuiz::poll::AlarmMessage),
+    Poll(slides::poll::AlarmMessage),
     /// Pin (pin answer / drop pin) question alarms
-    Pin(fuiz::pin::AlarmMessage),
+    Pin(slides::pin::AlarmMessage),
     /// Free-text (word cloud / open ended) question alarms
-    FreeText(fuiz::free_text::AlarmMessage),
+    FreeText(slides::free_text::AlarmMessage),
     /// Brainstorm alarms
-    Brainstorm(fuiz::brainstorm::AlarmMessage),
+    Brainstorm(slides::brainstorm::AlarmMessage),
     /// Info slide alarms
-    InfoSlide(fuiz::info_slide::AlarmMessage),
+    InfoSlide(slides::info_slide::AlarmMessage),
     /// Advances a host-paced screen once its auto-advance delay runs out
     AutoAdvance(game::AutoAdvanceAlarm),
 }

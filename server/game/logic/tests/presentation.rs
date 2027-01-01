@@ -3,9 +3,8 @@
 mod common;
 
 use common::SampledTick;
-use fuiz::{
-    AlarmMessage, SyncMessage, UpdateMessage,
-    fuiz::config::Fuiz,
+use fuiz_game::{
+    AlarmMessage, Fuiz, SyncMessage, UpdateMessage,
     game::{Game, IncomingMessage, IncomingUnassignedMessage, Options},
     session::Tunnel,
     settings::Settings,

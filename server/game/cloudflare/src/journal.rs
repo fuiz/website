@@ -26,7 +26,7 @@
 
 use std::cell::Cell;
 
-use fuiz::{
+use fuiz_game::{
     wal::{Entry, Event, Replay},
     watcher,
 };
@@ -97,7 +97,7 @@ impl Journal {
     ///
     /// Returns `None` when there is no snapshot, which means either a game
     /// that has not been created yet or one already swept away.
-    pub async fn load(&self, storage: &Storage) -> Option<fuiz::game::Game> {
+    pub async fn load(&self, storage: &Storage) -> Option<fuiz_game::game::Game> {
         let mut game = read_snapshot(storage).await?;
 
         let snapshot_seq: u64 = storage.get(SNAPSHOT_SEQ).await.ok().flatten().unwrap_or(0);
@@ -151,7 +151,7 @@ impl Journal {
     /// # Errors
     ///
     /// Returns an error if the game cannot be encoded.
-    pub fn encode(game: &fuiz::game::Game) -> Result<Snapshot> {
+    pub fn encode(game: &fuiz_game::game::Game) -> Result<Snapshot> {
         let mut bytes = Vec::new();
         ciborium::into_writer(game, &mut bytes).map_err(|e| {
             console_error!("Error serializing game: {:?}", e);
@@ -216,7 +216,7 @@ fn set(values: &js_sys::Object, key: &str, value: &impl Serialize) -> Result<()>
 }
 
 /// Reassembles the snapshot from its chunks.
-async fn read_snapshot(storage: &Storage) -> Option<fuiz::game::Game> {
+async fn read_snapshot(storage: &Storage) -> Option<fuiz_game::game::Game> {
     let count: usize = storage.get(COUNT).await.ok()??;
 
     let mut bytes = Vec::new();

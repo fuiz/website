@@ -8,7 +8,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-fuiz = { path = "../game/logic", features = ["figment"] }
+fuiz-game = { path = "../game/logic", features = ["figment"] }
 fuiz-protocol = { path = "../../shared/protocol" }
 figment = { version = "0.10", features = ["env"] }
 corkboard = { path = "../corkboard/logic" }

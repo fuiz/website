@@ -5,9 +5,8 @@ use thiserror::Error;
 
 use super::{clashmap::ClashMap, session::Session, tick::SampledTick};
 
-use fuiz::{
-    AlarmMessage,
-    fuiz::config::Fuiz,
+use fuiz_game::{
+    AlarmMessage, Fuiz,
     game::{self, Game, IncomingMessage, Options},
     game_id::GameId,
     watcher::{self, Id},
@@ -85,7 +84,13 @@ impl GameManager {
         self.games[game_id].with_game_mut(f).ok_or(GameVanish {})
     }
 
-    pub fn add_game(&self, fuiz: Fuiz, options: Options, host_id: Id, settings: &fuiz::settings::Settings) -> GameId {
+    pub fn add_game(
+        &self,
+        fuiz: Fuiz,
+        options: Options,
+        host_id: Id,
+        settings: &fuiz_game::settings::Settings,
+    ) -> GameId {
         let shared_game = Box::new(Game::new(fuiz, options, host_id, settings));
 
         loop {
@@ -212,7 +217,7 @@ mod tests {
 
     use super::super::session::Outgoing;
     use super::*;
-    use fuiz::game::{IncomingHostMessage, IncomingUnassignedMessage};
+    use fuiz_game::game::{IncomingHostMessage, IncomingUnassignedMessage};
 
     fn game() -> (Box<GameManager>, GameId, Id) {
         // The table of every possible game is too big for a test's own stack.
@@ -228,7 +233,7 @@ mod tests {
             "time_limit": null, "points_awarded": 1000, "answers": ["yes"],
         } });
         let fuiz = serde_json::from_value(json!({ "title": "Quiz", "slides": [question] })).unwrap();
-        let settings = fuiz::settings::Settings::default();
+        let settings = fuiz_game::settings::Settings::default();
         let game_id = manager.add_game(fuiz, Options::default(), host, &settings);
         (manager, game_id, host)
     }

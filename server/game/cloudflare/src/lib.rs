@@ -75,7 +75,7 @@ async fn add(mut req: Request, ctx: RouteContext<()>) -> Result<Response> {
         }
     };
 
-    let settings = fuiz::settings::Settings::default();
+    let settings = fuiz_game::settings::Settings::default();
     if let Err(e) = game_request.validate_with(&settings) {
         return Response::error(e.to_string(), 400);
     }

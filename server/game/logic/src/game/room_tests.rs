@@ -509,7 +509,7 @@ fn a_question_without_an_explanation_says_nothing_of_it() {
 
 #[test]
 fn an_answers_picture_is_checked_like_the_questions() {
-    let quiz = |id: &str| -> crate::fuiz::config::Fuiz {
+    let quiz = |id: &str| -> crate::Fuiz {
         let picture = serde_json::json!({ "Media": { "Image": { "Corkboard": { "id": id, "alt": "A cat" } } } });
         let answers = serde_json::json!({ "answers": [{ "correct": true, "content": picture }] });
         serde_json::from_value(serde_json::json!({ "title": "", "slides": [slide("MultipleChoice", &answers)] }))
@@ -1263,14 +1263,14 @@ fn a_question_may_be_as_long_in_any_alphabet() {
     let title = "\u{9898}".repeat(settings.question.max_title_length);
     let answer = "\u{0639}".repeat(settings.answer_text.max_length);
     let content = |text: &str| serde_json::json!({ "correct": true, "content": { "Text": text } });
-    let quiz = |title: &str, answer: &str| -> crate::fuiz::config::Fuiz {
+    let quiz = |title: &str, answer: &str| -> crate::Fuiz {
         serde_json::from_value(serde_json::json!({ "title": "Quiz", "slides": [
             slide("MultipleChoice", &serde_json::json!({ "title": title, "answers": [content(answer), content("b")] })),
             slide("Poll", &serde_json::json!({ "answers": [{ "Text": answer }, { "Text": "b" }], "points_awarded": 0 })),
         ] }))
         .unwrap()
     };
-    let check = |quiz: crate::fuiz::config::Fuiz| garde::Validate::validate_with(&quiz, &settings);
+    let check = |quiz: crate::Fuiz| garde::Validate::validate_with(&quiz, &settings);
     check(quiz(&title, &answer)).unwrap();
     assert!(check(quiz(&format!("{title}!"), &answer)).is_err());
     assert!(check(quiz(&title, &format!("{answer}!"))).is_err());

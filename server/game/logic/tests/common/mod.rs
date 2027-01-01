@@ -4,9 +4,9 @@
 // Each test binary compiles this module and uses a different part of it.
 #![allow(dead_code)]
 
-use fuiz::{
-    fuiz::{common::SlideStateManager, config::SlideState},
+use fuiz_game::{
     game::{Game, HostScreen, SlidePosition, State},
+    slides::{common::SlideStateManager, state::SlideState},
     tick::{Rng, Tick},
     time::Timestamp,
     watcher::Id,

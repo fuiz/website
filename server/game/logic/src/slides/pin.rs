@@ -1,24 +1,25 @@
-//! Scale (opinion rating) question implementation
+//! Pin (drop a marker on an image) question implementation
 //!
-//! Players pick a whole number on a labelled scale. Two flavours share this
-//! module because they differ only in presentation and in the summary statistic
-//! the host is shown:
+//! Players tap a point on the slide's image. Two flavours share this module
+//! because the mechanic is identical and only the scoring differs:
 //!
-//! - [`Style::Agreement`]: a short scale (typically 1-5) between two opposing
-//!   labels, reported as an average.
-//! - [`Style::Nps`]: the 0-10 Net Promoter Score scale, additionally reported
-//!   as promoters / passives / detractors and the resulting NPS.
+//! - **Pin answer**: `correct_area` is set, and a pin inside it earns points.
+//! - **Drop pin**: `correct_area` is absent, so the slide simply collects
+//!   opinions and the room sees where everyone pinned.
 //!
-//! Scales collect opinions, so no answer is "correct" and no points are
-//! awarded; the slide still records a zero for every player so per-slide point
-//! arrays stay aligned with the slide indices.
+//! Coordinates are normalised to `0.0..=1.0` of the image's width and height,
+//! so they survive any rendering size. Values arriving outside that box are
+//! clamped rather than rejected; a pin dropped a pixel off the edge is still
+//! a pin.
 
-pub use fuiz_protocol::slides::scale::{Labels, NpsBreakdown, Phase, Results, Style};
-use fuiz_protocol::slides::{Question, scale as protocol};
+pub use fuiz_protocol::slides::pin::{Phase, Point, Results, Shape};
+use fuiz_protocol::slides::{Question, pin as protocol};
 use fuiz_quiz::Media;
-pub use fuiz_quiz::scale::SlideConfig;
+pub use fuiz_quiz::pin::SlideConfig;
+use fuiz_quiz::pin::{is_right, on_picture};
 use std::time::Duration;
 
+use itertools::Itertools;
 use rustc_hash::FxHashMap;
 #[cfg(feature = "serializable")]
 use serde::{Deserialize, Serialize};
@@ -26,9 +27,9 @@ use serde::{Deserialize, Serialize};
 use crate::tick::Tick;
 use crate::time::Timestamp;
 use crate::{
-    fuiz::config::{ScheduleMessageFn, SlideAction},
     leaderboard::Leaderboard,
     session::TunnelFinder,
+    slides::state::{ScheduleMessageFn, SlideAction},
     teams::TeamManager,
     watcher::{Id, ValueKind, Watchers},
 };
@@ -52,7 +53,7 @@ impl super::common::Phase for Phase {
     }
 }
 
-/// Runtime state for a scale slide
+/// Runtime state for a pin slide
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "serializable", derive(Serialize, Deserialize))]
 pub struct State {
@@ -60,8 +61,8 @@ pub struct State {
     config: SlideConfig,
 
     // Runtime State
-    /// Player ratings (already clamped into range) with submission timestamps
-    user_answers: FxHashMap<Id, (i64, Timestamp)>,
+    /// Player pins (already clamped into the image) with submission timestamps
+    user_answers: FxHashMap<Id, (Point, Timestamp)>,
     /// Shared runtime core: slide phase, answer-start timestamp, live-answered tally.
     #[cfg_attr(feature = "serializable", serde(flatten))]
     core: SlideCore<Phase>,
@@ -85,35 +86,52 @@ pub type UpdateMessage<'a> = protocol::UpdateMessage<&'a str>;
 /// All there is to the slide, for those who have just connected.
 pub type SyncMessage<'a> = protocol::SyncMessage<&'a str>;
 
-/// Scheduled phase-transition alarm for scale slides.
+/// Scheduled phase-transition alarm for pin slides.
 pub type AlarmMessage = ProceedFromSlideIntoSlide<Phase>;
 
 impl_slide_core!(State, Phase);
 
-impl AnswerHandler<i64> for State {
-    fn user_answers(&self) -> &FxHashMap<Id, (i64, Timestamp)> {
+impl AnswerHandler<Point> for State {
+    fn user_answers(&self) -> &FxHashMap<Id, (Point, Timestamp)> {
         &self.user_answers
     }
 
-    fn user_answers_mut(&mut self) -> &mut FxHashMap<Id, (i64, Timestamp)> {
+    fn user_answers_mut(&mut self) -> &mut FxHashMap<Id, (Point, Timestamp)> {
         &mut self.user_answers
     }
 
-    fn transform_answer(&self, answer: i64) -> i64 {
-        answer.clamp(self.config.min, self.config.max.max(self.config.min))
+    fn transform_answer(&self, answer: Point) -> Point {
+        on_picture(answer)
     }
 
-    /// Opinions have no right answer, so nothing scores.
-    fn is_correct_answer(&self, _answer: &i64) -> bool {
-        false
+    fn is_correct_answer(&self, answer: &Point) -> bool {
+        self.config
+            .correct_area
+            .as_ref()
+            .is_some_and(|area| is_right(*answer, area))
     }
 
-    fn describe_answer(&self, answer: &i64) -> String {
-        answer.to_string()
+    fn recap_answer(&self, _answer: &Point) -> Option<String> {
+        // Coordinates mean nothing without the picture under them.
+        None
+    }
+
+    fn describe_answer(&self, answer: &Point) -> String {
+        // A coordinate pair is the only honest way to name a spot on a picture.
+        format!("{:.0}%, {:.0}%", answer.x * 100.0, answer.y * 100.0)
     }
 
     fn question_text(&self) -> &str {
         &self.config.title
+    }
+
+    fn is_graded(&self) -> bool {
+        // A target makes a pin question; without one it is a drop pin, an opinion.
+        self.config.correct_area.is_some()
+    }
+
+    fn explanation(&self) -> Option<&str> {
+        self.config.explanation.as_deref()
     }
 
     fn max_points(&self) -> u64 {
@@ -130,21 +148,26 @@ impl AnswerHandler<i64> for State {
 
     fn send_answers_results<F: TunnelFinder>(&mut self, watchers: &Watchers, tunnel_finder: F) {
         if self.change_state(Phase::Answers, Phase::AnswersResults) {
-            watchers.announce(
-                &UpdateMessage::AnswersResults {
-                    points: self.config.points(),
-                    labels: self.config.labels.as_deref(),
-                    style: self.config.style,
-                    results: self.results(),
-                }
-                .into(),
+            let results = self.results();
+            watchers.announce_with(
+                |_, kind| {
+                    // Someone still typing their name would lose that screen.
+                    (kind != ValueKind::Unassigned).then(|| {
+                        UpdateMessage::AnswersResults {
+                            correct_area: self.config.correct_area.clone(),
+                            results: matches!(kind, ValueKind::Host).then(|| results.clone()),
+                            explanation: self.config.explanation.as_deref(),
+                        }
+                        .into()
+                    })
+                },
                 tunnel_finder,
             );
         }
     }
 }
 
-impl PhasedSlide<i64> for State {
+impl PhasedSlide<Point> for State {
     fn enter_phase<F: TunnelFinder, S: ScheduleMessageFn>(
         &mut self,
         phase: Phase,
@@ -217,9 +240,7 @@ impl PhasedSlide<i64> for State {
                 watchers.announce(
                     &UpdateMessage::AnswersAnnouncement {
                         duration: self.config.time_limit,
-                        points: self.config.points(),
-                        labels: self.config.labels.as_deref(),
-                        style: self.config.style,
+                        scored: self.config.correct_area.is_some(),
                     }
                     .into(),
                     tunnel_finder,
@@ -244,8 +265,8 @@ impl PhasedSlide<i64> for State {
 }
 
 impl State {
-    /// Announces the upcoming question's type (the `Unstarted` phase), then
-    /// auto-advances after `introduce_slide`.
+    /// Announces the upcoming question's type and scoring (the `Unstarted`
+    /// phase), then auto-advances after `introduce_slide`.
     fn announce_slide<F: TunnelFinder, S: ScheduleMessageFn>(
         &mut self,
         watchers: &Watchers,
@@ -262,7 +283,7 @@ impl State {
                 count,
                 points_awarded: self.config.points_awarded,
                 duration: self.config.introduce_slide,
-                style: self.config.style,
+                scored: self.config.correct_area.is_some(),
             }
             .into(),
             &tunnel_finder,
@@ -290,58 +311,17 @@ impl State {
         }
     }
 
-    /// Tallies ratings into one bucket per selectable point.
+    /// Collects every pin. Sent to the host alone, so the room does not each
+    /// carry a copy of a payload only the host's map draws.
     fn results(&self) -> Results {
-        let points = self.config.points();
-        let mut counts = vec![0_usize; points.len()];
-        let mut sum = 0_i64;
-
-        for (rating, _) in self.user_answers.values() {
-            if let Some(offset) = rating.checked_sub(self.config.min)
-                && let Ok(offset) = usize::try_from(offset)
-                && let Some(slot) = counts.get_mut(offset)
-            {
-                *slot += 1;
-            }
-            sum = sum.saturating_add(*rating);
-        }
-
-        let total_count = self.user_answers.len();
-
         Results {
-            counts,
-            average: (total_count > 0).then_some(sum as f64 / total_count as f64),
-            total_count,
-            nps: (self.config.style == Style::Nps).then(|| self.nps_breakdown()),
+            pins: self.user_answers.values().map(|(point, _)| *point).collect_vec(),
+            correct_count: self.config.correct_area.as_ref().map(|_| self.correct_count()),
+            total_count: self.user_answers.len(),
         }
     }
 
-    /// Splits ratings into the conventional NPS bands.
-    fn nps_breakdown(&self) -> NpsBreakdown {
-        let mut promoters = 0;
-        let mut passives = 0;
-        let mut detractors = 0;
-        for (rating, _) in self.user_answers.values() {
-            match rating {
-                9..=10 => promoters += 1,
-                7..=8 => passives += 1,
-                _ => detractors += 1,
-            }
-        }
-        let total = promoters + passives + detractors;
-        NpsBreakdown {
-            promoters,
-            passives,
-            detractors,
-            score: if total == 0 {
-                0.0
-            } else {
-                (promoters as f64 - detractors as f64) / total as f64 * 100.0
-            },
-        }
-    }
-
-    /// Starts the scale slide by entering the [`Phase::Unstarted`] phase.
+    /// Starts the pin slide by entering the [`Phase::Unstarted`] phase.
     pub fn play<F: TunnelFinder, S: ScheduleMessageFn>(
         &mut self,
         watchers: &Watchers,
@@ -364,7 +344,13 @@ impl State {
     }
 
     /// Synchronization message for a newly connected watcher.
-    pub fn state_message(&self, now: Timestamp, index: usize, count: usize) -> SyncMessage<'_> {
+    pub fn state_message(
+        &self,
+        now: Timestamp,
+        watcher_kind: ValueKind,
+        index: usize,
+        count: usize,
+    ) -> SyncMessage<'_> {
         match self.state() {
             Phase::Unstarted => SyncMessage::SlideAnnouncement {
                 index,
@@ -374,7 +360,7 @@ impl State {
                     .config
                     .introduce_slide
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
-                style: self.config.style,
+                scored: self.config.correct_area.is_some(),
             },
             Phase::Question => SyncMessage::QuestionAnnouncement(Question {
                 index,
@@ -395,9 +381,7 @@ impl State {
                     .config
                     .time_limit
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
-                points: self.config.points(),
-                labels: self.config.labels.as_deref(),
-                style: self.config.style,
+                scored: self.config.correct_area.is_some(),
                 answered_count: get_answered_count(self),
             },
             Phase::AnswersResults => SyncMessage::AnswersResults {
@@ -405,10 +389,9 @@ impl State {
                 count,
                 question: &self.config.title,
                 media: self.config.media.as_ref().map(Media::as_deref),
-                points: self.config.points(),
-                labels: self.config.labels.as_deref(),
-                style: self.config.style,
-                results: self.results(),
+                correct_area: self.config.correct_area.clone(),
+                results: matches!(watcher_kind, ValueKind::Host).then(|| self.results()),
+                explanation: self.config.explanation.as_deref(),
             },
         }
     }
@@ -424,7 +407,7 @@ impl State {
         index: usize,
         count: usize,
     ) -> SlideAction<S> {
-        if let crate::AlarmMessage::Scale(inner) = message {
+        if let crate::AlarmMessage::Pin(inner) = message {
             self.default_receive_alarm(
                 inner.to,
                 None,
@@ -473,13 +456,11 @@ impl QuestionReceiveMessage for State {
         tick: impl Tick,
         tunnel_finder: F,
     ) {
-        if self.state() != Phase::Answers || self.config.max < self.config.min {
+        if self.state() != Phase::Answers {
             return;
         }
-        if let IncomingPlayerMessage::NumberAnswer(value) = message
-            && value.is_finite()
-        {
-            self.record_answer_at(watcher_id, value.round() as i64, tick.now());
+        if let IncomingPlayerMessage::PointAnswer { x, y } = message {
+            self.record_answer_at(watcher_id, Point { x, y }, tick.now());
             self.handle_post_answer(watchers, &tunnel_finder);
         }
     }
@@ -490,73 +471,83 @@ impl QuestionReceiveMessage for State {
 mod tests {
     use super::*;
 
-    fn config(min: i64, max: i64, style: Style) -> SlideConfig {
+    /// Pin coordinates ride through float arithmetic, so compare them by
+    /// closeness rather than by bit pattern.
+    #[track_caller]
+    fn assert_coord(actual: f64, expected: f64) {
+        assert!((actual - expected).abs() < 1e-9, "expected {expected}, got {actual}");
+    }
+
+    fn ellipse(x: f64, y: f64, rx: f64, ry: f64) -> Shape {
+        Shape::Ellipse {
+            center: Point { x, y },
+            radius_x: rx,
+            radius_y: ry,
+        }
+    }
+
+    #[test]
+    fn the_recap_does_not_quote_coordinates() {
+        let state = config(Some(ellipse(0.5, 0.5, 0.1, 0.1))).to_state();
+        assert_eq!(state.recap_answer(&Point { x: 0.61, y: 0.38 }), None);
+    }
+
+    fn config(correct_area: Option<Shape>) -> SlideConfig {
         SlideConfig {
-            title: "How was it?".to_string(),
+            title: "Where is Rome?".to_string(),
             media: None,
+            explanation: None,
             introduce_slide: None,
             introduce_question: None,
             time_limit: None,
-            points_awarded: 0,
-            min,
-            max,
-            style,
-            labels: Labels::default(),
+            points_awarded: if correct_area.is_some() { 1000 } else { 0 },
+            correct_area,
         }
     }
 
     #[test]
-    fn ratings_are_clamped_into_range() {
-        let mut state = config(1, 5, Style::Agreement).to_state();
-        let low = Id::new();
-        let high = Id::new();
-        state.record_answer(low, -3);
-        state.record_answer(high, 99);
-        assert_eq!(state.user_answers().get(&low).map(|(v, _)| *v), Some(1));
-        assert_eq!(state.user_answers().get(&high).map(|(v, _)| *v), Some(5));
+    fn pins_are_clamped_into_the_image() {
+        let mut state = config(None).to_state();
+        let id = Id::new();
+        state.record_answer(id, Point { x: -0.5, y: 2.0 });
+        let stored = state.user_answers().get(&id).map(|(p, _)| *p).expect("recorded");
+        assert_coord(stored.x, 0.0);
+        assert_coord(stored.y, 1.0);
     }
 
     #[test]
-    fn counts_align_with_the_scale_points() {
-        let mut state = config(1, 5, Style::Agreement).to_state();
-        state.record_answer(Id::new(), 1);
-        state.record_answer(Id::new(), 3);
-        state.record_answer(Id::new(), 3);
-        state.record_answer(Id::new(), 5);
+    fn nan_falls_back_to_the_centre_while_infinity_clamps() {
+        let mut state = config(None).to_state();
+        let id = Id::new();
+        state.record_answer(
+            id,
+            Point {
+                x: f64::NAN,
+                y: f64::INFINITY,
+            },
+        );
+        let stored = state.user_answers().get(&id).map(|(p, _)| *p).expect("recorded");
+        assert_coord(stored.x, 0.5);
+        assert_coord(stored.y, 1.0);
+    }
+
+    #[test]
+    fn drop_pins_never_score() {
+        let state = config(None).to_state();
+        assert!(!state.is_correct_answer(&Point { x: 0.5, y: 0.5 }));
+        assert!(state.results().correct_count.is_none());
+    }
+
+    #[test]
+    fn results_count_hits_against_the_target() {
+        let mut state = config(Some(ellipse(0.5, 0.5, 0.1, 0.1))).to_state();
+        state.record_answer(Id::new(), Point { x: 0.5, y: 0.5 });
+        state.record_answer(Id::new(), Point { x: 0.52, y: 0.5 });
+        state.record_answer(Id::new(), Point { x: 0.9, y: 0.9 });
 
         let results = state.results();
-        assert_eq!(results.counts, vec![1, 0, 2, 0, 1]);
-        assert_eq!(results.total_count, 4);
-        assert!((results.average.expect("answers exist") - 3.0).abs() < 1e-9);
-        assert!(results.nps.is_none(), "agreement scales carry no NPS breakdown");
-    }
-
-    #[test]
-    fn nps_splits_into_promoters_passives_and_detractors() {
-        let mut state = config(0, 10, Style::Nps).to_state();
-        for rating in [10, 9, 8, 7, 6, 0] {
-            state.record_answer(Id::new(), rating);
-        }
-
-        let nps = state.results().nps.expect("nps style reports a breakdown");
-        assert_eq!(nps.promoters, 2);
-        assert_eq!(nps.passives, 2);
-        assert_eq!(nps.detractors, 2);
-        assert!(nps.score.abs() < 1e-9, "equal promoters and detractors score 0");
-    }
-
-    #[test]
-    fn nps_score_is_zero_without_answers() {
-        let state = config(0, 10, Style::Nps).to_state();
-        let nps = state.results().nps.expect("nps style reports a breakdown");
-        assert_eq!(nps.promoters + nps.passives + nps.detractors, 0);
-        assert!(nps.score.abs() < f64::EPSILON);
-    }
-
-    #[test]
-    fn opinions_never_score() {
-        let state = config(1, 5, Style::Agreement).to_state();
-        assert!(!state.is_correct_answer(&5));
-        assert!(state.score_multiplier(&5).abs() < f64::EPSILON);
+        assert_eq!(results.total_count, 3);
+        assert_eq!(results.correct_count, Some(2));
+        assert_eq!(results.pins.len(), 3);
     }
 }

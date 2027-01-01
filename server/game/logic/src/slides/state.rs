@@ -1,20 +1,19 @@
-//! Fuiz configuration and question management
+//! The slide being played, whichever type it is
 //!
-//! This module defines the core configuration structures for Fuiz games,
-//! including the main `Fuiz` struct, slide configurations, and the runtime
-//! state management for different question types. It provides the central
-//! coordination layer that manages question flow and state transitions.
+//! What a slide's own type keeps is in that type's module. This is the one
+//! place that knows all ten: it starts a slide from its place in the quiz, and
+//! passes on everything that happens to it.
 
 #[cfg(feature = "serializable")]
 use serde::{Deserialize, Serialize};
 
-pub use fuiz_quiz::{Fuiz, Media, SlideConfig, TextOrMedia};
+use fuiz_quiz::SlideConfig;
 
 use super::{
     super::game::IncomingMessage, brainstorm, free_text, info_slide, multiple_choice, order, pin, poll, scale, slider,
     type_answer,
 };
-use crate::fuiz::common::{Playable, QuestionReceiveMessage};
+use crate::slides::common::{Playable, QuestionReceiveMessage};
 use crate::tick::Tick;
 use crate::time::Timestamp;
 use crate::{
@@ -132,8 +131,8 @@ impl SlideState {
     /// ignored (see [`crate::game::HostScreen`]). Each slide type carries its own
     /// `Phase`, so slides are free to define their phases independently.
     pub(crate) fn host_position(&self, index: usize) -> crate::game::SlidePosition {
-        use crate::fuiz::common::SlideStateManager;
         use crate::game::SlidePosition;
+        use crate::slides::common::SlideStateManager;
         match self {
             Self::MultipleChoice(s) => SlidePosition::MultipleChoice {
                 index,
@@ -180,7 +179,7 @@ impl SlideState {
 
     /// Has right answers earn the same points however long they took.
     pub(crate) fn set_ignore_speed(&mut self, ignore_speed: bool) {
-        use crate::fuiz::common::HasSlideCore;
+        use crate::slides::common::HasSlideCore;
         dispatch_slide!(self, s => s.slide_core_mut().ignore_speed = ignore_speed);
     }
 
@@ -191,7 +190,7 @@ impl SlideState {
     /// would be identical to the previous one. A pin slide with a target and a
     /// slider both score, so they keep theirs.
     pub(crate) fn awards_points(&self) -> bool {
-        use crate::fuiz::common::AnswerHandler;
+        use crate::slides::common::AnswerHandler;
         match self {
             Self::InfoSlide(_) => false,
             other => dispatch_slide!(other, s => s.max_points() > 0),
@@ -201,7 +200,7 @@ impl SlideState {
     /// Whether the slide is on its last phase, the one a "Next" leaves the
     /// slide from.
     pub(crate) fn in_last_phase(&self) -> bool {
-        use crate::fuiz::common::{Phase as _, SlideStateManager};
+        use crate::slides::common::{Phase as _, SlideStateManager};
         dispatch_slide!(self, s => s.state().next().is_none())
     }
 
@@ -462,7 +461,7 @@ impl SlideState {
     /// Every answer on file for this slide, as display text against the id that
     /// gave it. The game turns the ids into names; it owns the name table.
     pub(crate) fn player_answers(&self) -> Vec<(crate::watcher::Id, String)> {
-        use crate::fuiz::common::AnswerHandler;
+        use crate::slides::common::AnswerHandler;
         dispatch_slide!(self, s => s.player_answers())
     }
 
@@ -476,14 +475,14 @@ impl SlideState {
 
     /// Whether everyone here has answered and the slide has yet to move on.
     pub(crate) fn is_waiting_for_nobody(&self, watchers: &Watchers) -> bool {
-        use crate::fuiz::common::{Phase, SlideStateManager, all_players_answered};
+        use crate::slides::common::{Phase, SlideStateManager, all_players_answered};
         dispatch_slide!(self, s => s.state().next().is_some() && all_players_answered(s, watchers))
     }
 
     /// This slide as the player's recap keeps it, or `None` for an info slide,
     /// which asks nothing.
     pub(crate) fn recap(&self, index: usize) -> Option<crate::recap::SlideRecap> {
-        use crate::fuiz::common::AnswerHandler;
+        use crate::slides::common::AnswerHandler;
         match self {
             Self::InfoSlide(_) => None,
             other => Some(dispatch_slide!(other, s => s.recap(index))),
@@ -493,21 +492,21 @@ impl SlideState {
     /// Drops everything `id` answered on the current slide, for a player removed
     /// from the game.
     pub(crate) fn forget_answer(&mut self, id: crate::watcher::Id) {
-        use crate::fuiz::common::AnswerHandler;
+        use crate::slides::common::AnswerHandler;
         dispatch_slide!(self, s => s.forget_answer(id));
     }
 
     /// Notify the active slide that a watcher has gone offline so it can
     /// keep its live-answered counter in sync.
     pub(crate) fn mark_watcher_left(&mut self, id: crate::watcher::Id) {
-        use crate::fuiz::common::AnswerHandler;
+        use crate::slides::common::AnswerHandler;
         dispatch_slide!(self, s => s.mark_watcher_left(id));
     }
 
     /// Notify the active slide that a watcher has reconnected so it can
     /// keep its live-answered counter in sync.
     pub(crate) fn mark_watcher_returned(&mut self, id: crate::watcher::Id) {
-        use crate::fuiz::common::AnswerHandler;
+        use crate::slides::common::AnswerHandler;
         dispatch_slide!(self, s => s.mark_watcher_returned(id));
     }
 }

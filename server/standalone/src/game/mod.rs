@@ -10,9 +10,9 @@ use actix_web::{
     web::{self, Data, ServiceConfig},
 };
 use figment::{Figment, providers::Env};
-use fuiz::game::{IncomingGhostMessage, Options};
-use fuiz::{
-    fuiz::config::Fuiz,
+use fuiz_game::game::{IncomingGhostMessage, Options};
+use fuiz_game::{
+    Fuiz,
     game::{IncomingMessage, UpdateMessage},
     game_id::GameId,
     session::Tunnel,
@@ -63,7 +63,7 @@ impl Idle {
 /// The games going on, and the limits of what may be played.
 pub struct Games {
     game_manager: GameManager,
-    settings: fuiz::settings::Settings,
+    settings: fuiz_game::settings::Settings,
 }
 
 impl Games {
@@ -81,7 +81,7 @@ pub fn routes(config: &mut ServiceConfig) {
 }
 
 #[derive(serde::Deserialize, Validate)]
-#[garde(context(fuiz::settings::Settings))]
+#[garde(context(fuiz_game::settings::Settings))]
 struct GameRequest {
     #[garde(dive)]
     config: Fuiz,
@@ -134,7 +134,7 @@ async fn alive(data: web::Data<Games>, game_id: web::Path<GameId>) -> impl Respo
 }
 
 /// Has a game hear `alarm` once `delay` has passed.
-fn schedule_alarm(data: Data<Games>, game_id: GameId, alarm: fuiz::AlarmMessage, delay: Duration) {
+fn schedule_alarm(data: Data<Games>, game_id: GameId, alarm: fuiz_game::AlarmMessage, delay: Duration) {
     actix_web::rt::spawn(async move {
         actix_web::rt::time::sleep(delay).await;
         let _ = data.game_manager.receive_alarm(game_id, &alarm, |alarm, delay| {
@@ -220,7 +220,7 @@ async fn watch(
 
 fn settings_figment() -> Figment {
     Figment::new()
-        .merge(fuiz::settings::Settings::default())
+        .merge(fuiz_game::settings::Settings::default())
         .merge(Env::prefixed("FUIZ_SETTINGS_").split("__"))
 }
 
@@ -255,7 +255,7 @@ mod tests {
     #[test]
     fn settings_defaults() {
         figment::Jail::expect_with(|_| {
-            let settings: fuiz::settings::Settings = settings_figment().extract()?;
+            let settings: fuiz_game::settings::Settings = settings_figment().extract()?;
             assert_eq!(settings.fuiz.max_player_count, 1000);
             assert_eq!(settings.question.max_time_limit, 240);
             Ok(())
@@ -268,7 +268,7 @@ mod tests {
             jail.set_env("FUIZ_SETTINGS_FUIZ__MAX_PLAYER_COUNT", "500");
             jail.set_env("FUIZ_SETTINGS_QUESTION__MAX_TIME_LIMIT", "300");
 
-            let settings: fuiz::settings::Settings = settings_figment().extract()?;
+            let settings: fuiz_game::settings::Settings = settings_figment().extract()?;
             assert_eq!(settings.fuiz.max_player_count, 500);
             assert_eq!(settings.question.max_time_limit, 300);
             Ok(())

@@ -1,19 +1,19 @@
-//! Free-text (word cloud and open ended) question implementation
+//! Slider (numeric estimate) question implementation
 //!
-//! Players type their own answers instead of picking from a list. Two flavours
-//! share this module because both collect a bag of strings and report how often
-//! each was said; only the presentation and the normalisation differ:
+//! Players drag a slider along a numeric range and submit a value. The answer
+//! is correct when it lands within `tolerance` of the configured value, so the
+//! type works both for exact-value questions (`tolerance: 0`) and for
+//! "how close can you get" estimates.
 //!
-//! - [`Mode::WordCloud`]: short entries, several per player, matched
-//!   case-insensitively so "Paris" and "paris" pile into the same word.
-//! - [`Mode::OpenEnded`]: one longer response per player, kept verbatim.
-//!
-//! Both collect opinions, so no answer is correct and no points are awarded.
+//! Submitted values are snapped to the configured `step` grid and clamped to
+//! `[min, max]` server-side, so the results histogram always has one bucket per
+//! reachable value regardless of what a client sends.
 
-pub use fuiz_protocol::slides::free_text::{EntryCount, Mode, Phase, Results};
-use fuiz_protocol::slides::{Question, free_text as protocol};
+pub use fuiz_protocol::slides::slider::{Phase, Range, Results, ValueCount};
+use fuiz_protocol::slides::{Question, slider as protocol};
 use fuiz_quiz::Media;
-pub use fuiz_quiz::free_text::SlideConfig;
+pub use fuiz_quiz::slider::SlideConfig;
+use fuiz_quiz::slider::{is_right, snap};
 use std::time::Duration;
 
 use itertools::Itertools;
@@ -24,9 +24,9 @@ use serde::{Deserialize, Serialize};
 use crate::tick::Tick;
 use crate::time::Timestamp;
 use crate::{
-    fuiz::config::{ScheduleMessageFn, SlideAction},
     leaderboard::Leaderboard,
     session::TunnelFinder,
+    slides::state::{ScheduleMessageFn, SlideAction},
     teams::TeamManager,
     watcher::{Id, ValueKind, Watchers},
 };
@@ -50,7 +50,7 @@ impl super::common::Phase for Phase {
     }
 }
 
-/// Runtime state for a free-text slide
+/// Runtime state for a slider slide
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "serializable", derive(Serialize, Deserialize))]
 pub struct State {
@@ -58,8 +58,8 @@ pub struct State {
     config: SlideConfig,
 
     // Runtime State
-    /// Each player's entries (already normalised) with submission timestamps
-    user_answers: FxHashMap<Id, (Vec<String>, Timestamp)>,
+    /// Player values (already snapped to the step grid) with submission timestamps
+    user_answers: FxHashMap<Id, (f64, Timestamp)>,
     /// Shared runtime core: slide phase, answer-start timestamp, live-answered tally.
     #[cfg_attr(feature = "serializable", serde(flatten))]
     core: SlideCore<Phase>,
@@ -83,41 +83,46 @@ pub type UpdateMessage<'a> = protocol::UpdateMessage<&'a str>;
 /// All there is to the slide, for those who have just connected.
 pub type SyncMessage<'a> = protocol::SyncMessage<&'a str>;
 
-/// Scheduled phase-transition alarm for free-text slides.
+/// Scheduled phase-transition alarm for slider slides.
 pub type AlarmMessage = ProceedFromSlideIntoSlide<Phase>;
 
 impl_slide_core!(State, Phase);
 
-impl AnswerHandler<Vec<String>> for State {
-    fn user_answers(&self) -> &FxHashMap<Id, (Vec<String>, Timestamp)> {
+impl AnswerHandler<f64> for State {
+    fn user_answers(&self) -> &FxHashMap<Id, (f64, Timestamp)> {
         &self.user_answers
     }
 
-    fn user_answers_mut(&mut self) -> &mut FxHashMap<Id, (Vec<String>, Timestamp)> {
+    fn user_answers_mut(&mut self) -> &mut FxHashMap<Id, (f64, Timestamp)> {
         &mut self.user_answers
     }
 
-    fn transform_answer(&self, answer: Vec<String>) -> Vec<String> {
-        answer
-            .into_iter()
-            .map(|entry| self.config.normalize(&entry))
-            .filter(|entry| !entry.is_empty())
-            .unique()
-            .take(self.config.max_entries)
-            .collect_vec()
+    fn transform_answer(&self, answer: f64) -> f64 {
+        snap(answer, &self.config.range)
     }
 
-    /// Opinions have no right answer, so nothing scores.
-    fn is_correct_answer(&self, _answer: &Vec<String>) -> bool {
-        false
+    fn is_correct_answer(&self, answer: &f64) -> bool {
+        is_right(*answer, self.config.correct, self.config.tolerance, &self.config.range)
     }
 
-    fn describe_answer(&self, answer: &Vec<String>) -> String {
-        answer.join(", ")
+    fn describe_answer(&self, answer: &f64) -> String {
+        self.config.describe(*answer)
     }
 
     fn question_text(&self) -> &str {
         &self.config.title
+    }
+
+    fn is_graded(&self) -> bool {
+        true
+    }
+
+    fn explanation(&self) -> Option<&str> {
+        self.config.explanation.as_deref()
+    }
+
+    fn describe_correct_answer(&self) -> Option<String> {
+        Some(self.config.describe_right())
     }
 
     fn max_points(&self) -> u64 {
@@ -134,25 +139,23 @@ impl AnswerHandler<Vec<String>> for State {
 
     fn send_answers_results<F: TunnelFinder>(&mut self, watchers: &Watchers, tunnel_finder: F) {
         if self.change_state(Phase::Answers, Phase::AnswersResults) {
-            let results = self.results();
-            watchers.announce_with(
-                |_, kind| {
-                    // Someone still typing their name would lose that screen.
-                    (kind != ValueKind::Unassigned).then(|| {
-                        UpdateMessage::AnswersResults {
-                            mode: self.config.mode,
-                            results: matches!(kind, ValueKind::Host).then(|| results.clone()),
-                        }
-                        .into()
-                    })
-                },
+            watchers.announce(
+                &UpdateMessage::AnswersResults {
+                    range: self.config.range,
+                    unit: self.config.unit.as_deref(),
+                    correct: self.config.correct,
+                    tolerance: self.config.tolerance,
+                    results: self.results(),
+                    explanation: self.config.explanation.as_deref(),
+                }
+                .into(),
                 tunnel_finder,
             );
         }
     }
 }
 
-impl PhasedSlide<Vec<String>> for State {
+impl PhasedSlide<f64> for State {
     fn enter_phase<F: TunnelFinder, S: ScheduleMessageFn>(
         &mut self,
         phase: Phase,
@@ -225,9 +228,8 @@ impl PhasedSlide<Vec<String>> for State {
                 watchers.announce(
                     &UpdateMessage::AnswersAnnouncement {
                         duration: self.config.time_limit,
-                        mode: self.config.mode,
-                        max_entries: self.config.max_entries,
-                        max_entry_length: self.config.max_entry_length,
+                        range: self.config.range,
+                        unit: self.config.unit.as_deref(),
                     }
                     .into(),
                     tunnel_finder,
@@ -252,8 +254,9 @@ impl PhasedSlide<Vec<String>> for State {
 }
 
 impl State {
-    /// Announces the upcoming question's type (the `Unstarted` phase), then
-    /// auto-advances after `introduce_slide`.
+    /// Announces the upcoming question's type and scoring (the `Unstarted`
+    /// phase), then auto-advances after `introduce_slide`: immediately if
+    /// zero, never if `None` (host-paced).
     fn announce_slide<F: TunnelFinder, S: ScheduleMessageFn>(
         &mut self,
         watchers: &Watchers,
@@ -270,7 +273,6 @@ impl State {
                 count,
                 points_awarded: self.config.points_awarded,
                 duration: self.config.introduce_slide,
-                mode: self.config.mode,
             }
             .into(),
             &tunnel_finder,
@@ -298,35 +300,44 @@ impl State {
         }
     }
 
-    /// Counts how often each distinct entry was submitted, most frequent first.
+    /// Groups the submitted values into an ascending histogram.
     ///
-    /// Ties break alphabetically so the cloud doesn't reshuffle between the
-    /// live results and a later reconnect's sync message.
+    /// Answers are snapped on the way in, so grouping by step index is exact
+    /// rather than a float-equality gamble.
     fn results(&self) -> Results {
-        let mut counts: FxHashMap<&str, usize> = FxHashMap::default();
-        let mut total_entries = 0;
-        for (entries, _) in self.user_answers.values() {
-            for entry in entries {
-                *counts.entry(entry.as_str()).or_default() += 1;
-                total_entries += 1;
+        let step = self.config.range.step;
+        let min = self.config.range.min;
+
+        let mut per_step: FxHashMap<i64, usize> = FxHashMap::default();
+        let mut sum = 0.0;
+        let mut correct_count = 0;
+        for (value, _) in self.user_answers.values() {
+            let bucket = ((value - min) / step).round() as i64;
+            *per_step.entry(bucket).or_default() += 1;
+            sum += value;
+            if self.is_correct_answer(value) {
+                correct_count += 1;
             }
         }
 
+        let total_count = self.user_answers.len();
+
         Results {
-            entries: counts
+            distribution: per_step
                 .into_iter()
-                .sorted_by(|(a_text, a_count), (b_text, b_count)| b_count.cmp(a_count).then_with(|| a_text.cmp(b_text)))
-                .map(|(text, count)| EntryCount {
-                    text: text.to_string(),
+                .sorted_by_key(|(bucket, _)| *bucket)
+                .map(|(bucket, count)| ValueCount {
+                    value: snap(min + bucket as f64 * step, &self.config.range),
                     count,
                 })
                 .collect_vec(),
-            total_entries,
-            total_count: self.user_answers.len(),
+            average: (total_count > 0).then_some(sum / total_count as f64),
+            correct_count,
+            total_count,
         }
     }
 
-    /// Starts the free-text slide by entering the [`Phase::Unstarted`] phase.
+    /// Starts the slider slide by entering the [`Phase::Unstarted`] phase.
     pub fn play<F: TunnelFinder, S: ScheduleMessageFn>(
         &mut self,
         watchers: &Watchers,
@@ -348,15 +359,9 @@ impl State {
         );
     }
 
-    /// Synchronization message for a newly connected watcher.
-    pub fn state_message(
-        &self,
-        now: Timestamp,
-        watcher_id: Id,
-        watcher_kind: ValueKind,
-        index: usize,
-        count: usize,
-    ) -> SyncMessage<'_> {
+    /// Synchronization message for a newly connected watcher, derived from the
+    /// current phase.
+    pub fn state_message(&self, now: Timestamp, index: usize, count: usize) -> SyncMessage<'_> {
         match self.state() {
             Phase::Unstarted => SyncMessage::SlideAnnouncement {
                 index,
@@ -366,7 +371,6 @@ impl State {
                     .config
                     .introduce_slide
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
-                mode: self.config.mode,
             },
             Phase::Question => SyncMessage::QuestionAnnouncement(Question {
                 index,
@@ -387,22 +391,21 @@ impl State {
                     .config
                     .time_limit
                     .map(|duration| duration.saturating_sub(self.elapsed(now))),
-                mode: self.config.mode,
-                max_entries: self.config.max_entries,
-                max_entry_length: self.config.max_entry_length,
+                range: self.config.range,
+                unit: self.config.unit.as_deref(),
                 answered_count: get_answered_count(self),
-                own_entries: self
-                    .user_answers
-                    .get(&watcher_id)
-                    .map(|(entries, _)| entries.iter().map(String::as_str).collect()),
             },
             Phase::AnswersResults => SyncMessage::AnswersResults {
                 index,
                 count,
                 question: &self.config.title,
                 media: self.config.media.as_ref().map(Media::as_deref),
-                mode: self.config.mode,
-                results: matches!(watcher_kind, ValueKind::Host).then(|| self.results()),
+                range: self.config.range,
+                unit: self.config.unit.as_deref(),
+                correct: self.config.correct,
+                tolerance: self.config.tolerance,
+                results: self.results(),
+                explanation: self.config.explanation.as_deref(),
             },
         }
     }
@@ -418,7 +421,7 @@ impl State {
         index: usize,
         count: usize,
     ) -> SlideAction<S> {
-        if let crate::AlarmMessage::FreeText(inner) = message {
+        if let crate::AlarmMessage::Slider(inner) = message {
             self.default_receive_alarm(
                 inner.to,
                 None,
@@ -470,19 +473,12 @@ impl QuestionReceiveMessage for State {
         if self.state() != Phase::Answers {
             return;
         }
-        // A single-entry slide can send either shape; both land in the same bag.
-        let entries = match message {
-            IncomingPlayerMessage::StringArrayAnswer(entries) => entries,
-            IncomingPlayerMessage::StringAnswer(entry) => vec![entry],
-            _ => return,
-        };
-        // An all-blank submission would otherwise mark the player as answered
-        // while contributing nothing.
-        if self.transform_answer(entries.clone()).is_empty() {
-            return;
+        if let IncomingPlayerMessage::NumberAnswer(value) = message
+            && value.is_finite()
+        {
+            self.record_answer_at(watcher_id, value, tick.now());
+            self.handle_post_answer(watchers, &tunnel_finder);
         }
-        self.record_answer_at(watcher_id, entries, tick.now());
-        self.handle_post_answer(watchers, &tunnel_finder);
     }
 }
 
@@ -491,111 +487,71 @@ impl QuestionReceiveMessage for State {
 mod tests {
     use super::*;
 
-    fn config(mode: Mode, max_entries: usize) -> SlideConfig {
+    /// Slider values ride through float arithmetic, so compare them by
+    /// closeness rather than by bit pattern.
+    #[track_caller]
+    fn assert_value(actual: f64, expected: f64) {
+        assert!((actual - expected).abs() < 1e-9, "expected {expected}, got {actual}");
+    }
+
+    fn config(range: Range, correct: f64, tolerance: f64) -> SlideConfig {
         SlideConfig {
-            title: "One word for today?".to_string(),
+            title: "How tall?".to_string(),
             media: None,
+            explanation: None,
             introduce_slide: None,
             introduce_question: None,
             time_limit: None,
-            points_awarded: 0,
-            mode,
-            max_entries,
-            max_entry_length: 200,
+            points_awarded: 1000,
+            range,
+            correct,
+            tolerance,
+            unit: None,
         }
     }
 
     #[test]
-    fn word_clouds_fold_case_and_whitespace_together() {
-        let mut state = config(Mode::WordCloud, 3).to_state();
-        state.record_answer(Id::new(), vec!["Paris".to_string()]);
-        state.record_answer(Id::new(), vec!["  paris ".to_string()]);
-        state.record_answer(Id::new(), vec!["Rome".to_string()]);
+    fn results_bucket_by_value_and_average() {
+        let mut state = config(Range::default(), 50.0, 0.0).to_state();
+        state.record_answer(Id::new(), 10.0);
+        state.record_answer(Id::new(), 10.0);
+        state.record_answer(Id::new(), 50.0);
 
         let results = state.results();
-        assert_eq!(
-            results
-                .entries
-                .iter()
-                .map(|e| (e.text.as_str(), e.count))
-                .collect::<Vec<_>>(),
-            vec![("paris", 2), ("rome", 1)]
-        );
-        assert_eq!(results.total_entries, 3);
         assert_eq!(results.total_count, 3);
-    }
-
-    #[test]
-    fn words_that_look_alike_are_one_word_in_the_cloud() {
-        let cloud = config(Mode::WordCloud, 3);
-        assert_eq!(cloud.normalize("Don\u{2019}t  know"), cloud.normalize("don't know"));
-        for mode in [Mode::WordCloud, Mode::OpenEnded] {
-            assert_eq!(config(mode, 3).normalize(" \u{200B}"), "");
-        }
-        let written = "It\u{2019}s fine.\n\nReally";
-        assert_eq!(config(Mode::OpenEnded, 3).normalize(written), written);
-    }
-
-    #[test]
-    fn open_ended_keeps_casing() {
-        let mut state = config(Mode::OpenEnded, 1).to_state();
-        state.record_answer(Id::new(), vec!["  It Was Great  ".to_string()]);
-        assert_eq!(state.results().entries[0].text, "It Was Great");
-    }
-
-    #[test]
-    fn a_players_duplicate_entries_count_once() {
-        let mut state = config(Mode::WordCloud, 3).to_state();
-        state.record_answer(Id::new(), vec!["blue".to_string(), "Blue".to_string()]);
-        let results = state.results();
-        assert_eq!(results.entries.len(), 1);
-        assert_eq!(results.entries[0].count, 1);
-    }
-
-    #[test]
-    fn entries_beyond_the_cap_are_dropped() {
-        let mut state = config(Mode::WordCloud, 2).to_state();
-        state.record_answer(
-            Id::new(),
-            vec!["one".to_string(), "two".to_string(), "three".to_string()],
+        assert_eq!(results.correct_count, 1);
+        assert_eq!(
+            results.distribution.iter().map(|v| v.count).collect::<Vec<_>>(),
+            vec![2, 1]
         );
-        assert_eq!(state.results().total_entries, 2);
+        assert_value(results.distribution[0].value, 10.0);
+        assert_value(results.distribution[1].value, 50.0);
+        assert!((results.average.expect("answers exist") - 70.0 / 3.0).abs() < 1e-9);
     }
 
     #[test]
-    fn blank_entries_are_discarded() {
-        let mut state = config(Mode::WordCloud, 3).to_state();
-        state.record_answer(Id::new(), vec!["   ".to_string(), "real".to_string()]);
+    fn results_are_empty_without_answers() {
+        let state = config(Range::default(), 50.0, 0.0).to_state();
         let results = state.results();
-        assert_eq!(results.entries.len(), 1);
-        assert_eq!(results.entries[0].text, "real");
+        assert_eq!(results.total_count, 0);
+        assert_eq!(results.distribution, []);
+        assert!(results.average.is_none());
     }
 
     #[test]
-    fn overlong_entries_are_truncated() {
-        let mut state = config(Mode::OpenEnded, 1).to_state();
-        state.config.max_entry_length = 5;
-        state.record_answer(Id::new(), vec!["abcdefghij".to_string()]);
-        assert_eq!(state.results().entries[0].text, "abcde");
-    }
-
-    #[test]
-    fn ties_break_alphabetically_for_a_stable_cloud() {
-        let mut state = config(Mode::WordCloud, 1).to_state();
-        state.record_answer(Id::new(), vec!["zebra".to_string()]);
-        state.record_answer(Id::new(), vec!["apple".to_string()]);
-        let texts = state
-            .results()
-            .entries
-            .iter()
-            .map(|e| e.text.clone())
-            .collect::<Vec<_>>();
-        assert_eq!(texts, vec!["apple", "zebra"]);
-    }
-
-    #[test]
-    fn opinions_never_score() {
-        let state = config(Mode::WordCloud, 3).to_state();
-        assert!(!state.is_correct_answer(&vec!["anything".to_string()]));
+    fn recorded_answers_are_snapped() {
+        let mut state = config(
+            Range {
+                min: 0.0,
+                max: 10.0,
+                step: 5.0,
+            },
+            5.0,
+            0.0,
+        )
+        .to_state();
+        let id = Id::new();
+        state.record_answer(id, 7.4);
+        assert_value(state.user_answers().get(&id).map(|(v, _)| *v).expect("recorded"), 5.0);
     }
 }

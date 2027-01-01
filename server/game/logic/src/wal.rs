@@ -25,9 +25,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     AlarmMessage, SyncMessage, UpdateMessage,
-    fuiz::config::ScheduleMessageFn,
     game::{Game, IncomingMessage},
     session::Tunnel,
+    slides::state::ScheduleMessageFn,
     tick::Tick,
     watcher::Id,
 };

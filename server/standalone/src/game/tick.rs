@@ -1,6 +1,6 @@
 //! Where this server's game logic gets its clock and its randomness.
 
-use fuiz::{
+use fuiz_game::{
     tick::{Rng, Tick},
     time::Timestamp,
 };
