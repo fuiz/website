@@ -45,6 +45,14 @@ describe('playing again after ending early', () => {
 	});
 
 	it('does without where storage is blocked', () => {
+		for (const name of ['sessionStorage', 'localStorage']) {
+			Object.defineProperty(globalThis, name, {
+				configurable: true,
+				get: () => {
+					throw new DOMException('The operation is insecure.', 'SecurityError');
+				}
+			});
+		}
 		wholeQuiz.keep('123456', quiz);
 		expect(wholeQuiz.of('123456', 1)).toBeUndefined();
 	});
