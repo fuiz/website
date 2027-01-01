@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use bytes::Bytes;
 use http::{HeaderValue, StatusCode};
 use serde::{Deserialize, Serialize};
-use serde_json::{Number, value::RawValue};
+use serde_json::{Number, json, value::RawValue};
 use server_common::{Answer, empty, json, text};
 
 use crate::{
@@ -103,15 +103,23 @@ fn mark(version: &Version) -> String {
 
 /// The files with this name, the newest first. There can be more than one, as Drive lets two tabs
 /// or devices each create it.
-async fn named(drive: &mut Drive<'_>, name: &str) -> Result<Vec<File>, Error> {
+async fn named(drive: &mut Drive<'_>, kind: Kind, name: &str) -> Result<Vec<File>, Error> {
     let mut files = drive.find("name", name).await?;
+    if files.is_empty() && kind == Kind::Picture {
+        // What pictures were called at first, in 2024
+        files = drive.find("name", &format!("{name}.txt")).await?;
+    }
     let id = |file: &File| number(&file.version.version_id).as_f64().unwrap_or_default();
     files.sort_by(|a, b| id(b).total_cmp(&id(a)));
     Ok(files)
 }
 
-async fn newest(drive: &mut Drive<'_>, name: &str) -> Result<File, Error> {
-    named(drive, name).await?.into_iter().next().ok_or(Error::NotFound)
+async fn newest(drive: &mut Drive<'_>, kind: Kind, name: &str) -> Result<File, Error> {
+    named(drive, kind, name)
+        .await?
+        .into_iter()
+        .next()
+        .ok_or(Error::NotFound)
 }
 
 /// Refuses when a file is no longer the version it is meant to be, as somebody else was first.
@@ -145,9 +153,14 @@ pub(crate) async fn list(drive: &mut Drive<'_>, kind: Kind) -> Result<Answer, Er
 }
 
 pub(crate) async fn read(drive: &mut Drive<'_>, kind: Kind, name: &str) -> Result<Answer, Error> {
-    let file = newest(drive, name).await?;
+    let file = newest(drive, kind, name).await?;
     if kind != Kind::Quiz {
-        return Ok(text(JSON, drive.text(&file).await?));
+        let content = drive.text(&file).await?;
+        // Back then, there was nothing around the picture itself
+        if kind == Kind::Picture && content.starts_with("data:") {
+            return Ok(json(&json!({ "Image": { "Base64": { "data": content, "alt": "" } } })));
+        }
+        return Ok(text(JSON, content));
     }
     let (content, version) = read_version(drive, file).await?;
     let mut response = text(JSON, content);
@@ -175,13 +188,13 @@ async fn read_version(drive: &mut Drive<'_>, file: File) -> Result<(String, Vers
     Err(Error::KeptChanging)
 }
 
-pub(crate) async fn exists(drive: &mut Drive<'_>, name: &str) -> Result<Answer, Error> {
-    newest(drive, name).await?;
+pub(crate) async fn exists(drive: &mut Drive<'_>, kind: Kind, name: &str) -> Result<Answer, Error> {
+    newest(drive, kind, name).await?;
     Ok(empty(StatusCode::OK))
 }
 
 pub(crate) async fn create(drive: &mut Drive<'_>, name: &str, upload: Upload) -> Result<Answer, Error> {
-    if !named(drive, name).await?.is_empty() {
+    if !named(drive, upload.kind, name).await?.is_empty() {
         return match upload.kind {
             // It is named after what it looks like, so it is the same one
             Kind::Picture => Ok(empty(StatusCode::OK)),
@@ -202,7 +215,7 @@ pub(crate) async fn replace(
     upload: Upload,
     replaces: Option<&str>,
 ) -> Result<Answer, Error> {
-    let file = newest(drive, name).await?;
+    let file = newest(drive, upload.kind, name).await?;
     require(drive, &file, replaces).await?;
     drive
         .replace(&file, &upload.version.clone().unwrap_or_default(), &upload.content())
@@ -210,8 +223,13 @@ pub(crate) async fn replace(
     Ok(empty(StatusCode::OK))
 }
 
-pub(crate) async fn delete(drive: &mut Drive<'_>, name: &str, replaces: Option<&str>) -> Result<Answer, Error> {
-    let files = named(drive, name).await?;
+pub(crate) async fn delete(
+    drive: &mut Drive<'_>,
+    kind: Kind,
+    name: &str,
+    replaces: Option<&str>,
+) -> Result<Answer, Error> {
+    let files = named(drive, kind, name).await?;
     require(drive, files.first().ok_or(Error::NotFound)?, replaces).await?;
     for file in &files {
         match drive.delete(file).await {

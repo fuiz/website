@@ -164,12 +164,12 @@ async fn files(google: &Google, login: &mut Login, request: &Request) -> Result<
     let body = request.body();
     match *request.method() {
         Method::GET => files::read(&mut drive, kind, &name).await,
-        Method::HEAD => files::exists(&mut drive, &name).await,
+        Method::HEAD => files::exists(&mut drive, kind, &name).await,
         Method::POST => files::create(&mut drive, &name, Upload::new(kind, body)?).await,
         Method::PUT if kind != Kind::Picture => {
             files::replace(&mut drive, &name, Upload::new(kind, body)?, replaces).await
         }
-        Method::DELETE if kind != Kind::Picture => files::delete(&mut drive, &name, replaces).await,
+        Method::DELETE if kind != Kind::Picture => files::delete(&mut drive, kind, &name, replaces).await,
         _ => Err(Error::NotFound),
     }
 }

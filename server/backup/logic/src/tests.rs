@@ -315,6 +315,24 @@ async fn a_picture_is_stored_once() {
 }
 
 #[tokio::test]
+async fn pictures_under_their_old_name_are_found_too() {
+    let site = Site::new().await;
+    let about = json!({"name": "abc.txt", "mimeType": "text/plain"});
+    site.drive.put("old", about, "data:image/png;base64,AA==");
+    assert_eq!(site.status("HEAD", "images/abc", "").await, 200);
+    let picture = site.ask("GET", "images/abc", "").await;
+    assert_eq!(header(&picture, "content-type"), "application/json");
+    assert_eq!(
+        serde_json::from_slice::<Value>(picture.body()).unwrap(),
+        json!({"Image": {"Base64": {"data": "data:image/png;base64,AA==", "alt": ""}}})
+    );
+    // It isn't sent again either
+    assert_eq!(site.status("POST", "images/abc", "\"\"").await, 200);
+    assert_eq!(site.drive.ids(), ["old"]);
+    assert_eq!(site.status("GET", "reports/abc", "").await, 404);
+}
+
+#[tokio::test]
 async fn what_makes_no_sense_is_turned_away() {
     let site = Site::new().await;
     for body in ["", "{", "[]", r#"{"versionId":1}"#, r#"{"config":null}"#] {
