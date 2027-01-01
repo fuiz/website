@@ -4,7 +4,7 @@ words: compartir enviar mandar pasar copia invitar compañero colega profesor pr
 
 ## Envía un enlace {#send-a-link}
 
-Abre el quiz, después su menú, y pulsa **{share}**. El enlace se copia, y puedes pegarlo en un mensaje. Quien abre el enlace recibe su propia copia de tu quiz.
+Abre el quiz, después su menú, y pulsa **{share}**. El enlace se copia, y puedes pegarlo en un mensaje. Quien abre el enlace puede ver tu quiz, practicar con él y guardar su propia copia.
 
 [quiz-menu]
 

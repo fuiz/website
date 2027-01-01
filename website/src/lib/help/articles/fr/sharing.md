@@ -4,7 +4,7 @@ words: partage envoyer transmettre donner copie collègue prof enseignant ami ma
 
 ## Envoyer un lien {#send-a-link}
 
-Ouvrez le quiz, puis son menu, et appuyez sur **{share}**. Le lien est copié : vous pouvez le coller dans un message. Toute personne qui ouvre le lien reçoit sa propre copie de votre quiz.
+Ouvrez le quiz, puis son menu, et appuyez sur **{share}**. Le lien est copié : vous pouvez le coller dans un message. Toute personne qui ouvre le lien peut parcourir votre quiz, s’y entraîner et enregistrer sa propre copie.
 
 [quiz-menu]
 

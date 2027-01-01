@@ -4,7 +4,7 @@ words: schicken senden verschicken weitergeben kopie einladen kollege kollegin k
 
 ## Einen Link schicken {#send-a-link}
 
-Öffne das Quiz, dann sein Menü, und drücke auf **{share}**. Der Link wird kopiert, und du kannst ihn in eine Nachricht einfügen. Wer den Link öffnet, bekommt eine eigene Kopie deines Quiz.
+Öffne das Quiz, dann sein Menü, und drücke auf **{share}**. Der Link wird kopiert, und du kannst ihn in eine Nachricht einfügen. Wer den Link öffnet, kann dein Quiz ansehen, damit üben und eine eigene Kopie speichern.
 
 [quiz-menu]
 

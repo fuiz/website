@@ -4,7 +4,7 @@ words: sturen versturen doorsturen kopie uitnodigen collega collega's docent ler
 
 ## Een link sturen {#send-a-link}
 
-Open de quiz, dan het menu, en druk op **{share}**. De link wordt gekopieerd, zodat je hem in een bericht kunt plakken. Wie de link opent, krijgt een eigen kopie van je quiz.
+Open de quiz, dan het menu, en druk op **{share}**. De link wordt gekopieerd, zodat je hem in een bericht kunt plakken. Wie de link opent, kan je quiz bekijken, ermee oefenen en een eigen kopie opslaan.
 
 [quiz-menu]
 

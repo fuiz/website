@@ -11,16 +11,17 @@
 	import { licenseUrl } from '$lib/library/licenses';
 	import { subjectLabel } from '$lib/library/subjectStyle';
 	import { fitTransparent } from '$lib/media/fitTransparent';
-	import { getImageInfo } from '$lib/media/imageInfo';
 	import MediaFallback from '$lib/media/MediaFallback.svelte';
 	import { whenBroken } from '$lib/media/whenBroken';
 	import Crumbs from '$lib/navigation/Crumbs.svelte';
 	import { openedFrom } from '$lib/navigation/listPlace';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
-	import AnswersPreview from '$lib/question-types/common/AnswersPreview.svelte';
 	import { canPractice, isScored } from '$lib/question-types/slides';
 	import { embedLinkedMedia } from '$lib/quiz/linkedPictures';
+	import QuestionCards from '$lib/quiz/QuestionCards.svelte';
+	import QuestionsHeading from '$lib/quiz/QuestionsHeading.svelte';
+	import QuizHero from '$lib/quiz/QuizHero.svelte';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import {
 		getMedia,
@@ -36,8 +37,6 @@
 	import FuizIcon from '~icons/custom/icon';
 	import Community from '~icons/ui/community';
 	import LicenseIcon from '~icons/ui/copyright';
-	import Visibility from '~icons/ui/eye';
-	import VisibilityOff from '~icons/ui/eye-off';
 	import LanguageIcon from '~icons/ui/globe';
 	import PersonIcon from '~icons/ui/person';
 	import QuizIcon from '~icons/ui/question-cards';
@@ -174,15 +173,8 @@
 		retrying = false;
 	}
 
-	/** Question pictures that couldn't be loaded, which leave only their description */
-	const brokenPictures = $state<string[]>([]);
-
 	/** The cover that couldn't be loaded, which gets the stand-in */
 	let brokenCover = $state<string>();
-
-	/** Slides whose preview is described in the site's language rather than the quiz's */
-	const describesItself = (slide: IdlessFuizConfig['slides'][number]) =>
-		'FreeText' in slide || 'Brainstorm' in slide;
 </script>
 
 {#snippet ctaLabel(text: string, busy: boolean)}
@@ -278,10 +270,11 @@
 	{/snippet}
 	<div id="page">
 		<div id="start-pane">
-			<div class="hero">
-				<div class="image-container" data-transition="cover">
+			<QuizHero>
+				{#snippet cover()}
 					{#if fuiz.thumbnail && fuiz.thumbnail !== brokenCover}
 						<img
+							class="cover"
 							src={fuiz.thumbnail}
 							alt={fuiz.thumbnail_alt ?? ''}
 							{@attach fitTransparent}
@@ -290,8 +283,8 @@
 					{:else}
 						<div class="stand-in" aria-hidden="true"><MediaFallback /></div>
 					{/if}
-				</div>
-				<div class="info">
+				{/snippet}
+				{#snippet info()}
 					<ul class="meta">
 						{#if author}
 							<li title={m.author()}>
@@ -355,9 +348,9 @@
 					{:catch}
 						{@render pills(fuiz.license ?? undefined)}
 					{/await}
-				</div>
+				{/snippet}
+				{#snippet actions()}
 				{#if details !== null}
-				<div class="actions">
 					<FancyButton onclick={() => copyThen('edit')} disabled={copying !== undefined}>
 						{@render ctaLabel(m.import_fuiz(), copying === 'edit')}
 					</FancyButton>
@@ -374,30 +367,12 @@
 					{#if copyProblem}
 						<p class="copy-failed" role="alert">{copyProblem}</p>
 					{/if}
-				</div>
 				{/if}
-			</div>
+				{/snippet}
+			</QuizHero>
 		</div>
 		<div class="slides-pane">
-			<div class="slides-toolbar">
-				<h2 class="questions-heading">
-					{m.questions_title()} <span class="count">({fuiz.slides_count})</span>
-				</h2>
-				{#if withAnswers}
-				<button
-					type="button"
-					class="reveal-toggle"
-					onclick={() => (showAnswers = !showAnswers)}
-				>
-					{#if showAnswers}
-						<VisibilityOff height="1.1em" width="1.1em" />
-					{:else}
-						<Visibility height="1.1em" width="1.1em" />
-					{/if}
-					{showAnswers ? m.hide_answers() : m.show_answers()}
-				</button>
-				{/if}
-			</div>
+			<QuestionsHeading count={fuiz.slides_count} {withAnswers} bind:showAnswers />
 			{#await data.details}
 				<div class="slides-grid" aria-busy="true">
 					{#each { length: placeholders }, index (index)}
@@ -409,43 +384,7 @@
 				{const { config, sources } = $derived(loaded)}
 				{const basedOn = $derived(basedOnOf(sources))}
 				{const imageCredits = $derived(sources.filter((source) => isImageCredit(source.url)))}
-				<ol class="slides-grid" role="list">
-					{#each config.slides as slide, index (index)}
-						{const title = $derived(getTitle(slide))}
-						{const media = $derived(getMedia(slide))}
-						<Card
-							padding="0"
-							class="slide-card"
-							as="li"
-							lang={describesItself(slide) ? undefined : fuiz.language}
-						>
-							{#if title}
-								<h3 class="slide-title" dir="auto" lang={fuiz.language}><Formatted text={title} /></h3>
-							{/if}
-							<!-- A pin question shows its picture itself, with the correct area on it -->
-							{#if !('Pin' in slide)}
-								<div class="slide-media">
-									{#if media}
-										{const info = $derived(getImageInfo(media))}
-										{#if info && brokenPictures.includes(info.src)}
-											<p class="lost-media" dir="auto">{info.alt}</p>
-										{:else if info}
-											<img
-												class="media-img"
-												src={info.src}
-												alt={info.alt}
-												loading="lazy"
-												{@attach whenBroken(() => brokenPictures.push(info.src))}
-											/>
-										{/if}
-									{/if}
-								</div>
-							{/if}
-
-							<AnswersPreview {slide} {showAnswers} />
-						</Card>
-					{/each}
-				</ol>
+				<QuestionCards {config} language={fuiz.language} {showAnswers} />
 				{#if sources.length}
 					<section class="sources" aria-labelledby="sources-heading">
 						<h2 id="sources-heading">{m.sources()}</h2>
@@ -491,28 +430,8 @@
 </TypicalPage>
 
 <style>
-	/* the card lays out the picture beside the details; stacked on narrow screens */
-	/* picture, details and actions; the details always keep room to read */
-	.hero {
-		flex: 1;
-		min-width: 0;
-		display: grid;
-		grid-template-columns: min(15em, 30%) minmax(0, 1fr) 13em;
-		grid-template-areas: 'image info actions';
-		gap: 1.5em;
-		align-items: start;
-	}
 
-	.image-container {
-		grid-area: image;
-		aspect-ratio: 1;
-		display: flex;
-		overflow: hidden;
-		border-radius: 0.8em;
-		background: var(--surface-container);
-	}
-
-	.image-container img {
+	.cover {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
@@ -523,57 +442,9 @@
 		height: 100%;
 	}
 
-	.info {
-		grid-area: info;
-	}
-
-	.actions {
-		grid-area: actions;
-		display: flex;
-		flex-direction: column;
-		gap: 0.6em;
-	}
-
 	.copy-failed {
 		margin: 0;
 		color: var(--danger);
-	}
-
-	/* not enough width for three columns: the buttons go under the details */
-	@media (max-width: 64em) {
-		.hero {
-			grid-template-columns: min(13em, 35%) minmax(0, 1fr);
-			grid-template-areas:
-				'image info'
-				'image actions';
-			row-gap: 1em;
-		}
-
-		.actions {
-			flex-direction: row;
-			flex-wrap: wrap;
-		}
-
-		.actions > :global(*) {
-			flex: 1 1 9em;
-			max-width: 14em;
-		}
-	}
-
-	@media (max-width: 40em) {
-		.hero {
-			grid-template-columns: minmax(0, 1fr);
-			grid-template-areas: 'image' 'info' 'actions';
-			gap: 1em;
-		}
-
-		.image-container {
-			aspect-ratio: 16 / 9;
-		}
-
-		.actions > :global(*) {
-			max-width: none;
-		}
 	}
 
 	#start-pane {
@@ -581,15 +452,6 @@
 		flex-wrap: wrap;
 		gap: 0.5em;
 		width: 100%;
-	}
-
-	.info {
-		flex: 1;
-		min-width: 0;
-		padding: 0.2em 0 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.8em;
 	}
 
 	.meta,
@@ -675,14 +537,14 @@
 	}
 
 	/* links read as links on hover, so a list of credits isn't a wall of underlines */
-	.info a,
+	:global(.info) a,
 	.sources a {
 		color: inherit;
 		text-decoration: none;
 		text-underline-offset: 0.15em;
 	}
 
-	.info a:where(:hover, :focus-visible),
+	:global(.info) a:where(:hover, :focus-visible),
 	.sources a:where(:hover, :focus-visible) {
 		text-decoration: underline;
 	}
@@ -693,7 +555,7 @@
 		gap: 0.4em;
 	}
 
-	.info .pill {
+	:global(.info) .pill {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3em;
@@ -707,13 +569,13 @@
 		white-space: nowrap;
 	}
 
-	.info .pill.community {
+	:global(.info) .pill.community {
 		border-color: transparent;
 		background: var(--primary);
 		color: var(--on-primary);
 	}
 
-	.info a.pill:hover {
+	:global(.info) a.pill:hover {
 		border-color: var(--primary);
 	}
 
@@ -812,54 +674,9 @@
 		width: 100%;
 	}
 
-	.slides-toolbar {
-		flex-wrap: wrap;
-		display: flex;
-		align-items: center;
-		gap: 0 0.4em;
-		justify-content: space-between;
-	}
-
-	/* a quiet text button: the heading row stays uncluttered */
-	.reveal-toggle {
-		font: inherit;
-		background: none;
-		color: inherit;
-		border: none;
-		border-radius: 0.5em;
-		padding: 0.35em 0.6em;
-		cursor: pointer;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4em;
-		opacity: 0.8;
-		white-space: nowrap;
-		margin-inline: auto -0.6em;
-		transition:
-			background var(--quick) var(--ease-out),
-			opacity var(--quick) var(--ease-out);
-	}
-
-	.reveal-toggle:where(:hover, :focus-visible) {
-		background: var(--hover);
-		opacity: 1;
-	}
-
-	.reveal-toggle:focus-visible,
 	.retry:focus-visible {
 		outline: 2px solid var(--primary-ink);
 		outline-offset: 1px;
-	}
-
-	.questions-heading {
-		margin: 0;
-		font-family: var(--alternative-font);
-		font-size: 1.2em;
-	}
-
-	.questions-heading .count {
-		opacity: 0.6;
-		font-weight: 400;
 	}
 
 	.slides-grid {
@@ -869,10 +686,6 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-
-	.slides-grid :global(.slide-card) {
-		min-height: 16em;
 	}
 
 	/* Where a question card will be, while the questions load */
@@ -923,66 +736,12 @@
 		border-color: var(--primary);
 	}
 
-	/* Without a single picture in the quiz, nothing needs the height. */
-	.slides-grid:not(:has(:global(.media-img))) :global(.slide-card) {
-		min-height: 0;
-	}
-
 	/* One card per row on a phone: without a picture, only as tall as its text */
 	@media (max-width: 27em) {
-		.slides-grid :global(.slide-card:not(:has(.media-img))),
-		.slide-placeholder {
-			min-height: 0;
-		}
-
 		.slide-placeholder {
 			height: 9em;
+			min-height: 0;
 		}
-	}
-
-	.slide-title {
-		flex-shrink: 0;
-		margin: 0;
-		padding: 0.22em 0.33em;
-		font-size: 1.26em;
-		font-weight: 500;
-		line-height: 1.5;
-		text-align: center;
-		text-wrap: balance;
-		overflow-wrap: anywhere;
-	}
-
-	@media (max-width: 600px) {
-		.slide-title {
-			font-size: 1.05em;
-		}
-	}
-
-	.slide-media {
-		flex: 1;
-		min-height: 0;
-		margin: 0.4em;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-
-	.media-img {
-		max-width: 100%;
-		/* a tall picture doesn't push its answers off the screen */
-		max-height: 14em;
-		width: auto;
-		height: auto;
-		border-radius: 0.4em;
-	}
-
-	.lost-media {
-		margin: 0;
-		font-size: 0.85em;
-		font-style: italic;
-		text-align: center;
-		overflow-wrap: anywhere;
-		opacity: 0.75;
 	}
 
 	.spinner {
@@ -1006,24 +765,12 @@
 	}
 
 	@media print {
-		/* Nothing on paper can be tapped */
-		.actions,
-		.reveal-toggle {
-			display: none;
-		}
-
 		/* Without its colours an answer is pale words in an empty box, and the tick is lost */
 		#page {
 			padding-block: 1em 0;
 			print-color-adjust: exact;
 		}
 
-		.slides-grid :global(.slide-card) {
-			min-height: 0;
-			break-inside: avoid;
-		}
-
-		.questions-heading,
 		.sources h2 {
 			break-after: avoid;
 		}

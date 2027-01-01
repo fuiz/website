@@ -4,7 +4,7 @@ words: send copy invite colleague teacher friend email export collaborate
 
 ## Send a link {#send-a-link}
 
-Open the quiz, then its menu, and press **{share}**. The link is copied, so you can paste it into a message. Whoever opens the link gets their own copy of your quiz.
+Open the quiz, then its menu, and press **{share}**. The link is copied, so you can paste it into a message. Whoever opens the link can look through your quiz, practice it and save their own copy.
 
 [quiz-menu]
 

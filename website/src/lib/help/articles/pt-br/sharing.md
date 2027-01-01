@@ -4,7 +4,7 @@ words: enviar mandar copiar passar convidar colega professor professora amigo e-
 
 ## Enviar um link {#send-a-link}
 
-Abra o quiz, depois o menu dele, e toque em **{share}**. O link é copiado, e você pode colá-lo em uma mensagem. Quem abre o link recebe a própria cópia do seu quiz.
+Abra o quiz, depois o menu dele, e toque em **{share}**. O link é copiado, e você pode colá-lo em uma mensagem. Quem abre o link pode ver o seu quiz, praticar com ele e salvar a própria cópia.
 
 [quiz-menu]
 

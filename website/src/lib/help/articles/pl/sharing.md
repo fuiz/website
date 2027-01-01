@@ -4,7 +4,7 @@ words: udostępnić udostępnianie wysłać wysyłanie przesłać kopia zaprosi�
 
 ## Wyślij link {#send-a-link}
 
-Otwórz quiz, potem jego menu i naciśnij **{share}**. Link zostanie skopiowany, więc możesz wkleić go do wiadomości. Każdy, kto otworzy link, dostanie własną kopię twojego quizu.
+Otwórz quiz, potem jego menu i naciśnij **{share}**. Link zostanie skopiowany, więc możesz wkleić go do wiadomości. Każdy, kto otworzy link, może przejrzeć twój quiz, poćwiczyć i zapisać własną kopię.
 
 [quiz-menu]
 

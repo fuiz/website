@@ -4,7 +4,7 @@ words: paylaşmaq göndərmək link keçid nüsxə dəvət həmkar müəllim dos
 
 ## Link göndərin {#send-a-link}
 
-Viktorinanı, sonra onun menyusunu açın və **{share}** düyməsini basın. Link kopyalanır, onu mesaja yapışdıra bilərsiniz. Linki açan hər kəs viktorinanızın öz nüsxəsini alır.
+Viktorinanı, sonra onun menyusunu açın və **{share}** düyməsini basın. Link kopyalanır, onu mesaja yapışdıra bilərsiniz. Linki açan hər kəs viktorinanıza baxa, onu məşq edə və öz nüsxəsini saxlaya bilər.
 
 [quiz-menu]
 

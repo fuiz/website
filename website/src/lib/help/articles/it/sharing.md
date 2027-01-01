@@ -4,7 +4,7 @@ words: condividere condivisione inviare mandare passare copia invitare collega i
 
 ## Invia un link {#send-a-link}
 
-Apri il quiz, poi il suo menu, e premi **{share}**. Il link viene copiato, quindi puoi incollarlo in un messaggio. Chi apre il link riceve la propria copia del tuo quiz.
+Apri il quiz, poi il suo menu, e premi **{share}**. Il link viene copiato, quindi puoi incollarlo in un messaggio. Chi apre il link può guardare il tuo quiz, esercitarsi e salvarne una copia.
 
 [quiz-menu]
 

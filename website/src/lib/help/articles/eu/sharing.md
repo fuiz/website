@@ -4,7 +4,7 @@ words: bidali kopia gonbidatu lankide irakasle lagun eposta email whatsapp estek
 
 ## Bidali esteka bat {#send-a-link}
 
-Ireki quiza, gero haren menua, eta sakatu **{share}** botoia. Esteka kopiatu egiten da, mezu batean itsasteko. Esteka irekitzen duen bakoitzak zure quizaren bere kopia jasotzen du.
+Ireki quiza, gero haren menua, eta sakatu **{share}** botoia. Esteka kopiatu egiten da, mezu batean itsasteko. Esteka irekitzen duenak zure quiza ikusi, harekin praktikatu eta bere kopia gorde dezake.
 
 [quiz-menu]
 

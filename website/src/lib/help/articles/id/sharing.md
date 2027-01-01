@@ -4,7 +4,7 @@ words: membagikan berbagi kirim mengirim salin undang rekan guru teman link emai
 
 ## Kirim tautan {#send-a-link}
 
-Buka kuis, lalu menunya, dan tekan **{share}**. Tautannya disalin, jadi Anda bisa menempelkannya ke pesan. Siapa pun yang membuka tautan itu mendapat salinan kuis Anda untuk dirinya sendiri.
+Buka kuis, lalu menunya, dan tekan **{share}**. Tautannya disalin, jadi Anda bisa menempelkannya ke pesan. Siapa pun yang membuka tautan itu bisa melihat kuis Anda, berlatih, dan menyimpan salinannya sendiri.
 
 [quiz-menu]
 
