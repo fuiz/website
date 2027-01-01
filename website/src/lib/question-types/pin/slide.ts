@@ -4,7 +4,7 @@ import { isDegenerateShape } from './shared/correctness';
 
 export const pin: SlideType<'Pin'> = {
 	// A pin slide without a target is a drop pin, where every placement counts
-	label: ({ correct_area }) => (correct_area === null ? m.drop_pin() : m.pin_answer()),
+	label: ({ correct_area }) => (correct_area ? m.pin_answer() : m.drop_pin()),
 	template: ({ correct_area }) => (correct_area ? 'pin-answer' : 'drop-pin'),
 	isScored: ({ correct_area }) => !!correct_area,
 	isPlayable: ({ media, correct_area }) =>

@@ -441,7 +441,7 @@
 	// same hit test the server scores with means the picture can never disagree
 	// with the tally beside it.
 	let scored = $derived(
-		showShape && shape !== undefined ? (pin: PinPoint) => isPinOnTarget(pin, shape) : undefined
+		showShape && shape ? (pin: PinPoint) => isPinOnTarget(pin, shape) : undefined
 	);
 
 	const percent = ({ x, y }: PinPoint) => ({ x: Math.round(x * 100), y: Math.round(y * 100) });
