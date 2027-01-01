@@ -33,6 +33,8 @@ struct FakeDrive {
     files: Arc<Mutex<Vec<Stored>>>,
     /// Whether new names don't come through
     names_fail: Arc<Mutex<bool>>,
+    /// Whether this site's folder is there. Nothing can be put in it before it was asked about.
+    has_folder: Arc<Mutex<bool>>,
 }
 
 impl FakeDrive {
@@ -70,6 +72,11 @@ impl Respond for FakeDrive {
         let answer = |body| ResponseTemplate::new(200).set_body_json(body);
         let gone = ResponseTemplate::new(404);
 
+        if path == "/special/approot" {
+            *self.has_folder.lock().unwrap() = true;
+            // As the real one did the first time
+            return ResponseTemplate::new(503);
+        }
         if let Some(path) = path.strip_prefix("/special/approot:/") {
             if let Some(folder) = path.strip_suffix(":/children") {
                 let files = self.files.lock().unwrap();
@@ -94,6 +101,9 @@ impl Respond for FakeDrive {
                 (method, request.url.query()),
                 ("PUT", Some("%40microsoft.graph.conflictBehavior=fail"))
             );
+            if !*self.has_folder.lock().unwrap() {
+                return gone;
+            }
             if there.is_some() {
                 return ResponseTemplate::new(409);
             }

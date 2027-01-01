@@ -232,7 +232,15 @@ impl Storage for Drive<'_> {
 
     async fn create(&mut self, name: &str, upload: &Upload) -> Result<(), Error> {
         let address = format!("{}:/content", self.file(upload.kind, name, upload.version.as_ref()));
-        let created = self.put(&address, to_save(upload)?, None).await;
+        let text = to_save(upload)?;
+        let mut created = self.put(&address, text.clone(), None).await;
+        if let Err(Error::NotFound) = created {
+            // Microsoft makes this site's folder once it is asked about, and only then. The first
+            // time it may say that it failed although it made it, so what counts is the next try.
+            let folder = format!("{}/special/approot", self.0.cloud.api);
+            let _ = self.0.ask(Method::GET, &folder, |request| request).await;
+            created = self.put(&address, text, None).await;
+        }
         match created {
             Ok(_) => Ok(()),
             // Another tab was quicker with the same picture

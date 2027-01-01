@@ -15,7 +15,7 @@
 	<!-- Only in English, whatever the language of the page. -->
 	<article lang="en" dir="ltr">
 		<h1>Privacy Policy</h1>
-		<p class="updated">Last updated: December 30, 2026</p>
+		<p class="updated">Last updated: January 1, 2027</p>
 
 		<p>
 			Fuiz (<Anchor href="https://fuiz.org">fuiz.org</Anchor>) is an open-source, privacy-focused
