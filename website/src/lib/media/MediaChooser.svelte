@@ -3,7 +3,7 @@
 	import LoadingCircle from '$lib/feedback/LoadingCircle.svelte';
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
-	import { appear } from '$lib/question-types/editor/motion';
+	import { appear } from '$lib/question-types/common/editor/motion';
 	import type { Media } from '$lib/types';
 	import { composes } from '$lib/typing';
 	import { fitting } from '$lib/ui/oneLineField';

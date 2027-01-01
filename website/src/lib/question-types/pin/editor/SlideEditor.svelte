@@ -7,12 +7,12 @@
 
 <script lang="ts">
 	import { tick } from 'svelte';
-	import PinBoard from '$lib/game/PinBoard.svelte';
+	import PinBoard from '$lib/question-types/pin/shared/PinBoard.svelte';
 	import { limits } from '$lib/limits';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import ExplanationField from '$lib/question-types/editor/ExplanationField.svelte';
-	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
+	import ExplanationField from '$lib/question-types/common/editor/ExplanationField.svelte';
+	import SlideEditorLayout from '$lib/question-types/common/editor/SlideEditorLayout.svelte';
 	import { isDegenerateShape } from '$lib/question-types/pin/shared/correctness';
 	import { asKind, moveShape, resizeShape } from '$lib/question-types/pin/shared/moveShape';
 	import { type PinShape, type PinSlide, type PinTool, pinTools } from '$lib/types';

@@ -3,7 +3,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { scale } from 'svelte/transition';
 	import * as m from '$lib/paraglide/messages.js';
-	import type { TeamRoster } from '$lib/question-types/host/types';
+	import type { TeamRoster } from '$lib/question-types/common/host/types';
 
 	let {
 		teams,

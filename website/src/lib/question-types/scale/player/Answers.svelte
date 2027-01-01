@@ -1,30 +1,13 @@
 <script lang="ts">
 	import ScalePicker from '$lib/game/ScalePicker.svelte';
-	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
-	import { numberKeys } from '$lib/question-types/player/numberKeys';
-	import type { Media, ScaleLabels, ScaleStyle } from '$lib/types';
+	import AnswerStage from '$lib/question-types/common/player/AnswerStage.svelte';
+	import { numberKeys } from '$lib/question-types/common/player/numberKeys';
+	import type { AnswersProps } from '$lib/question-types/common/player/types';
 
-	let {
-		questionText,
-		name,
-		score,
-		media,
-		points,
-		labels,
-		style,
-		showAnswers,
-		onanswer
-	}: {
-		questionText: string;
-		name: string;
-		score: number;
-		media: Media | null | undefined;
-		points: number[];
-		labels: ScaleLabels;
-		style: ScaleStyle;
-		showAnswers: boolean;
-		onanswer: (value: number) => void;
-	} = $props();
+	let { name, score, questionText, media, showAnswers, task, onanswer }: AnswersProps<'Scale'> =
+		$props();
+
+	let { points, labels, style } = $derived(task);
 
 	let selected = $state<number | undefined>(undefined);
 </script>
@@ -39,7 +22,7 @@
 			interactive
 			onpick={(value) => {
 				selected = value;
-				onanswer(value);
+				onanswer({ Number: value });
 			}}
 		/>
 	</div>

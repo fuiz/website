@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ignoreDoubleTaps } from '../src/lib/question-types/player/earlyTaps';
+import { ignoreDoubleTaps } from '../src/lib/question-types/common/player/earlyTaps';
 
 /** The buttons a run of clicks gets through to, each given as [button, time, count]. */
 function reached(clicks: [string, number, number][]): string[] {

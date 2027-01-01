@@ -1,43 +1,32 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
-	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
-	import { draftPicks, keepDraft } from '$lib/question-types/player/draft';
-	import { ignoreDoubleTaps } from '$lib/question-types/player/earlyTaps';
+	import AnswerStage from '$lib/question-types/common/player/AnswerStage.svelte';
+	import { draftPicks, keepDraft } from '$lib/question-types/common/player/draft';
+	import { ignoreDoubleTaps } from '$lib/question-types/common/player/earlyTaps';
+	import type { AnswersProps } from '$lib/question-types/common/player/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import Check from '~icons/ui/check';
 
-	let {
-		questionText,
-		name,
-		score,
-		ideas,
-		maxVotes,
-		onanswer
-	}: {
-		questionText: string;
-		name: string;
-		score: number;
-		ideas: string[];
-		maxVotes: number;
-		onanswer: (indices: number[]) => void;
-	} = $props();
+	let { name, score, questionText, task, onanswer }: AnswersProps<'Votes'> = $props();
+
+	let { ideas, max_votes } = $derived(task);
 
 	// svelte-ignore state_referenced_locally
 	const draft = keepDraft('Voting', questionText);
 	// svelte-ignore state_referenced_locally
-	let picked = $state<number[]>(draftPicks(draft.read(), ideas.length).slice(0, maxVotes));
+	let picked = $state<number[]>(draftPicks(draft.read(), ideas.length).slice(0, max_votes));
 	$effect(() => draft.write(picked));
 
 	/** Nobody can give more votes than there are ideas. */
-	let votes = $derived(Math.min(maxVotes, ideas.length));
+	let votes = $derived(Math.min(max_votes, ideas.length));
 
 	function toggle(index: number) {
 		if (picked.includes(index)) {
 			picked = picked.filter((i) => i !== index);
-		} else if (maxVotes === 1) {
+		} else if (max_votes === 1) {
 			// With a single vote, picking another idea moves it there.
 			picked = [index];
-		} else if (picked.length < maxVotes) {
+		} else if (picked.length < max_votes) {
 			picked = [...picked, index];
 		}
 	}
@@ -48,7 +37,7 @@
 	{score}
 	{questionText}
 	onsubmit={() => {
-		if (picked.length > 0) onanswer(picked);
+		if (picked.length > 0) onanswer({ Picks: picked });
 	}}
 >
 	<p class="hint" data-spoken>{m.brainstorm_vote_hint({ count: votes })}</p>
@@ -60,7 +49,7 @@
 					type="button"
 					class={['idea', { chosen }]}
 					aria-pressed={chosen}
-					disabled={!chosen && maxVotes > 1 && picked.length >= maxVotes}
+					disabled={!chosen && max_votes > 1 && picked.length >= max_votes}
 					onclick={() => toggle(index)}
 				>
 					<span class="text" dir="auto">{idea}</span>

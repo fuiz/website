@@ -8,7 +8,7 @@
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import CorrectAnswers from '$lib/question-types/preview/CorrectAnswers.svelte';
+	import CorrectAnswers from '$lib/question-types/common/player/CorrectAnswers.svelte';
 	import { type FuizConfig, getPointsAwarded, getTitle } from '$lib/types';
 	import Card from '$lib/ui/Card.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';

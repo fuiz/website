@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { carryOver } from '$lib/animation/carryOver.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
+	import PlayerLayout from '$lib/question-types/common/player/PlayerLayout.svelte';
 	import Chip from '$lib/ui/Chip.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';

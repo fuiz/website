@@ -2,7 +2,7 @@
 	import { limits } from '$lib/limits';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
+	import SlideEditorLayout from '$lib/question-types/common/editor/SlideEditorLayout.svelte';
 	import type { BrainstormSlide } from '$lib/types';
 	import Textarea from '$lib/ui/Textarea.svelte';
 

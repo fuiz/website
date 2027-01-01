@@ -2,48 +2,22 @@
 	import TextAnswerButton from '$lib/game/TextAnswerButton.svelte';
 	import VerticalSplit from '$lib/game/VerticalSplit.svelte';
 	import * as m from '$lib/paraglide/messages';
-	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
-	import type { Media } from '$lib/types';
+	import StatisticsLayout from '$lib/question-types/common/host/StatisticsLayout.svelte';
+	import type { StatisticsProps } from '$lib/question-types/common/host/types';
 	import Check from '~icons/ui/check';
 	import Close from '~icons/ui/close';
 	import { symbolsFrom } from '../shared/symbolsFrom';
 
-	let {
-		bindableGameInfo = $bindable(),
-		gameInfo,
-		questionText,
-		axis_labels,
-		answers,
-		shown = undefined,
-		results,
-		media,
-		onnext,
-		onlock
-	}: {
-		bindableGameInfo: BindableGameInfo;
-		gameInfo: SharedGameInfo;
-		questionText: string;
-		axis_labels: { from: string; to: string };
-		answers: string[];
-		/** The order players were given them in, if it is known. */
-		shown?: string[] | undefined;
-		results: [number, number];
-		media: Media | null | undefined;
-		onnext?: () => void;
-		onlock?: (locked: boolean) => void;
-	} = $props();
+	let { bindableGameInfo = $bindable(), outcome, ...shared }: StatisticsProps<'Order'> = $props();
 
-	let symbols = $derived(symbolsFrom(shown, answers));
+	let { items, shown, results, axis_labels } = $derived(outcome);
+
+	let symbols = $derived(symbolsFrom(shown, items));
 </script>
 
 <StatisticsLayout
 	bind:bindableGameInfo
-	{gameInfo}
-	{questionText}
-	{media}
-	{onnext}
-	{onlock}
+	{...shared}
 	responses={{ count: results[0] + results[1] }}
 	tooLong={0.7}
 	smallest={1.5}
@@ -76,7 +50,7 @@
 						<div class="arrow-head"></div>
 					</div>
 					<div class="answer-list">
-						{#each answers as answer, index (index)}
+						{#each items as answer, index (index)}
 							<TextAnswerButton answerText={answer} index={symbols[index]} correct={undefined} />
 						{/each}
 					</div>

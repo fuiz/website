@@ -1,11 +1,11 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
-	import ThumbnailLayout from '$lib/question-types/editor/ThumbnailLayout.svelte';
-	import { lintFreeText } from '$lib/question-types/lint';
-	import { lintIssueMessage } from '$lib/question-types/lintMessages';
+	import ThumbnailLayout from '$lib/question-types/common/editor/ThumbnailLayout.svelte';
+	import { lintIssueMessage } from '$lib/question-types/common/lintMessages';
 	import type { FreeTextSlide } from '$lib/types';
 	import OpenEnded from '~icons/custom/slide-open-ended';
 	import WordCloud from '~icons/custom/slide-word-cloud';
+	import { freeText } from '../slide';
 
 	let {
 		slide
@@ -14,7 +14,7 @@
 	} = $props();
 
 	let Icon = $derived(slide.mode === 'WordCloud' ? WordCloud : OpenEnded);
-	let warning = $derived(lintIssueMessage(lintFreeText(slide)));
+	let warning = $derived(lintIssueMessage(freeText.lint(slide)));
 </script>
 
 <ThumbnailLayout title={slide.title} media={slide.media} {warning}>

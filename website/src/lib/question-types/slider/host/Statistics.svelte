@@ -2,46 +2,19 @@
 	import SliderTrack from '$lib/game/SliderTrack.svelte';
 	import { formatSliderValue, roundToStep } from '$lib/game/sliderFormat';
 	import * as m from '$lib/paraglide/messages.js';
-	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
-	import type { Media, SliderRange, SliderResults } from '$lib/types';
+	import StatisticsLayout from '$lib/question-types/common/host/StatisticsLayout.svelte';
+	import type { StatisticsProps } from '$lib/question-types/common/host/types';
 
-	let {
-		bindableGameInfo = $bindable(),
-		gameInfo,
-		questionText,
-		range,
-		unit,
-		correct,
-		tolerance,
-		results,
-		media,
-		onnext,
-		onlock
-	}: {
-		bindableGameInfo: BindableGameInfo;
-		gameInfo: SharedGameInfo;
-		questionText: string;
-		range: SliderRange;
-		unit: string | null | undefined;
-		correct: number;
-		tolerance: number;
-		results: SliderResults;
-		media: Media | null | undefined;
-		onnext?: () => void;
-		onlock?: (locked: boolean) => void;
-	} = $props();
+	let { bindableGameInfo = $bindable(), outcome, ...shared }: StatisticsProps<'Slider'> = $props();
+
+	let { range, unit, correct, tolerance, results } = $derived(outcome);
 
 	let average = $derived(results.average);
 </script>
 
 <StatisticsLayout
 	bind:bindableGameInfo
-	{gameInfo}
-	{questionText}
-	{media}
-	{onnext}
-	{onlock}
+	{...shared}
 	responses={{ count: results.total_count }}
 >
 	<!-- No summary row: the answer and the average are both named on the axis

@@ -2,33 +2,12 @@
 	import ScalePicker from '$lib/game/ScalePicker.svelte';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
-	import type { Media, ScaleLabels, ScaleResults, ScaleStyle } from '$lib/types';
+	import StatisticsLayout from '$lib/question-types/common/host/StatisticsLayout.svelte';
+	import type { StatisticsProps } from '$lib/question-types/common/host/types';
 
-	let {
-		bindableGameInfo = $bindable(),
-		gameInfo,
-		questionText,
-		points,
-		labels,
-		style,
-		results,
-		media,
-		onnext,
-		onlock
-	}: {
-		bindableGameInfo: BindableGameInfo;
-		gameInfo: SharedGameInfo;
-		questionText: string;
-		points: number[];
-		labels: ScaleLabels;
-		style: ScaleStyle;
-		results: ScaleResults;
-		media: Media | null | undefined;
-		onnext?: () => void;
-		onlock?: (locked: boolean) => void;
-	} = $props();
+	let { bindableGameInfo = $bindable(), outcome, ...shared }: StatisticsProps<'Scale'> = $props();
+
+	let { points, labels, style, results } = $derived(outcome);
 
 	const decimal = (value: number) =>
 		formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -38,11 +17,7 @@
 
 <StatisticsLayout
 	bind:bindableGameInfo
-	{gameInfo}
-	{questionText}
-	{media}
-	{onnext}
-	{onlock}
+	{...shared}
 	responses={{ count: results.total_count }}
 >
 	<div class="wrap">

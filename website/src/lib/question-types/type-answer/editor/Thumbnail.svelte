@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { paletteClass } from '$lib/palette';
-	import ThumbnailLayout from '$lib/question-types/editor/ThumbnailLayout.svelte';
-	import { lintTypeAnswer } from '$lib/question-types/lint';
-	import { lintIssueMessage } from '$lib/question-types/lintMessages';
+	import ThumbnailLayout from '$lib/question-types/common/editor/ThumbnailLayout.svelte';
+	import { lintIssueMessage } from '$lib/question-types/common/lintMessages';
 	import type { TypeAnswer } from '$lib/types';
+	import { typeAnswer } from '../slide';
 
 	let {
 		slide
@@ -11,7 +11,7 @@
 		slide: TypeAnswer;
 	} = $props();
 
-	let warning = $derived(lintIssueMessage(lintTypeAnswer(slide)));
+	let warning = $derived(lintIssueMessage(typeAnswer.lint(slide)));
 </script>
 
 <ThumbnailLayout title={slide.title} media={slide.media} {warning}>

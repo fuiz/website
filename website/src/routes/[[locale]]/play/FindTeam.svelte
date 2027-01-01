@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
-	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
+	import PlayerLayout from '$lib/question-types/common/player/PlayerLayout.svelte';
 	import { teamPalette } from './teamPalette';
 
 	let {

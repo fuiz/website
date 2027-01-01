@@ -5,8 +5,9 @@
 	import { type DndEvent, dndzone, TRIGGERS } from 'svelte-dnd-action';
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
-	import { appear, comeOut, glide, isStill } from '$lib/question-types/editor/motion';
-	import { trueFalsePairs } from '$lib/question-types/trueFalse';
+	import { appear, comeOut, glide, isStill } from '$lib/question-types/common/editor/motion';
+	import type { SlideTemplate } from '$lib/question-types/common/slideTemplate';
+	import { maxAnswers, slideKind } from '$lib/question-types/slides';
 	import type { Slide } from '$lib/types';
 	import { newId } from '$lib/typing';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
@@ -14,8 +15,7 @@
 	import Add from '~icons/ui/add';
 	import Bin from '~icons/ui/bin';
 	import Copy from '~icons/ui/copy';
-	import { changeSlide, type Forms, isDragged, slideKind } from './convert';
-	import type { SlideTemplate } from './slideTemplates';
+	import { changeSlide, type Forms, isDragged } from './convert';
 	import Thumbnail from './Thumbnail.svelte';
 	import TypePicker from './TypePicker.svelte';
 
@@ -241,7 +241,7 @@
 		if (slides.length >= limits.fuiz.maxSlidesCount) return;
 		const open = slides.at(selectedSlideIndex);
 		// Often the next question is of the same type
-		const start = open && slideKind(open, trueFalsePairs());
+		const start = open && slideKind(open);
 		picker?.open(m.add_slide(), addSlide, { start });
 	}
 
@@ -253,7 +253,7 @@
 	export function changeType() {
 		const slide = slides.at(selectedSlideIndex);
 		if (!slide) return;
-		const kind = slideKind(slide, trueFalsePairs());
+		const kind = slideKind(slide);
 		const change = ({ key, create }: SlideTemplate) => {
 			const fresh = create(slide.id);
 			const index = slides.findIndex(({ id }) => id === slide.id);
@@ -265,12 +265,6 @@
 			);
 		};
 		picker?.open(m.question_type(), change, { now: kind, start: kind });
-	}
-
-	function maxAnswers(slide: Slide): number {
-		return 'TypeAnswer' in slide
-			? limits.fuiz.typeAnswer.maxAnswerCount
-			: limits.fuiz.multipleChoice.maxAnswerCount;
 	}
 
 	/**

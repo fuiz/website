@@ -10,8 +10,8 @@ import {
 	draftOrder,
 	draftPicks,
 	draftTexts
-} from '../src/lib/question-types/player/draft';
-import { buttonFor } from '../src/lib/question-types/player/numberKeys';
+} from '../src/lib/question-types/common/player/draft';
+import { buttonFor } from '../src/lib/question-types/common/player/numberKeys';
 
 const visible = (text: string) => text.replace(/[\u2066-\u2069]/g, '');
 

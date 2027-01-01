@@ -6,7 +6,7 @@
 	import ErrorMessage from '$lib/feedback/ErrorMessage.svelte';
 	import { listNames } from '$lib/listNames';
 	import * as m from '$lib/paraglide/messages.js';
-	import { describeProblems } from '$lib/question-types/lintMessages';
+	import { describeProblems } from '$lib/question-types/common/lintMessages';
 	import {
 		type BackupOutcome,
 		catchUpWithBackup,

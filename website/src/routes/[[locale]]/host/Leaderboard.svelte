@@ -12,8 +12,8 @@
 	import TextBar from '$lib/game/TextBar.svelte';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
+	import HostLayout from '$lib/question-types/common/host/HostLayout.svelte';
+	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/common/host/types';
 	import Podium from '~icons/ui/podium';
 
 	let {

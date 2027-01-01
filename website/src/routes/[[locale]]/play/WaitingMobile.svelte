@@ -1,7 +1,7 @@
 <script lang="ts">
 	import FeedbackSign from '$lib/feedback/FeedbackSign.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
+	import PlayerLayout from '$lib/question-types/common/player/PlayerLayout.svelte';
 
 	let {
 		name

@@ -3,7 +3,7 @@
 	import FeedbackSign from '$lib/feedback/FeedbackSign.svelte';
 	import RecapCard from '$lib/feedback/recap/RecapCard.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
+	import PlayerLayout from '$lib/question-types/common/player/PlayerLayout.svelte';
 
 	// Laid out as the results are, so that only the sign changes when they come.
 	let {

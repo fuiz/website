@@ -1,0 +1,10 @@
+<script lang="ts">
+	import type { OwnAnswerProps } from '$lib/question-types/common/player/types';
+	import Words from '$lib/question-types/common/player/Words.svelte';
+
+	let { slide }: OwnAnswerProps<'TypeAnswer'> = $props();
+
+	let { given } = $derived(slide.phase === 'Open' ? slide.task : slide.outcome);
+</script>
+
+<Words text={given ?? ''} />

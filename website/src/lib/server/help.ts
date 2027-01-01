@@ -6,7 +6,7 @@ import { limits } from '$lib/limits';
 import { formatNumber } from '$lib/numbers';
 import * as m from '$lib/paraglide/messages.js';
 import { getLocale, type Locale, localizeHref } from '$lib/paraglide/runtime';
-import { slideTemplates } from '../../routes/[[locale]]/create/slideTemplates';
+import { slideTemplates } from '$lib/question-types/templates';
 
 const files = import.meta.glob<string>('$lib/help/articles/*/*.md', {
 	query: '?raw',

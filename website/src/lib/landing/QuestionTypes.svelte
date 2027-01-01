@@ -1,10 +1,10 @@
 <script lang="ts">
 	import planet from '$lib/assets/example_planet.svg';
-	import PinBoard from '$lib/game/PinBoard.svelte';
 	import SliderTrack from '$lib/game/SliderTrack.svelte';
 	import TextAnswerButton from '$lib/game/TextAnswerButton.svelte';
 	import WordCloud from '$lib/game/WordCloud.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import PinBoard from '$lib/question-types/pin/shared/PinBoard.svelte';
 	import type { PinPoint } from '$lib/types';
 	import { letters } from '$lib/ui/textWidth';
 	import { arrive } from './arrive';

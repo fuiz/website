@@ -4,14 +4,14 @@
 	import { limits } from '$lib/limits';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import ExplanationField from '$lib/question-types/editor/ExplanationField.svelte';
-	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
-	import { acceptedStops, lintSlider } from '$lib/question-types/lint';
-	import { lintIssueMessage } from '$lib/question-types/lintMessages';
+	import ExplanationField from '$lib/question-types/common/editor/ExplanationField.svelte';
+	import SlideEditorLayout from '$lib/question-types/common/editor/SlideEditorLayout.svelte';
+	import { lintIssueMessage } from '$lib/question-types/common/lintMessages';
 	import type { SliderSlide } from '$lib/types';
 	import NumberField from '$lib/ui/NumberField.svelte';
 	import Textarea from '$lib/ui/Textarea.svelte';
 	import Textfield from '$lib/ui/Textfield.svelte';
+	import { acceptedStops, slider } from '../slide';
 
 	let {
 		slide = $bindable()
@@ -39,7 +39,7 @@
 		}
 	}
 
-	let issue = $derived(lintSlider(slide));
+	let issue = $derived(slider.lint(slide));
 	let accepted = $derived(
 		(issue === undefined ? acceptedStops(slide) : undefined)?.map((stop) =>
 			formatSliderValue(stop, slide.range, slide.unit ?? undefined)

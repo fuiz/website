@@ -1,0 +1,65 @@
+<script lang="ts">
+	import { imagesUrl } from '$lib/addresses';
+	import { limits } from '$lib/limits';
+	import * as m from '$lib/paraglide/messages.js';
+	import AnswerStage from '$lib/question-types/common/player/AnswerStage.svelte';
+	import { keepDraft } from '$lib/question-types/common/player/draft';
+	import type { AnswersProps } from '$lib/question-types/common/player/types';
+	import FancyButton from '$lib/ui/FancyButton.svelte';
+	import Textfield from '$lib/ui/Textfield.svelte';
+
+	let { name, score, questionText, media, onanswer }: AnswersProps<'TypeAnswer'> = $props();
+
+	// svelte-ignore state_referenced_locally
+	const draft = keepDraft('TypeAnswer', questionText);
+	const kept = draft.read();
+	let value = $state(typeof kept === 'string' ? kept : '');
+	$effect(() => draft.write(value));
+
+	// A second space between two words is a slip no one sees, and would make the answer wrong.
+	let answer = $derived(value.trim().replace(/\s+/g, ' '));
+</script>
+
+<svelte:head>
+	{#if media && 'Corkboard' in media.Image}
+		<link
+			rel="preload"
+			as="image"
+			href={imagesUrl('/get/' + media.Image.Corkboard.id)}
+		/>
+	{/if}
+</svelte:head>
+
+<AnswerStage
+	{name}
+	{score}
+	{questionText}
+	{media}
+	onsubmit={() => {
+		if (answer !== '') onanswer({ Text: answer });
+	}}
+>
+	<div data-keep="mine">
+	<Textfield
+		id="answer"
+		placeholder={m.answer_text()}
+		centered
+		required={false}
+		disabled={false}
+		maxLength={limits.fuiz.maxAnswerTextLength}
+		literal
+		enterkeyhint="send"
+		bind:value
+	/>
+	</div>
+	<FancyButton type="submit" disabled={answer === ''}>
+		<span class="submit">{m.submit()}</span>
+	</FancyButton>
+</AnswerStage>
+
+<style>
+	.submit {
+		display: block;
+		padding: 0.2em 0.6em;
+	}
+</style>

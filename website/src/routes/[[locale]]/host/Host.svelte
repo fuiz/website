@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { carryOver } from '$lib/animation/carryOver.svelte';
-	import { shownAnswer } from '$lib/answers';
 	import {
 		type AutoAdvanceStatus,
 		type ClosingPodium,
@@ -26,11 +25,6 @@
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { setPresentation } from '$lib/presentation.svelte';
-	import BrainstormIdeas from '$lib/question-types/brainstorm/host/Ideas.svelte';
-	import BrainstormStatistics from '$lib/question-types/brainstorm/host/Statistics.svelte';
-	import BrainstormVoting from '$lib/question-types/brainstorm/host/Voting.svelte';
-	import FreeTextAnswers from '$lib/question-types/free-text/host/Answers.svelte';
-	import FreeTextStatistics from '$lib/question-types/free-text/host/Statistics.svelte';
 	import {
 		type BindableGameInfo,
 		setHostAutoAdvance,
@@ -38,21 +32,9 @@
 		setHostResponses,
 		setHostTeamRosters,
 		type TeamRoster
-	} from '$lib/question-types/host/types';
+	} from '$lib/question-types/common/host/types';
+	import { answersScreen, statisticsScreen } from '$lib/question-types/host';
 	import InfoSlideContent from '$lib/question-types/info-slide/host/Content.svelte';
-	import QuestionAnswers from '$lib/question-types/mcq/host/Answers.svelte';
-	import QuestionStatistics from '$lib/question-types/mcq/host/Statistics.svelte';
-	import OrderAnswers from '$lib/question-types/order/host/Answers.svelte';
-	import OrderStatistics from '$lib/question-types/order/host/Statistics.svelte';
-	import PinAnswers from '$lib/question-types/pin/host/Answers.svelte';
-	import PinStatistics from '$lib/question-types/pin/host/Statistics.svelte';
-	import PollAnswers from '$lib/question-types/poll/host/Answers.svelte';
-	import PollStatistics from '$lib/question-types/poll/host/Statistics.svelte';
-	import ScaleAnswers from '$lib/question-types/scale/host/Answers.svelte';
-	import ScaleStatistics from '$lib/question-types/scale/host/Statistics.svelte';
-	import SliderAnswers from '$lib/question-types/slider/host/Answers.svelte';
-	import SliderStatistics from '$lib/question-types/slider/host/Statistics.svelte';
-	import TypeAnswerStatistics from '$lib/question-types/type-answer/host/Statistics.svelte';
 	import { remembered } from '$lib/remembered';
 	import { toSorted } from '$lib/util';
 	import { type AnswersSoFar, answersSoFar, gameResults } from './answersSoFar';
@@ -602,260 +584,30 @@
 				questionText={slide.question}
 			/>
 		{:else if slide.phase === 'Open'}
-			{const {
-				task,
-				answered_count: answeredCount,
-				asked: { question: questionText, media }
-			} = $derived(slide)}
-			{#if task.kind === 'MultipleChoice'}
-				<QuestionAnswers
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					answers={task.choices.map((choice, i) => (choice ? shownAnswer(choice, i) : undefined))}
-					timeLeft={timer}
-					timeStarted={initialTimer}
-					{answeredCount}
-					{media}
-				/>
-			{:else if task.kind === 'TypeAnswer'}
-				<FreeTextAnswers
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					mode="OpenEnded"
-					maxEntries={1}
-					timeLeft={timer}
-					timeStarted={initialTimer}
-					{answeredCount}
-					{media}
-				/>
-			{:else if task.kind === 'Order'}
-				<OrderAnswers
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					answers={task.items}
-					axis_labels={{ from: task.axis_labels.from ?? '', to: task.axis_labels.to ?? '' }}
-					timeLeft={timer}
-					timeStarted={initialTimer}
-					{answeredCount}
-					{media}
-				/>
-			{:else if task.kind === 'Slider'}
-				<SliderAnswers
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					range={task.range}
-					unit={task.unit}
-					timeLeft={timer}
-					timeStarted={initialTimer}
-					{answeredCount}
-					{media}
-				/>
-			{:else if task.kind === 'Scale'}
-				<ScaleAnswers
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					points={task.points}
-					labels={task.labels}
-					style={task.style}
-					timeLeft={timer}
-					timeStarted={initialTimer}
-					{answeredCount}
-					{media}
-				/>
-			{:else if task.kind === 'Poll'}
-				<PollAnswers
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					answers={task.choices.map(shownAnswer)}
-					timeLeft={timer}
-					timeStarted={initialTimer}
-					{answeredCount}
-					{media}
-				/>
-			{:else if task.kind === 'Pin'}
-				<PinAnswers
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					timeLeft={timer}
-					timeStarted={initialTimer}
-					{answeredCount}
-					{media}
-				/>
-			{:else if task.kind === 'FreeText'}
-				<FreeTextAnswers
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					mode={task.mode}
-					maxEntries={task.max_entries}
-					timeLeft={timer}
-					timeStarted={initialTimer}
-					{answeredCount}
-					{media}
-				/>
-			{:else if task.kind === 'Ideas'}
-				<BrainstormIdeas
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					ideas={task.ideas}
-					timeLeft={timer}
-					timeStarted={initialTimer}
-					{answeredCount}
-					{media}
-				/>
-			{:else}
-				<BrainstormVoting
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					ideas={task.ideas}
-					maxVotes={task.max_votes}
-					timeLeft={timer}
-					timeStarted={initialTimer}
-					{answeredCount}
-				/>
-			{/if}
+			{const Answers = $derived(answersScreen(slide.task))}
+			<Answers
+				{onnext}
+				{onlock}
+				bind:bindableGameInfo
+				{gameInfo}
+				questionText={slide.asked.question}
+				media={slide.asked.media}
+				task={slide.task}
+				timeLeft={timer}
+				timeStarted={initialTimer}
+				answeredCount={slide.answered_count}
+			/>
 		{:else if slide.phase === 'Results'}
-			{const { outcome, asked: { question: questionText, media } } = $derived(slide)}
-			{#if outcome.kind === 'MultipleChoice'}
-				<QuestionStatistics
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					answers={outcome.choices.map(({ content, correct, count }, i) => ({
-						...shownAnswer(content, i),
-						correct,
-						count
-					}))}
-					answeredCount={outcome.answer_mode === 'MultipleAnswers' ? outcome.answered_count : null}
-					{media}
-				/>
-			{:else if outcome.kind === 'TypeAnswer'}
-				<TypeAnswerStatistics
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					caseSensitive={outcome.case_sensitive}
-					answers={outcome.answers}
-					results={outcome.results}
-					{media}
-				/>
-			{:else if outcome.kind === 'Order'}
-				<OrderStatistics
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					answers={outcome.items}
-					shown={outcome.shown}
-					results={outcome.results}
-					axis_labels={{ from: outcome.axis_labels.from ?? '', to: outcome.axis_labels.to ?? '' }}
-					{media}
-				/>
-			{:else if outcome.kind === 'Slider'}
-				<SliderStatistics
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					range={outcome.range}
-					unit={outcome.unit}
-					correct={outcome.correct}
-					tolerance={outcome.tolerance}
-					results={outcome.results}
-					{media}
-				/>
-			{:else if outcome.kind === 'Scale'}
-				<ScaleStatistics
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					points={outcome.points}
-					labels={outcome.labels}
-					style={outcome.style}
-					results={outcome.results}
-					{media}
-				/>
-			{:else if outcome.kind === 'Poll'}
-				<PollStatistics
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					answers={outcome.choices.map(shownAnswer)}
-					results={outcome.results}
-					{media}
-				/>
-			{:else if outcome.kind === 'Pin'}
-				<PinStatistics
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					correctShape={outcome.correct_area}
-					results={outcome.results ?? { pins: [], correct_count: null, total_count: 0 }}
-					{media}
-				/>
-			{:else if outcome.kind === 'FreeText'}
-				<FreeTextStatistics
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					mode={outcome.mode}
-					results={outcome.results ?? { entries: [], total_entries: 0, total_count: 0 }}
-					{media}
-				/>
-			{:else}
-				<BrainstormStatistics
-					{onnext}
-					{onlock}
-					bind:bindableGameInfo
-					{gameInfo}
-					{questionText}
-					results={outcome.results}
-					{media}
-				/>
-			{/if}
+			{const Statistics = $derived(statisticsScreen(slide.outcome))}
+			<Statistics
+				{onnext}
+				{onlock}
+				bind:bindableGameInfo
+				{gameInfo}
+				questionText={slide.asked.question}
+				media={slide.asked.media}
+				outcome={slide.outcome}
+			/>
 		{:else}
 			<InfoSlideContent
 				{onnext}

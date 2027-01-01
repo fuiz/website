@@ -1,8 +1,8 @@
 <script lang="ts">
-	import ThumbnailLayout from '$lib/question-types/editor/ThumbnailLayout.svelte';
-	import { lintScale } from '$lib/question-types/lint';
-	import { lintIssueMessage } from '$lib/question-types/lintMessages';
+	import ThumbnailLayout from '$lib/question-types/common/editor/ThumbnailLayout.svelte';
+	import { lintIssueMessage } from '$lib/question-types/common/lintMessages';
 	import type { ScaleSlide } from '$lib/types';
+	import { scale } from '../slide';
 
 	let {
 		slide
@@ -10,7 +10,7 @@
 		slide: ScaleSlide;
 	} = $props();
 
-	let warning = $derived(lintIssueMessage(lintScale(slide)));
+	let warning = $derived(lintIssueMessage(scale.lint(slide)));
 
 	let points = $derived(
 		slide.max >= slide.min

@@ -3,23 +3,12 @@
 	import EmptyState from '$lib/feedback/EmptyState.svelte';
 	import { type PictureLoad, setPictureSlot } from '$lib/media/pictureLoad';
 	import * as m from '$lib/paraglide/messages.js';
-	import BrainstormSlideEditor from '$lib/question-types/brainstorm/editor/SlideEditor.svelte';
-	import FreeTextSlideEditor from '$lib/question-types/free-text/editor/SlideEditor.svelte';
-	import InfoSlideEditor from '$lib/question-types/info-slide/editor/SlideEditor.svelte';
-	import McqSlideEditor from '$lib/question-types/mcq/editor/SlideEditor.svelte';
-	import OrderSlideEditor from '$lib/question-types/order/editor/SlideEditor.svelte';
-	import PinSlideEditor from '$lib/question-types/pin/editor/SlideEditor.svelte';
-	import PollSlideEditor from '$lib/question-types/poll/editor/SlideEditor.svelte';
-	import ScaleSlideEditor from '$lib/question-types/scale/editor/SlideEditor.svelte';
-	import SliderSlideEditor from '$lib/question-types/slider/editor/SlideEditor.svelte';
-	import TypeAnswerSlideEditor from '$lib/question-types/type-answer/editor/SlideEditor.svelte';
-	import type { Media, Slide } from '$lib/types';
+	import { editorOf } from '$lib/question-types/editor';
+	import { getQuestionType, type Media, type Slide } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import Add from '~icons/ui/add';
 	import QuestionCards from '~icons/ui/question-cards';
-
-	import { slideVariant } from './convert';
 
 	let {
 		slide: selected,
@@ -44,9 +33,9 @@
 	 * open already and this is about to go. Undoing puts another state of it in its place.
 	 */
 	let last = untrack(() => selected);
-	const [first, variant] = [last, last && slideVariant(last)];
+	const [first, variant] = [last, last && getQuestionType(last)];
 	const slide = $derived.by(() => {
-		if (selected && first && selected.id === first.id && slideVariant(selected) === variant) {
+		if (selected && first && selected.id === first.id && getQuestionType(selected) === variant) {
 			last = selected;
 		}
 		return last;
@@ -89,26 +78,9 @@
 			{/snippet}
 		</EmptyState>
 	</div>
-{:else if 'MultipleChoice' in slide}
-	<McqSlideEditor bind:slide={slide.MultipleChoice} />
-{:else if 'Order' in slide}
-	<OrderSlideEditor bind:slide={slide.Order} />
-{:else if 'Slider' in slide}
-	<SliderSlideEditor bind:slide={slide.Slider} />
-{:else if 'Scale' in slide}
-	<ScaleSlideEditor bind:slide={slide.Scale} />
-{:else if 'Poll' in slide}
-	<PollSlideEditor bind:slide={slide.Poll} />
-{:else if 'Pin' in slide}
-	<PinSlideEditor bind:slide={slide.Pin} />
-{:else if 'FreeText' in slide}
-	<FreeTextSlideEditor bind:slide={slide.FreeText} />
-{:else if 'Brainstorm' in slide}
-	<BrainstormSlideEditor bind:slide={slide.Brainstorm} />
-{:else if 'InfoSlide' in slide}
-	<InfoSlideEditor bind:slide={slide.InfoSlide} />
 {:else}
-	<TypeAnswerSlideEditor bind:slide={slide.TypeAnswer} />
+	{const { SlideEditor } = $derived(editorOf(slide))}
+	<SlideEditor bind:slide={(slide as Record<string, any>)[getQuestionType(slide)]} />
 {/if}
 
 <style>

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { formatSliderValue } from '$lib/game/sliderFormat';
-	import ThumbnailLayout from '$lib/question-types/editor/ThumbnailLayout.svelte';
-	import { lintSlider } from '$lib/question-types/lint';
-	import { lintIssueMessage } from '$lib/question-types/lintMessages';
+	import ThumbnailLayout from '$lib/question-types/common/editor/ThumbnailLayout.svelte';
+	import { lintIssueMessage } from '$lib/question-types/common/lintMessages';
 	import type { SliderSlide } from '$lib/types';
+	import { slider } from '../slide';
 
 	let {
 		slide
@@ -11,7 +11,7 @@
 		slide: SliderSlide;
 	} = $props();
 
-	let warning = $derived(lintIssueMessage(lintSlider(slide)));
+	let warning = $derived(lintIssueMessage(slider.lint(slide)));
 
 	let span = $derived(Math.max(slide.range.max - slide.range.min, Number.EPSILON));
 	let correctOffset = $derived(

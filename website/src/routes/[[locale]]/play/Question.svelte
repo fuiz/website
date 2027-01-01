@@ -2,7 +2,7 @@
 	import { imagesUrl } from '$lib/addresses';
 	import TextBar from '$lib/game/TextBar.svelte';
 	import ZoomableImage from '$lib/media/ZoomableImage.svelte';
-	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
+	import PlayerLayout from '$lib/question-types/common/player/PlayerLayout.svelte';
 	import type { Media } from '$lib/types';
 
 	let {

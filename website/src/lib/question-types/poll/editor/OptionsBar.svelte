@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
-	import OptionsBarLayout from '$lib/question-types/editor/OptionsBarLayout.svelte';
-	import { timeMap } from '$lib/question-types/editor/optionMaps';
+	import OptionsBarLayout from '$lib/question-types/common/editor/OptionsBarLayout.svelte';
+	import { timeMap } from '$lib/question-types/common/editor/optionMaps';
 	import type { PollSlide } from '$lib/types';
 	import OptionsField from '$lib/ui/OptionsField.svelte';
 	import TimerOutline from '~icons/ui/stopwatch';

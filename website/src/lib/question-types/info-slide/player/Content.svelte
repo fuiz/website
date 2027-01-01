@@ -2,7 +2,7 @@
 	import FeedbackSign from '$lib/feedback/FeedbackSign.svelte';
 	import ZoomableImage from '$lib/media/ZoomableImage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
+	import PlayerLayout from '$lib/question-types/common/player/PlayerLayout.svelte';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import type { Media } from '$lib/types';
 

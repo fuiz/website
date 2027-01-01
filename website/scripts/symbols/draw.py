@@ -20,7 +20,7 @@ from shapely.ops import unary_union as union
 from svgelements import Path as SvgPath
 
 ICONS = Path(__file__).parents[2] / "src/lib/assets/icons"
-ART = Path(__file__).parents[2] / "src/lib/question-types/announcement/slideArt.json"
+ART = Path(__file__).parents[2] / "src/lib/question-types/common/announcement/slideArt.json"
 
 CUT = 1.5  # every gap and every mark
 BIG, SMALL = 1.5, 0.75  # corner radii: parts 8 or more both ways, and the rest

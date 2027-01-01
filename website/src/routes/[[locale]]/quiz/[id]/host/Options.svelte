@@ -18,7 +18,7 @@
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime.js';
-	import { lintProblemMessages, onlyProblemSlide } from '$lib/question-types/lintMessages';
+	import { lintProblemMessages, onlyProblemSlide } from '$lib/question-types/common/lintMessages';
 	import type { CreationId, ExportedFuiz } from '$lib/storage';
 	import SymbolSetSelect from '$lib/symbols/SymbolSetSelect.svelte';
 	import {

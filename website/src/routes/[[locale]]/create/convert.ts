@@ -1,73 +1,16 @@
-import { answerText, isBlank } from '$lib/answers';
-import { isTrueFalse } from '$lib/question-types/trueFalse';
-import type { Slide, TextOrMedia } from '$lib/types';
-import { newId } from '$lib/typing';
+import type { Answer } from '$lib/question-types/common/slideType';
+import type { Body } from '$lib/question-types/common/types';
+import { answersOf, giveAnswers, isScored } from '$lib/question-types/slides';
+import { getQuestionType, type QuestionType, type Slide } from '$lib/types';
 
-/** The key of the template a slide could have been made from */
-export function slideKind(slide: Slide, trueFalse: readonly (readonly [string, string])[]): string {
-	if ('MultipleChoice' in slide) {
-		const texts = slide.MultipleChoice.answers.map(({ content }) => content.Text ?? '');
-		return isTrueFalse(texts, trueFalse) ? 'true-false' : 'quiz';
-	}
-	if ('TypeAnswer' in slide) return 'type-answer';
-	if ('Slider' in slide) return 'slider';
-	if ('Pin' in slide) return slide.Pin.correct_area ? 'pin-answer' : 'drop-pin';
-	if ('Order' in slide) return 'puzzle';
-	if ('Poll' in slide) return 'poll';
-	if ('Scale' in slide) return slide.Scale.style === 'Nps' ? 'nps' : 'scale';
-	if ('FreeText' in slide) {
-		return slide.FreeText.mode === 'OpenEnded' ? 'open-ended' : 'word-cloud';
-	}
-	return 'Brainstorm' in slide ? 'brainstorm' : 'info-slide';
-}
-
-type Answer = { text: string; correct: boolean; content?: TextOrMedia };
-
-/** The answers written so far, and whether each is a right one */
-function answersOf(slide: Slide): Answer[] {
-	let answers: Answer[] = [];
-	if ('MultipleChoice' in slide) {
-		answers = slide.MultipleChoice.answers.map(({ content, correct }) => ({
-			text: answerText(content),
-			correct,
-			content
-		}));
-	} else if ('TypeAnswer' in slide) {
-		answers = slide.TypeAnswer.answers.map(({ text }) => ({ text, correct: true }));
-	} else if ('Order' in slide) {
-		answers = slide.Order.answers.map(({ text }) => ({ text, correct: false }));
-	} else if ('Poll' in slide) {
-		answers = slide.Poll.answers.map(({ content }) => ({
-			text: answerText(content),
-			correct: false,
-			content
-		}));
-	}
-	return answers.filter(({ text, content }) => text.trim() || content?.Media);
-}
+type SlideBody = { [T in QuestionType]: Body<T> }[QuestionType];
 
 /** What is asked, whichever type of question asks it */
-export function slideBody(slide: Slide) {
-	if ('MultipleChoice' in slide) return slide.MultipleChoice;
-	if ('TypeAnswer' in slide) return slide.TypeAnswer;
-	if ('Order' in slide) return slide.Order;
-	if ('Slider' in slide) return slide.Slider;
-	if ('Poll' in slide) return slide.Poll;
-	if ('Scale' in slide) return slide.Scale;
-	if ('Pin' in slide) return slide.Pin;
-	if ('FreeText' in slide) return slide.FreeText;
-	if ('Brainstorm' in slide) return slide.Brainstorm;
-	return slide.InfoSlide;
-}
+export const slideBody = (slide: Slide): SlideBody =>
+	(slide as unknown as Record<QuestionType, SlideBody>)[getQuestionType(slide)];
 
 /** Whether it is the stand-in for a question being dragged, in the list the drag library makes */
 export const isDragged = (slide: Slide) => String(slide.id).startsWith('id:');
-
-/** The name of its type in a stored quiz */
-export function slideVariant(slide: Slide): string | undefined {
-	const body = slideBody(slide);
-	return Object.entries(slide).find(([, value]) => value === body)?.[0];
-}
 
 /** Gives a question the text, picture, times and points of another, where it has a place for them. */
 function carryOver(slide: Slide, target: Slide): void {
@@ -141,51 +84,10 @@ export function convertSlide(slide: Slide, fresh: Slide, max: number): Slide {
 	carryOver(slide, fresh);
 
 	const answers = answersOf(slide);
-	if (answers.length === 0) return fresh;
-	// There is nothing to choose from, or to put in order, with only one
-	const blank: Answer = { text: '', correct: false };
-	const choices = [
-		...answers.slice(0, max),
-		...Array<Answer>(Math.max(0, 2 - answers.length)).fill(blank)
-	];
-	if ('MultipleChoice' in fresh) {
-		// True or false brings its own answers
-		if (fresh.MultipleChoice.answers.some(({ content }) => !isBlank(content))) return fresh;
-		fresh.MultipleChoice.answers = choices.map(({ text, correct, content = { Text: text } }) => ({
-			content,
-			correct,
-			id: newId()
-		}));
-		// Only true or false gets here from the same type: room for the choices it lacked
-		if ('MultipleChoice' in slide && choices.length < max) {
-			fresh.MultipleChoice.answers.push({ content: { Text: '' }, correct: false, id: newId() });
-		}
-	} else if ('Poll' in fresh) {
-		fresh.Poll.answers = choices.map(({ text, content = { Text: text } }) => ({
-			content,
-			id: newId()
-		}));
-	} else if ('Order' in fresh) {
-		fresh.Order.answers = choices.map(({ text }) => ({ text, id: newId() }));
-	} else if ('TypeAnswer' in fresh) {
-		const right = answers.filter(({ correct }) => correct);
-		// Every answer listed there is accepted
-		fresh.TypeAnswer.answers = (right.length ? right : answers)
-			.slice(0, max)
-			.map(({ text }) => ({ text, id: newId() }));
+	if (answers.length > 0) {
+		giveAnswers(fresh, answers, max, getQuestionType(slide) === getQuestionType(fresh));
 	}
 	return fresh;
-}
-
-/** Whether there is a right answer, and so points to give */
-export function isScored(slide: Slide): boolean {
-	return (
-		'MultipleChoice' in slide ||
-		'TypeAnswer' in slide ||
-		'Order' in slide ||
-		'Slider' in slide ||
-		('Pin' in slide && !!slide.Pin.correct_area)
-	);
 }
 
 /** Whether a slide has the times most questions have, so the others can follow it */

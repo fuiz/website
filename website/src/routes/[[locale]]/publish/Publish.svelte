@@ -10,7 +10,7 @@
 	import Crumbs from '$lib/navigation/Crumbs.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime.js';
-	import { lintProblemMessages, onlyProblemSlide } from '$lib/question-types/lintMessages';
+	import { lintProblemMessages, onlyProblemSlide } from '$lib/question-types/common/lintMessages';
 	import { questionTexts } from '$lib/questionTexts';
 	import { type ExportedFuiz, getCreation, loadDatabase, updateCreation } from '$lib/storage';
 	import { isUntitled, librarySource, notePublished } from '$lib/toPublish';

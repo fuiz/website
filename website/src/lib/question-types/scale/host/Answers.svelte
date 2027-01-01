@@ -1,49 +1,17 @@
 <script lang="ts">
 	import ScalePicker from '$lib/game/ScalePicker.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import AnswersLayout from '$lib/question-types/host/AnswersLayout.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
-	import type { Media, ScaleLabels, ScaleStyle } from '$lib/types';
+	import AnswersLayout from '$lib/question-types/common/host/AnswersLayout.svelte';
+	import type { AnswersProps } from '$lib/question-types/common/host/types';
 
-	let {
-		bindableGameInfo = $bindable(),
-		gameInfo,
-		questionText,
-		points,
-		labels,
-		style,
-		timeLeft,
-		timeStarted,
-		answeredCount,
-		media,
-		onlock,
-		onnext
-	}: {
-		bindableGameInfo: BindableGameInfo;
-		gameInfo: SharedGameInfo;
-		questionText: string;
-		points: number[];
-		labels: ScaleLabels;
-		style: ScaleStyle;
-		timeLeft: number | null;
-		timeStarted: number | null;
-		answeredCount: number;
-		media: Media | null | undefined;
-		onlock?: (locked: boolean) => void;
-		onnext?: () => void;
-	} = $props();
+	let { bindableGameInfo = $bindable(), task, ...shared }: AnswersProps<'Scale'> = $props();
+
+	let { points, labels, style } = $derived(task);
 </script>
 
 <AnswersLayout
 	bind:bindableGameInfo
-	{gameInfo}
-	{questionText}
-	{timeLeft}
-	{timeStarted}
-	{answeredCount}
-	{media}
-	{onlock}
-	{onnext}
+	{...shared}
 >
 	<div class="area" data-appear="2">
 		<div class="hint">{style === 'Nps' ? m.nps_host_hint() : m.scale_host_hint()}</div>

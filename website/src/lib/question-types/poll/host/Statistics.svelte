@@ -1,34 +1,17 @@
 <script lang="ts">
-	import type { ShownAnswer } from '$lib/answers';
+	import { shownAnswer } from '$lib/answers';
 	import ResultBars from '$lib/game/ResultBars.svelte';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
-	import type { Media, PollResults } from '$lib/types';
+	import StatisticsLayout from '$lib/question-types/common/host/StatisticsLayout.svelte';
+	import type { StatisticsProps } from '$lib/question-types/common/host/types';
 
-	let {
-		bindableGameInfo = $bindable(),
-		gameInfo,
-		questionText,
-		answers,
-		results,
-		media,
-		onnext,
-		onlock
-	}: {
-		bindableGameInfo: BindableGameInfo;
-		gameInfo: SharedGameInfo;
-		questionText: string;
-		answers: ShownAnswer[];
-		results: PollResults;
-		media: Media | null | undefined;
-		onnext?: () => void;
-		onlock?: (locked: boolean) => void;
-	} = $props();
+	let { bindableGameInfo = $bindable(), outcome, ...shared }: StatisticsProps<'Poll'> = $props();
+
+	let { choices, results } = $derived(outcome);
 
 	let bars = $derived(
-		answers.map((answer, index) => ({
+		choices.map(shownAnswer).map((answer, index) => ({
 			label: answer.text,
 			media: answer.media,
 			count: results.counts[index] ?? 0
@@ -38,11 +21,7 @@
 
 <StatisticsLayout
 	bind:bindableGameInfo
-	{gameInfo}
-	{questionText}
-	{media}
-	{onnext}
-	{onlock}
+	{...shared}
 	responses={{ count: results.total_count }}
 	tooLong={0.7}
 	smallest={1.15}

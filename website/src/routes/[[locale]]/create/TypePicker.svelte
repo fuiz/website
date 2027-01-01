@@ -2,10 +2,11 @@
 	import { tick } from 'svelte';
 	import Modal from '$lib/feedback/Modal.svelte';
 	import * as m from '$lib/paraglide/messages.js';
+	import type { SlideTemplate } from '$lib/question-types/common/slideTemplate';
+	import { slideGroups, slideTemplates } from '$lib/question-types/templates';
 	import IconButton from '$lib/ui/IconButton.svelte';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';
 	import Close from '~icons/ui/close';
-	import { type SlideTemplate, slideGroups, slideTemplates } from './slideTemplates';
 
 	let modal = $state<Modal>();
 	let types = $state<HTMLElement>();

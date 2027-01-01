@@ -8,10 +8,10 @@
 	import { formatNumber } from '$lib/numbers';
 	import { medalColors } from '$lib/palette';
 	import * as m from '$lib/paraglide/messages.js';
-	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
+	import PlayerLayout from '$lib/question-types/common/player/PlayerLayout.svelte';
 	import Card from '$lib/ui/Card.svelte';
 	import WorkspacePremiumOutline from '~icons/ui/medal';
-	import { getPlayerGame } from '$lib/question-types/player/game';
+	import { getPlayerGame } from '$lib/question-types/common/player/game';
 
 	let {
 		name,

@@ -4,12 +4,12 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLook } from '$lib/presentation.svelte';
-	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
-	import { draftOrder, keepDraft } from '$lib/question-types/player/draft';
+	import AnswerStage from '$lib/question-types/common/player/AnswerStage.svelte';
+	import { draftOrder, keepDraft } from '$lib/question-types/common/player/draft';
+	import type { AnswersProps } from '$lib/question-types/common/player/types';
 	import { symbolFor } from '$lib/symbols';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import { plainText } from '$lib/text/markup';
-	import type { Media } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import { longestWord } from '$lib/ui/FitText.svelte';
 	import IconButton from '$lib/ui/IconButton.svelte';
@@ -19,25 +19,10 @@
 
 	type Item = { answer: string; id: number };
 
-	let {
-		questionText,
-		name,
-		score,
-		media,
-		axisLabels,
-		showAnswers,
-		answers,
-		onanswer
-	}: {
-		questionText: string;
-		name: string;
-		score: number;
-		media: Media | null | undefined;
-		axisLabels: { from?: string | null; to?: string | null };
-		showAnswers: boolean;
-		answers: string[];
-		onanswer: (answer: string[]) => void;
-	} = $props();
+	let { name, score, questionText, media, showAnswers, task, onanswer }: AnswersProps<'Order'> =
+		$props();
+
+	let { items: answers, axis_labels } = $derived(task);
 
 	const look = getLook();
 
@@ -200,11 +185,11 @@
 	{score}
 	{questionText}
 	media={showAnswers ? media : undefined}
-	onsubmit={() => onanswer(items.map(({ answer }) => answer))}
+	onsubmit={() => onanswer({ Texts: items.map(({ answer }) => answer) })}
 >
 	<div class="content">
-		{#if axisLabels.from?.length}
-			<div class="axis-label" dir="auto" data-spoken>{axisLabels.from}</div>
+		{#if axis_labels.from?.length}
+			<div class="axis-label" dir="auto" data-spoken>{axis_labels.from}</div>
 		{/if}
 		<div class="row">
 			<div class="arrow">
@@ -253,8 +238,8 @@
 				{/each}
 			</ol>
 		</div>
-		{#if axisLabels.to?.length}
-			<div class="axis-label" dir="auto" data-spoken>{axisLabels.to}</div>
+		{#if axis_labels.to?.length}
+			<div class="axis-label" dir="auto" data-spoken>{axis_labels.to}</div>
 		{/if}
 		<div class="sr-only" role="status">{said}</div>
 	</div>

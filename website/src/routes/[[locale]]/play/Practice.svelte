@@ -12,12 +12,11 @@
 	import { openedFrom } from '$lib/listPlace';
 	import Crumbs from '$lib/navigation/Crumbs.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { setPractice } from '$lib/question-types/player/practice';
+	import { setPractice } from '$lib/question-types/common/player/practice';
 	import type { IdlessFuizConfig } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import { recapFrom } from './fromClient';
-	import SlideScreens from './SlideScreens.svelte';
 	import { loadScreens, type Screens } from './screens';
 
 	/**
@@ -153,11 +152,11 @@
 		{:else if !view || !screens}
 			<Loading />
 		{:else if view.slide}
+			{const { SlideScreens } = $derived(screens)}
 			{#key `${round}:${view.at}`}
 				<SlideScreens
 					slide={view.slide}
 					score={0}
-					{screens}
 					name={title}
 					showAnswers
 					onanswer={give}

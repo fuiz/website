@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import type { Slide } from '../src/lib/types';
+import { slideKind } from '../src/lib/question-types/slides';
+import { getQuestionType, type Slide } from '../src/lib/types';
 import {
 	applyToAll,
 	changeSlide,
 	convertSlide,
 	type Forms,
 	followsAll,
-	isDragged,
-	slideKind,
-	slideVariant
+	isDragged
 } from '../src/routes/[[locale]]/create/convert';
 
 const base = { title: 'Q', introduce_question: 3000, time_limit: 20000, points_awarded: 500 };
@@ -34,16 +33,12 @@ const emptyQuiz = (): Slide => ({
 	id: 1
 });
 const info = (): Slide => ({ InfoSlide: { title: 'I', duration: null }, id: 1 });
-const tf = [
-	['True', 'False'],
-	['Wahr', 'Falsch']
-] as const;
 
-describe('slideVariant', () => {
+describe('the type of a question', () => {
 	it('names the type, also of a stand-in for a dragged question', () => {
-		expect(slideVariant(quiz())).toBe('MultipleChoice');
+		expect(getQuestionType(quiz())).toBe('MultipleChoice');
 		const standIn = { ...info(), isDndShadowItem: true } as unknown as Slide;
-		expect(slideVariant(standIn)).toBe('InfoSlide');
+		expect(getQuestionType(standIn)).toBe('InfoSlide');
 	});
 	it('tells such a stand-in by its id', () => {
 		expect(isDragged(quiz())).toBe(false);
@@ -80,7 +75,7 @@ describe('convertSlide', () => {
 			MultipleChoice: { ...fresh, answers: [text('True', true, 0), text('False', false, 1)] },
 			id: 1
 		};
-		expect(slideKind(convertSlide(quiz(), target, 8), tf)).toBe('true-false');
+		expect(slideKind(convertSlide(quiz(), target, 8))).toBe('true-false');
 	});
 });
 
@@ -90,9 +85,9 @@ describe('slideKind', () => {
 			MultipleChoice: { ...fresh, answers: [text(a, true, 0), text(b, false, 1)] },
 			id: 1
 		});
-		expect(slideKind(pair('Falsch', 'Wahr'), tf)).toBe('true-false');
-		expect(slideKind(pair('TRUE', 'FALSE'), tf)).toBe('true-false');
-		expect(slideKind(pair('True', 'Falsch'), tf)).toBe('quiz');
+		expect(slideKind(pair('Falsch', 'Wahr'))).toBe('true-false');
+		expect(slideKind(pair('TRUE', 'FALSE'))).toBe('true-false');
+		expect(slideKind(pair('True', 'Falsch'))).toBe('quiz');
 	});
 });
 

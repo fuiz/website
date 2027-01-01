@@ -1,4 +1,5 @@
 import type { Component } from 'svelte';
+import { slideTemplates } from '$lib/question-types/templates';
 import Bold from '~icons/ui/bold';
 import Bubbles from '~icons/ui/bubbles';
 import Code from '~icons/ui/code';
@@ -19,7 +20,6 @@ import Endless from '~icons/ui/stopwatch-endless';
 import AutoPlay from '~icons/ui/stopwatch-play';
 import Tiles from '~icons/ui/trading-tiles';
 import Unlocked from '~icons/ui/unlocked';
-import { slideTemplates } from '../../routes/[[locale]]/create/slideTemplates';
 
 /** Of the buttons and settings in the articles, by the ids they have there: the ones on the screen */
 export const icons: Record<string, Component | undefined> = {

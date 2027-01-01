@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { paletteClass } from '$lib/palette';
-	import ThumbnailLayout from '$lib/question-types/editor/ThumbnailLayout.svelte';
-	import { lintBrainstorm } from '$lib/question-types/lint';
-	import { lintIssueMessage } from '$lib/question-types/lintMessages';
+	import ThumbnailLayout from '$lib/question-types/common/editor/ThumbnailLayout.svelte';
+	import { lintIssueMessage } from '$lib/question-types/common/lintMessages';
 	import type { BrainstormSlide } from '$lib/types';
+	import { brainstorm } from '../slide';
 
 	let {
 		slide
@@ -11,7 +11,7 @@
 		slide: BrainstormSlide;
 	} = $props();
 
-	let warning = $derived(lintIssueMessage(lintBrainstorm(slide)));
+	let warning = $derived(lintIssueMessage(brainstorm.lint(slide)));
 </script>
 
 <ThumbnailLayout title={slide.title} media={slide.media} {warning}>

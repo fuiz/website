@@ -6,7 +6,7 @@ import { canonicalize } from '../src/lib/canonicalize';
 import { createZip, type ImportProblems, loadFuizzes } from '../src/lib/clientOnly';
 import { replyParts } from '../src/lib/feedback/recap/replyParts';
 import { readFuiz } from '../src/lib/fuizFile';
-import { lintProblems } from '../src/lib/question-types/lint';
+import { lintProblems } from '../src/lib/question-types/slides';
 import {
 	allMedia,
 	type IdlessFullFuizConfig,

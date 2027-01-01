@@ -15,7 +15,8 @@
 	import Crumbs from '$lib/navigation/Crumbs.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
-	import { lintProblemMessages } from '$lib/question-types/lintMessages';
+	import { lintProblemMessages } from '$lib/question-types/common/lintMessages';
+	import { canPractice } from '$lib/question-types/slides';
 	import { formatAccuracy, headcount, outcomeTotals, overallAccuracy } from '$lib/reports';
 	import { deleteCreation, loadLocalOnly } from '$lib/storage';
 	import type { IdlessFullFuizConfig } from '$lib/types';
@@ -38,7 +39,6 @@
 	import Slideshow from '~icons/ui/screen-play';
 	import Share from '~icons/ui/share';
 	import { galleryCache } from '../../create/galleryCache';
-	import { canPractice } from '../../play/practice';
 
 	let { data } = $props();
 

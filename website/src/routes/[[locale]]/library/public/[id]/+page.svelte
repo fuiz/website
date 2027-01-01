@@ -18,7 +18,8 @@
 	import Crumbs from '$lib/navigation/Crumbs.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '$lib/paraglide/runtime';
-	import AnswersPreview from '$lib/question-types/preview/AnswersPreview.svelte';
+	import AnswersPreview from '$lib/question-types/common/AnswersPreview.svelte';
+	import { canPractice, isScored } from '$lib/question-types/slides';
 	import { subjectLabel } from '$lib/subjectStyle';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import {
@@ -41,7 +42,6 @@
 	import PersonIcon from '~icons/ui/person';
 	import QuizIcon from '~icons/ui/question-cards';
 	import AutoAwesome from '~icons/ui/sparkles';
-	import { canPractice } from '../../../play/practice';
 	import { lastSearch } from '../../lastSearch';
 	import type { FuizDetails } from './readDetails';
 
@@ -96,14 +96,8 @@
 			: data.details
 	);
 
-	/** Opinion questions and slides of text have no answers to show */
-	const hasAnswer = (slide: IdlessFuizConfig['slides'][number]) =>
-		'MultipleChoice' in slide ||
-		'TypeAnswer' in slide ||
-		'Order' in slide ||
-		'Slider' in slide ||
-		('Pin' in slide && slide.Pin.correct_area != null);
-	let withAnswers = $derived(details === undefined || !!details?.config.slides.some(hasAnswer));
+	// Opinion questions and slides of text have no answers to show
+	let withAnswers = $derived(details === undefined || !!details?.config.slides.some(isScored));
 
 	/** Each once, as the subject lists of older quizzes can repeat themselves */
 	let tags = $derived([

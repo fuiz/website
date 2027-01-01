@@ -7,10 +7,10 @@
 		addAnswer,
 		answerList,
 		removeAnswer
-	} from '$lib/question-types/editor/answerList';
-	import ExplanationField from '$lib/question-types/editor/ExplanationField.svelte';
-	import { appear, glide, vanish } from '$lib/question-types/editor/motion';
-	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
+	} from '$lib/question-types/common/editor/answerList';
+	import ExplanationField from '$lib/question-types/common/editor/ExplanationField.svelte';
+	import { appear, glide, vanish } from '$lib/question-types/common/editor/motion';
+	import SlideEditorLayout from '$lib/question-types/common/editor/SlideEditorLayout.svelte';
 	import { answersAlike } from '$lib/question-types/type-answer/shared';
 	import type { TypeAnswer } from '$lib/types';
 	import { newId, typeable } from '$lib/typing';

@@ -2,7 +2,7 @@
 	import { limits } from '$lib/limits';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
+	import SlideEditorLayout from '$lib/question-types/common/editor/SlideEditorLayout.svelte';
 	import Marked from '$lib/text/Marked.svelte';
 	import type { InfoSlide } from '$lib/types';
 	import SectionLabel from '$lib/ui/SectionLabel.svelte';

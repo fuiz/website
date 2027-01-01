@@ -1,9 +1,9 @@
 <script lang="ts">
-	import ThumbnailLayout from '$lib/question-types/editor/ThumbnailLayout.svelte';
-	import { lintInfoSlide } from '$lib/question-types/lint';
-	import { lintIssueMessage } from '$lib/question-types/lintMessages';
+	import ThumbnailLayout from '$lib/question-types/common/editor/ThumbnailLayout.svelte';
+	import { lintIssueMessage } from '$lib/question-types/common/lintMessages';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import type { InfoSlide } from '$lib/types';
+	import { infoSlide } from '../slide';
 
 	let {
 		slide
@@ -11,7 +11,7 @@
 		slide: InfoSlide;
 	} = $props();
 
-	let warning = $derived(lintIssueMessage(lintInfoSlide(slide)));
+	let warning = $derived(lintIssueMessage(infoSlide.lint(slide)));
 </script>
 
 <ThumbnailLayout title={slide.title} media={slide.media} {warning}>

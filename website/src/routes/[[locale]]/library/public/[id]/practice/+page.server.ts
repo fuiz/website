@@ -1,7 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { localizeHref } from '$lib/paraglide/runtime';
+import { canPractice } from '$lib/question-types/slides';
 import { getQuiz } from '$lib/server/library';
-import { canPractice } from '../../../../play/practice';
 import { readDetails } from '../readDetails';
 import type { PageServerLoad } from './$types';
 

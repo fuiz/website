@@ -22,7 +22,7 @@
 	import { addIds } from '$lib/ids';
 	import * as m from '$lib/paraglide/messages.js';
 	import { setPresentation } from '$lib/presentation.svelte';
-	import { setPlayerGame } from '$lib/question-types/player/game';
+	import { setPlayerGame } from '$lib/question-types/common/player/game';
 	import { remembered } from '$lib/remembered';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import ChooseName from './ChooseName.svelte';
@@ -31,7 +31,6 @@
 	import { forgetSummary, readSummary, writeSummary } from './keptSummary';
 	import { readOwnAnswer, writeOwnAnswer } from './ownAnswer';
 	import { hasPodium, podiumWaits } from './podiumWait';
-	import SlideScreens from './SlideScreens.svelte';
 	import { loadScreens, type Screens } from './screens';
 
 	let {
@@ -351,7 +350,7 @@
 {:else if screens === undefined}
 	<Loading />
 {:else}
-	{const { AwaitPodium, ChooseTeammates, FindTeam, Leaderboard, Summary, WaitingMobile } = $derived(screens)}
+	{const { AwaitPodium, ChooseTeammates, FindTeam, Leaderboard, SlideScreens, Summary, WaitingMobile } = $derived(screens)}
 	{#if shown.kind === 'Waiting'}
 		<WaitingMobile {name} />
 	{:else if shown.kind === 'FindTeam'}
@@ -368,7 +367,7 @@
 			ondeselect={(teammate) => connection?.send(deselectTeammate(teammate))}
 		/>
 	{:else if shown.kind === 'Slide'}
-		<SlideScreens slide={shown.slide} score={shown.score} {screens} {name} {showAnswers} onanswer={answer} />
+		<SlideScreens slide={shown.slide} score={shown.score} {name} {showAnswers} onanswer={answer} />
 	{:else if shown.kind === 'Score'}
 		{const { score, standing, index, count } = $derived(shown)}
 		{const final = $derived(index + 1 === count)}

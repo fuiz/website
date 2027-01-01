@@ -1,11 +1,11 @@
 <script lang="ts">
 	import * as m from '$lib/paraglide/messages.js';
-	import ThumbnailLayout from '$lib/question-types/editor/ThumbnailLayout.svelte';
-	import { lintPin } from '$lib/question-types/lint';
-	import { lintIssueMessage } from '$lib/question-types/lintMessages';
+	import ThumbnailLayout from '$lib/question-types/common/editor/ThumbnailLayout.svelte';
+	import { lintIssueMessage } from '$lib/question-types/common/lintMessages';
 	import type { PinSlide } from '$lib/types';
 	import DropPin from '~icons/custom/slide-drop-pin';
 	import PinAnswer from '~icons/custom/slide-pin-answer';
+	import { pin } from '../slide';
 
 	let {
 		slide
@@ -14,7 +14,7 @@
 	} = $props();
 
 	let Icon = $derived(slide.correct_area ? PinAnswer : DropPin);
-	let warning = $derived(lintIssueMessage(lintPin(slide)));
+	let warning = $derived(lintIssueMessage(pin.lint(slide)));
 </script>
 
 <ThumbnailLayout title={slide.title} media={slide.media} {warning}>

@@ -2,30 +2,15 @@
 	import SliderTrack from '$lib/game/SliderTrack.svelte';
 	import { snapSliderValue } from '$lib/game/sliderFormat';
 	import * as m from '$lib/paraglide/messages.js';
-	import AnswerStage from '$lib/question-types/player/AnswerStage.svelte';
-	import { keepDraft } from '$lib/question-types/player/draft';
-	import type { Media, SliderRange } from '$lib/types';
+	import AnswerStage from '$lib/question-types/common/player/AnswerStage.svelte';
+	import { keepDraft } from '$lib/question-types/common/player/draft';
+	import type { AnswersProps } from '$lib/question-types/common/player/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 
-	let {
-		questionText,
-		name,
-		score,
-		media,
-		range,
-		unit,
-		showAnswers,
-		onanswer
-	}: {
-		questionText: string;
-		name: string;
-		score: number;
-		media: Media | null | undefined;
-		range: SliderRange;
-		unit: string | null | undefined;
-		showAnswers: boolean;
-		onanswer: (value: number) => void;
-	} = $props();
+	let { name, score, questionText, media, showAnswers, task, onanswer }: AnswersProps<'Slider'> =
+		$props();
+
+	let { range, unit } = $derived(task);
 
 	// Start in the middle of the range, snapped to the step grid so the first
 	// submitted value is one the slider can actually stop on. A slide never
@@ -33,6 +18,7 @@
 	// svelte-ignore state_referenced_locally
 	const draft = keepDraft('Slider', questionText);
 	const kept = draft.read();
+	// svelte-ignore state_referenced_locally
 	let value = $state(
 		snapSliderValue(typeof kept === 'number' ? kept : (range.min + range.max) / 2, range)
 	);
@@ -48,7 +34,7 @@
 	{score}
 	{questionText}
 	media={showAnswers ? media : undefined}
-	onsubmit={() => onanswer(value)}
+	onsubmit={() => onanswer({ Number: value })}
 >
 	<SliderTrack {range} {unit} bind:value interactive {fine} />
 	<FancyButton type="submit">

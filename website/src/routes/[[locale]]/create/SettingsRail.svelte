@@ -1,12 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { trueFalsePairs } from '$lib/question-types/trueFalse';
+	import { isScored, slideKind } from '$lib/question-types/slides';
+	import { slideTemplates } from '$lib/question-types/templates';
 	import type { Slide } from '$lib/types';
 	import QuietButton from '$lib/ui/QuietButton.svelte';
 	import SelectTrigger from '$lib/ui/SelectTrigger.svelte';
-	import { applyToAll, followsAll, hasTimes, isScored, slideKind } from './convert';
-	import { slideTemplates } from './slideTemplates';
+	import { applyToAll, followsAll, hasTimes } from './convert';
 
 	let {
 		slides,
@@ -24,7 +24,7 @@
 	} = $props();
 
 	let template = $derived.by(() => {
-		const kind = slideKind(slide, trueFalsePairs());
+		const kind = slideKind(slide);
 		return slideTemplates.find(({ key }) => key === kind);
 	});
 

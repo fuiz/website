@@ -4,9 +4,9 @@ import { type Answer, PracticeSession } from '../src/lib/client';
 import { initSync } from '../src/lib/client/generated/client';
 import { isWithinTolerance } from '../src/lib/game/sliderFormat';
 import { isPinOnTarget } from '../src/lib/question-types/pin/shared/correctness';
+import { canPractice } from '../src/lib/question-types/slides';
 import { isTypedAnswerCorrect } from '../src/lib/question-types/type-answer/shared';
 import type { IdlessFuizConfig, PinShape } from '../src/lib/types';
-import { canPractice } from '../src/routes/[[locale]]/play/practice';
 
 /**
  * How practice goes is tested where it is written, in client/tests. A few things are known here

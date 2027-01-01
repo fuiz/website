@@ -7,14 +7,15 @@
 
 import { canonicalize } from '$lib/canonicalize';
 import { addIds, removeIds } from '$lib/ids';
-import type {
-	Base64Media,
-	GenericFuizConfig,
-	GenericIdlessFuizConfig,
-	GenericSlide
+import {
+	type Base64Media,
+	type GenericFuizConfig,
+	type GenericIdlessFuizConfig,
+	type GenericSlide,
+	getQuestionType
 } from '$lib/types';
 import { newId } from '$lib/typing';
-import { slideBody, slideVariant } from './convert';
+import { slideBody } from './convert';
 import { same } from './history';
 
 type Picture = Base64Media | undefined;
@@ -110,8 +111,8 @@ function mergeQuestion(
 	const [was, mine, theirs] = [before, here, there].map(saying);
 	if (same(was, theirs) || same(mine, theirs)) return { slide: here, apart: false };
 	if (same(was, mine)) return { slide: there, apart: false };
-	const kind = slideVariant(here);
-	if (!kind || kind !== slideVariant(before) || kind !== slideVariant(there)) {
+	const kind = getQuestionType(here);
+	if (!kind || kind !== getQuestionType(before) || kind !== getQuestionType(there)) {
 		return { slide: here, apart: true };
 	}
 	const [bodyWas, bodyMine, bodyTheirs] = [was, mine, theirs].map(

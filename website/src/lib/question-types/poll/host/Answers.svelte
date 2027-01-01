@@ -1,50 +1,20 @@
 <script lang="ts">
-	import type { ShownAnswer } from '$lib/answers';
+	import { shownAnswer } from '$lib/answers';
 	import Answers from '$lib/game/Answers.svelte';
-	import AnswersLayout from '$lib/question-types/host/AnswersLayout.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
-	import type { Media } from '$lib/types';
+	import AnswersLayout from '$lib/question-types/common/host/AnswersLayout.svelte';
+	import type { AnswersProps } from '$lib/question-types/common/host/types';
 
-	let {
-		bindableGameInfo = $bindable(),
-		gameInfo,
-		questionText,
-		answers,
-		timeLeft,
-		timeStarted,
-		answeredCount,
-		media,
-		onlock,
-		onnext
-	}: {
-		bindableGameInfo: BindableGameInfo;
-		gameInfo: SharedGameInfo;
-		questionText: string;
-		answers: ShownAnswer[];
-		timeLeft: number | null;
-		timeStarted: number | null;
-		answeredCount: number;
-		media: Media | null | undefined;
-		onlock?: (locked: boolean) => void;
-		onnext?: () => void;
-	} = $props();
+	let { bindableGameInfo = $bindable(), task, ...shared }: AnswersProps<'Poll'> = $props();
 </script>
 
 <AnswersLayout
 	bind:bindableGameInfo
-	{gameInfo}
-	{questionText}
-	{timeLeft}
-	{timeStarted}
-	{answeredCount}
-	{media}
-	{onlock}
-	{onnext}
+	{...shared}
 	tooLong={0.7}
 	smallest={1.5}
 >
-	<div class={['answers-large', { media }]}>
-		<Answers answers={answers.map((answer) => ({ ...answer, correct: undefined }))} />
+	<div class={['answers-large', { media: shared.media }]}>
+		<Answers answers={task.choices.map((choice, i) => ({ ...shownAnswer(choice, i), correct: undefined }))} />
 	</div>
 </AnswersLayout>
 

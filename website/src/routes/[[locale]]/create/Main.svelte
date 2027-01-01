@@ -3,22 +3,13 @@
 	import { SvelteMap } from 'svelte/reactivity';
 	import type { PictureLoad } from '$lib/media/pictureLoad';
 	import * as m from '$lib/paraglide/messages.js';
-	import BrainstormOptionsBar from '$lib/question-types/brainstorm/editor/OptionsBar.svelte';
-	import { glideOver } from '$lib/question-types/editor/motion';
-	import { type Problem, setProblem } from '$lib/question-types/editor/problem';
-	import FreeTextOptionsBar from '$lib/question-types/free-text/editor/OptionsBar.svelte';
-	import InfoSlideOptionsBar from '$lib/question-types/info-slide/editor/OptionsBar.svelte';
-	import { type LintIssue, lintSlide } from '$lib/question-types/lint';
-	import { lintIssueMessage } from '$lib/question-types/lintMessages';
-	import McqOptionsBar from '$lib/question-types/mcq/editor/OptionsBar.svelte';
-	import OrderOptionsBar from '$lib/question-types/order/editor/OptionsBar.svelte';
-	import PinOptionsBar from '$lib/question-types/pin/editor/OptionsBar.svelte';
-	import PollOptionsBar from '$lib/question-types/poll/editor/OptionsBar.svelte';
-	import ScaleOptionsBar from '$lib/question-types/scale/editor/OptionsBar.svelte';
-	import SliderOptionsBar from '$lib/question-types/slider/editor/OptionsBar.svelte';
-	import TypeAnswerOptionsBar from '$lib/question-types/type-answer/editor/OptionsBar.svelte';
-	import type { FuizConfig, Media, Slide } from '$lib/types';
-	import { isDragged, slideBody, slideVariant } from './convert';
+	import { glideOver } from '$lib/question-types/common/editor/motion';
+	import { type Problem, setProblem } from '$lib/question-types/common/editor/problem';
+	import { lintIssueMessage } from '$lib/question-types/common/lintMessages';
+	import { editorOf } from '$lib/question-types/editor';
+	import { lintSlide } from '$lib/question-types/slides';
+	import { type FuizConfig, getQuestionType, type Media, type Slide } from '$lib/types';
+	import { isDragged, slideBody } from './convert';
 	import SettingsRail from './SettingsRail.svelte';
 	import Sidebar from './Sidebar.svelte';
 	import SlideEditor from './SlideEditor.svelte';
@@ -70,7 +61,8 @@
 	let lastEditor = '';
 	let editor = $derived.by(() => {
 		if (!activeSlide) lastEditor = '';
-		else if (!isDragged(activeSlide)) lastEditor = `${activeSlide.id} ${slideVariant(activeSlide)}`;
+		else if (!isDragged(activeSlide))
+			lastEditor = `${activeSlide.id} ${getQuestionType(activeSlide)}`;
 		return lastEditor;
 	});
 
@@ -103,23 +95,12 @@
 		if (isSame && moving && main) glideOver(main.querySelectorAll<HTMLElement>(moving));
 	});
 
-	/** Problems the slider and pin editors point out themselves, next to the setting at fault */
-	const SHOWN_IN_PLACE: LintIssue[] = [
-		'empty_range',
-		'correct_out_of_range',
-		'correct_between_stops',
-		'too_many_stops',
-		'no_media',
-		'no_target'
-	];
-
 	/** What is wrong with the slide being edited, shown with its answers */
 	let problem = $derived.by((): Problem | undefined => {
 		if (!activeSlide) return undefined;
 		const issue = lintSlide(activeSlide);
-		const inPlace = ('Slider' in activeSlide || 'Pin' in activeSlide) && issue !== undefined;
 		const text = lintIssueMessage(issue);
-		if (!text || (inPlace && SHOWN_IN_PLACE.includes(issue))) return undefined;
+		if (!issue || !text || editorOf(activeSlide).showsItself?.includes(issue)) return undefined;
 		return { text, inTitle: issue === 'text_too_long' && 'MultipleChoice' in activeSlide };
 	});
 	setProblem(() => problem);
@@ -148,27 +129,8 @@
 			slide={activeSlide}
 			onchangetype={() => sidebar?.changeType()}
 		>
-			{#if 'MultipleChoice' in activeSlide}
-				<McqOptionsBar bind:activeSlide={activeSlide.MultipleChoice} />
-			{:else if 'Order' in activeSlide}
-				<OrderOptionsBar bind:activeSlide={activeSlide.Order} />
-			{:else if 'Slider' in activeSlide}
-				<SliderOptionsBar bind:activeSlide={activeSlide.Slider} />
-			{:else if 'Scale' in activeSlide}
-				<ScaleOptionsBar bind:activeSlide={activeSlide.Scale} />
-			{:else if 'Poll' in activeSlide}
-				<PollOptionsBar bind:activeSlide={activeSlide.Poll} />
-			{:else if 'Pin' in activeSlide}
-				<PinOptionsBar bind:activeSlide={activeSlide.Pin} />
-			{:else if 'FreeText' in activeSlide}
-				<FreeTextOptionsBar bind:activeSlide={activeSlide.FreeText} />
-			{:else if 'Brainstorm' in activeSlide}
-				<BrainstormOptionsBar bind:activeSlide={activeSlide.Brainstorm} />
-			{:else if 'InfoSlide' in activeSlide}
-				<InfoSlideOptionsBar bind:activeSlide={activeSlide.InfoSlide} />
-			{:else}
-				<TypeAnswerOptionsBar bind:activeSlide={activeSlide.TypeAnswer} />
-			{/if}
+			{const { OptionsBar } = $derived(editorOf(activeSlide))}
+			<OptionsBar bind:activeSlide={(activeSlide as Record<string, any>)[getQuestionType(activeSlide)]} />
 		</SettingsRail>
 	{/if}
 </div>

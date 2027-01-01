@@ -2,9 +2,9 @@
 	import { imagesUrl } from '$lib/addresses';
 	import TextBar from '$lib/game/TextBar.svelte';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
-	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
-	import QuestionHeader from '$lib/question-types/host/QuestionHeader.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
+	import HostLayout from '$lib/question-types/common/host/HostLayout.svelte';
+	import QuestionHeader from '$lib/question-types/common/host/QuestionHeader.svelte';
+	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/common/host/types';
 	import type { Media } from '$lib/types';
 	import { shrinkToFit } from '$lib/ui/shrinkToFit';
 

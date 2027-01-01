@@ -2,29 +2,17 @@
 	import ResponseList, { cardSize } from '$lib/game/ResponseList.svelte';
 	import WordCloud from '$lib/game/WordCloud.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
-	import type { FreeTextMode, FreeTextResults, Media } from '$lib/types';
+	import StatisticsLayout from '$lib/question-types/common/host/StatisticsLayout.svelte';
+	import type { StatisticsProps } from '$lib/question-types/common/host/types';
 
 	let {
 		bindableGameInfo = $bindable(),
-		gameInfo,
-		questionText,
-		mode,
-		results,
-		media,
-		onnext,
-		onlock
-	}: {
-		bindableGameInfo: BindableGameInfo;
-		gameInfo: SharedGameInfo;
-		questionText: string;
-		mode: FreeTextMode;
-		results: FreeTextResults;
-		media: Media | null | undefined;
-		onnext?: () => void;
-		onlock?: (locked: boolean) => void;
-	} = $props();
+		outcome,
+		...shared
+	}: StatisticsProps<'FreeText'> = $props();
+
+	let { mode } = $derived(outcome);
+	let results = $derived(outcome.results ?? { entries: [], total_entries: 0, total_count: 0 });
 
 	let responses = $derived(
 		// Said once is the usual case, so only repeats are worth a number.
@@ -34,11 +22,7 @@
 
 <StatisticsLayout
 	bind:bindableGameInfo
-	{gameInfo}
-	{questionText}
-	{media}
-	{onnext}
-	{onlock}
+	{...shared}
 	responses={{ count: results.total_count }}
 	smallest={mode === 'OpenEnded' ? cardSize(responses.length) : undefined}
 >

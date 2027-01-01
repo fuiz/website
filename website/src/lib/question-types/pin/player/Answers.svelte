@@ -1,26 +1,15 @@
 <script lang="ts">
-	import PinBoard from '$lib/game/PinBoard.svelte';
 	import TextBar from '$lib/game/TextBar.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { keepDraft } from '$lib/question-types/player/draft';
-	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
-	import { readyToType } from '$lib/question-types/player/readyToType';
-	import type { Media, PinPoint } from '$lib/types';
+	import { keepDraft } from '$lib/question-types/common/player/draft';
+	import PlayerLayout from '$lib/question-types/common/player/PlayerLayout.svelte';
+	import { readyToType } from '$lib/question-types/common/player/readyToType';
+	import type { AnswersProps } from '$lib/question-types/common/player/types';
+	import PinBoard from '$lib/question-types/pin/shared/PinBoard.svelte';
+	import type { PinPoint } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 
-	let {
-		questionText,
-		name,
-		score,
-		media,
-		onanswer
-	}: {
-		questionText: string;
-		name: string;
-		score: number;
-		media: Media | null | undefined;
-		onanswer: (point: PinPoint) => void;
-	} = $props();
+	let { name, score, questionText, media, onanswer }: AnswersProps<'Pin'> = $props();
 
 	// svelte-ignore state_referenced_locally
 	const draft = keepDraft('Pin', questionText);
@@ -45,7 +34,7 @@
 		<div class="actions">
 			<div class="sr-only" role="status">{position}</div>
 			<p class="hint" data-spoken={pin ? undefined : ''}>{pin ? m.pin_move_hint() : m.pin_place_hint()}</p>
-			<FancyButton disabled={pin === undefined} onclick={() => pin && onanswer(pin)}>
+			<FancyButton disabled={pin === undefined} onclick={() => pin && onanswer({ Point: pin })}>
 				<span class="submit">{m.submit()}</span>
 			</FancyButton>
 		</div>

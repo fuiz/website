@@ -2,8 +2,8 @@
 	import TimeLeft from '$lib/game/TimeLeft.svelte';
 	import MediaContainer from '$lib/media/MediaContainer.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import HostLayout from '$lib/question-types/host/HostLayout.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
+	import HostLayout from '$lib/question-types/common/host/HostLayout.svelte';
+	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/common/host/types';
 	import Formatted from '$lib/text/Formatted.svelte';
 	import type { Media } from '$lib/types';
 	import FancyButton from '$lib/ui/FancyButton.svelte';

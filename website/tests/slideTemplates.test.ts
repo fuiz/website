@@ -2,11 +2,11 @@ import { describe, expect, it } from 'bun:test';
 import { fixTimes } from '../src/lib/canonicalize';
 import { removeIds } from '../src/lib/clientOnly';
 import { limits } from '../src/lib/limits';
-import { type LintIssue, lintSlide } from '../src/lib/question-types/lint';
+import type { LintIssue } from '../src/lib/question-types/common/lint';
 import { isDegenerateShape, isPinOnTarget } from '../src/lib/question-types/pin/shared/correctness';
+import { lintSlide, slideKind } from '../src/lib/question-types/slides';
+import { slideGroups, slideTemplates } from '../src/lib/question-types/templates';
 import { getQuestionType, type PinShape, questionTypes, type Slide } from '../src/lib/types';
-import { slideKind } from '../src/routes/[[locale]]/create/convert';
-import { slideGroups, slideTemplates } from '../src/routes/[[locale]]/create/slideTemplates';
 
 /** Every slide the add-slide picker can produce, freshly created. */
 function everyTemplateSlide(): Slide[] {
@@ -28,13 +28,8 @@ describe('add-slide templates', () => {
 	});
 
 	it('tells every type apart', () => {
-		const words = slideTemplates[1].create(0);
-		const [yes, no] =
-			'MultipleChoice' in words
-				? words.MultipleChoice.answers.map((a) => a.content.Text ?? '')
-				: [];
 		for (const { key, create } of slideTemplates) {
-			expect(slideKind(create(0), [[yes, no]])).toBe(key);
+			expect(slideKind(create(0))).toBe(key);
 		}
 	});
 

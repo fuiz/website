@@ -1,5 +1,7 @@
 // Apart from clientOnly.ts, which brings the code for files and starting games along: a phone
-// joining a game needs none of that.
+// joining a game needs none of that. For the same reason these are not in `slide.ts` with the
+// rest of what is known about each type.
+import type { Body, IdlessBody } from './question-types/common/types';
 import {
 	type GenericFuizConfig,
 	type GenericIdlessFuizConfig,
@@ -9,57 +11,62 @@ import {
 	type QuestionType
 } from './types';
 
-/**
- * Rebuilds a slide from just its body, dropping the editor-only ids that hang
- * off the slide and its answers. Used for the slide types whose answers carry
- * no ids of their own.
- */
-function bodyOnly<T>(slide: GenericIdlessSlide<T> | GenericSlide<T>): GenericIdlessSlide<T> {
-	const kind = getQuestionType(slide);
-	return { [kind]: (slide as Record<QuestionType, unknown>)[kind] } as GenericIdlessSlide<T>;
-}
+/** Gives each answer of a question an id, or takes the ids away again. */
+type Ids<T extends QuestionType> = {
+	add: <M>(slide: IdlessBody<T, M>) => Body<T, M>;
+	remove: <M>(slide: Body<T, M>) => IdlessBody<T, M>;
+};
+
+const textIds = {
+	add: (texts: string[]) => texts.map((text, id) => ({ text, id })),
+	remove: (answers: { text: string }[]) => answers.map(({ text }) => text)
+};
+
+/** How each type does that, or null where no answers are written down. */
+const answerIds: { [T in QuestionType]: Ids<T> | null } = {
+	MultipleChoice: {
+		add: (slide) => ({
+			...slide,
+			answers: slide.answers.map(({ content, correct }, id) => ({ content, correct, id }))
+		}),
+		remove: (slide) => ({
+			...slide,
+			answers: slide.answers.map(({ content, correct }) => ({ content, correct }))
+		})
+	},
+	Poll: {
+		add: (slide) => ({ ...slide, answers: slide.answers.map((content, id) => ({ content, id })) }),
+		remove: (slide) => ({ ...slide, answers: slide.answers.map(({ content }) => content) })
+	},
+	TypeAnswer: {
+		add: (slide) => ({ ...slide, answers: textIds.add(slide.answers) }),
+		remove: (slide) => ({ ...slide, answers: textIds.remove(slide.answers) })
+	},
+	Order: {
+		// Its labels may be `null` here. See `addIds`
+		add: <M>(slide: IdlessBody<'Order', M>) =>
+			({ ...slide, answers: textIds.add(slide.answers) }) as Body<'Order', M>,
+		remove: (slide) => ({ ...slide, answers: textIds.remove(slide.answers) })
+	},
+	Slider: null,
+	Scale: null,
+	Pin: null,
+	FreeText: null,
+	Brainstorm: null,
+	InfoSlide: null
+};
+
+// Each fits the body it is looked up by, but as TypeScript can't see that, it takes `any`.
+const idsOf = (type: QuestionType) => answerIds[type] as Ids<any> | null;
 
 export function removeIds<T>(config: GenericFuizConfig<T>): GenericIdlessFuizConfig<T> {
 	return {
 		title: config.title,
 		slides: config.slides.map((slide) => {
-			switch (true) {
-				case 'MultipleChoice' in slide:
-					return {
-						MultipleChoice: {
-							...slide.MultipleChoice,
-							answers: slide.MultipleChoice.answers.map(({ content, correct }) => ({
-								content,
-								correct
-							}))
-						}
-					};
-				case 'Poll' in slide:
-					return {
-						Poll: {
-							...slide.Poll,
-							answers: slide.Poll.answers.map(({ content }) => content)
-						}
-					};
-				case 'TypeAnswer' in slide:
-					return {
-						TypeAnswer: {
-							...slide.TypeAnswer,
-							answers: slide.TypeAnswer.answers.map(({ text }) => text)
-						}
-					};
-				case 'Order' in slide:
-					return {
-						Order: {
-							...slide.Order,
-							answers: slide.Order.answers.map(({ text }) => text)
-						}
-					};
-				default:
-					// Slider, scale, pin, free text, brainstorm and info slides
-					// have no id-bearing answers to strip.
-					return bodyOnly(slide);
-			}
+			const type = getQuestionType(slide);
+			const body = (slide as unknown as Record<QuestionType, any>)[type];
+			// Only the body, as the slide has an id too
+			return { [type]: idsOf(type)?.remove(body) ?? body } as GenericIdlessSlide<T>;
 		})
 	};
 }
@@ -72,52 +79,9 @@ export function addIds<T>(config: GenericIdlessFuizConfig<T | null>): GenericFui
 	return {
 		title: config.title,
 		slides: config.slides.map((slide, id) => {
-			switch (true) {
-				case 'MultipleChoice' in slide:
-					return {
-						MultipleChoice: {
-							...slide.MultipleChoice,
-							answers: slide.MultipleChoice.answers.map(({ content, correct }, id) => ({
-								content,
-								correct,
-								id
-							}))
-						},
-						id
-					};
-				case 'Poll' in slide:
-					return {
-						Poll: {
-							...slide.Poll,
-							answers: slide.Poll.answers.map((content, id) => ({ content, id }))
-						},
-						id
-					};
-				case 'TypeAnswer' in slide:
-					return {
-						TypeAnswer: {
-							...slide.TypeAnswer,
-							answers: slide.TypeAnswer.answers.map((text, id) => ({
-								text,
-								id
-							}))
-						},
-						id
-					};
-				case 'Order' in slide:
-					return {
-						Order: {
-							...slide.Order,
-							answers: slide.Order.answers.map((text, id) => ({
-								text,
-								id
-							}))
-						},
-						id
-					};
-				default:
-					return { ...bodyOnly(slide), id };
-			}
-		}) as GenericSlide<T>[]
+			const type = getQuestionType(slide);
+			const body = (slide as Record<QuestionType, any>)[type];
+			return { [type]: idsOf(type)?.add(body) ?? body, id } as GenericSlide<T>;
+		})
 	};
 }

@@ -3,7 +3,7 @@
 	import { celebration, streakRun } from '$lib/feedback/celebration';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getPlayerGame } from '$lib/question-types/player/game';
+	import { getPlayerGame } from '$lib/question-types/common/player/game';
 	import LocalFireDepartment from '~icons/ui/flame';
 	import History from '~icons/ui/history';
 	import Lock from '~icons/ui/locked';

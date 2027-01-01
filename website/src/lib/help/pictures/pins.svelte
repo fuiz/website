@@ -1,6 +1,6 @@
 <script lang="ts">
 	import planet from '$lib/assets/example_planet.svg';
-	import PinBoard from '$lib/game/PinBoard.svelte';
+	import PinBoard from '$lib/question-types/pin/shared/PinBoard.svelte';
 
 	const pins = [
 		{ x: 0.5, y: 0.37 },

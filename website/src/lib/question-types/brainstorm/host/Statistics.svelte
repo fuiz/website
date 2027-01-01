@@ -1,39 +1,24 @@
 <script lang="ts">
 	import { cardSize } from '$lib/game/ResponseList.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
-	import type { BrainstormResults, Media } from '$lib/types';
+	import StatisticsLayout from '$lib/question-types/common/host/StatisticsLayout.svelte';
+	import type { StatisticsProps } from '$lib/question-types/common/host/types';
 	import Board from './Board.svelte';
 
 	let {
 		bindableGameInfo = $bindable(),
-		gameInfo,
-		questionText,
-		results,
-		media,
-		onnext,
-		onlock
-	}: {
-		bindableGameInfo: BindableGameInfo;
-		gameInfo: SharedGameInfo;
-		questionText: string;
-		results: BrainstormResults;
-		media: Media | null | undefined;
-		onnext?: () => void;
-		onlock?: (locked: boolean) => void;
-	} = $props();
+		outcome,
+		...shared
+	}: StatisticsProps<'Brainstorm'> = $props();
+
+	let { results } = $derived(outcome);
 
 	let responses = $derived(results.ideas.map((idea) => ({ text: idea.text, badge: idea.votes })));
 </script>
 
 <StatisticsLayout
 	bind:bindableGameInfo
-	{gameInfo}
-	{questionText}
-	{media}
-	{onnext}
-	{onlock}
+	{...shared}
 	responses={{ count: results.contributor_count }}
 	smallest={cardSize(responses.length)}
 >

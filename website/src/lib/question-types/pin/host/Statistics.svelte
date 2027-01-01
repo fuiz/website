@@ -1,39 +1,25 @@
 <script lang="ts">
-	import PinBoard from '$lib/game/PinBoard.svelte';
 	import { formatNumber } from '$lib/numbers';
 	import * as m from '$lib/paraglide/messages.js';
-	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
-	import type { Media, PinResults, PinShape } from '$lib/types';
+	import StatisticsLayout from '$lib/question-types/common/host/StatisticsLayout.svelte';
+	import type { StatisticsProps } from '$lib/question-types/common/host/types';
+	import PinBoard from '$lib/question-types/pin/shared/PinBoard.svelte';
 	import Check from '~icons/ui/check';
 
 	let {
 		bindableGameInfo = $bindable(),
-		gameInfo,
-		questionText,
+		outcome,
 		media,
-		correctShape,
-		results,
-		onnext,
-		onlock
-	}: {
-		bindableGameInfo: BindableGameInfo;
-		gameInfo: SharedGameInfo;
-		questionText: string;
-		media: Media | null | undefined;
-		correctShape: PinShape | null;
-		results: PinResults;
-		onnext?: () => void;
-		onlock?: (locked: boolean) => void;
-	} = $props();
+		...shared
+	}: StatisticsProps<'Pin'> = $props();
+
+	let { correct_area } = $derived(outcome);
+	let results = $derived(outcome.results ?? { pins: [], correct_count: null, total_count: 0 });
 </script>
 
 <StatisticsLayout
 	bind:bindableGameInfo
-	{gameInfo}
-	{questionText}
-	{onnext}
-	{onlock}
+	{...shared}
 	responses={{ count: results.total_count }}
 >
 	<div class="content">
@@ -59,8 +45,8 @@
 			<PinBoard
 				{media}
 				pins={results.pins}
-				shape={correctShape}
-				showShape={correctShape !== undefined}
+				shape={correct_area}
+				showShape
 			/>
 		</div>
 	</div>

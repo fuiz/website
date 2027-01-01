@@ -8,11 +8,11 @@
 		answerList,
 		moveItem,
 		removeAnswer
-	} from '$lib/question-types/editor/answerList';
-	import ExplanationField from '$lib/question-types/editor/ExplanationField.svelte';
-	import MoveGrip from '$lib/question-types/editor/MoveGrip.svelte';
-	import { appear, glide, vanish } from '$lib/question-types/editor/motion';
-	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
+	} from '$lib/question-types/common/editor/answerList';
+	import ExplanationField from '$lib/question-types/common/editor/ExplanationField.svelte';
+	import MoveGrip from '$lib/question-types/common/editor/MoveGrip.svelte';
+	import { appear, glide, vanish } from '$lib/question-types/common/editor/motion';
+	import SlideEditorLayout from '$lib/question-types/common/editor/SlideEditorLayout.svelte';
 	import type { OrderSlide } from '$lib/types';
 	import { newId } from '$lib/typing';
 	import FancyButton from '$lib/ui/FancyButton.svelte';

@@ -19,7 +19,7 @@
 	import Audio from '$lib/media/Audio.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
-	import { type BindableGameInfo, getHostTeamRosters } from '$lib/question-types/host/types';
+	import { type BindableGameInfo, getHostTeamRosters } from '$lib/question-types/common/host/types';
 	import CopyOutcome from '$lib/ui/CopyOutcome.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
 	import StatedIconButton from '$lib/ui/StatedIconButton.svelte';

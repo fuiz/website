@@ -1,51 +1,21 @@
 <script lang="ts">
 	import TextAnswerButton from '$lib/game/TextAnswerButton.svelte';
-	import AnswersLayout from '$lib/question-types/host/AnswersLayout.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
-	import type { Media } from '$lib/types';
+	import AnswersLayout from '$lib/question-types/common/host/AnswersLayout.svelte';
+	import type { AnswersProps } from '$lib/question-types/common/host/types';
 
-	let {
-		bindableGameInfo = $bindable(),
-		gameInfo,
-		questionText,
-		axis_labels,
-		answers,
-		timeLeft,
-		timeStarted,
-		answeredCount,
-		media,
-		onlock,
-		onnext
-	}: {
-		bindableGameInfo: BindableGameInfo;
-		gameInfo: SharedGameInfo;
-		questionText: string;
-		axis_labels: { from: string; to: string };
-		answers: string[];
-		timeLeft: number | null;
-		timeStarted: number | null;
-		answeredCount: number | undefined;
-		media: Media | null | undefined;
-		onlock?: (locked: boolean) => void;
-		onnext?: () => void;
-	} = $props();
+	let { bindableGameInfo = $bindable(), task, ...shared }: AnswersProps<'Order'> = $props();
+
+	let { items, axis_labels } = $derived(task);
 </script>
 
 <AnswersLayout
 	bind:bindableGameInfo
-	{gameInfo}
-	{questionText}
-	{timeLeft}
-	{timeStarted}
-	{answeredCount}
-	{media}
-	{onlock}
-	{onnext}
+	{...shared}
 	tooLong={0.7}
 	smallest={1.5}
 >
 	<div class="answer-area">
-		{#if axis_labels.from.length}
+		{#if axis_labels.from}
 			<div class="axis-label" data-keep="from" data-appear><bdi>{axis_labels.from}</bdi></div>
 		{/if}
 		<div class="answer-row">
@@ -54,12 +24,12 @@
 				<div class="arrow-head"></div>
 			</div>
 			<div class="answer-list">
-				{#each answers as answer, index (index)}
+				{#each items as answer, index (index)}
 					<TextAnswerButton answerText={answer} {index} correct={undefined} />
 				{/each}
 			</div>
 		</div>
-		{#if axis_labels.to.length}
+		{#if axis_labels.to}
 			<div class="axis-label" data-keep="to" data-appear><bdi>{axis_labels.to}</bdi></div>
 		{/if}
 	</div>

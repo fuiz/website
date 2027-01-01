@@ -2,8 +2,8 @@
 	import { type Snippet, untrack } from 'svelte';
 	import FeedbackSign from '$lib/feedback/FeedbackSign.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import { getPlayerGame } from '$lib/question-types/player/game';
-	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
+	import { getPlayerGame } from '$lib/question-types/common/player/game';
+	import PlayerLayout from '$lib/question-types/common/player/PlayerLayout.svelte';
 	import { podiumWait } from './podiumWait';
 
 	/**

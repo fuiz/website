@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { limits } from '$lib/limits';
 	import * as m from '$lib/paraglide/messages.js';
-	import OptionsBarLayout from '$lib/question-types/editor/OptionsBarLayout.svelte';
-	import { countMap, timeMap } from '$lib/question-types/editor/optionMaps';
+	import OptionsBarLayout from '$lib/question-types/common/editor/OptionsBarLayout.svelte';
+	import { countMap, timeMap } from '$lib/question-types/common/editor/optionMaps';
 	import type { FreeTextSlide } from '$lib/types';
 	import OptionsField from '$lib/ui/OptionsField.svelte';
 	import FormatListNumbered from '~icons/ui/numbered-list';

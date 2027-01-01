@@ -1,47 +1,17 @@
 <script lang="ts">
 	import SliderTrack from '$lib/game/SliderTrack.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import AnswersLayout from '$lib/question-types/host/AnswersLayout.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
-	import type { Media, SliderRange } from '$lib/types';
+	import AnswersLayout from '$lib/question-types/common/host/AnswersLayout.svelte';
+	import type { AnswersProps } from '$lib/question-types/common/host/types';
 
-	let {
-		bindableGameInfo = $bindable(),
-		gameInfo,
-		questionText,
-		range,
-		unit,
-		timeLeft,
-		timeStarted,
-		answeredCount,
-		media,
-		onlock,
-		onnext
-	}: {
-		bindableGameInfo: BindableGameInfo;
-		gameInfo: SharedGameInfo;
-		questionText: string;
-		range: SliderRange;
-		unit: string | null | undefined;
-		timeLeft: number | null;
-		timeStarted: number | null;
-		answeredCount: number;
-		media: Media | null | undefined;
-		onlock?: (locked: boolean) => void;
-		onnext?: () => void;
-	} = $props();
+	let { bindableGameInfo = $bindable(), task, ...shared }: AnswersProps<'Slider'> = $props();
+
+	let { range, unit } = $derived(task);
 </script>
 
 <AnswersLayout
 	bind:bindableGameInfo
-	{gameInfo}
-	{questionText}
-	{timeLeft}
-	{timeStarted}
-	{answeredCount}
-	{media}
-	{onlock}
-	{onnext}
+	{...shared}
 >
 	<div class="area" data-appear="2">
 		<div class="hint">{m.slider_host_hint()}</div>

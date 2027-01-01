@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
 import { publishDraft } from '../src/routes/[[locale]]/publish/draft';
 
 const fields = {
@@ -23,6 +23,9 @@ beforeEach(() => {
 		removeItem: (key: string) => kept.delete(key)
 	} as unknown as Storage;
 });
+
+// Other tests run in the same place after these
+afterAll(() => void Reflect.deleteProperty(globalThis, 'sessionStorage'));
 
 describe('publishDraft', () => {
 	it('keeps what was filled in, for that quiz alone', () => {

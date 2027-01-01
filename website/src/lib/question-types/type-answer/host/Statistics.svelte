@@ -1,43 +1,23 @@
 <script lang="ts">
-	import TimeLeft from '$lib/game/TimeLeft.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import StatisticsLayout from '$lib/question-types/host/StatisticsLayout.svelte';
-	import type { BindableGameInfo, SharedGameInfo } from '$lib/question-types/host/types';
-	import type { Media } from '$lib/types';
+	import StatisticsLayout from '$lib/question-types/common/host/StatisticsLayout.svelte';
+	import type { StatisticsProps } from '$lib/question-types/common/host/types';
 	import { longestWord } from '$lib/ui/FitText.svelte';
 	import Check from '~icons/ui/check';
 	import { shortlist, tally } from './tally';
 
 	let {
 		bindableGameInfo = $bindable(),
-		gameInfo,
-		questionText,
-		answers,
-		caseSensitive,
-		results,
-		timeLeft = undefined,
-		timeStarted = undefined,
-		media = undefined,
-		onlock = undefined,
-		onnext = undefined
-	}: {
-		bindableGameInfo: BindableGameInfo;
-		gameInfo: SharedGameInfo;
-		questionText: string;
-		answers: string[];
-		caseSensitive: boolean;
-		results: [string, number][];
-		timeLeft?: number;
-		timeStarted?: number;
-		media?: Media | null | undefined;
-		onlock?: (locked: boolean) => void;
-		onnext?: () => void;
-	} = $props();
+		outcome,
+		...shared
+	}: StatisticsProps<'TypeAnswer'> = $props();
+
+	let { answers, case_sensitive, results } = $derived(outcome);
 
 	/** More rows than this are too small to read across a room. */
 	const SHOWN = 10;
 
-	let everything = $derived(tally(results, answers, caseSensitive));
+	let everything = $derived(tally(results, answers, case_sensitive));
 	let rows = $derived(shortlist(everything, SHOWN));
 	let hidden = $derived(everything.length - rows.length);
 	let maxCount = $derived(Math.max(...rows.map(({ count }) => count), 1));
@@ -46,18 +26,11 @@
 
 <StatisticsLayout
 	bind:bindableGameInfo
-	{gameInfo}
-	{questionText}
-	{media}
-	{onnext}
-	{onlock}
+	{...shared}
 	responses={{ count: total }}
 	smallest={1.6}
 >
 	<div class="content">
-		{#if timeLeft !== undefined && timeStarted !== undefined}
-			<TimeLeft {timeLeft} {timeStarted} />
-		{/if}
 		{#if total === 0}
 			<div class="nobody" data-spoken data-appear>{m.nobody_answered()}</div>
 		{/if}

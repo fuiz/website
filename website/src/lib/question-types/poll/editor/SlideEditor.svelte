@@ -3,7 +3,7 @@
 	import { limits } from '$lib/limits';
 	import MediaChooser from '$lib/media/MediaChooser.svelte';
 	import * as m from '$lib/paraglide/messages.js';
-	import AnswerContent from '$lib/question-types/editor/AnswerContent.svelte';
+	import AnswerContent from '$lib/question-types/common/editor/AnswerContent.svelte';
 	import {
 		type AnswerList,
 		addAnswer,
@@ -11,10 +11,10 @@
 		moveItem,
 		PICTURE,
 		removeAnswer
-	} from '$lib/question-types/editor/answerList';
-	import MoveGrip from '$lib/question-types/editor/MoveGrip.svelte';
-	import { appear, glide, vanish } from '$lib/question-types/editor/motion';
-	import SlideEditorLayout from '$lib/question-types/editor/SlideEditorLayout.svelte';
+	} from '$lib/question-types/common/editor/answerList';
+	import MoveGrip from '$lib/question-types/common/editor/MoveGrip.svelte';
+	import { appear, glide, vanish } from '$lib/question-types/common/editor/motion';
+	import SlideEditorLayout from '$lib/question-types/common/editor/SlideEditorLayout.svelte';
 	import type { PollSlide } from '$lib/types';
 	import { newId } from '$lib/typing';
 	import FancyButton from '$lib/ui/FancyButton.svelte';

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Coming } from '$lib/client';
-	import AnnouncementContent from '$lib/question-types/announcement/AnnouncementContent.svelte';
-	import PlayerLayout from '$lib/question-types/player/PlayerLayout.svelte';
+	import AnnouncementContent from '$lib/question-types/common/announcement/AnnouncementContent.svelte';
+	import PlayerLayout from '$lib/question-types/common/player/PlayerLayout.svelte';
 
 	// Splash for the `Unstarted` phase: announces the upcoming question's type and
 	// scoring before the question is revealed, with an intro animation.

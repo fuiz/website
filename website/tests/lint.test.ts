@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { acceptedStops, lintProblems } from '../src/lib/question-types/lint';
-import { lintProblemMessages } from '../src/lib/question-types/lintMessages';
+import { lintProblemMessages } from '../src/lib/question-types/common/lintMessages';
+import { acceptedStops } from '../src/lib/question-types/slider/slide';
+import { lintProblems } from '../src/lib/question-types/slides';
 import type { GenericFuizConfig } from '../src/lib/types';
 
 const mcq = (answers: { text: string; correct: boolean }[]) => ({
