@@ -38,6 +38,16 @@ A change to several parts can be one commit. [`.gitlab-ci.yml`](.gitlab-ci.yml) 
 
 The server is updated apart from the website, and pages stay open for hours. So a change to what they say to each other has to work with the version before it. All of that is in [`shared/protocol`](shared/protocol/), which explains how.
 
+## Versions
+
+Everything here has one version, in [`Cargo.toml`](Cargo.toml), as in `1.4.2`. Raise it in the same push as the change:
+
+- the last number for fixes,
+- the middle one for something new that people notice,
+- the first one when those who host Fuiz themselves have to change something, or an app has to be updated to keep working.
+
+What is on fuiz.org goes out with every push to `main`, also between versions, so its [About page](https://fuiz.org/about) shows the commit as well.
+
 ## Status
 
 [status.fuiz.org](https://status.fuiz.org/) shows whether everything is running.

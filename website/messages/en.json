@@ -175,6 +175,7 @@
 	"about_fuiz_desc": "Fuiz is a free, open-source quiz game. The host shows questions on a big screen and everyone answers on their phone.",
 	"how_a_game_goes": "The host shows questions on a big screen and everyone answers on their phone.",
 	"about_fuiz": "About Fuiz",
+	"version_number": "Version {version}",
 	"who_runs_fuiz": "Who runs Fuiz",
 	"beyond_expiry_desc": "Beyond Expiry was started by MIT students and makes free, open-source software.",
 	"about_donations": "Fuiz has no ads. Donations help pay for its servers.",

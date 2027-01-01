@@ -4,6 +4,7 @@
 	import khaleel from '$lib/assets/people/Khaleel.webp';
 	import sebastian from '$lib/assets/people/Sebastian.webp';
 	import yichen from '$lib/assets/people/Yichen.webp';
+	import { version } from '$lib/client/generated/version';
 	import PageHead from '$lib/layout/PageHead.svelte';
 	import TypicalPage from '$lib/layout/TypicalPage.svelte';
 	import Anchor from '$lib/navigation/Anchor.svelte';
@@ -127,6 +128,15 @@
 						>
 					</li>
 				</ul>
+				<p class="role version">
+					{m.version_number({ version })}
+					{#if __COMMIT__}
+						<!-- i18n-ignore -->
+						(<Anchor href="https://gitlab.com/fuiz/fuiz/-/commit/{__COMMIT__}"
+							><bdi dir="ltr">{__COMMIT__}</bdi></Anchor
+						>)
+					{/if}
+				</p>
 			</section>
 		</div>
 
@@ -353,6 +363,11 @@
 		display: grid;
 		gap: 0.45em;
 		margin-top: 1em;
+	}
+
+	.columns .version {
+		margin-top: 1em;
+		font-size: 0.95em;
 	}
 
 	/* Small, as at the end of a film */

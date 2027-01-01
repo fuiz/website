@@ -484,7 +484,7 @@ dependencies = [
 
 [[package]]
 name = "backup"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "bytes",
  "http 1.5.0",
@@ -501,7 +501,7 @@ dependencies = [
 
 [[package]]
 name = "backup-cloudflare"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "backup",
  "console_log",
@@ -807,7 +807,7 @@ checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
 
 [[package]]
 name = "corkboard"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "image",
  "img-parts",
@@ -818,7 +818,7 @@ dependencies = [
 
 [[package]]
 name = "corkboard-cloudflare"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "corkboard",
  "getrandom 0.4.3",
@@ -1247,7 +1247,7 @@ dependencies = [
 
 [[package]]
 name = "fuiz-client"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "fastrand",
  "fuiz-game",
@@ -1262,7 +1262,7 @@ dependencies = [
 
 [[package]]
 name = "fuiz-cloudflare"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "ciborium",
@@ -1281,7 +1281,7 @@ dependencies = [
 
 [[package]]
 name = "fuiz-game"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "ciborium",
  "derive_more",
@@ -1305,7 +1305,7 @@ dependencies = [
 
 [[package]]
 name = "fuiz-protocol"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1316,7 +1316,7 @@ dependencies = [
 
 [[package]]
 name = "fuiz-quiz"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "figment",
  "fuiz-protocol",
@@ -1330,7 +1330,7 @@ dependencies = [
 
 [[package]]
 name = "fuiz-server"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "actix-cors",
  "actix-multipart",
@@ -2138,7 +2138,7 @@ dependencies = [
 
 [[package]]
 name = "library"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "bytes",
  "form_urlencoded",
@@ -2167,7 +2167,7 @@ dependencies = [
 
 [[package]]
 name = "library-cloudflare"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "bytes",
  "console_log",
@@ -3359,7 +3359,7 @@ dependencies = [
 
 [[package]]
 name = "server-common"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "bytes",
  "cookie 0.18.4",

@@ -69,4 +69,8 @@ fn write_types() {
     }
     let text = text.replace("Media<string>", "Media");
     fs::write("../website/src/lib/client/generated/types.ts", text).unwrap();
+
+    let version = env!("CARGO_PKG_VERSION");
+    let text = format!("// Written by client/build.sh, from Cargo.toml.\nexport const version = '{version}';\n");
+    fs::write("../website/src/lib/client/generated/version.ts", text).unwrap();
 }

@@ -17,6 +17,9 @@ type CounterWorker = Service<CloudflareWorkerEntrypoint<CounterService>>;
 // See https://kit.svelte.dev/docs/types#app
 // for information about these interfaces
 declare global {
+	/** What was built, or '' on one's own computer. vite.config.ts sets it */
+	const __COMMIT__: string;
+
 	namespace svelteHTML {
 		interface HTMLAttributes {
 			interestfor?: string;

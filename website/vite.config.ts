@@ -20,6 +20,8 @@ const halvesOfSigns: Plugin = {
 };
 
 export default defineConfig({
+	// For the About page. GitLab sets it, so there is none on one's own computer
+	define: { __COMMIT__: JSON.stringify(process.env.CI_COMMIT_SHORT_SHA ?? '') },
 	build: {
 		// Schools keep old iPads and Chromebooks. Without this the media queries are written in a
 		// way Safari before 16.4 can't read, and every phone and tablet layout is lost there.

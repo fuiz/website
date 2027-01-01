@@ -12,6 +12,9 @@ COPY . .
 # Build with node adapter
 ENV ADAPTER=node
 
+# Shown on the About page
+ARG CI_COMMIT_SHORT_SHA=
+
 RUN bun run build
 
 # The build bundles the devDependencies it uses, so only the rest are needed to run it
