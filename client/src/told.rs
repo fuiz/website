@@ -345,7 +345,7 @@ impl From<(String, Vec<String>)> for Team {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TeamRoster {
-    /// What it is called
+    /// What it is called. Empty in a game without teams, where everyone is in one group
     pub name: String,
     /// Its members, in the order they take turns
     pub members: Vec<TeamMember>,

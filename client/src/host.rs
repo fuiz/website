@@ -87,7 +87,7 @@ pub struct HostUpdate {
     pub team_mode: Option<bool>,
     /// The teams are there now.
     pub teams_formed: bool,
-    /// Who is on each team.
+    /// Who is playing, team by team.
     pub rosters: Option<Vec<TeamRoster>>,
     /// Whether the game moves on by itself.
     pub auto_advance: Option<AutoAdvanceStatus>,
@@ -386,7 +386,7 @@ impl Host {
         say(IncomingHostMessage::RequestResponses)
     }
 
-    /// Asks who is on each team. The server always answers this, so it also does for
+    /// Asks who is playing, and on which team. The server always answers this, so it also does for
     /// [`Step::CheckIn`](crate::Step::CheckIn).
     pub fn request_team_rosters(&self) -> HostUpdate {
         say(IncomingHostMessage::RequestTeamRosters)

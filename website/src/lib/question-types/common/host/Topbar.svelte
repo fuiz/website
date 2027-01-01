@@ -11,6 +11,7 @@
 	import LanguageSwitcher from '$lib/ui/LanguageSwitcher.svelte';
 	import StatedIconButton from '$lib/ui/StatedIconButton.svelte';
 	import SwitchTrack from '$lib/ui/SwitchTrack.svelte';
+	import Check from '~icons/ui/check';
 	import LockOutline from '~icons/ui/locked';
 	import Pause from '~icons/ui/pause';
 	import GroupsOutline from '~icons/ui/people';
@@ -21,7 +22,7 @@
 	import Groups3Outline from '~icons/ui/team-list';
 	import LockOpenRightOutline from '~icons/ui/unlocked';
 	import ExitFuiz from './ExitFuiz.svelte';
-	import TeamRosters from './TeamRosters.svelte';
+	import PlayersDialog from './PlayersDialog.svelte';
 	import {
 		type BindableGameInfo,
 		getHostAutoAdvance,
@@ -50,10 +51,9 @@
 	} = $props();
 
 	let responsesModal = $state<Modal>();
-	let teamRostersModal = $state<TeamRosters>();
+	let playersDialog = $state<PlayersDialog>();
 
-	// Absent outside a live game, and false in a game without teams. Any screen
-	// with a topbar is past team formation, so `enabled` is the whole check.
+	// Absent outside a live game. Any screen with a topbar is past team formation.
 	const teamRosters = getHostTeamRosters();
 
 	// Absent outside a live game (the component gallery), where there is no
@@ -125,19 +125,22 @@
 		{#if responses}
 			{#if openable}
 				<button type="button" class="responses" data-keep="count" data-appear onclick={openResponses} title={m.answered_count()} aria-label="{m.answered_count()}: {formatNumber(responses.count)}">
-					<GroupsOutline height="1em" />
+					<Check height="1em" />
 					<span>{formatNumber(responses.count)}</span>
 				</button>
 			{:else}
 				<div class="responses static" data-keep="count" data-appear title={m.answered_count()}>
-					<GroupsOutline height="1em" />
+					<Check height="1em" />
 					<span>{formatNumber(responses.count)}</span>
 				</div>
 			{/if}
 		{/if}
-		{#if teamRosters?.enabled}
-			<IconButton alt={m.view_teams()} onclick={() => teamRostersModal?.open()}>
-				<Groups3Outline />
+		{#if teamRosters}
+			<IconButton
+				alt={teamRosters.enabled ? m.view_teams() : m.number_of_players()}
+				onclick={() => playersDialog?.open()}
+			>
+				{#if teamRosters.enabled}<Groups3Outline />{:else}<GroupsOutline />{/if}
 			</IconButton>
 		{/if}
 		{#if extraControls}
@@ -191,7 +194,7 @@
 	</div>
 </header>
 
-<TeamRosters bind:this={teamRostersModal} />
+<PlayersDialog bind:this={playersDialog} />
 
 <Modal
 	bind:this={responsesModal}

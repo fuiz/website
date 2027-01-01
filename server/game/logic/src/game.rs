@@ -838,6 +838,13 @@ impl Game {
                         && current_slide.state.is_waiting_for_nobody(&self.watchers)
                     {
                         self.advance(schedule_message, tick, tunnel_finder);
+                    } else if matches!(self.state, State::Slide(_) | State::Leaderboard(_)) {
+                        // Their name and their answer may be on the host's screen right now.
+                        Watchers::send_state(
+                            &self.state_message(tick.now(), watcher_id, ValueKind::Host, &tunnel_finder),
+                            watcher_id,
+                            &tunnel_finder,
+                        );
                     }
                 }
             }

@@ -99,15 +99,18 @@ export type HostEnd = (leave: () => void) => void;
 export const [getHostEnd, setHostEnd] = createOptionalContext<HostEnd>();
 
 /**
- * How a host screen asks for, and reads, the team rosters.
+ * How a host screen asks for, and reads, who is playing and on which team.
  *
  * By context for the same reason as {@link HostResponses}. Absent on the
  * component gallery, where the control simply does not appear.
  */
 export type HostTeamRosters = {
-	/** Ask the server who is on each team. */
+	/** Ask the server who is playing. */
 	request: () => void;
-	/** The reply, once it arrives. Undefined until the first one lands. */
+	/** Take a player out of the game, by name. */
+	remove: (name: string) => void;
+	/** The reply, once it arrives. Undefined until the first one lands. Without teams, everyone
+	 *  is in one group that has no name. */
 	readonly list: TeamRoster[] | undefined;
 	/** Whether this game plays in teams at all. */
 	readonly enabled: boolean;

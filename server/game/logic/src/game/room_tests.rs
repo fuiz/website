@@ -368,6 +368,51 @@ fn a_removed_player_is_off_the_standings() {
 }
 
 #[test]
+fn the_host_can_ask_who_is_playing_without_teams() {
+    let mut room = Room::new(&[choice()], Options::default());
+    room.tell(IncomingHostMessage::RequestTeamRosters);
+    assert_eq!(room.heard(room.host, "TeamRosters"), [serde_json::json!([])]);
+    room.join("Bea");
+    let ada = room.join("Ada");
+    room.open();
+    room.go_to("Answers");
+    room.leave(ada);
+    room.forget_sent();
+
+    room.tell(IncomingHostMessage::RequestTeamRosters);
+
+    assert_eq!(
+        room.heard(room.host, "TeamRosters"),
+        [serde_json::json!([{
+            "name": "",
+            "members": [{ "name": "Ada", "connected": false }, { "name": "Bea", "connected": true }]
+        }])]
+    );
+}
+
+#[test]
+fn a_removed_player_is_off_the_hosts_screen_at_once() {
+    let mut room = Room::new(&[choice(), choice()], Options::default());
+    let ada = room.join("Ada");
+    let bea = room.join("Bea");
+    room.join("Cy");
+    room.go_to("Answers");
+    room.answer(ada, RIGHT);
+    room.answer(bea, RIGHT);
+    room.next();
+    room.next();
+    room.forget_sent();
+
+    room.tell(IncomingHostMessage::Kick("Ada".to_owned()));
+
+    let board = serde_json::to_string(&room.sent(room.host)).unwrap();
+    assert!(
+        board.contains("Leaderboard") && board.contains("Bea") && !board.contains("Ada"),
+        "{board}"
+    );
+}
+
+#[test]
 fn a_player_removed_after_answering_is_not_scored() {
     for options in [Options::default(), teams_of(2)] {
         let mut room = Room::new(&[choice()], options);

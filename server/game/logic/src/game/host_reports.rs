@@ -1,12 +1,11 @@
-//! What the host can ask for about the players: who said what, and who is on
-//! which team
+//! What the host can ask for about the players: who said what, who is playing
+//! and on which team
 
 use itertools::Itertools;
 
 use super::{Game, PlayerResponse, State, TeamMember, TeamRoster, UpdateMessage};
 use crate::{
     session::TunnelFinder,
-    teams,
     watcher::{Id, Value, ValueKind, Watchers},
 };
 
@@ -47,9 +46,10 @@ impl Game {
     }
 
     /// Answers [`super::IncomingHostMessage::RequestTeamRosters`] with every team and
-    /// who is on it. Empty for a game that is not in team mode, or whose teams
-    /// have not formed yet — an empty list is something the host's screen can
-    /// render, where silence is indistinguishable from a lost message.
+    /// who is on it. In a game without teams, everyone is in one group without a
+    /// name. Empty before anyone joined, or while teams have not formed yet: an
+    /// empty list is something the host's screen can render, where silence is
+    /// indistinguishable from a lost message.
     ///
     /// Takes `&self`: this is a query and changes nothing, which is what lets
     /// the socket layer answer it without writing an entry to the log.
@@ -63,24 +63,25 @@ impl Game {
             return;
         }
 
-        let rosters = self
-            .team_manager
-            .as_ref()
-            .and_then(teams::TeamManager::rosters)
-            .map_or_default(|teams| {
+        let member = |id| TeamMember {
+            name: self.names.get_name_or_unknown(&id),
+            connected: Watchers::is_alive(id, &tunnel_finder),
+        };
+        let rosters = if let Some(team_manager) = &self.team_manager {
+            team_manager.rosters().map_or_default(|teams| {
                 teams
                     .map(|(name, members)| TeamRoster {
                         name,
-                        members: members
-                            .iter()
-                            .map(|&id| TeamMember {
-                                name: self.names.get_name_or_unknown(&id),
-                                connected: Watchers::is_alive(id, &tunnel_finder),
-                            })
-                            .collect(),
+                        members: members.iter().copied().map(member).collect(),
                     })
                     .collect_vec()
-            });
+            })
+        } else {
+            let mut members = self.watchers.everyone(ValueKind::Player).map(member).collect_vec();
+            members.sort_unstable_by(|a, b| a.name.cmp(b.name));
+            let group = TeamRoster { name: "", members };
+            if group.members.is_empty() { vec![] } else { vec![group] }
+        };
 
         Watchers::send_message(&UpdateMessage::TeamRosters(rosters).into(), host_id, tunnel_finder);
     }

@@ -355,6 +355,14 @@ impl Watchers {
         self.reverse_mapping[filter].len()
     }
 
+    /// Everyone of one kind, including those whose connection is gone for now. In no order.
+    pub fn everyone(&self, filter: ValueKind) -> impl Iterator<Item = Id> {
+        self.mapping
+            .iter()
+            .filter(move |(_, value)| value.kind() == filter)
+            .map(|(id, _)| *id)
+    }
+
     /// Adds a new watcher to the game session
     ///
     /// # Arguments

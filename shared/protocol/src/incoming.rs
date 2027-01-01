@@ -92,7 +92,8 @@ pub enum IncomingHostMessage {
     /// the join between names and answers is only available while the slide is
     /// still up, and the end-of-game response log needs every slide's answers.
     RequestResponses,
-    /// Ask who is on each team.
+    /// Ask who is on each team. In a game without teams everyone is in one group
+    /// without a name.
     ///
     /// Pulled for the same reason as [`Self::RequestResponses`], and pulled
     /// repeatedly rather than sent once: teams keep changing after they form,

@@ -405,6 +405,10 @@
 
 	setHostTeamRosters({
 		request: () => onrequestteamrosters(),
+		remove(name) {
+			onkick(name);
+			onrequestteamrosters();
+		},
 		get list() {
 			return teamRosters;
 		},

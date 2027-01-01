@@ -19,11 +19,14 @@
 	import Audio from '$lib/media/Audio.svelte';
 	import * as m from '$lib/paraglide/messages.js';
 	import { localizeHref } from '$lib/paraglide/runtime';
+	import EndDialog from '$lib/question-types/common/host/EndDialog.svelte';
 	import { type BindableGameInfo, getHostTeamRosters } from '$lib/question-types/common/host/types';
 	import CopyOutcome from '$lib/ui/CopyOutcome.svelte';
 	import FancyButton from '$lib/ui/FancyButton.svelte';
+	import IconButton from '$lib/ui/IconButton.svelte';
 	import StatedIconButton from '$lib/ui/StatedIconButton.svelte';
 	import { shrinkToFit } from '$lib/ui/shrinkToFit';
+	import Close from '~icons/ui/close';
 	import LockOutline from '~icons/ui/locked';
 	import PersonOutline from '~icons/ui/person';
 	import PlayArrow from '~icons/ui/play';
@@ -480,6 +483,7 @@
 		return () => clearInterval(id);
 	});
 
+	let endDialog = $state<EndDialog>();
 	let outcome = $state<CopyOutcome>();
 	let copyButton = $state<HTMLButtonElement>();
 </script>
@@ -569,6 +573,7 @@
 				/>
 				<!-- The whole page, not this screen, which is gone once the quiz starts. -->
 				<Fullscreen />
+				<IconButton alt={m.end()} onclick={() => endDialog?.open()}><Close /></IconButton>
 				</div>
 			</div>
 			<div class="players-area">
@@ -605,6 +610,7 @@
 		</div>
 	</NiceBackground>
 </main>
+<EndDialog bind:this={endDialog} message={m.end_lobby_detail()} />
 
 <style>
 	/* Grows with the screen, as the slides do. */
