@@ -535,6 +535,10 @@ mod a_screen_that_was_dark {
         device.tell(Shown);
         assert_eq!(device.log, []);
 
+        // Not when it wasn't dark at all
+        device.tell(Shown);
+        assert_eq!(device.log, []);
+
         device.tell(Hidden);
         device.pass(7000.0);
         device.tell(Shown);

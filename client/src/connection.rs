@@ -271,8 +271,9 @@ impl Connection {
             Happened::Answered { status } => self.answered(status, now),
             Happened::Hidden => self.hidden_since = self.hidden_since.or(Some(now)),
             Happened::Shown => {
-                let away = self.hidden_since.take().map(|since| now - since);
-                self.back(away, now);
+                if let Some(since) = self.hidden_since.take() {
+                    self.back(Some(now - since), now);
+                }
             }
             Happened::Offline => self.offline(now),
             Happened::Online => self.back(None, now),
