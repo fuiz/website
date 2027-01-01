@@ -1,6 +1,6 @@
 //! What comes of messages in situations that a whole game seldom gets into.
 
-use fuiz_client::{Happened, Host, HostUpdate, Ignored, Player, PlayerUpdate, Podium, view::Answer};
+use fuiz_client::{Happened, Host, HostUpdate, Ignored, Player, PlayerUpdate, Podium, Side, view::Answer};
 use serde_json::{Value as Json, json};
 
 fn screen(view: Option<impl serde::Serialize>) -> Json {
@@ -451,6 +451,21 @@ mod answers {
             player(&[sort, told]).view(),
             &json!({ "slide": { "outcome": { "shown": ["B", "A", "A"], "axis_labels": { "from": "low" } } } }),
         );
+    }
+}
+
+#[test]
+fn the_version_of_the_server_is_only_told_of_if_it_does_not_fit() {
+    let version = |version: &str| json!({ "Game": { "Version": version } });
+    let outdated = |side| vec![Happened::Outdated { side }];
+    for (says, tells) in [
+        (env!("CARGO_PKG_VERSION"), vec![]),
+        ("999.0.0", outdated(Side::App)),
+        ("no idea", vec![]),
+    ] {
+        let message = whole(&version(says));
+        assert_eq!(Player::new("1", None).receive(&message, 0.0).tell, tells);
+        assert_eq!(Host::new().receive(&message).tell, tells);
     }
 }
 

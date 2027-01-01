@@ -115,6 +115,8 @@
 	"nickname": "Nickname",
 	"lets_start": "Laten we beginnen!",
 	"cannot_connect": "Verbinden mislukt. Controleer je internet en probeer het opnieuw.",
+	"page_outdated": "Fuiz is bijgewerkt. Laad deze pagina opnieuw.",
+	"server_outdated": "Deze server heeft een nieuwere versie van Fuiz nodig.",
 	"join": "Meedoen",
 	"first": "1ste",
 	"second": "2de",

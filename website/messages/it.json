@@ -124,6 +124,8 @@
 	"nickname": "Nickname",
 	"lets_start": "Iniziamo!",
 	"cannot_connect": "Connessione non riuscita. Controlla internet e riprova.",
+	"page_outdated": "Fuiz è stato aggiornato. Ricarica questa pagina.",
+	"server_outdated": "Questo server ha bisogno di una versione più recente di Fuiz.",
 	"join": "Unisciti",
 	"first": "1°",
 	"second": "2°",

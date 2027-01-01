@@ -4,7 +4,7 @@ use fuiz_client::{
     Condition::{self, *},
     Connection, GameStatus,
     Happened::{self, *},
-    Past, Role, Step,
+    Past, Role, Side, Step,
 };
 
 const BOTH: [Role; 2] = [Role::Player, Role::Host];
@@ -180,6 +180,18 @@ impl Device {
         self.tell(Shown);
         self.pass(60_000.0);
         assert_eq!(self.log, [], "it was over");
+    }
+}
+
+#[test]
+fn a_server_that_this_app_cannot_follow_is_left_alone() {
+    for side in [Side::App, Side::Server] {
+        for role in [Role::Host, Role::Player] {
+            let mut device = Device::playing(role);
+            device.tell(Happened::Outdated { side });
+            assert_eq!(device.shown(), [Condition::Outdated { side }]);
+            device.is_done();
+        }
     }
 }
 

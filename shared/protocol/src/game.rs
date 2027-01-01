@@ -70,6 +70,10 @@ pub struct TeamMember<S> {
 /// view or interaction with the game.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum UpdateMessage<S, Q, O> {
+    /// The version of the server, such as "1.4.0". It comes first on every
+    /// connection, before anyone has said who they are, so that an app can
+    /// tell whether it will understand the rest. So this must never change.
+    Version(String),
     /// Assign a unique ID to a participant
     IdAssign(Uuid),
     /// A player joined the waiting screen; host-only incremental event.

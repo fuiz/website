@@ -25,6 +25,7 @@ mod practice;
 mod quiz;
 mod slide;
 mod told;
+mod version;
 pub mod view;
 #[cfg(feature = "web")]
 mod web;
@@ -36,3 +37,4 @@ pub use message::{Ignored, Message};
 pub use player::{Player, PlayerUpdate, Podium};
 pub use practice::{Practice, PracticeUpdate};
 pub use quiz::{Quiz, QuizError, read_quiz};
+pub use version::Side;

@@ -17,7 +17,7 @@
 	import Announcer from '$lib/game/Announcer.svelte';
 	import { provideCameBack } from '$lib/game/cameBack';
 	import { keepAwake } from '$lib/game/keepAwake';
-	import { connect, idKey, type LiveConnection } from '$lib/game/liveConnection';
+	import { connect, idKey, type LiveConnection, outdatedProblem } from '$lib/game/liveConnection';
 	import { hasWinner } from '$lib/game/podium';
 	import { musicWasOn, openGame } from '$lib/gameOptions';
 	import * as m from '$lib/paraglide/messages.js';
@@ -183,6 +183,8 @@
 			showInstead({ kind: 'Error', problem: m.hosting_in_other_tab() });
 		} else if (condition === 'Locked') {
 			showInstead({ kind: 'Error', problem: m.game_locked() });
+		} else if ('Outdated' in condition) {
+			showInstead({ kind: 'Error', problem: outdatedProblem(condition.Outdated.side) });
 		} else if ('Unreachable' in condition) {
 			const { joined } = condition.Unreachable;
 			showInstead({ kind: 'Error', problem: joined ? m.connection_closed() : m.cannot_connect() });

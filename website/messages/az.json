@@ -106,6 +106,8 @@
 	"nickname": "Ad",
 	"lets_start": "Hazır",
 	"cannot_connect": "Bağlantı alınmadı. İnterneti yoxlayın və yenidən cəhd edin.",
+	"page_outdated": "Fuiz yeniləndi. Bu səhifəni yenidən yükləyin.",
+	"server_outdated": "Bu serverə Fuiz-in daha yeni versiyası lazımdır.",
 	"join": "Qoşul",
 	"first": "1-ci",
 	"second": "2-ci",

@@ -124,6 +124,8 @@
 	"nickname": "Nickname",
 	"lets_start": "Los geht's!",
 	"cannot_connect": "Verbindung fehlgeschlagen. Prüfe dein Internet und versuche es erneut.",
+	"page_outdated": "Fuiz wurde aktualisiert. Lade diese Seite neu.",
+	"server_outdated": "Dieser Server braucht eine neuere Version von Fuiz.",
 	"join": "Beitreten",
 	"first": "Erster",
 	"second": "Zweiter",

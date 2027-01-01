@@ -14,6 +14,7 @@ use crate::{
     message::{Ignored, Message, as_newcomer, as_player},
     quiz::Quiz,
     slide::Slide,
+    version,
     view::{Answer, NameProblem, PlayerStanding, PlayerView, Problem, RecapEntry},
 };
 
@@ -209,6 +210,12 @@ impl Player {
     /// Takes in what the server says, as it said it. Anything unheard of changes nothing.
     pub fn receive(&mut self, text: &str, now: f64) -> PlayerUpdate {
         let mut update = match Message::read(text) {
+            Some(Message::Update(UpdateMessage::Game(game::UpdateMessage::Version(server)))) => {
+                return PlayerUpdate {
+                    tell: version::check(&server),
+                    ..PlayerUpdate::default()
+                };
+            }
             Some(message) => self.take_in(message, now),
             None => PlayerUpdate {
                 ignored: Some(Ignored::NotUnderstood),
@@ -409,8 +416,9 @@ impl Player {
                 view
             }
             game::UpdateMessage::Summary(summary) => Self::end(summary, known, update)?,
-            // Only hosts are told these.
-            game::UpdateMessage::PlayerJoined(_)
+            // The version is dealt with by now, and only hosts are told the others.
+            game::UpdateMessage::Version(_)
+            | game::UpdateMessage::PlayerJoined(_)
             | game::UpdateMessage::PlayerLeft(_)
             | game::UpdateMessage::TeamDisplay(_)
             | game::UpdateMessage::PlayerResponses(_)

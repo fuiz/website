@@ -303,7 +303,11 @@ build-server-image:
 
 deploy-fuiz-cloudflare:
   extends: .deploy-worker
-  needs: [check-rust]
+  needs:
+    - check-rust
+    # Pages can follow a server that is a major version behind them, but not one that is ahead
+    - job: deploy-website
+      optional: true
   script:
     - cd server/game/cloudflare
     - bunx wrangler@$WRANGLER_VERSION deploy

@@ -1,5 +1,5 @@
 import { updated } from '$app/state';
-import { bring } from '$lib/util';
+import { startOver } from '$lib/game/startOver';
 
 export type Screens = typeof import('./gameScreens');
 
@@ -11,26 +11,6 @@ const RETRY_MS = 2_000;
 
 /** How many tries before starting over: some browsers remember that a file didn't come. */
 const TRIES = 3;
-
-/** When the page was last started over for the screens. */
-const STARTED_OVER = 'screens_started_over';
-
-/** How soon it may be again, so a page that can't be helped doesn't reload on and on. */
-const START_OVER_MS = 60_000;
-
-/** The game remembers this phone, so starting the page over loses nothing. */
-async function startOver(needed: () => boolean) {
-	// Without a connection there would be no page to come back to
-	const page = await bring(location.href, { method: 'HEAD', cache: 'no-store' });
-	if (!page?.ok || !needed()) return;
-	try {
-		if (Date.now() - Number(sessionStorage.getItem(STARTED_OVER)) < START_OVER_MS) return;
-		sessionStorage.setItem(STARTED_OVER, String(Date.now()));
-	} catch {
-		return;
-	}
-	location.reload();
-}
 
 /**
  * Hands over the game's screens as soon as they are here. Returns how to stop waiting. The page

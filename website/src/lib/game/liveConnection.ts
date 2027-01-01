@@ -7,11 +7,17 @@ import {
 	loadClient,
 	type Past,
 	Role,
+	type Side,
 	type Step
 } from '$lib/client';
 import * as m from '$lib/paraglide/messages.js';
 import { remembered } from '$lib/remembered';
 import { checkGame } from './connection';
+import { startOver } from './startOver';
+
+/** What to say when the page or the server is too old for the other. */
+export const outdatedProblem = (side: Side) =>
+	side === 'App' ? m.page_outdated() : m.server_outdated();
 
 /** Where the server's name for this player or host is remembered. */
 export const idKey = (code: string, role: Role) => code + (role === Role.Host ? '_host' : '_play');
@@ -75,7 +81,19 @@ export function connect(game: LiveGame) {
 		else if (step === 'AskStatus') askStatus();
 		else if (step === 'CheckIn') game.checkIn?.();
 		else if (step === 'DoubtAnswer') game.doubtAnswer?.();
-		else game.show(step.Show.condition);
+		else show(step.Show.condition);
+	}
+
+	function show(condition: Condition) {
+		game.show(condition);
+		// The site is newer than this page is, unless it isn't updated yet
+		if (
+			typeof condition === 'object' &&
+			'Outdated' in condition &&
+			condition.Outdated.side === 'App'
+		) {
+			startOver(() => !stopped);
+		}
 	}
 
 	function open() {

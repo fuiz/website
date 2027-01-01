@@ -16,7 +16,7 @@
 	import { type RecapEntry, setRecap } from '$lib/feedback/recap/context';
 	import Announcer from '$lib/game/Announcer.svelte';
 	import { keepAwake } from '$lib/game/keepAwake';
-	import { connect, idKey, type LiveConnection } from '$lib/game/liveConnection';
+	import { connect, idKey, type LiveConnection, outdatedProblem } from '$lib/game/liveConnection';
 	import * as m from '$lib/paraglide/messages.js';
 	import { recapFrom, type Screen, screenFrom } from '$lib/play/fromClient';
 	import { hasPodium, podiumWaits } from '$lib/play/podiumWait';
@@ -253,6 +253,7 @@
 		// Joining again takes the game back from the other tab.
 		if (condition === 'Elsewhere') showProblem(m.open_elsewhere());
 		else if (condition === 'Locked') showProblem(m.game_locked());
+		else if ('Outdated' in condition) showProblem(outdatedProblem(condition.Outdated.side));
 		else if ('Unreachable' in condition) {
 			showProblem(condition.Unreachable.joined ? m.connection_lost_join() : m.cannot_connect());
 		} else showOver(condition.Over.known ? m.game_ended() : m.code_not_exist());

@@ -387,6 +387,8 @@ impl DurableObject for Game {
         self.state
             .accept_websocket_with_tags(&server, &[&claimed_id.to_string()]);
         server.serialize_attachment(claimed_id)?;
+        let version = game::UpdateMessage::Version(env!("CARGO_PKG_VERSION").to_owned());
+        WebSocketTunnel(server).send_message(&version.into());
 
         Response::from_websocket(client)
     }

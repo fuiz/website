@@ -16,6 +16,7 @@ use crate::{
     quiz::Quiz,
     slide::Slide,
     told::{name_of, standings},
+    version,
     view::{AutoAdvanceStatus, HostView, PlayerResponse, PlayerResult, Standing, TeamRoster},
 };
 
@@ -145,6 +146,12 @@ impl Host {
     /// Takes in what the server says, as it said it. Anything unheard of changes nothing.
     pub fn receive(&mut self, text: &str) -> HostUpdate {
         let mut update = match Message::read(text) {
+            Some(Message::Update(UpdateMessage::Game(game::UpdateMessage::Version(server)))) => {
+                return HostUpdate {
+                    tell: version::check(&server),
+                    ..HostUpdate::default()
+                };
+            }
             Some(message) => self.take_in(message),
             None => HostUpdate {
                 ignored: Some(Ignored::NotUnderstood),
@@ -270,7 +277,9 @@ impl Host {
             game::UpdateMessage::NameChoose
             | game::UpdateMessage::NameAssign(_)
             | game::UpdateMessage::CannotJoin(_) => update.not_ours = true,
-            game::UpdateMessage::NameError(_)
+            // The version is dealt with by now, and the others are for players.
+            game::UpdateMessage::Version(_)
+            | game::UpdateMessage::NameError(_)
             | game::UpdateMessage::Kicked
             | game::UpdateMessage::Score { .. }
             | game::UpdateMessage::FindTeam(_)

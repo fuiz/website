@@ -147,6 +147,7 @@ async fn watch(
 
     let (response, socket, mut incoming) = actix_ws::handle(&req, body)?;
     let session = Session::start(socket);
+    session.send_message(&UpdateMessage::Version(env!("CARGO_PKG_VERSION").to_owned()).into());
 
     actix_web::rt::spawn(async move {
         let mut watcher_id = None;

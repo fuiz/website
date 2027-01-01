@@ -6,6 +6,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::version::Side;
+
 /// How often to try getting back into a game that was under way: about two minutes' worth.
 const RECONNECT_ATTEMPTS: u32 = 30;
 
@@ -95,6 +97,11 @@ pub enum Happened {
         /// Whether that was the last it had to say.
         over: bool,
     },
+    /// One of the two is too old to understand the other, as the server's version says.
+    Outdated {
+        /// Which one that is.
+        side: Side,
+    },
     /// The server was sent something that it replies to. They say that too.
     Asked,
     /// The connection closed, or couldn't be opened.
@@ -134,6 +141,11 @@ pub enum Condition {
     },
     /// The game goes on somewhere else, such as in another tab.
     Elsewhere,
+    /// There is no playing until one of the two is updated.
+    Outdated {
+        /// Which one that is.
+        side: Side,
+    },
     /// The game is on but lets nobody in.
     Locked,
     /// The game is over, and the server no longer has the results.
@@ -266,6 +278,7 @@ impl Connection {
         match what {
             Happened::Wake => self.wake(now),
             Happened::Heard { settled, due, over } => self.heard(settled, due, over, now),
+            Happened::Outdated { side } => self.finish(Condition::Outdated { side }),
             Happened::Asked => self.expect_reply(now),
             Happened::Closed { code: REPLACED } | Happened::TakenOver => self.taken_over(),
             Happened::Closed { .. } => self.dropped(now),

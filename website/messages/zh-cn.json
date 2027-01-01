@@ -106,6 +106,8 @@
 	"nickname": "昵称",
 	"lets_start": "让我们开始吧！",
 	"cannot_connect": "连接失败。请检查网络后重试。",
+	"page_outdated": "Fuiz 已更新。请重新加载此页面。",
+	"server_outdated": "此服务器需要更新版本的 Fuiz。",
 	"join": "加入",
 	"first": "第一名",
 	"second": "第二名",

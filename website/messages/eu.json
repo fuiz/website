@@ -106,6 +106,8 @@
 	"nickname": "Izena",
 	"lets_start": "Prest",
 	"cannot_connect": "Konexioak huts egin du. Internet konexioa egiaztatu eta saiatu berriro.",
+	"page_outdated": "Fuiz eguneratu da. Kargatu berriro orri hau.",
+	"server_outdated": "Zerbitzari honek Fuiz-en bertsio berriago bat behar du.",
 	"join": "Bat egin",
 	"first": "1.",
 	"second": "2.",

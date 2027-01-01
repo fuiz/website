@@ -115,6 +115,8 @@
 	"nickname": "Name",
 	"lets_start": "Ready",
 	"cannot_connect": "Connection failed. Check internet and retry.",
+	"page_outdated": "Fuiz was updated. Reload this page.",
+	"server_outdated": "This server needs a newer version of Fuiz.",
 	"join": "Join",
 	"first": "1st",
 	"second": "2nd",

@@ -19,6 +19,12 @@
 //! - A message an app doesn't know is ignored, so a new one can't be all that tells it something
 //!   it did know before.
 //!
+//! What can't be done that way takes a new major version, such as 2.0.0. An app compares that with
+//! the [version](game::UpdateMessage::Version) the server says first, and may be one major version
+//! ahead of it but never behind: whoever runs a server of their own updates it later than people
+//! update their apps. So an app has to understand the last major version as well, and with a new one
+//! the apps come out before the server does.
+//!
 //! `tests/` has messages from earlier versions, which all have to be understood still.
 
 use serde::{Deserialize, Serialize};

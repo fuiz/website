@@ -106,6 +106,8 @@
 	"nickname": "Nama",
 	"lets_start": "Siap",
 	"cannot_connect": "Koneksi gagal. Periksa internet dan coba lagi.",
+	"page_outdated": "Fuiz telah diperbarui. Muat ulang halaman ini.",
+	"server_outdated": "Server ini memerlukan versi Fuiz yang lebih baru.",
 	"join": "Gabung",
 	"first": "Ke-1",
 	"second": "Ke-2",
