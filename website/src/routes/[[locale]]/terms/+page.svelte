@@ -173,6 +173,11 @@
 			any loss of data, use, or profits, arising out of or related to your use of Fuiz, regardless
 			of the theory of liability.
 		</p>
+		<p>
+			This also covers Microsoft, whose sign-in and storage the optional OneDrive backup uses. To the
+			fullest extent permitted by applicable law, Microsoft gives no warranties of any kind about Fuiz
+			and shall not be liable for any direct or indirect damages arising out of your use of it.
+		</p>
 
 		<h2 id="section-11">11. Termination</h2>
 		<p>
