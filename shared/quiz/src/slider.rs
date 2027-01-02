@@ -73,7 +73,7 @@ pub struct SlideConfig {
 const STEP_SLACK: f64 = 1e-6;
 
 /// How many decimals a number is written with, leaving out the noise of floats.
-fn decimals_of(value: f64) -> usize {
+pub fn decimals_of(value: f64) -> usize {
     let text = format!("{value:.6}");
     text.trim_end_matches('0')
         .split_once('.')

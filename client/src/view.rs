@@ -19,6 +19,7 @@ pub use fuiz_protocol::{
 };
 pub use fuiz_quiz::{
     Image, Media, SlideConfig, TextOrMedia, Verdict, options::Options, order::AxisLabels, scale::Labels as ScaleLabels,
+    settings::Settings as Limits, slider,
 };
 
 pub use crate::{quiz::Quiz, told::*};

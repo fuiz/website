@@ -28,6 +28,8 @@ pub struct Shown {
     pub answered: bool,
     /// The player's name.
     pub name: Option<String>,
+    /// Everyone else on their team.
+    pub teammates: Vec<String>,
     /// Whether the answers may be read here before the results.
     pub show_answers: bool,
     /// The set of symbols the host chose.
@@ -96,6 +98,18 @@ impl Game {
         self.apply(update);
     }
 
+    /// Asks for someone on the same team, by their name or the start of it.
+    pub fn search_teammate(self: &Rc<Self>, name: &str) {
+        let update = self.player.borrow().search_teammate(name);
+        self.apply(update);
+    }
+
+    /// Takes that back.
+    pub fn deselect_teammate(self: &Rc<Self>, name: &str) {
+        let update = self.player.borrow().deselect_teammate(name);
+        self.apply(update);
+    }
+
     /// Does what came of a message, a name or an answer. What is `None` has not changed.
     fn apply(self: &Rc<Self>, update: PlayerUpdate) {
         if let Some(id) = update.remember {
@@ -105,6 +119,9 @@ impl Game {
             let mut shown = self.shown.borrow_mut();
             if let Some(name) = update.name {
                 shown.name = Some(name);
+            }
+            if let Some(teammates) = update.teammates {
+                shown.teammates = teammates;
             }
             if let Some(presentation) = update.presentation {
                 shown.symbols = presentation.symbols;

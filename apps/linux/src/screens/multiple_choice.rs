@@ -1,19 +1,20 @@
-//! A question with some choices, of which one or more are right.
+//! A question with some choices, of which one or more are right, or none is wrong.
 
 use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
 
 use adw::prelude::*;
-use fuiz_client::view::{Answer, AnswerMode, Asked, ChoiceResult, TextOrMedia, Verdict};
+use fuiz_client::view::{Answer, AnswerMode, Asked, TextOrMedia};
 use gtk::glib::{self, clone};
 
-use super::parts::{Sign, centred, paragraph, picture, question, scrolling, sign};
+use super::parts::{column, dock, page, paragraph, picture, row, scrolling, submit_button, text, with_picture};
 use crate::{
     game::{Game, Shown},
     look::LOOK,
     words::say,
 };
 
-fn symbol(place: usize, shown: &Shown, size: i32) -> gtk::Image {
+/// The symbol of the choice at this place.
+pub fn symbol(place: usize, shown: &Shown, size: i32) -> gtk::Image {
     let name = LOOK.symbol(shown.symbols.as_deref(), place);
     gtk::Image::builder()
         .icon_name(format!("fuiz-{name}-symbolic"))
@@ -21,13 +22,15 @@ fn symbol(place: usize, shown: &Shown, size: i32) -> gtk::Image {
         .build()
 }
 
-fn palette(place: usize) -> String {
+/// What gives something the colour of the choice at this place.
+pub fn palette(place: usize) -> String {
     format!("palette-{}", place % LOOK.answers.len())
 }
 
 /// Four of the symbols, for the screen before the question.
 pub fn symbols(shown: &Shown) -> gtk::Widget {
-    let row = gtk::Box::builder().spacing(12).halign(gtk::Align::Center).build();
+    let row = row(12);
+    row.set_halign(gtk::Align::Center);
     for place in 0..4 {
         let image = symbol(place, shown, 36);
         image.set_css_classes(&["answer", "symbol", &palette(place)]);
@@ -38,7 +41,7 @@ pub fn symbols(shown: &Shown) -> gtk::Widget {
 
 /// What is on a choice: its symbol, and its words or picture if they may be seen.
 fn face(place: usize, choice: Option<&TextOrMedia>, small: bool, shown: &Shown, game: &Game) -> gtk::Box {
-    let face = gtk::Box::builder().spacing(12).build();
+    let face = row(12);
     if !small {
         face.set_valign(gtk::Align::Center);
     }
@@ -49,15 +52,11 @@ fn face(place: usize, choice: Option<&TextOrMedia>, small: bool, shown: &Shown, 
     };
     face.append(&symbol(place, shown, size));
     match choice {
-        Some(TextOrMedia::Text(text)) => face.append(
-            &gtk::Label::builder()
-                .label(text)
-                .wrap(true)
-                .wrap_mode(gtk::pango::WrapMode::WordChar)
-                .justify(gtk::Justification::Center)
-                .hexpand(!small)
-                .build(),
-        ),
+        Some(TextOrMedia::Text(words)) => {
+            let words = text(words);
+            words.set_hexpand(!small);
+            face.append(&words);
+        }
         Some(TextOrMedia::Media(media)) => {
             let picture = picture(media, &game.server);
             picture.set_height_request(if small { 60 } else { 100 });
@@ -78,18 +77,12 @@ fn tile(place: usize, choice: Option<&TextOrMedia>, shown: &Shown, game: &Game) 
     tile.upcast()
 }
 
-/// Several of those, with what they are above them.
-fn tiles<'a>(
-    title: &str,
+/// Several of those, by their places.
+pub fn tiles<'a>(
     choices: impl Iterator<Item = (usize, Option<&'a TextOrMedia>)>,
     shown: &Shown,
     game: &Game,
 ) -> gtk::Widget {
-    let column = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .spacing(8)
-        .build();
-    column.append(&paragraph(title));
     let row = adw::WrapBox::builder()
         .child_spacing(8)
         .line_spacing(8)
@@ -98,8 +91,7 @@ fn tiles<'a>(
     for (place, choice) in choices {
         row.append(&tile(place, choice, shown, game));
     }
-    column.append(&row);
-    column.upcast()
+    row.upcast()
 }
 
 /// A box that is ticked while the choice it is on is picked.
@@ -168,7 +160,7 @@ impl Tiles {
     }
 
     /// The page they are on, which arranges them anew whenever it gets narrow or wide.
-    fn fitted(&self, page: &gtk::Box) -> gtk::Widget {
+    fn fitted(&self, page: &gtk::Widget) -> gtk::Widget {
         let narrow = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
             adw::BreakpointConditionLengthType::MaxWidth,
             560.0,
@@ -195,29 +187,20 @@ pub fn ask(
     shown: &Shown,
     game: &Rc<Game>,
 ) -> gtk::Widget {
-    let column = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .spacing(18)
-        .margin_top(18)
-        .margin_bottom(18)
-        .margin_start(18)
-        .margin_end(18)
-        .build();
+    let content = column(18);
+    content.set_margin_top(18);
+    content.set_margin_bottom(18);
+    content.set_margin_start(18);
+    content.set_margin_end(18);
     if shown.show_answers {
-        column.append(&question(&asked.question));
-        if let Some(media) = &asked.media {
-            column.append(&picture(media, &game.server));
+        for part in with_picture(asked, true, game) {
+            content.append(&part);
         }
     }
 
     let several = mode == AnswerMode::MultipleAnswers;
     let picked = Rc::new(RefCell::new(BTreeSet::new()));
-    let submit = gtk::Button::builder()
-        .label(say("submit"))
-        .css_classes(["suggested-action", "pill"])
-        .halign(gtk::Align::Center)
-        .sensitive(false)
-        .build();
+    let submit = submit_button();
     let longest = choices.iter().flatten().map(|choice| match choice {
         TextOrMedia::Text(text) => text.chars().count(),
         TextOrMedia::Media(_) => 0,
@@ -262,78 +245,19 @@ pub fn ask(
         tiles.push((button, face));
     }
     let tiles = Tiles::new(tiles);
-    column.append(&tiles.grid);
-    let page = gtk::Box::builder().orientation(gtk::Orientation::Vertical).build();
-    let screen = scrolling(&adw::Clamp::builder().maximum_size(1000).child(&column).build());
-    screen.set_vexpand(true);
-    page.append(&screen);
-    if several {
-        // In sight below answers that run past the screen, as sending is easily missed there
-        let dock = gtk::Box::builder()
-            .orientation(gtk::Orientation::Vertical)
-            .spacing(12)
-            .margin_top(12)
-            .margin_bottom(18)
-            .build();
-        dock.append(&paragraph(&say("select_all_that_apply")));
-        submit.connect_clicked(clone!(
-            #[weak]
-            game,
-            move |_| {
-                let picks = picked.borrow().iter().copied().collect();
-                game.answer(Answer::Picks(picks));
-            }
-        ));
-        dock.append(&submit);
-        page.append(&dock);
+    content.append(&tiles.grid);
+    let screen = scrolling(&adw::Clamp::builder().maximum_size(1000).child(&content).build());
+    if !several {
+        return tiles.fitted(&screen);
     }
-    tiles.fitted(&page)
-}
-
-/// The answer is in, and the others are still at it.
-pub fn wait(choices: &[Option<TextOrMedia>], given: &[u32], shown: &Shown, game: &Game) -> gtk::Widget {
-    let own = given.iter().map(|&pick| {
-        let choice = choices.get(pick as usize).and_then(Option::as_ref);
-        (pick as usize, choice.filter(|_| shown.show_answers))
-    });
-    centred(&[
-        sign(Sign::Waiting, &say("waiting_players")),
-        tiles(&say("your_answer"), own, shown, game),
-    ])
-}
-
-/// How the answer did, and what would have been right.
-pub fn tell(
-    verdict: Verdict,
-    choices: &[ChoiceResult],
-    given: Option<&[u32]>,
-    explanation: Option<&str>,
-    shown: &Shown,
-    game: &Game,
-) -> gtk::Widget {
-    let (kind, text) = match verdict {
-        Verdict::Correct => (Sign::Right, "thats_correct"),
-        Verdict::Partial => (Sign::Wrong, "partly_correct"),
-        Verdict::Incorrect => (Sign::Wrong, "try_again"),
-        Verdict::Unanswered => (Sign::TimeUp, "unanswered"),
-        Verdict::Recorded => (Sign::Right, "answer_recorded"),
-    };
-    let mut parts = vec![sign(kind, &say(text))];
-    if let Some(given) = given {
-        let own = given
-            .iter()
-            .filter_map(|&pick| Some((pick as usize, Some(&choices.get(pick as usize)?.content))));
-        parts.push(tiles(&say("your_answer"), own, shown, game));
-    }
-    if verdict != Verdict::Correct {
-        let right = choices.iter().enumerate().filter(|(_, choice)| choice.correct);
-        parts.push(tiles(
-            &say("correct_answer"),
-            right.map(|(place, choice)| (place, Some(&choice.content))),
-            shown,
-            game,
-        ));
-    }
-    parts.extend(explanation.map(paragraph));
-    centred(&parts)
+    submit.connect_clicked(clone!(
+        #[weak]
+        game,
+        move |_| {
+            let picks = picked.borrow().iter().copied().collect();
+            game.answer(Answer::Picks(picks));
+        }
+    ));
+    let hint = paragraph(&say("select_all_that_apply"));
+    tiles.fitted(&page(&screen, &dock(&[hint, submit.upcast()])))
 }

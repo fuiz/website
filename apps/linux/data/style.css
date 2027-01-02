@@ -5,6 +5,7 @@
 	--accent-bg-color: var(--brand);
 	--accent-fg-color: #ffffff;
 	--accent-color: var(--brand);
+	--brand-ink: var(--brand);
 
 	--waiting: #4a5078;
 	--neutral: #78736d;
@@ -15,7 +16,7 @@
 	font-weight: 600;
 }
 
-.logo { color: var(--accent-bg-color); }
+.logo { color: var(--brand-ink); }
 
 .answer {
 	background: var(--face);
@@ -73,6 +74,58 @@ button.answer:focus-visible {
 	font-size: 1.1em;
 }
 
+/* One that can be dragged to another place */
+.answer.movable { padding: 6px 12px; }
+
+.answer.movable.held { opacity: 0.35; }
+
+.move {
+	-gtk-icon-size: 20px;
+	color: #ffffff;
+}
+
+/* A number on a scale */
+.answer.point {
+	min-width: 36px; /* five of them fit next to each other on a phone */
+	min-height: 48px;
+	padding: 10px;
+	font-size: 1.7em;
+}
+
+.answer.small-point {
+	min-width: 26px;
+	min-height: 34px;
+	padding: 10px;
+}
+
+/* What sort of question is coming */
+.sort { color: var(--brand-ink); }
+
+.answer.team {
+	padding: 24px;
+	font-size: 2.4em;
+	font-weight: 800;
+}
+
+/* Someone picked as a teammate */
+.chip { border-radius: 99px; }
+
+/* What a slider is moved on */
+.line trough { min-height: 10px; }
+
+.line slider {
+	min-width: 26px;
+	min-height: 26px;
+}
+
+/* On a picture */
+.pin { color: var(--brand); }
+
+.pin:focus-visible {
+	outline: 3px solid var(--accent-color);
+	outline-offset: 2px;
+}
+
 /* How an answer did */
 .sign {
 	color: #ffffff;
@@ -109,7 +162,6 @@ button.answer:focus-visible {
 @media (prefers-color-scheme: dark) {
 	:root {
 		--accent-color: hsl(358, 75%, 69%);
+		--brand-ink: hsl(358, 84%, 55%);
 	}
-
-	.logo { color: hsl(358, 84%, 55%); }
 }

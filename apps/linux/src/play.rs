@@ -5,13 +5,17 @@ use std::{cell::RefCell, rc::Rc, time::Duration};
 use adw::prelude::*;
 use fuiz_client::{
     Condition,
-    view::{NameError, NameProblem, PlayerView, Problem},
+    view::{NameError, NameProblem, PlayerView, Problem, SlideView},
 };
 use gtk::glib::{self, clone};
 
 use crate::{
     game::{Game, Shown},
-    screens::{self, parts::Form},
+    screens::{
+        self,
+        parts::Form,
+        teams::{Picked, Picker},
+    },
     server::Server,
     words::{number, say},
 };
@@ -27,8 +31,17 @@ struct Parts {
     banner: adw::Banner,
     screens: gtk::Stack,
     name: Form,
-    /// Names the screen that is up.
-    drawn: Rc<RefCell<(String, bool)>>,
+    teammates: Picker,
+    drawn: Rc<RefCell<Drawn>>,
+}
+
+/// Names the screen that is up, and how it was drawn.
+#[derive(Clone, Default, PartialEq)]
+struct Drawn {
+    screen: String,
+    answered: bool,
+    show_answers: bool,
+    symbols: Option<String>,
 }
 
 /// Goes into the game with this code. `back` takes the player out of it again, and says why.
@@ -42,10 +55,12 @@ pub fn page(server: Server, code: &str, back: impl Fn(&str) + 'static) -> adw::N
             .vexpand(true)
             .build(),
         name: Form::new(&say("whats_your_name"), &say("nickname"), &say("lets_start")),
+        teammates: Picker::new(),
         drawn: Rc::default(),
     };
     parts.screens.add_child(&adw::Spinner::new());
     parts.screens.add_child(&parts.name.root);
+    parts.screens.add_child(&parts.teammates.root);
 
     let header = adw::HeaderBar::builder().title_widget(&parts.title).build();
     header.pack_end(&parts.points);
@@ -61,6 +76,7 @@ pub fn page(server: Server, code: &str, back: impl Fn(&str) + 'static) -> adw::N
             None => parts.draw(game, shown),
         }
     });
+    parts.teammates.search_in(&game);
     parts.name.connect_sent(clone!(
         #[weak]
         game,
@@ -104,7 +120,25 @@ impl Parts {
         self.title.set_subtitle(&place);
         self.points.set_label(&points);
 
-        // The form stays as it is while a name is tried, with what was typed.
+        // These two stay as they are while the server thinks about what was typed.
+        if let PlayerView::TeammatePicker {
+            max_selection,
+            selected,
+            suggestions,
+            not_found,
+        } = view
+        {
+            self.screens.set_visible_child(&self.teammates.root);
+            let picked = Picked {
+                selected,
+                most: *max_selection,
+                suggestions,
+                not_found: *not_found,
+                own_name: shown.name.as_deref().unwrap_or_default(),
+            };
+            self.teammates.show(&picked, game);
+            return;
+        }
         if let PlayerView::NameChoose { sending, error } = view {
             self.name.set_sending(*sending);
             self.screens.set_visible_child(&self.name.root);
@@ -117,10 +151,31 @@ impl Parts {
 
         // An answered question looks different from one that isn't. Anything else that is new on
         // the same screen takes its place at once.
-        let drawn = (shown.screen.clone(), shown.answered);
+        let drawn = Drawn {
+            screen: shown.screen.clone(),
+            answered: shown.answered,
+            show_answers: shown.show_answers,
+            symbols: shown.symbols.clone(),
+        };
         let same = self.drawn.replace(drawn.clone()) == drawn;
-        let before = self.screens.visible_child().filter(|before| *before != self.name.root);
+        // That would take away what is being typed or sorted, and there is nothing new to it
+        let open = matches!(
+            view,
+            PlayerView::Slide {
+                slide: SlideView::Open { .. },
+                ..
+            }
+        );
+        if same && open {
+            return;
+        }
+        let kept = [&self.name.root, &self.teammates.root];
+        let before = self.screens.visible_child().filter(|before| !kept.contains(&before));
         let screen = screens::draw(view, shown, game);
+        // It would go to the way back otherwise, once what has it is gone
+        if let Some(window) = self.screens.root() {
+            window.set_focus(None::<&gtk::Widget>);
+        }
         self.screens.add_child(&screen);
         self.screens.set_transition_duration(if same { 0 } else { FADE_MS });
         self.screens.set_visible_child(&screen);

@@ -36,13 +36,28 @@
 		<file alias="fuiz-shapes-square-symbolic.svg">symbols/shapes-square.svg</file>
 		<file alias="fuiz-shapes-star-symbolic.svg">symbols/shapes-star.svg</file>
 		<file alias="fuiz-shapes-triangle-symbolic.svg">symbols/shapes-triangle.svg</file>
+		<file alias="fuiz-slide-brainstorm-symbolic.svg">slides/brainstorm.svg</file>
+		<file alias="fuiz-slide-drop-pin-symbolic.svg">slides/drop-pin.svg</file>
+		<file alias="fuiz-slide-nps-symbolic.svg">slides/nps.svg</file>
+		<file alias="fuiz-slide-open-ended-symbolic.svg">slides/open-ended.svg</file>
+		<file alias="fuiz-slide-pin-answer-symbolic.svg">slides/pin-answer.svg</file>
+		<file alias="fuiz-slide-poll-symbolic.svg">slides/poll.svg</file>
+		<file alias="fuiz-slide-ranking-symbolic.svg">slides/ranking.svg</file>
+		<file alias="fuiz-slide-scale-symbolic.svg">slides/scale.svg</file>
+		<file alias="fuiz-slide-short-answer-symbolic.svg">slides/short-answer.svg</file>
+		<file alias="fuiz-slide-slider-symbolic.svg">slides/slider.svg</file>
+		<file alias="fuiz-slide-word-cloud-symbolic.svg">slides/word-cloud.svg</file>
 		<file alias="fuiz-logo-symbolic.svg">logo/icon.svg</file>
+		<file alias="fuiz-add-symbolic.svg">icons/add.svg</file>
+		<file alias="fuiz-arrow-down-symbolic.svg">icons/arrow-down.svg</file>
+		<file alias="fuiz-arrow-up-symbolic.svg">icons/arrow-up.svg</file>
+		<file alias="fuiz-bin-symbolic.svg">icons/bin.svg</file>
+		<file alias="fuiz-remove-symbolic.svg">icons/remove.svg</file>
 		<file alias="fuiz-check-symbolic.svg">icons/check.svg</file>
 		<file alias="fuiz-close-symbolic.svg">icons/close.svg</file>
 		<file alias="fuiz-hourglass-bottom-symbolic.svg">icons/hourglass-bottom.svg</file>
 		<file alias="fuiz-hourglass-top-symbolic.svg">icons/hourglass-top.svg</file>
 		<file alias="fuiz-dots-symbolic.svg">icons/dots.svg</file>
 		<file alias="fuiz-medal-symbolic.svg">icons/medal.svg</file>
-		<file alias="fuiz-screen-eye-symbolic.svg">icons/screen-eye.svg</file>
 	</gresource>
 </gresources>

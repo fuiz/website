@@ -70,6 +70,35 @@ pub fn number(number: u64) -> String {
     grouped(number, WORDS.language.language.as_str())
 }
 
+/// The same for one that may be negative or have decimals, of which it gets this many.
+pub fn decimal(number: f64, decimals: usize) -> String {
+    written(number, decimals, WORDS.language.language.as_str())
+}
+
+fn written(number: f64, decimals: usize, language: &str) -> String {
+    let digits = format!("{:.decimals$}", number.abs());
+    let (whole, fraction) = digits.split_once('.').unwrap_or((&digits, ""));
+    // A year stays in one piece
+    let whole = match whole.parse() {
+        Ok(large) if large >= 10_000 => grouped(large, language),
+        _ => whole.to_owned(),
+    };
+    let sign = if number < 0.0 && digits.contains(|digit| ('1'..='9').contains(&digit)) {
+        "-"
+    } else {
+        ""
+    };
+    let point = match language {
+        "en" | "ar" | "zh" => ".",
+        _ => ",",
+    };
+    if fraction.is_empty() {
+        format!("{sign}{whole}")
+    } else {
+        format!("{sign}{whole}{point}{fraction}")
+    }
+}
+
 fn grouped(number: u64, language: &str) -> String {
     // Some leave numbers of four digits alone
     let (separator, from) = match language {
@@ -180,6 +209,14 @@ mod tests {
         assert_eq!(grouped(1000, "es"), "1000");
     }
 
+    #[test]
+    fn writes_decimals() {
+        assert_eq!(written(-12_345.5, 2, "en"), "-12,345.50");
+        assert_eq!(written(3.4, 1, "de"), "3,4");
+        assert_eq!(written(1999.0, 0, "de"), "1999");
+        assert_eq!(written(-0.04, 1, "en"), "0.0");
+    }
+
     /// A word that isn't there would only be missed on the screen that says it.
     #[test]
     fn every_word_is_there() {
@@ -188,7 +225,14 @@ mod tests {
             include_str!("play.rs"),
             include_str!("screens.rs"),
             include_str!("screens/multiple_choice.rs"),
+            include_str!("screens/order.rs"),
             include_str!("screens/parts.rs"),
+            include_str!("screens/pin.rs"),
+            include_str!("screens/scale.rs"),
+            include_str!("screens/slider.rs"),
+            include_str!("screens/teams.rs"),
+            include_str!("screens/votes.rs"),
+            include_str!("screens/written.rs"),
         ];
         let words: HashMap<String, Value> = serde_json::from_str(LANGUAGES[0].1).unwrap();
         for key in sources
